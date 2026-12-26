@@ -98,18 +98,34 @@
 
   const captions = {
     eval: "Two failed refund lookups in the execution trace",
+    score: "Task outcomes, evidence coverage and efficiency for the refund agent",
+    verify: "Verify a planned change against the baseline and record a decision",
+    repeat: "Decision history with results and reasons for each change",
     research: "Research showing suggested topics and papers",
     train: "Train with your own files, Eval corrections, or the built-in sample",
-    agent: "Switch between Codex, Claude Code, a local model, or no agent"
+    agent: "Example agent diagnosis with numbered evidence and a proposed change"
   }
   const sections = document.querySelectorAll(".choices details")
+  const inline = matchMedia("(max-width: 860px)")
+  const tour = document.querySelector(".tour")
+  const preview = get("preview")
+  // On a phone, keep the screenshot next to the expanded step.
+  function placePreview() {
+    const open = document.querySelector(".choices details[open]")
+    const parent = inline.matches && open ? open : tour
+    if (preview.parentElement !== parent) parent.append(preview)
+  }
+  inline.addEventListener("change", placePreview)
+  placePreview()
   for (const item of sections) {
     item.addEventListener("toggle", () => {
-      if (!item.open) return
+      if (!item.open) return placePreview()
       for (const other of sections) if (other !== item) other.open = false
       const name = item.dataset.view
-      get("view").src = get("preview").href = "assets/" + name + ".png"
+      get("view").src = preview.href = "assets/" + name + ".png"
       get("view").alt = captions[name]
+      preview.setAttribute("aria-label", "Open full-size screenshot. " + captions[name])
+      placePreview()
     })
   }
 })()

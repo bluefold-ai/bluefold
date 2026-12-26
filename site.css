@@ -88,16 +88,20 @@ td:last-child{font-size:14px}
 .trial{display:flex;align-items:center;justify-content:space-between;gap:18px;margin-top:34px}
 .outline{display:inline-flex;align-items:center;gap:12px;white-space:nowrap;color:var(--ink);font-weight:500;border-radius:8px;border:1px solid #afbdcb;padding:10px 18px}
 .outline:hover{background:var(--tint);text-decoration:none}
-.tour{display:grid;grid-template-columns:1fr 2fr;gap:6%;align-items:start;margin-top:44px}
+.tour{display:grid;grid-template-columns:1fr 2fr;gap:5%;align-items:start}
 details{border-top:1px solid var(--rule)}
 details:last-child{border-bottom:1px solid var(--rule)}
-summary{display:flex;justify-content:space-between;align-items:center;list-style:none;font-size:20px;font-weight:500;letter-spacing:-.025em;padding:17px 0}
+summary{display:flex;gap:12px;align-items:center;list-style:none;font-size:19px;font-weight:500;letter-spacing:-.025em;padding:10px 0}
+summary span{width:21px;color:var(--muted);font:13px var(--mono);text-align:center}
+summary small{font:13px Plex,system-ui,sans-serif;color:var(--muted);letter-spacing:0}
+details[open] summary,details[open] summary span{color:var(--link)}
+details p{font-size:15px;padding-left:33px}
 summary::-webkit-details-marker{display:none}
-summary:after{content:"+";font-size:20px;color:var(--muted)}
-details[open] summary:after{content:"−"}
+summary:after{content:"";width:7px;height:7px;border:solid var(--muted);border-width:0 1.5px 1.5px 0;transform:rotate(-45deg);margin:0 5px 0 auto;transition:transform .15s}
+details[open] summary:after{transform:rotate(45deg)}
 summary:hover{color:var(--link)}
-details a{display:inline-block;margin-block:16px 24px;font-size:15px}
-#preview{border:1px solid var(--rule);border-radius:12px;overflow:hidden;box-shadow:0 14px 45px -16px #24354a30;background:white}
+details a:not(#preview){display:inline-block;margin:10px 0 16px 33px;font-size:14px;font-weight:500}
+#preview{display:block;border:1px solid var(--rule);border-radius:12px;overflow:hidden;box-shadow:0 14px 45px -16px #24354a30;background:white}
 #view{width:100%;aspect-ratio:1.52;object-fit:contain;object-position:top left}
 .downloads{display:grid;grid-template-columns:repeat(3,1fr);gap:6%}
 .downloads div{border-top:1px solid #c9d3dd;padding:20px 0}
@@ -130,6 +134,8 @@ details a{display:inline-block;margin-block:16px 24px;font-size:15px}
   .section-head p{max-width:68ch}
   .demo-body,.tour{grid-template-columns:1fr;gap:24px}
   .demo-body{gap:0}
+  .choices #preview{margin-bottom:18px}
+  details a:not(#preview){margin-block:5px 9px;display:inline-flex;align-items:center;min-height:44px}
   .detail{border-left:0;border-top:1px solid var(--rule);padding:22px}
   #reason{min-height:auto}
   .follow,.trial{align-items:start;flex-direction:column;gap:12px}
@@ -142,7 +148,7 @@ details a{display:inline-block;margin-block:16px 24px;font-size:15px}
   .brand{font-size:21px;gap:3px}
   .brand img{width:28px}
   nav{gap:17px;font-size:14px}
-  nav a:nth-child(-n+2){display:none}
+  nav a:first-child{display:none}
   .hero>.wrap{grid-template-columns:1fr;padding-block:40px 32px;gap:32px}
   h1{font-size:clamp(45px,11.6vw,64px)}
   h1 br{display:none}
@@ -174,7 +180,6 @@ details a{display:inline-block;margin-block:16px 24px;font-size:15px}
   tbody button,thead th,td:last-child{font-size:12px}
   .detail{padding:19px 14px}
   #trace{margin-block:10px}
-  .tour{margin-top:24px}
   .downloads{grid-template-columns:1fr;gap:0}
   .downloads a{padding:9px 0}
   .links{gap:6px 19px}
@@ -183,6 +188,7 @@ details a{display:inline-block;margin-block:16px 24px;font-size:15px}
 @media(max-width:380px){
   .wrap{width:91%}
   h1{font-size:11.4vw}
+  nav a:nth-child(2){display:none}
   .actions{gap:12px}
   .actions .primary{padding-inline:10px}
   .actions .primary svg{display:none}
@@ -192,6 +198,9 @@ details a{display:inline-block;margin-block:16px 24px;font-size:15px}
   tbody button,thead th,td:last-child{font-size:11px}
 }
 @media(prefers-reduced-motion:no-preference){
+  .primary,.outline{transition:transform .16s,background .18s}
+  .primary:hover,.outline:hover{transform:translateY(-2px)}
+  .primary:active,.outline:active{transform:translateY(1px)}
   .fold{animation:unfold .65s cubic-bezier(.2,.7,.2,1) both}
   @keyframes unfold{from{transform:translateY(10px) rotate(-2deg);opacity:.6}to{transform:none;opacity:1}}
 }
