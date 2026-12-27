@@ -27,7 +27,7 @@ header .wrap{height:83px;border-bottom:1px solid var(--rule)}
 .brand{gap:6px;font-size:23px;letter-spacing:-.055em;font-weight:600;color:var(--ink)}
 .brand:hover,.primary:hover{text-decoration:none}
 nav{gap:clamp(18px,3vw,42px);font-size:15px}
-nav a{color:var(--ink);font-weight:500}
+nav a{color:var(--ink);font-weight:500;white-space:nowrap}
 .hero{display:grid;min-height:min(100svh,980px);padding-top:83px}
 .hero>.wrap{display:grid;grid-template-columns:1.15fr 1fr;grid-template-rows:1fr auto;align-items:center;column-gap:5%;padding-block:clamp(44px,5vw,75px) 32px}
 .fold{width:min(100%,490px);justify-self:center;filter:drop-shadow(0 28px 26px #315a8212)}
