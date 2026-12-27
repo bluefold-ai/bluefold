@@ -20,7 +20,7 @@ p{color:var(--muted);text-wrap:pretty}
 b,strong{font-weight:550}
 .wrap{width:min(1220px,88%);margin-inline:auto}
 .sr,.skip:not(:focus){position:absolute;overflow:hidden;clip-path:inset(50%);width:1px;height:1px;white-space:nowrap}
-header .wrap,.end,.brand,nav,.links,.follow,.demo-bar,.controls,.score,.line,.primary,.try,.downloads a{display:flex;align-items:center}
+header .wrap,.end,.brand,nav,.links,.follow,.demo-bar,.controls,.score,.line,.primary,.download,.downloads a{display:flex;align-items:center}
 header .wrap,.follow,.demo-bar,.line{justify-content:space-between}
 header{position:absolute;inset:0 0 auto;z-index:2}
 header .wrap{height:83px;border-bottom:1px solid var(--rule)}
@@ -33,13 +33,13 @@ nav a{color:var(--ink);font-weight:500}
 .intro p{margin-top:26px;line-height:1.52;font-size:clamp(17px,1.34vw,20px);max-width:37ch}
 .fold{width:100%}
 .actions{text-align:center;width:min(100%,231px);justify-self:end}
-.primary,.try{justify-content:center;gap:10px;font-weight:500}
+.primary,.download{justify-content:center;gap:10px;font-weight:500}
+.action+.action{margin-top:26px}
+.action>span{display:block;margin-top:8px;color:var(--muted);font-size:14px}
+.download{min-height:44px}
+.download+span{margin-top:0}
 .primary{height:51px;border-radius:9px;background:var(--ink);color:white;box-shadow:0 2px 3px #0d2f5117;transition:background .18s}
 .primary:hover{background:#33577b}
-.platforms{display:block;margin-top:12px;color:var(--muted);font-size:14px}
-.try{width:max-content;margin:30px auto 0;font-size:16px}
-.try span{transition:transform .18s}
-.try:hover span{transform:translateY(3px)}
 .tint{background:var(--tint);border-block:1px solid #e2e8ed}
 .tint,#desktop{display:grid;align-items:center;min-height:min(100svh,960px);padding-block:clamp(48px,4vw,66px)}
 .eyebrow{font:13px var(--mono);color:var(--link);margin-bottom:13px}
@@ -85,6 +85,8 @@ td:last-child{font-size:14px}
 #insight{margin-top:22px;font-size:14px}
 .follow{margin-top:22px;gap:25px;font-size:15px}
 .follow a{flex-shrink:0}
+.follow p+p{font-size:17px;color:var(--ink);font-weight:500;margin-top:4px}
+.follow .outline:hover{background:var(--paper)}
 .trial{display:flex;align-items:center;justify-content:space-between;gap:18px;margin-top:34px}
 .outline{display:inline-flex;align-items:center;gap:12px;white-space:nowrap;color:var(--ink);font-weight:500;border-radius:8px;border:1px solid #afbdcb;padding:10px 18px}
 .outline:hover{background:var(--tint);text-decoration:none}
@@ -103,6 +105,23 @@ summary:hover{color:var(--link)}
 details a:not(#preview){display:inline-block;margin:10px 0 16px 33px;font-size:14px;font-weight:500}
 #preview{display:block;border:1px solid var(--rule);border-radius:12px;overflow:hidden;box-shadow:0 14px 45px -16px #24354a30;background:white}
 #view{width:100%;aspect-ratio:1.52;object-fit:contain;object-position:top left}
+#community .wrap{display:grid;grid-template-columns:1fr 1.16fr;gap:8%;border-top:1px solid var(--rule);padding-block:clamp(60px,7vw,105px)}
+.community-intro .eyebrow{display:flex;gap:8px;align-items:center}
+.community-intro p{max-width:43ch;margin-top:18px}
+.community-intro p a,.trial p a{text-decoration:underline;text-decoration-color:#a4b6c8}
+.community-intro p a:hover,.trial p a:hover{text-decoration-color:currentColor}
+.community-links{display:flex;flex-wrap:wrap;gap:0 22px;margin-top:18px}
+.community-links a{display:flex;align-items:center;gap:6px;min-height:44px;font-weight:500}
+.contributions{padding:0;margin:0;list-style:none}
+.contributions li+li{border-top:1px solid var(--rule)}
+.contributions a{display:grid;grid-template-columns:1fr auto;column-gap:20px;padding:20px 0}
+.contributions li:first-child a{padding-top:0}
+.contributions li:last-child a{padding-bottom:0}
+.contributions strong{font-size:21px;letter-spacing:-.025em;line-height:1.35}
+.contributions span{grid-column:1;font-size:15px;margin-top:4px;color:var(--muted)}
+.contributions a::after{content:"↗";grid-area:1/2;font-size:20px}
+.contributions a:hover{text-decoration:none}
+.contributions a:hover strong{text-decoration:underline}
 .downloads{display:grid;grid-template-columns:repeat(3,1fr);gap:6%}
 .downloads div{border-top:1px solid #c9d3dd;padding:20px 0}
 .downloads h3{margin-bottom:12px}
@@ -126,10 +145,14 @@ details a:not(#preview){display:inline-block;margin:10px 0 16px 33px;font-size:1
   .hero>.wrap{grid-template-columns:1fr 1fr;gap:36px 0}
   .tint,#desktop{min-height:auto}
   .intro p{margin-top:18px}
-  .actions{display:flex;align-items:center;gap:24px;width:100%;justify-self:start;grid-column:1/-1}
+  .actions{display:flex;align-items:flex-start;gap:36px;width:100%;justify-self:start;grid-column:1/-1}
   .primary{min-width:200px}
-  .try{margin:0}
-  .platforms{order:3;margin:0}
+  .download{min-height:51px}
+  .download+span{margin-top:8px}
+  .action+.action{margin:0}
+  #community .wrap{grid-template-columns:1fr;gap:28px;padding-block:44px}
+  .community-intro p{max-width:60ch}
+  .community-links{margin-top:10px}
   .section-head{grid-template-columns:1fr;gap:14px}
   .section-head p{max-width:68ch}
   .demo-body,.tour{grid-template-columns:1fr;gap:24px}
@@ -148,19 +171,23 @@ details a:not(#preview){display:inline-block;margin:10px 0 16px 33px;font-size:1
   .brand{font-size:21px;gap:3px}
   .brand img{width:28px}
   nav{gap:17px;font-size:14px}
-  nav a:first-child{display:none}
+  nav a,.end a:not(.brand),.links a{gap:4px}
+  nav a[href="#example"],nav a[href="#desktop"]{display:none}
   .hero>.wrap{grid-template-columns:1fr;padding-block:40px 32px;gap:32px}
   h1{font-size:clamp(45px,11.6vw,64px)}
   h1 br{display:none}
   .intro p{max-width:39ch;font-size:17px}
   .actions{gap:16px;flex-wrap:wrap}
-  .primary{min-width:0;padding-inline:14px;height:46px;gap:7px;font-size:15px}
-  .try{font-size:15px;gap:6px}
-  .platforms{display:none}
+  .primary,.download{min-width:0;min-height:46px;height:46px;gap:7px;font-size:15px}
+  .primary{padding-inline:15px}
+  .action>span{display:none}
+  .follow .outline{white-space:normal;gap:8px;padding-inline:14px}
+  .contributions a{column-gap:12px}
+  .contributions strong{font-size:19px}
   .fold{grid-row:3;width:min(86%,330px);margin:-12px auto}
   .hero{padding-top:68px}
   .tint,#desktop{padding-block:43px;min-height:0}
-  .downloads a,.links a,.brand,.follow a,.try,nav a,.end a,details a{display:inline-flex;align-items:center;min-height:44px}
+  .downloads a,.links a,.brand,.follow a,.download,nav a,.end a,details a{display:inline-flex;align-items:center;min-height:44px}
   .downloads a{display:flex}
   .segment button{min-height:44px}
   .end,.links{gap:7px 16px}
@@ -188,16 +215,20 @@ details a:not(#preview){display:inline-block;margin:10px 0 16px 33px;font-size:1
 @media(max-width:380px){
   .wrap{width:91%}
   h1{font-size:11.4vw}
-  nav a:nth-child(2){display:none}
+  nav a[href$="desktop.md"]{display:none}
+  .hero>.wrap{padding-top:30px}
+  .community-links{gap:0 14px;font-size:15px}
+  .community-links .outline{padding-inline:12px}
   .actions{gap:12px}
   .actions .primary{padding-inline:10px}
-  .actions .primary svg{display:none}
-  .primary{padding-inline:12px}
-  .primary,.try{font-size:14px}
+  .actions .download svg{display:none}
+  .primary,.download{font-size:14px}
   th,td{padding:10px 2px;font-size:12px}
   tbody button,thead th,td:last-child{font-size:11px}
 }
 @media(prefers-reduced-motion:no-preference){
+  .contributions a::after,.community-links span{transition:transform .16s}
+  .contributions a:hover::after,.community-links a:hover span{transform:translate(2px,-2px)}
   .primary,.outline{transition:transform .16s,background .18s}
   .primary:hover,.outline:hover{transform:translateY(-2px)}
   .primary:active,.outline:active{transform:translateY(1px)}
