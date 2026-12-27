@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en" data-type="software">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="page-type" content="software">
+  <meta name="site-kind" content="software">
+  <meta name="theme-color" content="#fdfdfb">
+  <title>From paper to experiment · Self-consistency in Bluefold</title>
+  <meta name="description" content="Can five answers beat one? Count votes, inspect mistakes and compare token use on 16 math problems with recorded Qwen outputs.">
+  <link rel="canonical" href="https://bluefold-ai.github.io/bluefold/paper/">
+  <meta property="og:title" content="Can five answers beat one? A Bluefold experiment">
+  <meta property="og:description" content="Try self-consistency on 16 math problems. See when voting helps and how many extra tokens it takes.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://bluefold-ai.github.io/bluefold/paper/">
+  <meta property="og:image" content="https://bluefold-ai.github.io/bluefold/paper/share.png">
+  <meta property="og:image:alt" content="Bluefold compares a single answer with five votes on 16 arithmetic problems.">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="../icon.svg" type="image/svg+xml">
+  <link rel="preload" href="../assets/plex-sans.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../site.css">
+  <link rel="stylesheet" href="lab.css">
+  <script src="recording.js" defer></script>
+  <script src="experiment.js" defer></script>
+  <script src="lab.js" defer></script>
+</head>
+<body>
+  <header>
+    <div class="wrap">
+      <a class="skip" href="#main">Skip to experiment</a>
+      <a class="brand" href="../index.html"><img src="../icon.svg" width="32" height="32" alt="">Bluefold</a>
+      <nav aria-label="Main">
+        <a href="#method">Method</a>
+        <a class="film" href="walkthrough.mp4">Watch demo</a>
+        <a href="https://github.com/bluefold-ai/bluefold/tree/main/examples/paper-to-experiment">Run locally <span aria-hidden="true">↗</span></a>
+        <a href="../index.html#download">Download Bluefold</a>
+      </nav>
+    </div>
+  </header>
+  <main id="main">
+    <section class="lab wrap" data-enter>
+      <div class="intro">
+        <div class="eyebrow">From paper to experiment</div>
+        <h1>Can <span id="number">five</span> answers <em>beat one?</em></h1>
+        <p><a href="https://arxiv.org/abs/2203.11171v4">Wang et al. <span aria-hidden="true">↗</span></a> call this method <strong>self-consistency</strong>. Sample several solutions and choose the most frequent answer. Can voting improve the score without losing any correct answers?</p>
+        <p>Replay 16 math problems with recorded answers from <strong>Qwen2.5 1.5B Instruct</strong>. Your browser counts the votes locally.</p>
+        <div class="settings" hidden>
+          <div class="setting-line">
+            <strong id="count-label">Samples per vote</strong>
+            <div role="group" aria-labelledby="count-label" class="segment">
+              <button data-k="3" aria-pressed="false">3</button>
+              <button data-k="5" aria-pressed="true">5</button>
+              <button data-k="7" aria-pressed="false">7</button>
+            </div>
+          </div>
+          <div aria-live="polite" aria-atomic="true">
+            <h2 id="verdict"></h2>
+            <p id="finding"></p>
+          </div>
+        </div>
+        <noscript>Enable JavaScript to count the votes or <a href="https://github.com/bluefold-ai/bluefold/tree/main/examples/paper-to-experiment">run the experiment locally</a>.</noscript>
+      </div>
+      <div class="notebook app-frame" hidden>
+        <div class="sheet">
+          <div class="sheet-heading">
+            <h2>Exact matches</h2>
+            <span id="multiplier"></span>
+          </div>
+          <div class="scoreboard">
+            <div class="arm">
+              <span>Greedy</span>
+              <strong id="baseline"></strong>
+              <span id="base-tokens"></span>
+            </div>
+            <div class="arm">
+              <span id="voted"></span>
+              <strong id="candidate"></strong>
+              <span id="vote-tokens"></span>
+            </div>
+          </div>
+          <div class="map" role="group" aria-label="Inspect a question. The first mark is greedy and the second is the vote.">
+            <div class="lanes" aria-hidden="true"><span>Greedy</span><span>Vote</span></div>
+            <div id="questions"></div>
+          </div>
+          <div class="key"><span><b>✓</b> Correct</span><span><b>×</b> Missed</span><span>Select a question</span></div>
+        </div>
+        <div class="inspection">
+          <div class="case-bar">
+            <h3 id="case-title"></h3>
+            <strong id="change"></strong>
+            <button id="previous" aria-label="Previous question">←</button>
+            <button id="next" aria-label="Next question">→</button>
+          </div>
+          <div aria-live="polite" aria-atomic="true">
+            <p id="question"></p>
+            <div class="answers" id="draws"></div>
+            <div class="outcomes" id="outcomes"></div>
+            <p id="explain"></p>
+          </div>
+        </div>
+        <div class="tools">
+          <a id="save" download="bluefold-vote-5.md">Save report <span aria-hidden="true">↓</span></a>
+          <a id="data" download="bluefold-recording.json">Get data <span aria-hidden="true">↓</span></a>
+          <button id="share">Copy link</button>
+          <span class="sr" id="notice" role="status"></span>
+        </div>
+      </div>
+    </section>
+    <section id="method">
+      <div class="wrap protocol">
+        <div>
+          <div class="eyebrow">Method</div>
+          <h2>What changed the score?</h2>
+          <p>Three and five samples both scored 8/16. Seven scored 9/16. Look at question 7 to see why an extra vote mattered.</p>
+          <a class="outline" id="compare" href="?k=7&amp;q=Q07">Inspect question 7 <span aria-hidden="true">↑</span></a>
+        </div>
+        <div class="notes">
+          <details>
+            <summary>Read the source paper</summary>
+            <p><a href="https://arxiv.org/abs/2203.11171v4">Self-Consistency Improves Chain of Thought Reasoning in Language Models</a> by Xuezhi Wang et al., ICLR 2023. Section 2 describes how to sample solutions and aggregate final answers.</p>
+            <p>In Bluefold, open <strong>Research</strong>, look up <code>2203.11171v4</code> and save the paper. In your notes, write down what would count as a win before you inspect the results.</p>
+          </details>
+          <details>
+            <summary>Check the experiment design</summary>
+            <p>We wrote 16 arithmetic problems with integer answers. For each problem we used one prompt, one worked example and the same Q4_K_M model. The baseline takes the most likely token at every step. The vote uses the first five of seven samples drawn at temperature 0.7.</p>
+            <p>We chose five samples as the main test. Three and seven reuse the same draws. Our goal was more exact matches with zero regressions. Token totals include every prompt and completion, even when parsing failed.</p>
+          </details>
+          <details>
+            <summary>Check the voting rule and its limits</summary>
+            <p>The parser looks for a final integer labeled <code>Answer:</code>. An unparsed output casts no vote. The most frequent integer wins, with ties going to the first tied answer seen. If no answer parses, the question counts as missed.</p>
+            <p>A correct vote can come from just one parsed answer. This measures formatting as well as arithmetic. These 16 questions and one set of draws cannot establish a general improvement or reproduce the paper’s benchmarks.</p>
+          </details>
+          <details>
+            <summary>Reproduce the study in Bluefold</summary>
+            <p>Use the <a href="https://github.com/bluefold-ai/bluefold/tree/main/examples/paper-to-experiment">Python example</a> to create an Eval project with the same answers and a change plan. You can also collect new answers with a local GGUF model.</p>
+            <p>Would a stricter vote still help? Require two matching answers and count abstentions. <a href="https://github.com/bluefold-ai/bluefold/issues/new?template=experiment.yml">Propose a follow-up on GitHub <span aria-hidden="true">↗</span></a></p>
+          </details>
+        </div>
+      </div>
+    </section>
+  </main>
+</body>
+</html>
