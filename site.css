@@ -47,7 +47,7 @@ nav a{color:var(--ink);font-weight:500;white-space:nowrap}
 @media(min-width:1051px){.intro p strong{display:block}}
 .actions{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-top:30px;font-weight:500}
 .actions a{min-height:44px;align-content:center}
-.actions .outline{min-height:51px}
+.actions .outline{min-height:51px;gap:8px}
 .primary{padding:0 21px;justify-content:center;gap:10px}
 .platforms{display:block;margin-top:14px;font-size:14px;color:var(--muted)}
 .primary{height:51px;border-radius:9px;background:var(--ink);color:white;box-shadow:0 2px 3px #0d2f5117;transition:background .18s}
@@ -192,6 +192,9 @@ summary:hover{color:var(--link)}
   .report-links{font-size:13px;column-gap:6px;margin:2px 0 4px}
   .respond{padding:15px var(--pad) 2px;display:block}
   .respond strong{display:block;font-size:16px}
+}
+@media(max-width:510px){
+  .star-link{flex-basis:100%;border-top:1px solid var(--rule)}
 }
 @media(max-width:370px){
   .app-frame{--pad:12px}

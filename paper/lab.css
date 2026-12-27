@@ -63,9 +63,11 @@ h2{font-size:clamp(21px,1.7vw,26px);letter-spacing:-.035em}
 .outcomes{margin:14px 0 7px;font-size:15px;gap:4px;color:var(--muted)}
 .outcomes span span{color:var(--ink);font-weight:550;padding-left:4px}
 #explain,.tools{font-size:14px}
-.tools{min-height:56px;padding-inline:var(--inset);gap:24px}
+.tools{flex-wrap:wrap;gap:0 18px}
+.notebook .tools{min-height:56px;padding-inline:var(--inset)}
 .tools a,.tools button{display:inline-flex;align-items:center;gap:5px;font-weight:500;color:var(--link);min-height:44px}
-.tools button{margin-left:auto;padding:0}
+.tools button{padding:0}
+.star-link{margin-left:auto}
 .tools button:hover{text-decoration:underline;text-underline-offset:4px}
 #method{background:var(--tint);border-top:1px solid var(--rule)}
 .protocol{padding-block:clamp(60px,7vw,110px);align-items:start}
@@ -132,7 +134,7 @@ h2{font-size:clamp(21px,1.7vw,26px);letter-spacing:-.035em}
   .answers span{font-size:14px}
   .outcomes{font-size:13px}
   .outcomes span span{display:block;padding:0;font-size:15px}
-  .tools{gap:12px;font-size:13px}
+  .tools{column-gap:12px;font-size:13px}
   .notes summary{font-size:17px}
   #question{font-size:15px}
 }
@@ -140,7 +142,7 @@ h2{font-size:clamp(21px,1.7vw,26px);letter-spacing:-.035em}
   .notebook{--inset:12px}
   .segment button{min-width:40px}
   .setting-line{font-size:15px}
-  .tools{gap:8px}
+  .tools{column-gap:8px}
   .tools span[aria-hidden]{display:none}
   .sheet-heading h2{font-size:18px}
   .key span:last-child::after{font-size:11px}
@@ -156,7 +158,7 @@ h2{font-size:clamp(21px,1.7vw,26px);letter-spacing:-.035em}
   #questions button:hover,.case-bar button:hover{transform:translateY(-2px)}
   #questions button:active,.case-bar button:active{transform:translateY(1px)}
 }
-.order-link,.order-review a,#order-share{font-size:15px;display:inline-flex;align-items:center;gap:6px;min-height:44px;color:var(--link);font-weight:550}
+.order-link,.order-review a{font-size:15px;display:inline-flex;align-items:center;gap:6px;min-height:44px;color:var(--link);font-weight:550}
 #order{border-top:1px solid var(--rule)}
 .order-intro p{max-width:45ch}
 #order .protocol{row-gap:18px}
@@ -187,8 +189,7 @@ h2{font-size:clamp(21px,1.7vw,26px);letter-spacing:-.035em}
 .vote-line .answers{color:var(--ink)}
 .vote-line .answers span{padding-block:6px}
 .order-detail p{font-size:14px;margin-top:12px}
-#order-share{padding:0;margin-bottom:-10px;font-size:14px}
-#order-share:hover{text-decoration:underline;text-underline-offset:4px}
+.order-detail .tools{margin-bottom:-10px}
 @media(max-width:980px){
   .order-intro p{max-width:none}
 }
