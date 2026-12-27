@@ -99,7 +99,7 @@
   const captions = {
     eval: "Two failed refund lookups in the execution trace",
     score: "Task outcomes, evidence coverage and efficiency for the refund agent",
-    verify: "Seven of eight cases pass, but a regression on RF-012 prevents the suite from meeting its goal",
+    stability: "The refund workflow passes all eight cases once, but two cases fail on the second of three attempts",
     repeat: "Decision history with saved measurements and a link to investigate RF-012",
     research: "Research showing suggested topics and papers",
     train: "Train with your own files, Eval corrections, or the built-in sample",
