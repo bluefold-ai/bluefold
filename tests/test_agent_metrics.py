@@ -126,3 +126,45 @@ def test_invalid_caps(bad):
     for key in ("deadline_ms", "budget_usd"):
         with pytest.raises(Problem):
             summarize([], **{key: bad})
+
+
+# Issue #12. The task 7 rows compare two grades of one episode, not two agents.
+# Source: ankitgoelcmu/faultline-agent@2a16d6e, reproduce/paper1-replay/results/full/episodes.jsonl
+# Each airline state has one database hash and no user database. Check metadata is synthetic.
+@pytest.mark.parametrize(
+    ("schedule", "live_grade", "live_hash", "replay_hash"),
+    [
+        ("uniform", "pass", "0087f8266f0f2fc2091ee4fabd9c137ed8b6c8751df09ec4f650756e4ae0ccf7",
+         "f1cd9c1b189ff04ae1dc27fa7d250f201b1dc09bf883fb933c24d8b31a8ac731"),
+        ("bursty", "fail", "415f67078b7b11e9dd50c842fd6bf871a0942d8b50556d44978de08670e50424",
+         "f7ace87c361f7297b3185bfac1467450a029836d511175ce1857d665557124e9"),
+    ],
+)
+def test_task_7_replay_divergence_is_not_an_agent_change(schedule, live_grade, live_hash, replay_hash):
+    check = dict(name="Final database state", id="db-state@1", fingerprint="airline-7-gold-v1")
+    live = dict(outcome="pass", verdict=live_grade, check=check, state=dict(source="live", fingerprint=live_hash))
+    replay = dict(outcome="pass", verdict="fail", check=check, state=dict(source="replay", fingerprint=replay_hash))
+    report = summarize([pair(f"airline-7-idempotent-{schedule}-1", live, replay)], require_checks=True)
+
+    row, = report["rows"]
+    assert (row["before"]["outcome"], row["after"]["outcome"]) == (live_grade, "fail")
+    assert report["fixed"] == report["regressed"] == report["unchanged"] == 0
+    assert row["change"] == "unknown"
+    assert row["stateComparison"] == "different"
+    assert row["checkComparison"] == "same"
+
+
+def test_passing_a_weaker_save_check_is_not_a_fix():
+    # Candidate B keeps the answer, state and check label, but only checks the reply format.
+    check = dict(name="Save item", id="save@1", fingerprint="read-back-item")
+    before = dict(outcome="pass", actual='{"status":"saved"}', verdict="fail", check=check,
+                  state=dict(source="live", fingerprint="empty-store"))
+    after = dict(before, verdict="pass", check=dict(check, fingerprint="reply-format"))
+    report = summarize([pair("save-1", before, after)], require_checks=True)
+
+    row, = report["rows"]
+    assert (row["before"]["outcome"], row["after"]["outcome"]) == ("fail", "pass")
+    assert report["fixed"] == 0
+    assert row["change"] == "unknown"
+    assert row["stateComparison"] == "same"
+    assert row["checkComparison"] == "changed"
