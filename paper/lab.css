@@ -5,7 +5,15 @@ header{position:static}
 h1{font-size:clamp(44px,4.55vw,64px);line-height:1.05}
 .intro p{margin-top:20px;font-size:clamp(16px,1.23vw,18px);max-width:43ch}
 .intro a,.notes a{font-weight:550;text-decoration:underline;text-decoration-color:#a8bfd2}
-.settings{margin-top:28px;padding-top:22px;border-top:1px solid var(--rule)}
+[hidden]{display:none!important}
+#model,.arm span,.outcomes span,#explain,#multiplier{overflow-wrap:anywhere}
+.settings{margin-top:14px}
+.recording{display:flex;gap:6px 16px;flex-wrap:wrap;align-items:center;font-size:14px}
+.recording button{min-height:44px;padding:8px 14px}
+.recording a{display:inline-flex;align-items:center;min-height:44px;gap:4px}
+.settings #feedback{font-size:14px;margin-top:5px}
+#feedback:empty{display:none}
+.setting-line{border-top:1px solid var(--rule);padding-top:18px;margin-top:18px}
 .setting-line,.sheet-heading,.arm,.key,.case-bar,.tools,.outcomes{display:flex;align-items:center}
 .setting-line,.sheet-heading,.key,.outcomes{justify-content:space-between}
 .segment button{min-width:50px;min-height:40px;font:16px var(--mono)}
@@ -48,6 +56,8 @@ h2{font-size:clamp(21px,1.7vw,26px);letter-spacing:-.035em}
 #question{margin-block:12px 16px;font-size:16px;min-height:4.5em;line-height:1.5;color:var(--ink)}
 .answers{display:flex;gap:7px}
 .answers span{font:16px var(--mono);text-align:center;border:1px solid #d4dce4;background:white;border-radius:6px;flex:1;padding:10px 0}
+.answers.long{flex-wrap:wrap}
+.answers.long span{flex:auto;padding-inline:5px}
 .answers .winner{background:#28567d;color:white;border-color:#28567d}
 .answers .absent{color:#5a6878;border-style:dashed;background:transparent}
 .outcomes{margin:14px 0 7px;font-size:15px;gap:4px;color:var(--muted)}
@@ -84,7 +94,7 @@ h2{font-size:clamp(21px,1.7vw,26px);letter-spacing:-.035em}
   .intro p{max-width:none;margin-top:13px}
   .settings h2{margin-top:14px}
   .settings .setting-line{gap:10px}
-  .settings{margin-top:20px;padding-top:16px}
+  .settings{margin-top:10px}
   .settings p{max-width:none}
   .protocol{padding-block:44px}
   #question{min-height:0}
@@ -95,6 +105,9 @@ h2{font-size:clamp(21px,1.7vw,26px);letter-spacing:-.035em}
   nav{gap:12px}
   h1{font-size:clamp(35px,11.1vw,48px)}
   .intro p{font-size:15px}
+  .recording{gap:0 12px;font-size:13px}
+  .recording button{padding-inline:9px}
+  .setting-line{margin-top:12px;padding-top:12px}
   .settings h2{font-size:18px}
   .settings p{font-size:15px;margin-top:6px}
   .notebook{--inset:16px}

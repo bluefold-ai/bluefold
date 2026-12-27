@@ -1,7 +1,8 @@
 (() => {
   const get = id => document.getElementById(id)
-  const recording = window.bluefoldRecording
-  const { score, show, report } = window.bluefoldExperiment
+  const example = window.bluefoldRecording
+  let recording = example
+  const { score, show, report, readRecording } = window.bluefoldExperiment
   const numbers = { 3: "three", 5: "five", 7: "seven" }
   const format = n => n.toLocaleString("en-US")
   const link = (mime, contents) => "data:" + mime + ";charset=utf-8," + encodeURIComponent(contents)
@@ -17,7 +18,7 @@
     return el
   }
 
-  const buttons = recording.cases.map(({ id }, index) => {
+  const buttons = example.cases.map((_, index) => {
     const button = document.createElement("button")
     button.addEventListener("click", () => inspect(index))
     button.addEventListener("keydown", e => {
@@ -49,6 +50,7 @@
     get("change").textContent = row.change
     get("change").className = row.after ? "hit" : "miss"
     get("question").textContent = row.question
+    get("draws").classList.toggle("long", row.draws.some(d => d.answer !== null && String(d.answer).length > 3))
     get("draws").replaceChildren(...row.draws.map(({ answer }, i) => {
       const cell = draw(answer ?? "–", answer === null ? "absent" : answer === row.answer ? "winner" : "")
       cell.setAttribute("aria-label", `Sample ${i + 1}, ${show(answer)}`)
@@ -68,7 +70,7 @@
     get("notice").textContent = ""
     // Batch rapid arrow-key navigation to stay below WebKit’s history update limit.
     clearTimeout(syncURL)
-    if (updateLink && location.protocol !== "file:") {
+    if (updateLink && recording === example && location.protocol !== "file:") {
       const url = new URL(location.href)
       url.search = new URLSearchParams({ k, q: row.id })
       url.hash = ""
@@ -88,9 +90,10 @@
     get("voted").textContent = `Vote of ${k}`
     get("base-tokens").textContent = format(before.totalTokens) + " tokens"
     get("vote-tokens").textContent = format(after.totalTokens) + " tokens"
-    get("multiplier").textContent = (after.totalTokens / before.totalTokens).toFixed(1) + "× the tokens"
-    get("verdict").textContent = `${met ? "Goal met" : "Goal missed"} · ${fixed} fixed, ${regressed} regressions`
-    get("finding").textContent = `The vote got ${after.pass} of ${rows.length} right. In ${recovered} of the ${fixed} fixes, the parser couldn’t read the greedy answer.`
+    get("multiplier").textContent = before.totalTokens ? (after.totalTokens / before.totalTokens).toFixed(1) + "× the tokens" : ""
+    get("verdict").textContent = `${met ? "Goal met" : "Goal missed"} · ${fixed} fixed, ${regressed} ${regressed === 1 ? "regression" : "regressions"}`
+    get("finding").textContent = `The vote got ${after.pass} of ${rows.length} right.` +
+      (recovered ? ` The parser couldn’t read the greedy answer in ${recovered} of the ${fixed} ${fixed === 1 ? "fix" : "fixes"}.` : "")
     buttons.forEach((button, i) => {
       const row = rows[i]
       const mark = hit => draw(hit ? "✓" : "×", hit ? "hit" : "miss")
@@ -102,10 +105,48 @@
     inspect(index, updateLink)
   }
 
+  function load(record) {
+    recording = record
+    const imported = record !== example
+    get("model").textContent = record.model
+    for (const id of ["share", "data", "compare", "example-summary", "example-method"]) get(id).hidden = imported
+    for (const id of ["reset", "custom-summary", "custom-method"]) get(id).hidden = !imported
+    if (imported) {
+      const counts = [3, 5, 7].map(k => score(recording, k).after.pass)
+      get("custom-summary").textContent = `Three samples scored ${counts[0]}/16, five scored ${counts[1]}/16 and seven scored ${counts[2]}/16 on your recording.`
+      if (location.protocol !== "file:") history.replaceState(null, "", location.pathname)
+      compare(study.k, selected, false)
+    } else {
+      restore()
+    }
+    get("feedback").textContent = imported ? "Recording loaded. The file stays on this device." : ""
+  }
+
+  get("load").onclick = () => get("recording").click()
+  get("recording").onchange = async event => {
+    const file = event.target.files[0]
+    if (!file) return
+    event.target.value = ""
+    get("load").disabled = get("reset").disabled = true
+    try {
+      if (file.size > 1024 * 1024) throw new Error("Choose a JSON recording up to 1 MiB.")
+      load(readRecording(await file.text()))
+    } catch (error) {
+      get("feedback").textContent = error instanceof DOMException ? "Couldn’t open the recording." : error.message
+    } finally {
+      get("load").disabled = get("reset").disabled = false
+    }
+  }
+  get("reset").onclick = () => {
+    load(example)
+    get("load").focus()
+  }
+
   get("previous").onclick = () => inspect(selected - 1)
   get("next").onclick = () => inspect(selected + 1)
   get("data").href = link("application/json", JSON.stringify(recording, null, 2) + "\n")
   get("share").onclick = async () => {
+    if (recording !== example) return
     const query = new URLSearchParams({ k: study.k, q: study.rows[selected].id })
     const url = "https://bluefold-ai.github.io/bluefold/paper/?" + query
     try {
@@ -130,6 +171,7 @@
   }
 
   function restore() {
+    if (recording !== example) return
     const params = new URLSearchParams(location.search)
     const count = Number(params.get("k"))
     const index = recording.cases.findIndex(c => c.id === params.get("q"))

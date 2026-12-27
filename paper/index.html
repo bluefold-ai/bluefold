@@ -43,8 +43,14 @@
         <div class="eyebrow">From paper to experiment</div>
         <h1>Can <span id="number">five</span> answers <em>beat one?</em></h1>
         <p><a href="https://arxiv.org/abs/2203.11171v4">Wang et al. <span aria-hidden="true">↗</span></a> call this method <strong>self-consistency</strong>. Sample several solutions and choose the most frequent answer. Can voting improve the score without losing any correct answers?</p>
-        <p>Replay 16 math problems with recorded answers from <strong>Qwen2.5 1.5B Instruct</strong>. Your browser counts the votes locally.</p>
+        <p>Replay 16 math problems with answers from <strong id="model">Qwen2.5 1.5B Instruct</strong>. Your browser reads the recording locally.</p>
         <div class="settings" hidden>
+          <div class="recording">
+            <button class="outline" id="load">Load recording</button>
+            <input id="recording" type="file" accept=".json,application/json" aria-label="Load recording JSON" hidden>
+            <a href="https://github.com/bluefold-ai/bluefold/tree/main/examples/paper-to-experiment#run-on-a-remote-gpu">Run on a remote GPU <span aria-hidden="true">↗</span></a>
+          </div>
+          <p id="feedback" role="status"></p>
           <div class="setting-line">
             <strong id="count-label">Samples per vote</strong>
             <div role="group" aria-labelledby="count-label" class="segment">
@@ -102,6 +108,7 @@
           <a id="save" download="bluefold-vote-5.md">Save report <span aria-hidden="true">↓</span></a>
           <a id="data" download="bluefold-recording.json">Get data <span aria-hidden="true">↓</span></a>
           <button id="share">Copy link</button>
+          <button id="reset" hidden>Reset demo</button>
           <span class="sr" id="notice" role="status"></span>
         </div>
       </div>
@@ -111,7 +118,8 @@
         <div>
           <div class="eyebrow">Method</div>
           <h2>What changed the score?</h2>
-          <p>Three and five samples both scored 8/16. Seven scored 9/16. Look at question 7 to see why an extra vote mattered.</p>
+          <p id="example-summary">Three and five samples both scored 8/16. Seven scored 9/16. Look at question 7 to see why an extra vote mattered.</p>
+          <p id="custom-summary" hidden></p>
           <a class="outline" id="compare" href="?k=7&amp;q=Q07">Inspect question 7 <span aria-hidden="true">↑</span></a>
         </div>
         <div class="notes">
@@ -122,7 +130,8 @@
           </details>
           <details>
             <summary>Check the experiment design</summary>
-            <p>We wrote 16 arithmetic problems with integer answers. For each problem we used one prompt, one worked example and the same Q4_K_M model. The baseline takes the most likely token at every step. The vote uses the first five of seven samples drawn at temperature 0.7.</p>
+            <p id="example-method">We wrote 16 arithmetic problems with integer answers. For each problem we used one prompt, one worked example and the same Q4_K_M model. The baseline takes the most likely token at every step. The vote uses the first five of seven samples drawn at temperature 0.7.</p>
+            <p id="custom-method" hidden>This view compares the recorded greedy answer with the most frequent answer among the first three, five or seven samples for each of the original 16 problems. Check the recording for your model and sampling settings.</p>
             <p>We chose five samples as the main test. Three and seven reuse the same draws. Our goal was more exact matches with zero regressions. Token totals include every prompt and completion, even when parsing failed.</p>
           </details>
           <details>
@@ -132,7 +141,7 @@
           </details>
           <details>
             <summary>Reproduce the study in Bluefold</summary>
-            <p>Use the <a href="https://github.com/bluefold-ai/bluefold/tree/main/examples/paper-to-experiment">Python example</a> to create an Eval project with the same answers and a change plan. You can also collect new answers with a local GGUF model.</p>
+            <p>Use the <a href="https://github.com/bluefold-ai/bluefold/tree/main/examples/paper-to-experiment">Python example</a> to create an Eval project with the same answers and a change plan. You can also collect new answers with a local GGUF model or a remote GPU server. Choose <strong>Load recording</strong> to open the resulting JSON file for these same 16 problems.</p>
             <p>Would a stricter vote still help? Require two matching answers and count abstentions. <a href="https://github.com/bluefold-ai/bluefold/issues/new?template=experiment.yml">Propose a follow-up on GitHub <span aria-hidden="true">↗</span></a></p>
           </details>
         </div>

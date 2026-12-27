@@ -4,6 +4,46 @@ window.bluefoldExperiment = (() => {
   const tokens = draw => draw.input + draw.output
   const sum = (rows, value) => rows.reduce((total, row) => total + value(row), 0)
 
+  function readRecording(text) {
+    let data
+    try {
+      data = JSON.parse(text)
+    } catch {
+      throw new Error("Choose the JSON file created by record.py.")
+    }
+    const reference = window.bluefoldRecording.cases
+    if (typeof data?.model !== "string" || !data.model.trim() || data.model.length > 1000 ||
+        /[\p{Cc}\p{Cs}\p{Zl}\p{Zp}`<>]/u.test(data.model)) {
+      throw new Error("The recording needs a valid model name.")
+    }
+    if (!Array.isArray(data.cases) || data.cases.length !== reference.length) {
+      throw new Error("Use a recording with all 16 original questions.")
+    }
+    // Copy only the fields needed for scoring. Server settings and prompts stay out of exports.
+    let total = 0
+    function generation(draw) {
+      const { answer, input, output } = draw ?? {}
+      if ((answer !== null && !Number.isSafeInteger(answer)) ||
+          ![input, output].every(n => Number.isSafeInteger(n) && n >= 0)) {
+        throw new Error("Check the integer answers and nonnegative token counts in the recording.")
+      }
+      total += input + output
+      if (!Number.isSafeInteger(total)) throw new Error("The token totals are too large to compare.")
+      return { answer, input, output }
+    }
+    const cases = reference.map(({ id, question, expected }, index) => {
+      const row = data.cases[index]
+      if (row?.id !== id || row.question !== question || row.expected !== expected) {
+        throw new Error(`Use the original questions and answers in order. Check ${id}.`)
+      }
+      if (!Array.isArray(row.samples) || row.samples.length !== 7) {
+        throw new Error(`Expected seven samples for ${id}.`)
+      }
+      return { id, question, expected, greedy: generation(row.greedy), samples: row.samples.map(generation) }
+    })
+    return { model: data.model.trim(), cases }
+  }
+
   function vote(samples) {
     const counts = new Map()
     for (const { answer } of samples) {
@@ -38,6 +78,7 @@ window.bluefoldExperiment = (() => {
 
   function report(recording, result) {
     const { k, rows, before, after, fixed, regressed, recovered, met } = result
+    const example = recording === window.bluefoldRecording
     return [
       "# Bluefold · From paper to experiment",
       "",
@@ -45,7 +86,8 @@ window.bluefoldExperiment = (() => {
       "",
       "Can voting improve exact matches over greedy decoding without breaking any correct answers?",
       "",
-      `[Replay this comparison](https://bluefold-ai.github.io/bluefold/paper/?k=${k}) · [Code and method](https://github.com/bluefold-ai/bluefold/tree/main/examples/paper-to-experiment)`,
+      (example ? `[Replay this comparison](https://bluefold-ai.github.io/bluefold/paper/?k=${k}) · ` : "") +
+        "[Code and method](https://github.com/bluefold-ai/bluefold/tree/main/examples/paper-to-experiment)",
       "",
       `**Goal ${met ? "met" : "missed"}.** The vote fixed ${fixed} cases and introduced ${regressed} regressions. Of the fixes, ${recovered} had an unparsed greedy answer.`,
       "",
@@ -56,11 +98,13 @@ window.bluefoldExperiment = (() => {
       "",
       "## Method",
       "",
-      `We used ${recording.model} (Q4_K_M), ${recording.runtime}. The GGUF file has SHA-256 digest \`${recording.sha256}\`.`,
+      example ? `We used ${recording.model} (Q4_K_M), ${recording.runtime}. The GGUF file has SHA-256 digest \`${recording.sha256}\`.`
+        : `Results from a recording of \`${recording.model}\` loaded in this browser.`,
       "",
-      `One greedy answer at temperature 0 vs. the first ${k} of seven draws at 0.7, using identical prompts. Five is the primary comparison. Three and seven reuse the same draws for exploration.`,
+      example ? `One greedy answer at temperature 0 vs. the first ${k} of seven draws at 0.7, using identical prompts. Five is the primary comparison. Three and seven reuse the same draws for exploration.`
+        : `One greedy answer vs. a vote over the first ${k} of seven recorded samples per question.`,
       "",
-      "The most frequent parsed integer wins. The first tied answer wins a tie. Unparsed answers abstain but still consume tokens. No parsed answer counts as a miss. This small exercise measures formatting as well as arithmetic. It cannot establish a general effect or reproduce the paper’s benchmark scores.",
+      "The most frequent parsed integer wins. The first tied answer wins a tie. Unparsed answers abstain but still consume tokens. If no answer parses, the question counts as a miss. This small exercise measures formatting as well as arithmetic. It cannot establish a general effect or reproduce the paper’s benchmark scores.",
       "",
       "| Case | Expected | Greedy | Samples in order | Vote | Outcome |",
       "| --- | ---: | ---: | --- | ---: | --- |",
@@ -73,5 +117,5 @@ window.bluefoldExperiment = (() => {
     ].join("\n")
   }
 
-  return { score, vote, report, show }
+  return { score, vote, report, show, readRecording }
 })()
