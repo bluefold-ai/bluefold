@@ -122,6 +122,10 @@ summary:hover{color:var(--link)}
 .community-intro p a:hover{text-decoration-color:currentColor}
 .community-links{display:flex;flex-wrap:wrap;gap:0 22px;margin-top:18px}
 .community-links a{display:flex;align-items:center;gap:6px;min-height:44px;font-weight:500}
+.other-tasks{margin-top:20px;max-width:23rem;border-top:1px solid var(--rule)}
+.other-tasks summary,.other-tasks a{font-size:16px;min-height:44px}
+.other-tasks a{display:flex;align-items:center}
+.contributions li:first-child a::after{content:"→"}
 .contributions{padding:0;margin:0;list-style:none}
 .contributions li+li{border-top:1px solid var(--rule)}
 .contributions a{display:grid;grid-template-columns:1fr auto;column-gap:20px;padding:20px 0}
@@ -299,7 +303,7 @@ summary:hover{color:var(--link)}
 @media(max-width:380px){
   .wrap{width:91%}
   h1{font-size:11.4vw}
-  nav a[href="#community"]{display:none}
+  .nav nav a:last-child{display:none}
   .hero>.wrap{padding-top:30px}
   .community-links{gap:0 14px;font-size:15px}
   .community-links .outline{padding-inline:12px}

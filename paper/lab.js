@@ -2,12 +2,14 @@
   const get = id => document.getElementById(id)
   const example = window.bluefoldRecording
   let recording = example
-  const { score, show, report, readRecording } = window.bluefoldExperiment
+  const { score, show, report, readRecording, compareOrder } = window.bluefoldExperiment
   const numbers = { 3: "three", 5: "five", 7: "seven" }
   const format = n => n.toLocaleString("en-US")
   const link = (mime, contents) => "data:" + mime + ";charset=utf-8," + encodeURIComponent(contents)
   let study
   let selected
+  let changes
+  let orderIndex
   let resetShare
   let syncURL
 
@@ -41,7 +43,73 @@
     return reason + (missing ? ` The parser skipped ${missing} ${missing === 1 ? "answer" : "answers"} (–).` : "")
   }
 
-  function inspect(index, updateLink = true) {
+  function showDraws(list, draws, winner) {
+    list.classList.toggle("long", draws.some(d => d.answer !== null && String(d.answer).length > 3))
+    list.replaceChildren(...draws.map(({ answer }, i) => {
+      const cell = draw(answer ?? "–", answer === null ? "absent" : answer === winner ? "winner" : "")
+      cell.setAttribute("aria-label", `Sample ${i + 1}, ${show(answer)}`)
+      cell.setAttribute("role", "img")
+      return cell
+    }))
+  }
+
+  function renderOrder() {
+    const { k, after, rows } = study
+    const comparison = compareOrder(study)
+    changes = comparison.changes
+    get("order-k").textContent = numbers[k]
+    get("recorded-score").textContent = `${after.pass}/${rows.length}`
+    get("reversed-score").textContent = `${comparison.pass}/${rows.length}`
+    get("order-tokens").textContent = format(after.totalTokens) + " tokens in either order"
+    const flips = changes.filter(c => c.flipped).length
+    get("order-finding").textContent = changes.length
+      ? `The winner changes on ${changes.length} ${changes.length === 1 ? "question" : "questions"}. ` +
+        (flips ? `${flips} ${flips === 1 ? "switches" : "switch"} between correct and missed. ` : "All still miss. ") +
+        "Select a question to inspect the tie."
+      : "Reversing the samples left every winning answer unchanged."
+    get("order-changes").hidden = !changes.length
+    get("order-rows").replaceChildren(...changes.map(({ index, reversed, flipped }) => {
+      const row = rows[index]
+      const tr = document.createElement("tr")
+      const label = document.createElement("th")
+      label.scope = "row"
+      const button = document.createElement("button")
+      button.textContent = row.id
+      button.setAttribute("aria-controls", "order-case")
+      button.onclick = () => inspect(index, true, true)
+      label.append(button)
+      tr.append(label)
+      for (const value of [row.answer, reversed, flipped ? row.after ? "Regressed" : "Fixed" : "Still missed"]) {
+        const cell = document.createElement("td")
+        cell.textContent = value
+        tr.append(cell)
+      }
+      if (flipped) tr.lastChild.className = row.after ? "regressed" : "fixed"
+      return tr
+    }))
+  }
+
+  function orderCase(index) {
+    return changes.find(c => c.index === index) || changes.find(c => c.flipped) || changes[0]
+  }
+
+  function inspectOrder(index) {
+    const active = orderCase(index)
+    orderIndex = active?.index ?? index
+    if (!active) return
+    const row = study.rows[orderIndex]
+    const { reversed, flipped } = active
+    for (const [i, button] of get("order-rows").querySelectorAll("button").entries()) {
+      button.setAttribute("aria-pressed", String(changes[i] === active))
+    }
+    get("order-case").textContent = `${row.id} · Expected ${row.expected}`
+    showDraws(get("recorded-draws"), row.draws, row.answer)
+    showDraws(get("reversed-draws"), [...row.draws].reverse(), reversed)
+    get("order-explain").textContent = `${row.answer} wins in recorded order. ${reversed} wins in reverse.` +
+      (flipped ? "" : " Both are wrong.") + (row.draws.some(d => d.answer === null) ? " Dashes mark unparsed answers, which skip the vote." : "")
+  }
+
+  function inspect(index, updateLink = true, fromOrder = false) {
     const { rows, k } = study
     selected = (index + rows.length) % rows.length
     const row = rows[selected]
@@ -50,13 +118,7 @@
     get("change").textContent = row.change
     get("change").className = row.after ? "hit" : "miss"
     get("question").textContent = row.question
-    get("draws").classList.toggle("long", row.draws.some(d => d.answer !== null && String(d.answer).length > 3))
-    get("draws").replaceChildren(...row.draws.map(({ answer }, i) => {
-      const cell = draw(answer ?? "–", answer === null ? "absent" : answer === row.answer ? "winner" : "")
-      cell.setAttribute("aria-label", `Sample ${i + 1}, ${show(answer)}`)
-      cell.setAttribute("role", "img")
-      return cell
-    }))
+    showDraws(get("draws"), row.draws, row.answer)
     get("outcomes").replaceChildren(...[
       ["Greedy", show(row.greedy.answer)], ["Vote", show(row.answer)], ["Expected", row.expected],
     ].map(([label, value]) => {
@@ -65,25 +127,32 @@
       return item
     }))
     get("explain").textContent = explain(row)
+    inspectOrder(selected)
     clearTimeout(resetShare)
     get("share").textContent = "Copy link"
+    get("order-share").textContent = "Copy comparison link"
     get("notice").textContent = ""
     // Batch rapid arrow-key navigation to stay below WebKit’s history update limit.
     clearTimeout(syncURL)
     if (updateLink && recording === example && location.protocol !== "file:") {
       const url = new URL(location.href)
-      url.search = new URLSearchParams({ k, q: row.id })
-      url.hash = ""
+      url.search = new URLSearchParams({ k, q: fromOrder ? rows[orderIndex].id : row.id })
+      url.hash = fromOrder ? "order" : ""
       syncURL = setTimeout(() => history.replaceState(null, "", url), 160)
     }
   }
 
-  function compare(k, index, updateLink = true) {
+  function compare(k, index, updateLink = true, fromOrder = false) {
     study = score(recording, k)
+    renderOrder()
+    if (fromOrder) index = orderCase(index)?.index ?? index
     const { rows, before, after, fixed, regressed, recovered, met } = study
     get("number").textContent = numbers[k]
     for (const button of document.querySelectorAll("[data-k]")) {
       button.setAttribute("aria-pressed", String(Number(button.dataset.k) === k))
+    }
+    for (const button of document.querySelectorAll("[data-order-k]")) {
+      button.setAttribute("aria-pressed", String(Number(button.dataset.orderK) === k))
     }
     get("baseline").textContent = `${before.pass}/${rows.length}`
     get("candidate").textContent = `${after.pass}/${rows.length}`
@@ -102,14 +171,14 @@
     })
     get("save").href = link("text/markdown", report(recording, study))
     get("save").download = `bluefold-vote-${k}.md`
-    inspect(index, updateLink)
+    inspect(index, updateLink, fromOrder)
   }
 
   function load(record) {
     recording = record
     const imported = record !== example
     get("model").textContent = record.model
-    for (const id of ["share", "data", "compare", "example-summary", "example-method"]) get(id).hidden = imported
+    for (const id of ["share", "order-share", "data", "compare", "example-summary", "example-method"]) get(id).hidden = imported
     for (const id of ["reset", "custom-summary", "custom-method"]) get(id).hidden = !imported
     if (imported) {
       const counts = [3, 5, 7].map(k => score(recording, k).after.pass)
@@ -145,22 +214,30 @@
   get("previous").onclick = () => inspect(selected - 1)
   get("next").onclick = () => inspect(selected + 1)
   get("data").href = link("application/json", JSON.stringify(recording, null, 2) + "\n")
-  get("share").onclick = async () => {
+  async function copyLink(button, index, hash) {
     if (recording !== example) return
-    const query = new URLSearchParams({ k: study.k, q: study.rows[selected].id })
-    const url = "https://bluefold-ai.github.io/bluefold/paper/?" + query
+    const label = button.id === "share" ? "Copy link" : "Copy comparison link"
+    const query = new URLSearchParams({ k: study.k, q: study.rows[index].id })
+    const url = "https://bluefold-ai.github.io/bluefold/paper/?" + query + hash
     try {
       await navigator.clipboard.writeText(url)
-      get("share").textContent = "Copied"
+      get("order-share").textContent = "Copy comparison link"
+      get("share").textContent = "Copy link"
+      button.textContent = "Copied"
       get("notice").textContent = "Link to this comparison copied."
       clearTimeout(resetShare)
-      resetShare = setTimeout(() => { get("share").textContent = "Copy link" }, 2000)
+      resetShare = setTimeout(() => { button.textContent = label }, 2000)
     } catch {
       window.prompt("Copy this link to share the current question.", url)
     }
   }
   for (const button of document.querySelectorAll("[data-k]")) {
     button.onclick = () => compare(Number(button.dataset.k), selected)
+  }
+  get("share").onclick = () => copyLink(get("share"), selected, "")
+  get("order-share").onclick = () => copyLink(get("order-share"), orderIndex, "#order")
+  for (const button of document.querySelectorAll("[data-order-k]")) {
+    button.onclick = () => compare(Number(button.dataset.orderK), orderIndex, true, true)
   }
   get("compare").onclick = e => {
     if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return
@@ -181,4 +258,5 @@
   restore()
   document.querySelector(".settings").hidden = false
   document.querySelector(".notebook").hidden = false
+  get("order").hidden = false
 })()

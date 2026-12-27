@@ -63,6 +63,7 @@
             <h2 id="verdict"></h2>
             <p id="finding"></p>
           </div>
+          <a class="order-link" href="#order">Check the vote order <span aria-hidden="true">↓</span></a>
         </div>
         <noscript>Enable JavaScript to count the votes or <a href="https://github.com/bluefold-ai/bluefold/tree/main/examples/paper-to-experiment">run the experiment locally</a>.</noscript>
       </div>
@@ -110,6 +111,53 @@
           <button id="share">Copy link</button>
           <button id="reset" hidden>Reset demo</button>
           <span class="sr" id="notice" role="status"></span>
+        </div>
+      </div>
+    </section>
+    <section id="order" aria-labelledby="order-heading" hidden>
+      <div class="wrap protocol">
+        <div class="order-intro">
+          <div class="eyebrow">Community experiment</div>
+          <h2 id="order-heading">Can order change the score?</h2>
+          <p>Reverse the first <span id="order-k"></span> samples for each question. The answers and token counts stay the same. When two or more answers tie for first place, the first one we see wins.</p>
+          <div class="setting-line">
+            <strong id="order-label">Samples per vote</strong>
+            <div role="group" aria-labelledby="order-label" class="segment">
+              <button data-order-k="3" aria-pressed="false">3</button>
+              <button data-order-k="5" aria-pressed="true">5</button>
+              <button data-order-k="7" aria-pressed="false">7</button>
+            </div>
+          </div>
+          <p id="order-finding" role="status"></p>
+        </div>
+        <div class="order-sheet">
+          <div class="order-score">
+            <div>Recorded<strong id="recorded-score"></strong></div>
+            <div>Reversed<strong id="reversed-score"></strong></div>
+            <span id="order-tokens"></span>
+          </div>
+          <div id="order-changes">
+            <table aria-label="Questions with different winning answers. Select a row to inspect the samples.">
+              <thead>
+                <tr><th scope="col">Question</th><th scope="col">Recorded</th><th scope="col">Reversed</th><th scope="col">Result</th></tr>
+              </thead>
+              <tbody id="order-rows"></tbody>
+            </table>
+            <div class="order-detail">
+              <div aria-live="polite" aria-atomic="true">
+                <h3 id="order-case"></h3>
+                <div class="vote-line">Recorded<div class="answers" id="recorded-draws"></div></div>
+                <div class="vote-line">Reversed<div class="answers" id="reversed-draws"></div></div>
+                <p id="order-explain"></p>
+              </div>
+              <button id="order-share">Copy comparison link</button>
+            </div>
+          </div>
+        </div>
+        <div class="order-review">
+          <p>Two orders on one recording can’t tell us which order works better in general.</p>
+          <strong>Would you flag every tie or only the ones that could change a result?</strong>
+          <a href="https://github.com/bluefold-ai/bluefold/issues/7">Review the scoring rule on GitHub <span aria-hidden="true">↗</span></a>
         </div>
       </div>
     </section>

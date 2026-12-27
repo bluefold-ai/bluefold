@@ -74,6 +74,22 @@ window.bluefoldExperiment = (() => {
     return { k, rows, before, after, fixed, regressed, recovered, met }
   }
 
+  // Reverse only the samples that took part in this vote. Leave the recording,
+  // primary comparison and exported report in generation order.
+  function compareOrder(study) {
+    const changes = []
+    let pass = study.after.pass
+    for (const [index, row] of study.rows.entries()) {
+      const reversed = vote([...row.draws].reverse()).answer
+      if (reversed === row.answer) continue
+      const correct = reversed === row.expected
+      const flipped = correct !== row.after
+      if (flipped) pass += correct ? 1 : -1
+      changes.push({ index, reversed, flipped })
+    }
+    return { pass, changes }
+  }
+
   const show = answer => answer === null ? "Unparsed" : String(answer)
 
   function report(recording, result) {
@@ -117,5 +133,5 @@ window.bluefoldExperiment = (() => {
     ].join("\n")
   }
 
-  return { score, vote, report, show, readRecording }
+  return { score, vote, report, show, readRecording, compareOrder }
 })()

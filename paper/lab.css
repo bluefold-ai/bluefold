@@ -156,3 +156,48 @@ h2{font-size:clamp(21px,1.7vw,26px);letter-spacing:-.035em}
   #questions button:hover,.case-bar button:hover{transform:translateY(-2px)}
   #questions button:active,.case-bar button:active{transform:translateY(1px)}
 }
+.order-link,.order-review a,#order-share{font-size:15px;display:inline-flex;align-items:center;gap:6px;min-height:44px;color:var(--link);font-weight:550}
+#order{border-top:1px solid var(--rule)}
+.order-intro p{max-width:45ch}
+#order .protocol{row-gap:18px}
+@media(min-width:981px){
+  #order .protocol{grid-template-rows:auto 1fr}
+  .order-sheet{grid-column:2;grid-row:1/3}
+}
+.order-review p{margin-top:0}
+.order-review strong{display:block;margin-top:18px;padding-top:18px;border-top:1px solid var(--rule)}
+.order-score,.vote-line{display:flex;align-items:center;gap:18px}
+.order-score{font-size:15px;padding-bottom:16px}
+.order-score strong{display:block;font-size:clamp(34px,3vw,46px);line-height:1.25;letter-spacing:-.05em;font-variant-numeric:tabular-nums}
+.order-score div{flex:1}
+.order-score div:nth-child(2) strong{color:var(--link)}
+#order-tokens{color:var(--muted);font:14px/1.5 var(--mono);width:14ch}
+#order-changes table{border-block:1px solid var(--rule);table-layout:fixed}
+#order-changes th,#order-changes td{overflow-wrap:anywhere;white-space:normal}
+#order-changes th:first-child{width:20%}
+#order-changes th:last-child{width:25%}
+#order-changes tr:has([aria-pressed=true]){box-shadow:inset 3px 0 var(--link)}
+#order-changes tbody button{min-height:44px}
+#order-changes tbody th{padding-block:0}
+#order-changes .regressed{color:#974632}
+#order-changes .fixed{color:#166251}
+.order-detail{padding:20px;background:#f5f8fb;font-size:14px}
+.order-detail h3{font-size:18px;margin-bottom:12px}
+.vote-line{display:grid;grid-template-columns:9ch minmax(0,1fr);gap:8px;color:var(--muted);margin-top:6px}
+.vote-line .answers{color:var(--ink)}
+.vote-line .answers span{padding-block:6px}
+.order-detail p{font-size:14px;margin-top:12px}
+#order-share{padding:0;margin-bottom:-10px;font-size:14px}
+#order-share:hover{text-decoration:underline;text-underline-offset:4px}
+@media(max-width:980px){
+  .order-intro p{max-width:none}
+}
+@media(max-width:650px){
+  #order .protocol{gap:20px}
+  .order-intro p,.order-review{margin-top:12px;font-size:15px}
+  .order-detail{padding:14px}
+  #order-tokens{font-size:12px}
+  .order-score{gap:8px}
+  .vote-line{display:block;font-size:13px}
+  .vote-line .answers{margin-top:4px}
+}

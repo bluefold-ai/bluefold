@@ -43,7 +43,7 @@
      <div class="wrap">
       <div class="intro">
         <h1>An agent for <em>AI engineers</em> and researchers.</h1>
-        <p>Read papers, run experiments, evaluate agents, and fine-tune models in one open-source workspace.</p>
+        <p>Find where your agent fails. Test a new prompt or fine-tune a model, then check what improved and what broke.</p>
         <div class="actions">
           <a class="primary" href="#download">Download Bluefold <span aria-hidden="true">↓</span></a>
           <a class="outline" href="https://github.com/bluefold-ai/bluefold">Explore on GitHub <span aria-hidden="true">↗</span></a>
@@ -205,28 +205,32 @@
         <div class="community-intro">
           <div class="eyebrow"><img src="icon.svg" loading="lazy" width="26" height="26" alt="">Community</div>
           <h2 id="community-title">Help build Bluefold</h2>
-          <p>Bring a research question, a test case, or a result someone else can reproduce. To start without installing anything, <a href="#stability">try the demo</a> and <a href="https://github.com/bluefold-ai/bluefold/issues/1">tell us what you would test next</a>.</p>
+          <p>How can we tell if an agent really improved? Try a recorded experiment, challenge a scoring rule, or bring a failure case of your own.</p>
           <div class="community-links">
-            <a class="outline" href="https://github.com/bluefold-ai/bluefold/issues/4">Start contributing <span aria-hidden="true">↗</span></a>
-            <a href="https://github.com/bluefold-ai/bluefold/blob/main/ROADMAP.md">Roadmap <span aria-hidden="true">↗</span></a>
+            <a class="outline" href="community/">Find a project <span aria-hidden="true">→</span></a>
+            <a href="https://github.com/bluefold-ai/bluefold/issues/4">Start on GitHub <span aria-hidden="true">↗</span></a>
           </div>
+          <details class="other-tasks">
+            <summary>More ways to contribute</summary>
+            <a href="https://github.com/bluefold-ai/bluefold/issues?q=is%3Aissue%20is%3Aopen%20label%3A%22good%20first%20issue%22">Find a first issue</a>
+            <a href="https://github.com/bluefold-ai/bluefold/issues/new?template=experiment.yml">Propose an experiment</a>
+            <a href="https://github.com/bluefold-ai/bluefold/issues/new?template=case.yml">Share a failure case</a>
+            <a href="https://github.com/bluefold-ai/bluefold/issues/new?template=compatibility.yml">Report a hardware test</a>
+            <a href="https://github.com/bluefold-ai/bluefold/blob/9326ba50a886addde462f0a5adb1011732cd329d/ROADMAP.md">Read the roadmap</a>
+          </details>
         </div>
-        <ul class="contributions">
-          <li><a href="https://github.com/bluefold-ai/bluefold/issues/new?template=experiment.yml">
-            <strong>Propose an experiment</strong>
-            <span>Share a public source, a baseline, and one measurable change.</span>
+        <ul class="contributions" aria-label="Open technical reviews">
+          <li><a href="paper/?k=3&amp;q=Q08#order">
+            <strong>Same answers, different score</strong>
+            <span>See why reversing three votes changed the score from 8/16 to 5/16 without spending another token.</span>
           </a></li>
-          <li><a href="https://github.com/bluefold-ai/bluefold/issues?q=is%3Aissue%20is%3Aopen%20label%3A%22good%20first%20issue%22">
-            <strong>Find a first issue</strong>
-            <span>Check a citation, a deadline, or a tool retry with synthetic data.</span>
+          <li><a href="https://github.com/bluefold-ai/bluefold/issues/8">
+            <strong>Keep two traces separate</strong>
+            <span>How should a preview handle a parent span that belongs to a different run?</span>
           </a></li>
-          <li><a href="https://github.com/bluefold-ai/bluefold/issues/new?template=case.yml">
-            <strong>Share a failure case</strong>
-            <span>Invent a small example and a check that catches the mistake.</span>
-          </a></li>
-          <li><a href="https://github.com/bluefold-ai/bluefold/issues/new?template=compatibility.yml">
-            <strong>Share your test results</strong>
-            <span>Tell us what worked or failed on your hardware.</span>
+          <li><a href="https://github.com/bluefold-ai/bluefold/issues/9">
+            <strong>Should a truncated answer count?</strong>
+            <span>Test a reply that hits its token limit just after giving the right answer.</span>
           </a></li>
         </ul>
       </div>
@@ -254,7 +258,7 @@
           <a href="https://github.com/bluefold-ai/bluefold#command-line">Install the CLI <span aria-hidden="true">↗</span></a>
         </div>
        </div>
-        <div class="end"><a class="brand" href="#top"><img loading="lazy" src="icon.svg" width="32" height="32" alt="">Bluefold</a><span>Open source under Apache 2.0</span><a href="https://github.com/bluefold-ai/bluefold/blob/main/CONTRIBUTING.md">Contribute <span aria-hidden="true">↗</span></a><a href="https://github.com/bluefold-ai/bluefold/issues/new/choose">Report an issue <span aria-hidden="true">↗</span></a></div>
+        <div class="end"><a class="brand" href="#top"><img loading="lazy" src="icon.svg" width="32" height="32" alt="">Bluefold</a><span>Open source under Apache 2.0</span><a href="community/">Contribute <span aria-hidden="true">↗</span></a><a href="https://github.com/bluefold-ai/bluefold/issues/new/choose">Report an issue <span aria-hidden="true">↗</span></a></div>
       </div>
   </footer>
 </body>
