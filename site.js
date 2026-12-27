@@ -99,8 +99,8 @@
   const captions = {
     eval: "Two failed refund lookups in the execution trace",
     score: "Task outcomes, evidence coverage and efficiency for the refund agent",
-    verify: "Verify a planned change against the baseline and record a decision",
-    repeat: "Decision history with results and reasons for each change",
+    verify: "Seven of eight cases pass, but a regression on RF-012 prevents the suite from meeting its goal",
+    repeat: "Decision history with saved measurements and a link to investigate RF-012",
     research: "Research showing suggested topics and papers",
     train: "Train with your own files, Eval corrections, or the built-in sample",
     agent: "Example agent diagnosis with numbered evidence and a proposed change"
