@@ -6,13 +6,13 @@
   <meta name="page-type" content="software">
   <meta name="site-kind" content="software">
   <meta name="theme-color" content="#fdfdfb">
-  <title>Bluefold — An agent for AI engineers and researchers</title>
-  <meta name="description" content="Read papers, run experiments, evaluate agents, and fine-tune models in one open-source workspace. Use Codex, Claude Code, or a model on a local or remote GPU.">
+  <title>Bluefold — Build better agents and models</title>
+  <meta name="description" content="Find what makes your agent better, faster, and cheaper. Verify every change. Build an evaluation set from real failures and track improvements over time.">
   <link rel="canonical" href="https://bluefold-ai.github.io/bluefold/">
-  <meta property="og:title" content="Bluefold — An agent for AI engineers and researchers">
-  <meta property="og:description" content="Read papers, run experiments, evaluate agents, and fine-tune models in one open-source workspace. Use Codex, Claude Code, or a model on a local or remote GPU.">
+  <meta property="og:title" content="Bluefold — Build better agents and models">
+  <meta property="og:description" content="Find what makes your agent better, faster, and cheaper. Verify every change. Build an evaluation set from real failures and track improvements over time.">
   <meta property="og:image" content="https://bluefold-ai.github.io/bluefold/assets/bluefold.png">
-  <meta property="og:image:alt" content="Bluefold. An agent for AI engineers and researchers.">
+  <meta property="og:image:alt" content="Bluefold. Build better agents and models.">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta name="twitter:card" content="summary_large_image">
@@ -31,7 +31,7 @@
     <a class="brand" href="#top"><img src="icon.svg" width="32" height="32" alt="">Bluefold</a>
     <nav aria-label="Main">
       <a href="#desktop">Workspace</a>
-      <a href="paper/index.html">Demo</a>
+      <a href="#example">Demo</a>
       <a href="#community">Community</a>
       <a href="https://github.com/bluefold-ai/bluefold/blob/main/docs/desktop.md">Docs</a>
       <a href="https://github.com/bluefold-ai/bluefold">GitHub <span aria-hidden="true">↗</span></a>
@@ -42,20 +42,20 @@
     <section class="hero" data-enter>
      <div class="wrap">
       <div class="intro">
-        <h1>An agent for <em>AI engineers</em> and researchers.</h1>
-        <p>Find where your agent fails. Test a new prompt or fine-tune a model, then check what improved and what broke.</p>
+        <h1>Build better <em>agents and models.</em></h1>
+        <p>Find what makes your agent better, faster, and cheaper. <strong>Verify every change.</strong></p>
         <div class="actions">
           <a class="primary" href="#download">Download Bluefold <span aria-hidden="true">↓</span></a>
           <a class="outline" href="https://github.com/bluefold-ai/bluefold">Explore on GitHub <span aria-hidden="true">↗</span></a>
         </div>
-        <span class="platforms">Available on macOS, Windows and Linux</span>
+        <span class="platforms">Open-source desktop app · macOS, Windows &amp; Linux</span>
       </div>
       <img class="fold" src="assets/fold.svg" alt="" width="480" height="432" fetchpriority="high">
       <div class="paths" role="group" aria-label="Explore the workspace">
-        <a href="#research"><span>01</span>Read a paper</a>
-        <a href="#experiment"><span>02</span>Test a prompt</a>
-        <a href="#stability"><span>03</span>Test an agent</a>
-        <a href="#train"><span>04</span>Fine-tune a model</a>
+        <a href="#evaluate"><span>01</span>Find failures</a>
+        <a href="#suite"><span>02</span>Build an eval set</a>
+        <a href="#experiment"><span>03</span>Test a change</a>
+        <a href="#history"><span>04</span>Review history</a>
       </div>
      </div>
     </section>
@@ -63,102 +63,70 @@
      <div class="wrap">
       <div class="section-head">
         <div><div class="eyebrow">The Bluefold workspace</div>
-          <h2>From paper to experiment</h2>
+          <h2>Turn failures into tests.</h2>
         </div>
-        <p>Can five answers beat one? Test a voting rule on 16 math problems. Replay our answers or <a href="https://github.com/bluefold-ai/bluefold/blob/main/docs/remote-gpu.md">use your own remote GPU</a>. <a href="paper/index.html">Try the interactive demo <span aria-hidden="true">→</span></a></p>
+        <p>Build an evaluation set from your own tasks. Try a new prompt, <a href="#research">test an idea from a paper</a> or <a href="#train">fine-tune a model</a>. Keep a history of what worked, what broke and why.</p>
       </div>
       <div class="tour">
         <div class="choices">
-          <details name="tour" id="research" open data-view="research">
-            <summary><span aria-hidden="true">01</span>Find a paper worth testing</summary>
-            <p>Search arXiv and save papers to your local library. Ask your agent to suggest an experiment from an abstract, then check its excerpt against the paper.</p>
-            <a href="https://github.com/bluefold-ai/bluefold/blob/main/docs/research.md">Open the research guide <span aria-hidden="true">↗</span></a>
+          <details name="tour" id="evaluate" open data-view="eval">
+            <summary><span aria-hidden="true">01</span>Find a failure</summary>
+            <p>A refund agent reported success even though both lookups failed. Inspect the tool calls in the sample, or open a session from your own agent.</p>
+            <a href="https://github.com/bluefold-ai/bluefold/blob/main/docs/eval.md#connect-an-agent">Connect your agent <span aria-hidden="true">↗</span></a>
+          </details>
+          <details name="tour" id="suite" data-view="score">
+            <summary><span aria-hidden="true">02</span>Build your evaluation set</summary>
+            <p>Save the failed task with its expected answer. Include a case that already passes, like a refund with a valid receipt, so you can catch regressions.</p>
+            <a href="https://github.com/bluefold-ai/bluefold/blob/main/docs/eval.md#keep-a-regression-suite">Save a regression case <span aria-hidden="true">↗</span></a>
           </details>
           <details name="tour" id="plan" data-view="agent">
-            <summary><span aria-hidden="true">02</span>Plan one change</summary>
-            <p>Inspect a failed run or ask your agent to look for patterns. Attach a saved paper to a change plan and choose the result that would count as an improvement.</p>
+            <summary><span aria-hidden="true">03</span>Plan one change</summary>
+            <p>Choose what to change and how to measure it. Ask your assistant to suggest a fix, or write your own. Set a target for accuracy, latency or cost per pass.</p>
             <a href="https://github.com/bluefold-ai/bluefold/blob/main/docs/eval.md#plan-and-verify-a-change">Plan an experiment <span aria-hidden="true">↗</span></a>
           </details>
           <details name="tour" id="experiment" data-view="experiment">
-            <summary><span aria-hidden="true">03</span>Compare two prompts</summary>
-            <p>Test both instructions on the same cases. Review the messages before sending them. See which answers improved and which previously correct answers broke.</p>
-            <a href="https://github.com/bluefold-ai/bluefold/blob/main/docs/eval.md#compare-two-prompts">Run a prompt test <span aria-hidden="true">↗</span></a>
+            <summary><span aria-hidden="true">04</span>Test a prompt</summary>
+            <p>Tell the agent to report “unknown” if neither lookup returns a receipt. Run both prompts on the same cases and check which answers changed.</p>
+            <a href="#example">Compare the results <span aria-hidden="true">↓</span></a>
           </details>
-          <details name="tour" id="evaluate" data-view="eval">
-            <summary><span aria-hidden="true">04</span>Inspect an agent run</summary>
-            <p>Preview a local Codex or Claude Code session. Follow the tool calls, check the retries, and compare the final answer with what the task required.</p>
-            <a href="https://github.com/bluefold-ai/bluefold/blob/main/docs/eval.md#connect-an-agent">Connect an agent <span aria-hidden="true">↗</span></a>
+          <details name="tour" id="research" data-view="research">
+            <summary><span aria-hidden="true">05</span>Test a research idea</summary>
+            <p>Can five answers beat one? Try a voting rule from a paper on 16 math problems and compare accuracy with token use.</p>
+            <a href="paper/index.html">Try the voting experiment <span aria-hidden="true">↗</span></a>
           </details>
           <details name="tour" id="train" data-view="train">
-            <summary><span aria-hidden="true">05</span>Fine-tune a model</summary>
-            <p>Start with the sample or review your own examples for SFT or DPO. Compare the base model and the fine-tuned model on the same held-out questions.</p>
+            <summary><span aria-hidden="true">06</span>Fine-tune a model</summary>
+            <p>Turn reviewed corrections into training examples. Compare the base and fine-tuned models on questions you held out of training.</p>
             <a href="https://github.com/bluefold-ai/bluefold#try-fine-tuning">Try the training example <span aria-hidden="true">↗</span></a>
           </details>
           <details name="tour" id="verify" data-view="stability">
-            <summary><span aria-hidden="true">06</span>Check repeatability</summary>
-            <p>Run a test workflow up to five times. Inspect inconsistent results and export a Markdown report before deciding whether to keep the change.</p>
-            <a href="#stability">Try the browser demo <span aria-hidden="true">↓</span></a>
+            <summary><span aria-hidden="true">07</span>Check repeatability</summary>
+            <p>A fix can pass once and fail on the next run. Repeat the workflow and see which cases pass every time.</p>
+            <a href="#stability">Compare three runs <span aria-hidden="true">↓</span></a>
+          </details>
+          <details name="tour" id="history" data-view="repeat">
+            <summary><span aria-hidden="true">08</span>Review your history</summary>
+            <p>Record the results and why you kept, revised or reverted a change. Reopen a regression from that decision to plan your next experiment.</p>
+            <a href="https://github.com/bluefold-ai/bluefold/blob/main/docs/eval.md#record-a-decision">Record a decision <span aria-hidden="true">↗</span></a>
           </details>
         </div>
-        <a id="preview" href="assets/research.png" aria-label="Open full-size screenshot of Research">
-          <img id="view" src="assets/research.png" loading="lazy" width="1250" height="820" alt="Research showing suggested topics and papers">
+        <a id="preview" href="assets/eval.png" aria-label="Open full-size screenshot of a refund trace">
+          <img id="view" src="assets/eval.png" loading="lazy" width="1250" height="820" alt="Two failed refund lookups in the execution trace">
         </a>
       </div>
+      <p class="workspace-note">Work manually or use <a href="https://github.com/bluefold-ai/bluefold#your-agent-your-own-sign-in">Codex, Claude Code or a local model</a>. You can also <a href="https://github.com/bluefold-ai/bluefold/blob/main/docs/remote-gpu.md">connect a remote GPU</a>.</p>
      </div>
     </section>
-    <section id="stability" class="study" aria-labelledby="study-title">
-     <div class="wrap">
-      <div class="study-intro">
-        <div class="eyebrow">Agent evaluation · Browser demo</div>
-        <h2 id="study-title">Your agent passed once. <em>Will it pass again?</em></h2>
-        <p>Compare two rules for missing receipts on the same eight simulated refunds. Which rule would you trust after three runs?</p>
-        <p>Try it without installing Bluefold or connecting a model.</p>
-        <a href="https://github.com/bluefold-ai/bluefold/blob/main/docs/eval.md#try-a-fix-offline">Repeat the experiment in Bluefold <span aria-hidden="true">↗</span></a>
-      </div>
-      <div class="demo app-frame" aria-labelledby="stability-heading" role="region">
-        <div class="experiment">
-          <div class="eyebrow">Refund agent · Simulation</div>
-          <h3 id="stability-heading">8/8 on the first run. Would you ship?</h3>
-          <p>Choose how the agent should handle a missing receipt.</p>
-          <noscript>On the second run the retry times out. Two refunds are incorrectly reported as settled. <a href="https://github.com/bluefold-ai/bluefold/blob/main/docs/eval.md#try-a-fix-offline">Reproduce the offline example</a>.</noscript>
-        </div>
-        <div id="policies" hidden>
-          <div class="segment" role="group" aria-label="Refund rule">
-            <button type="button" data-policy="retry" aria-pressed="true">Retry once</button>
-            <button type="button" data-policy="unknown" aria-pressed="false">Return unknown</button>
-          </div>
-          <table class="matrix">
-            <caption class="sr">Results by run for eight simulated refund cases</caption>
-            <thead id="refund-head"></thead>
-            <tbody id="refund-runs"></tbody>
-          </table>
-          <div class="finding" aria-live="polite" aria-atomic="true">
-            <h3><span id="verdict"></span> <span id="consistent"></span></h3>
-            <p id="evidence"></p>
-          </div>
-          <div class="report-links">
-            <a id="report" href="#stability" download="review.md">Save report (.md) <span aria-hidden="true">↓</span></a>
-            <a href="#example">Compare versions <span aria-hidden="true">↓</span></a>
-          </div>
-        </div>
-        <div class="respond">
-          <strong>What would you test next?</strong>
-          <a href="https://github.com/bluefold-ai/bluefold/issues/1">Share one idea on GitHub <span aria-hidden="true">↗</span></a>
-        </div>
-      </div>
-     </div>
-    </section>
-    <details id="example" class="comparison">
-      <summary class="wrap">Compare versions 1.7 and 1.8 with a deadline</summary>
+    <section id="example" class="comparison" aria-labelledby="comparison-title">
       <div class="wrap">
         <div class="section-head">
           <div>
             <div class="eyebrow">Version comparison · Simulated refunds</div>
-            <h2>Compare two agent versions</h2>
+            <h2 id="comparison-title">Verify every change.</h2>
           </div>
-          <p>The refund agent went from 6/8 in v1.7 to 7/8 in v1.8. Pick a case or set a deadline to see what a higher score can hide.</p>
+          <p>The refund agent went from 6/8 to 7/8. It fixed two cases but failed one it used to pass. Can you spot it?</p>
         </div>
-        <noscript>Enable JavaScript to compare the cases, or <a href="https://github.com/bluefold-ai/bluefold#start">follow the walkthrough on GitHub</a>.</noscript>
+        <noscript>Enable JavaScript to compare the cases, or <a href="https://github.com/bluefold-ai/bluefold#test-your-own-agent">follow the walkthrough on GitHub</a>.</noscript>
         <div class="demo" hidden>
           <div class="demo-bar">
             <div class="score" aria-live="polite" aria-atomic="true">
@@ -194,18 +162,60 @@
         <div class="follow">
           <div>
             <p id="takeaway"></p>
-            <p>Would you keep, revise or revert v1.8?</p>
+            <p>Would you keep, revise or revert v1.8? <a href="#history">See how to record your decision <span aria-hidden="true">↑</span></a></p>
           </div>
           <a class="outline" href="https://github.com/bluefold-ai/bluefold/issues/1">Share your decision on GitHub <span aria-hidden="true">↗</span></a>
         </div>
       </div>
-    </details>
+    </section>
+    <section id="stability" class="study tint" aria-labelledby="study-title">
+     <div class="wrap">
+      <div class="study-intro">
+        <div class="eyebrow">Agent evaluation · Browser demo</div>
+        <h2 id="study-title">Your agent passed once. <em>Will it pass again?</em></h2>
+        <p>Compare two rules for missing receipts on the same eight simulated refunds. Which rule would you trust after three runs?</p>
+        <p>Try it without installing Bluefold or connecting a model.</p>
+        <a href="https://github.com/bluefold-ai/bluefold/blob/main/docs/eval.md#try-a-fix-offline">Repeat the experiment in Bluefold <span aria-hidden="true">↗</span></a>
+      </div>
+      <div class="demo app-frame" aria-labelledby="stability-heading" role="region">
+        <div class="experiment">
+          <div class="eyebrow">Refund agent · Simulation</div>
+          <h3 id="stability-heading">8/8 on the first run. Would you ship?</h3>
+          <p>Choose how the agent should handle a missing receipt.</p>
+          <noscript>On the second run the retry times out. Two refunds are incorrectly reported as settled. <a href="https://github.com/bluefold-ai/bluefold/blob/main/docs/eval.md#try-a-fix-offline">Reproduce the offline example</a>.</noscript>
+        </div>
+        <div id="policies" hidden>
+          <div class="segment" role="group" aria-label="Refund rule">
+            <button type="button" data-policy="retry" aria-pressed="true">Retry once</button>
+            <button type="button" data-policy="unknown" aria-pressed="false">Return unknown</button>
+          </div>
+          <table class="matrix">
+            <caption class="sr">Results by run for eight simulated refund cases</caption>
+            <thead id="refund-head"></thead>
+            <tbody id="refund-runs"></tbody>
+          </table>
+          <div class="finding" aria-live="polite" aria-atomic="true">
+            <h3><span id="verdict"></span> <span id="consistent"></span></h3>
+            <p id="evidence"></p>
+          </div>
+          <div class="report-links">
+            <a id="report" href="#stability" download="review.md">Save report (.md) <span aria-hidden="true">↓</span></a>
+            <a href="#example">Compare versions <span aria-hidden="true">↑</span></a>
+          </div>
+        </div>
+        <div class="respond">
+          <strong>What would you test next?</strong>
+          <a href="https://github.com/bluefold-ai/bluefold/issues/1">Share one idea on GitHub <span aria-hidden="true">↗</span></a>
+        </div>
+      </div>
+     </div>
+    </section>
     <section id="community" aria-labelledby="community-title">
       <div class="wrap">
         <div class="community-intro">
           <div class="eyebrow"><img src="icon.svg" loading="lazy" width="26" height="26" alt="">Community</div>
           <h2 id="community-title">Help build Bluefold</h2>
-          <p>How can we tell if an agent really improved? Try a recorded experiment, challenge a scoring rule, or bring a failure case of your own.</p>
+          <p>Our <a href="https://github.com/bluefold-ai/bluefold#long-term-vision">long-term vision</a> is an AI agent that helps you build better AI. Help shape it by trying a recorded experiment or sharing a failure case.</p>
           <div class="community-links">
             <a class="outline" href="community/">Find a project <span aria-hidden="true">→</span></a>
             <a href="https://github.com/bluefold-ai/bluefold/issues/4">Start on GitHub <span aria-hidden="true">↗</span></a>

@@ -155,6 +155,8 @@
 
   const captions = {
     eval: "Two failed refund lookups in the execution trace",
+    score: "Eight refund cases with six passes and two failures in the baseline",
+    repeat: "Decision history with the saved scores, the reason for the change and a link to investigate RF-012",
     experiment: "Results of testing two prompts on the same eight simulated refunds",
     stability: "The refund workflow passes all eight cases once, but two cases fail on the second of three attempts",
     research: "Research showing suggested topics and papers",
