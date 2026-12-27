@@ -12,15 +12,15 @@ button{font:inherit;background:none;border:0;color:inherit}
 img{display:block;max-width:100%;height:auto}
 h1,h2,h3,p{margin:0}
 h1,h2,h3{font-weight:550;text-wrap:balance}
-h1{font-size:clamp(55px,5.5vw,84px);letter-spacing:-.058em;line-height:1.015}
-h1 em{font-style:normal;color:#41688f}
+h1{font-size:clamp(46px,4.85vw,69px);letter-spacing:-.058em;line-height:1.015}
+h1 em{display:block;font-style:normal;color:#41688f}
 h2{font-size:clamp(33px,3.25vw,52px);line-height:1.15;letter-spacing:-.046em}
 h3{font-size:22px;letter-spacing:-.035em}
 p{color:var(--muted);text-wrap:pretty}
 b,strong{font-weight:550}
 .wrap{width:min(1220px,88%);margin-inline:auto}
 .sr,.skip:not(:focus){position:absolute;overflow:hidden;clip-path:inset(50%);width:1px;height:1px;white-space:nowrap}
-header .wrap,.end,.brand,nav,.links,.follow,.demo-bar,.controls,.score,.line,.primary,.download,.downloads a{display:flex;align-items:center}
+header .wrap,.end,.brand,nav,.links,.follow,.demo-bar,.controls,.score,.line,.primary,.downloads a{display:flex;align-items:center}
 header .wrap,.follow,.demo-bar,.line{justify-content:space-between}
 header{position:absolute;inset:0 0 auto;z-index:2}
 header .wrap{height:83px;border-bottom:1px solid var(--rule)}
@@ -29,15 +29,13 @@ header .wrap{height:83px;border-bottom:1px solid var(--rule)}
 nav{gap:clamp(18px,3vw,42px);font-size:15px}
 nav a{color:var(--ink);font-weight:500}
 .hero{min-height:100svh;display:grid;align-items:center;padding-top:83px}
-.hero>.wrap{display:grid;grid-template-columns:1fr 1.15fr .62fr;align-items:center;gap:2%;padding-block:clamp(48px,5vw,78px)}
+.hero>.wrap{display:grid;grid-template-columns:minmax(0, .81fr) minmax(0, 1.19fr);align-items:center;gap:6%;padding-block:clamp(48px,5vw,78px)}
 .intro p{margin-top:26px;line-height:1.52;font-size:clamp(17px,1.34vw,20px);max-width:37ch}
-.fold{width:100%}
-.actions{text-align:center;width:min(100%,231px);justify-self:end}
-.primary,.download{justify-content:center;gap:10px;font-weight:500}
-.action+.action{margin-top:26px}
-.action>span{display:block;margin-top:8px;color:var(--muted);font-size:14px}
-.download{min-height:44px}
-.download+span{margin-top:0}
+.actions{display:flex;align-items:center;gap:24px;flex-wrap:wrap;margin-top:30px;font-weight:500}
+.actions a{min-height:44px;align-content:center}
+.jump{display:none}
+.primary{padding:0 21px;justify-content:center;gap:10px}
+.platforms{display:block;margin-top:14px;font-size:14px;color:var(--muted)}
 .primary{height:51px;border-radius:9px;background:var(--ink);color:white;box-shadow:0 2px 3px #0d2f5117;transition:background .18s}
 .primary:hover{background:#33577b}
 .tint{background:var(--tint);border-block:1px solid #e2e8ed}
@@ -87,6 +85,7 @@ td:last-child{font-size:14px}
 .follow a{flex-shrink:0}
 .follow p+p{font-size:17px;color:var(--ink);font-weight:500;margin-top:4px}
 .follow .outline:hover{background:var(--paper)}
+.trial .primary{white-space:nowrap}
 .trial{display:flex;align-items:center;justify-content:space-between;gap:18px;margin-top:34px}
 .outline{display:inline-flex;align-items:center;gap:12px;white-space:nowrap;color:var(--ink);font-weight:500;border-radius:8px;border:1px solid #afbdcb;padding:10px 18px}
 .outline:hover{background:var(--tint);text-decoration:none}
@@ -130,9 +129,67 @@ details a:not(#preview){display:inline-block;margin:10px 0 16px 33px;font-size:1
 .links{gap:28px;flex-wrap:wrap;padding-top:24px;margin-top:12px;font-size:15px}
 .end{gap:26px;font-size:14px;margin-top:clamp(50px,8vw,115px)}
 .end>span{margin-right:auto;color:var(--muted)}
+/* The run matrix replays the same eight cases as the offline sample. */
+@media(min-width:861px) and (min-height:760px){#stability{scroll-margin-top:100svh}}
+#stability{--pad:clamp(18px,2vw,30px);box-shadow:0 16px 58px -23px #203c613d,0 2px 5px #16335208}
+.experiment{padding:var(--pad) var(--pad) 16px}
+.experiment .eyebrow{margin-bottom:9px}
+.experiment h2{font-size:clamp(24px,2.2vw,32px);letter-spacing:-.04em}
+.experiment p,.finding p{font-size:15px;line-height:1.48;margin-top:8px}
+#policies{padding:0 var(--pad)}
+#policies .segment{width:fit-content;max-width:100%}
+#policies button{padding:8px 20px}
+.matrix{table-layout:fixed;text-align:center;border-spacing:4px;width:calc(100% + 8px);margin:14px -4px 17px}
+.matrix th,.matrix td{border:0;padding:0;width:auto;font:13px var(--mono)}
+.matrix th:first-child{text-align:left;width:11%}
+.matrix th:last-child,.matrix td:last-child{width:9%;text-align:right}
+.matrix tbody th,.matrix td:last-child{font:500 15px Plex,system-ui,sans-serif}
+.matrix tr:hover{background:transparent}
+.matrix td{height:39px;border-radius:4px}
+.matrix .success,.matrix .failure{font:500 20px/1 system-ui,sans-serif;background:#dceaf7;color:#235279}
+.matrix .failure{font-size:24px;background:#ac3a29;color:white}
+.finding{padding-top:18px;border-top:1px solid var(--rule)}
+.finding h3{font-size:19px}
+#consistent{display:inline-block;color:var(--muted);font-size:15px;letter-spacing:-.012em;font-weight:450;border-left:1px solid var(--rule);padding-left:12px;margin-left:8px}
+.report-links,.respond{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;column-gap:10px}
+.report-links{margin:3px 0 9px;font-size:14px}
+.report-links a,.respond a{display:inline-flex;align-items:center;gap:5px;min-height:44px;font-weight:500}
+.respond{padding:9px var(--pad);background:var(--tint);border-top:1px solid var(--rule);font-size:15px}
+@media(max-width:1050px){
+  .matrix th,.matrix td{font-size:12px}
+  .matrix tbody th,.matrix td:last-child{font-size:14px}
+  .respond{font-size:14px}
+  #consistent{margin-left:4px;padding-left:8px;font-size:14px}
+}
+@media(max-width:600px){
+  #stability{--pad:16px}
+  .experiment .eyebrow{font-size:12px}
+  .experiment p,.finding p{font-size:14px}
+  #policies .segment{width:100%}
+  #policies button{padding:4px 2px;flex:1}
+  .matrix{border-spacing:2px;margin:12px -2px;width:calc(100% + 4px)}
+  .matrix th,.matrix td{height:22px;font-size:10px}
+  .matrix th:first-child{width:13%}
+  .matrix tbody td{height:32px}
+  .matrix tbody th,.matrix td:last-child{font-size:12px}
+  .matrix .success,.matrix .failure{font-size:16px}
+  .finding{padding-top:12px}
+  #consistent{display:block;padding:0;margin:3px 0 0;border:0}
+  .report-links{font-size:13px;column-gap:6px;margin:2px 0 4px}
+  .respond{padding:15px var(--pad) 2px;display:block}
+  .respond strong{display:block;font-size:16px}
+}
+@media(max-width:370px){
+  #stability{--pad:12px}
+  .report-links{font-size:12px}
+  .report-links span{display:none}
+  .matrix th:first-child{width:14%}
+  .matrix th:last-child{width:10%}
+}
 @media(max-width:1050px){
   .wrap{width:91%}
-  .hero>.wrap{grid-template-columns:1fr 1fr 204px}
+  .hero>.wrap{gap:4%}
+  .actions{gap:12px;font-size:15px}
   .intro p{font-size:16px}
   .demo-body{grid-template-columns:1.5fr 1fr}
   .cases{padding:11px 12px}
@@ -142,14 +199,15 @@ details a:not(#preview){display:inline-block;margin:10px 0 16px 33px;font-size:1
   summary{font-size:18px}
 }
 @media(max-width:860px){
-  .hero>.wrap{grid-template-columns:1fr 1fr;gap:36px 0}
+  .hero>.wrap{grid-template-columns:minmax(0,1fr);gap:34px;max-width:690px}
+  #stability{scroll-margin-top:14px}
+  .intro p{max-width:50ch}
+  .actions{margin-top:18px;gap:24px}
+  .jump{display:inline-flex;align-items:center;gap:6px;order:-1}
+  .more{display:none}
   .tint,#desktop{min-height:auto}
   .intro p{margin-top:18px}
-  .actions{display:flex;align-items:flex-start;gap:36px;width:100%;justify-self:start;grid-column:1/-1}
   .primary{min-width:200px}
-  .download{min-height:51px}
-  .download+span{margin-top:8px}
-  .action+.action{margin:0}
   #community .wrap{grid-template-columns:1fr;gap:28px;padding-block:44px}
   .community-intro p{max-width:60ch}
   .community-links{margin-top:10px}
@@ -172,22 +230,20 @@ details a:not(#preview){display:inline-block;margin:10px 0 16px 33px;font-size:1
   .brand img{width:28px}
   nav{gap:17px;font-size:14px}
   nav a,.end a:not(.brand),.links a{gap:4px}
-  nav a[href="#example"],nav a[href="#desktop"]{display:none}
-  .hero>.wrap{grid-template-columns:1fr;padding-block:40px 32px;gap:32px}
-  h1{font-size:clamp(45px,11.6vw,64px)}
-  h1 br{display:none}
+  nav a[href="#stability"],nav a[href="#desktop"]{display:none}
+  .hero>.wrap{padding-block:35px 40px;gap:28px}
+  h1{font-size:clamp(44px,11.4vw,62px)}
   .intro p{max-width:39ch;font-size:17px}
   .actions{gap:16px;flex-wrap:wrap}
-  .primary,.download{min-width:0;min-height:46px;height:46px;gap:7px;font-size:15px}
+  .primary{min-width:0;min-height:46px;height:46px;gap:7px;font-size:15px}
   .primary{padding-inline:15px}
-  .action>span{display:none}
+  .actions{font-size:15px}
   .follow .outline{white-space:normal;gap:8px;padding-inline:14px}
   .contributions a{column-gap:12px}
   .contributions strong{font-size:19px}
-  .fold{grid-row:3;width:min(86%,330px);margin:-12px auto}
   .hero{padding-top:68px}
   .tint,#desktop{padding-block:43px;min-height:0}
-  .downloads a,.links a,.brand,.follow a,.download,nav a,.end a,details a{display:inline-flex;align-items:center;min-height:44px}
+  .downloads a,.links a,.brand,.follow a,nav a,.end a,details a{display:inline-flex;align-items:center;min-height:44px}
   .downloads a{display:flex}
   .segment button{min-height:44px}
   .end,.links{gap:7px 16px}
@@ -219,10 +275,9 @@ details a:not(#preview){display:inline-block;margin:10px 0 16px 33px;font-size:1
   .hero>.wrap{padding-top:30px}
   .community-links{gap:0 14px;font-size:15px}
   .community-links .outline{padding-inline:12px}
-  .actions{gap:12px}
+  .actions{gap:10px;font-size:14px}
   .actions .primary{padding-inline:10px}
-  .actions .download svg{display:none}
-  .primary,.download{font-size:14px}
+  .primary{font-size:14px}
   th,td{padding:10px 2px;font-size:12px}
   tbody button,thead th,td:last-child{font-size:11px}
 }
@@ -232,7 +287,10 @@ details a:not(#preview){display:inline-block;margin:10px 0 16px 33px;font-size:1
   .primary,.outline{transition:transform .16s,background .18s}
   .primary:hover,.outline:hover{transform:translateY(-2px)}
   .primary:active,.outline:active{transform:translateY(1px)}
-  .fold{animation:unfold .65s cubic-bezier(.2,.7,.2,1) both}
-  @keyframes unfold{from{transform:translateY(10px) rotate(-2deg);opacity:.6}to{transform:none;opacity:1}}
+  [data-enter] .intro,[data-enter] #stability{animation:unfold .45s cubic-bezier(.2,.7,.2,1) both}
+  #stability{animation-delay:.08s}
+  .segment button{transition:background .15s,transform .15s}
+  .segment button:active{transform:translateY(1px)}
+  @keyframes unfold{from{transform:translateY(9px);opacity:.6}to{transform:none;opacity:1}}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}

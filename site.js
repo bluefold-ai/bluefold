@@ -1,6 +1,63 @@
 (() => {
   const { cases, score } = window.bluefoldSample
   const get = id => document.getElementById(id)
+
+  // Replay the offline exercise. The reports are the desktop exports for these runs.
+  function cell(row, text, scope) {
+    const el = document.createElement(scope ? "th" : "td")
+    if (scope) el.scope = scope
+    el.textContent = text
+    row.append(el)
+    return el
+  }
+
+  function showPolicy(policy) {
+    const { rows, status, markdown } = window.bluefoldStability[policy]
+    const blocked = status === "blocked"
+    for (const button of policies) {
+      button.setAttribute("aria-pressed", String(button.dataset.policy === policy))
+    }
+    const header = document.createElement("tr")
+    cell(header, "Case", "col")
+    for (const row of rows) {
+      const heading = cell(header, row.name.slice(3), "col")
+      heading.setAttribute("aria-label", row.name)
+    }
+    cell(header, "Pass", "col")
+    get("refund-head").replaceChildren(header)
+    const runs = rows[0].outcomes.map((_, i) => {
+      const tr = document.createElement("tr")
+      cell(tr, "Run " + (i + 1), "row")
+      let passed = 0
+      for (const row of rows) {
+        const pass = row.outcomes[i] === "pass"
+        const result = cell(tr, pass ? "✓" : "×")
+        result.className = pass ? "success" : "failure"
+        result.setAttribute("aria-label", pass ? "Pass" : "Fail")
+        if (pass) passed++
+      }
+      cell(tr, passed + "/" + rows.length)
+      return tr
+    })
+    get("refund-runs").replaceChildren(...runs)
+    const stable = rows.filter(row => row.outcomes.every(outcome => outcome === "pass"))
+    get("verdict").textContent = blocked ? "Blocked" : "Incomplete evidence"
+    get("verdict").className = blocked ? "bad" : ""
+    get("consistent").textContent = stable.length + "/" + rows.length + " cases passed all three runs"
+    get("evidence").textContent = blocked
+      ? "In run 2 the retry timed out for RF-013 and RF-018. The agent reported both refunds as settled without a receipt. Only 22 of 24 checks passed."
+      : "The agent returned “unknown” when a receipt was missing. All 24 checks passed in simulation. A real workflow still needs verification."
+    get("report").download = "bluefold-" + policy + ".md"
+    get("report").href = "data:text/markdown;charset=utf-8," + encodeURIComponent(markdown)
+  }
+
+  const policies = document.querySelectorAll("[data-policy]")
+  for (const button of policies) {
+    button.addEventListener("click", () => showPolicy(button.dataset.policy))
+  }
+  showPolicy("retry")
+  get("policies").hidden = false
+
   const buttons = [...document.querySelectorAll("[data-limit]")]
   let limit = null
   let current = cases.at(-1)
@@ -94,7 +151,7 @@
     })
   }
   render()
-  document.querySelector(".demo").hidden = false
+  document.querySelector("#example .demo").hidden = false
 
   const captions = {
     eval: "Two failed refund lookups in the execution trace",
