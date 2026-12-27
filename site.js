@@ -155,9 +155,8 @@
 
   const captions = {
     eval: "Two failed refund lookups in the execution trace",
-    score: "Task outcomes, evidence coverage and efficiency for the refund agent",
+    experiment: "Results of testing two prompts on the same eight simulated refunds",
     stability: "The refund workflow passes all eight cases once, but two cases fail on the second of three attempts",
-    repeat: "Decision history with saved measurements and a link to investigate RF-012",
     research: "Research showing suggested topics and papers",
     train: "Train with your own files, Eval corrections, or the built-in sample",
     agent: "Example agent diagnosis with numbered evidence and a proposed change"
@@ -172,17 +171,49 @@
     const parent = inline.matches && open ? open : tour
     if (preview.parentElement !== parent) parent.append(preview)
   }
+  function showView(item) {
+    const name = item.dataset.view
+    get("view").src = preview.href = "assets/" + name + ".png"
+    get("view").alt = captions[name]
+    preview.setAttribute("aria-label", "Open full-size screenshot. " + captions[name])
+    placePreview()
+  }
   inline.addEventListener("change", placePreview)
   placePreview()
   for (const item of sections) {
     item.addEventListener("toggle", () => {
       if (!item.open) return placePreview()
       for (const other of sections) if (other !== item) other.open = false
-      const name = item.dataset.view
-      get("view").src = preview.href = "assets/" + name + ".png"
-      get("view").alt = captions[name]
-      preview.setAttribute("aria-label", "Open full-size screenshot. " + captions[name])
-      placePreview()
+      showView(item)
     })
   }
+
+  // Keep existing demo links useful, including direct visits and browser history.
+  function reveal(id) {
+    const target = get(id)
+    if (target instanceof HTMLDetailsElement) {
+      target.open = true
+      if (target.dataset.view) showView(target)
+      const scope = target.dataset.view && !inline.matches ? get("desktop") : target
+      scope.scrollIntoView({ block: "start" })
+    }
+  }
+  for (const link of document.querySelectorAll('a[href^="#"]')) {
+    link.addEventListener("click", () => {
+      if (link.hash === location.hash) reveal(link.hash.slice(1))
+    })
+  }
+  window.addEventListener("hashchange", () => reveal(location.hash.slice(1)))
+  reveal(location.hash.slice(1))
+  // WebKit can restore the top of the page after opening a linked disclosure.
+  window.addEventListener("pageshow", async event => {
+    if (event.persisted || !location.hash) return
+    await document.fonts.ready
+    requestAnimationFrame(() => {
+      const target = get(location.hash.slice(1))
+      if (!target) return
+      const box = target.getBoundingClientRect()
+      if (box.top >= innerHeight || box.bottom <= 0) target.scrollIntoView({ block: "start" })
+    })
+  })
 })()
