@@ -31,7 +31,7 @@ nav a{color:var(--ink);font-weight:500;white-space:nowrap}
 .nav nav a:has(svg){display:inline-flex;align-items:center;gap:6px}
 .hero{display:grid;grid-template-columns:minmax(0,1fr);align-items:center;min-height:100svh;padding-top:83px}
 .hero>.wrap{min-width:0;display:grid;grid-template-columns:minmax(0, .85fr) minmax(0, 1.15fr);align-items:center;gap:5%;padding-block:clamp(54px,6vw,96px)}
-.hero h1{font-size:clamp(40px,4.22vw,59px);line-height:1.07}
+.hero h1{font-size:clamp(46px,5vw,72px);line-height:1.03}
 .trace-preview{margin:0}
 .trace-preview a{display:block;overflow:hidden;border-radius:12px;border:1px solid var(--rule);box-shadow:0 15px 38px -15px #24354a38}
 .trace-preview a,#preview{cursor:zoom-in}
@@ -41,8 +41,9 @@ nav a{color:var(--ink);font-weight:500;white-space:nowrap}
 .study-intro a{display:inline-flex;align-items:center;gap:6px;margin-top:12px;min-height:44px;font-weight:500}
 .comparison{padding-block:clamp(44px,6vw,84px)}
 .whats-new{display:inline-flex;align-items:center;min-height:44px;gap:9px;font:14px var(--mono);margin-bottom:8px}
-#workflows{padding-block:clamp(44px,6vw,84px);border-bottom:1px solid var(--rule)}
-#workflows .section-head a,#desktop .section-head a{text-decoration:underline;text-decoration-color:#9eafc1}
+#workflows{padding-block:clamp(44px,6vw,84px);border-top:1px solid var(--rule)}
+#workflows .section-head a,#desktop .section-head a,.intro p a{text-decoration:underline;text-decoration-color:#9eafc1}
+.intro p a:hover{text-decoration-color:currentColor}
 .paths{display:flex;gap:clamp(18px,3vw,44px);border-bottom:1px solid var(--rule);margin-bottom:30px}
 .paths a{display:inline-flex;align-items:center;min-height:48px;border-bottom:2px solid transparent;margin-bottom:-1px;font-weight:500;color:var(--muted)}
 .paths a[aria-current],.paths a:hover{border-color:var(--link);color:var(--link);text-decoration:none}
@@ -54,9 +55,10 @@ nav a{color:var(--ink);font-weight:500;white-space:nowrap}
 .path-image img{width:100%}
 .entry-points{display:flex;align-items:center;gap:8px 28px;flex-wrap:wrap;border-top:1px solid var(--rule);padding-top:20px;margin-top:32px;font-size:15px}
 .entry-points a{display:inline-flex;align-items:center;gap:6px}
-.entry-points a[href^="#"]::after{content:"↓";font-size:13px}
+.entry-points a[href^="#"]::after{content:"↑";font-size:13px}
 .entry-points a[href^="http"]::after{content:"↗";font-size:13px}
-.intro p{margin-top:26px;line-height:1.52;font-size:clamp(17px,1.34vw,20px);max-width:51ch;text-wrap:balance}
+.intro p{margin-top:22px;line-height:1.65;font-size:clamp(16px,1.32vw,18px)}
+.intro p a{display:inline-block}
 .actions{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-top:30px;font-weight:500}
 .actions a{min-height:44px;align-content:center}
 .actions .outline{min-height:51px;gap:8px}
@@ -225,11 +227,13 @@ summary:hover{color:var(--link)}
 @media(min-width:861px){
   #workflows,#desktop,#example{display:grid;grid-template-columns:minmax(0,1fr);align-items:center;min-height:min(100svh,900px)}
 }
+@media(max-width:1120px){
+  .actions a{padding-inline:14px}
+}
 @media(max-width:1050px){
   .path:not([hidden]){grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:4%}
   .wrap{width:91%}
   .hero>.wrap{column-gap:3%;grid-template-columns:minmax(0,.95fr) minmax(0,1.05fr)}
-  .actions a{padding-inline:14px}
   .study>.wrap{gap:4%}
   .actions{gap:12px;font-size:15px}
   .intro p{font-size:16px}
@@ -241,7 +245,7 @@ summary:hover{color:var(--link)}
   summary{font-size:18px}
 }
 @media(max-width:860px){
-  nav a[href="#workflows"]{display:none}
+  nav a[href="#desktop"]{display:none}
   .path:not([hidden]){grid-template-columns:minmax(0,1fr);gap:20px}
   .path-image{grid-row:auto}
   .path p{margin-block:10px}
@@ -284,7 +288,7 @@ summary:hover{color:var(--link)}
   .nav nav a:has(svg){gap:4px}
   .nav nav svg{width:14px}
   nav a,.end a:not(.brand),.links a{gap:4px}
-  nav a[href$="desktop.md"],nav a[href="#desktop"]{display:none}
+  nav a[href$="desktop.md"],nav a[href="#workflows"]{display:none}
   .hero>.wrap{grid-template-columns:1fr;padding-block:40px 20px;gap:26px}
   .platforms{font-size:13px;margin-top:12px}
   .study{padding-block:44px}

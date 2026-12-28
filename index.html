@@ -6,13 +6,13 @@
   <meta name="page-type" content="software">
   <meta name="site-kind" content="software">
   <meta name="theme-color" content="#fdfdfb">
-  <title>Bluefold — Build better agents and models</title>
-  <meta name="description" content="Trace agent runs, diagnose failures and verify fixes on the same cases. Turn research into experiments and compare training runs in one open-source desktop app.">
+  <title>Bluefold — An agent that builds better AI.</title>
+  <meta name="description" content="Build better agents. Improve models. Optimize inference. Trace failures, fine-tune models, and compare speed, cost, and accuracy in one open-source desktop app.">
   <link rel="canonical" href="https://bluefold-ai.github.io/bluefold/">
-  <meta property="og:title" content="Bluefold — Build better agents and models">
-  <meta property="og:description" content="Trace agent runs, diagnose failures and verify fixes on the same cases. Turn research into experiments and compare training runs in one open-source desktop app.">
+  <meta property="og:title" content="Bluefold — An agent that builds better AI.">
+  <meta property="og:description" content="Build better agents. Improve models. Optimize inference. Trace failures, fine-tune models, and compare speed, cost, and accuracy in one open-source desktop app.">
   <meta property="og:image" content="https://bluefold-ai.github.io/bluefold/assets/bluefold.png">
-  <meta property="og:image:alt" content="Bluefold. Build better agents and models.">
+  <meta property="og:image:alt" content="Bluefold — An agent that builds better AI. Build better agents. Improve models. Optimize inference.">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta name="twitter:card" content="summary_large_image">
@@ -30,8 +30,8 @@
     <a class="skip" href="#main">Skip to content</a>
     <a class="brand" href="#top"><img src="icon.svg" width="32" height="32" alt="">Bluefold</a>
     <nav aria-label="Main">
-      <a href="#desktop">Workspace</a>
       <a href="#workflows">Workflows</a>
+      <a href="#desktop">Walkthrough</a>
       <a href="#example">Demo</a>
       <a href="#community">Community</a>
       <a href="https://github.com/bluefold-ai/bluefold/blob/main/docs/desktop.md">Docs</a>
@@ -43,9 +43,9 @@
     <section class="hero" data-enter>
      <div class="wrap">
       <div class="intro">
-        <a class="whats-new" href="#workflows">New in 0.1.6 <span aria-hidden="true">→</span></a>
-        <h1>Build better <em>agents and models.</em></h1>
-        <p>Find out why your agent failed. Change a prompt, a tool or the model, then test the same cases to see what improved and what broke.</p>
+        <a class="whats-new" href="https://github.com/bluefold-ai/bluefold/releases/latest">New in 0.1.6 <span aria-hidden="true">↗</span></a>
+        <h1>An agent that <em>builds better AI.</em></h1>
+        <p><a href="#connect">Build better agents.</a> <a href="#train">Improve models.</a> <a href="#inference">Optimize inference.</a></p>
         <div class="actions">
           <a class="primary" href="#download">Download Bluefold <span aria-hidden="true">↓</span></a>
           <a class="outline" href="#example">Try the demo <span aria-hidden="true">→</span></a>
@@ -59,10 +59,74 @@
       </figure>
      </div>
     </section>
+    <section id="workflows" aria-labelledby="workflows-title">
+      <div class="wrap">
+        <div class="section-head">
+          <div><div class="eyebrow">Workflows</div>
+            <h2 id="workflows-title">Test one change at a time.</h2>
+          </div>
+          <p>Work manually or plan an experiment with <a href="https://github.com/bluefold-ai/bluefold#your-agent-your-own-sign-in">Codex, Claude Code, or a local model</a>. Bluefold compares both versions on the same tasks. You decide what to keep.</p>
+        </div>
+        <div class="paths" role="navigation" aria-label="Project workflows">
+          <a href="#connect">Agents</a>
+          <a href="#train">Models</a>
+          <a href="#inference">Inference</a>
+          <a href="#research">Research</a>
+        </div>
+        <article id="connect" class="path" aria-labelledby="connect-title">
+          <div>
+            <h3 id="connect-title">Build better agents.</h3>
+            <p>Trace a failed tool call in a Python project or import OpenTelemetry traces. In this LangGraph run, a retry found the missing receipt.</p>
+            <p>Ask Bluefold to suggest a new retry rule. Test it on cases where the retry helped and cases where it failed.</p>
+            <a href="https://github.com/bluefold-ai/bluefold/blob/main/docs/connect.md">Capture an agent run <span aria-hidden="true">↗</span></a>
+            <a href="#desktop">Walk through a failure <span aria-hidden="true">↓</span></a>
+          </div>
+          <a class="path-image" href="assets/connect.png">
+            <img width="1250" height="820" loading="lazy" src="assets/connect.png" alt="Open full trace. The second find_receipt call succeeded. The task is still unverified.">
+          </a>
+        </article>
+        <article id="train" class="path" aria-labelledby="train-title">
+          <div>
+            <h3 id="train-title">Improve models.</h3>
+            <p>Would a shorter fine-tuning run give better answers? In this example, training loss kept falling while validation loss rose from 1.07 at step 60 to 1.26 at step 120.</p>
+            <p>Use Bluefold to draft a trial with fewer steps. Review the settings, run the trial, and compare both models on the same practice questions.</p>
+            <a href="https://github.com/bluefold-ai/bluefold/blob/main/docs/post-training.md">Analyze a training run <span aria-hidden="true">↗</span></a>
+            <a href="https://github.com/bluefold-ai/bluefold#try-fine-tuning">Try fine-tuning <span aria-hidden="true">↗</span></a>
+          </div>
+          <a class="path-image" href="assets/training.png">
+            <img width="1250" height="820" loading="lazy" src="assets/training.png" alt="Open full training report. The simulated LoRA run shows validation loss rising after step 60.">
+          </a>
+        </article>
+        <article id="inference" class="path" aria-labelledby="inference-title">
+          <div>
+            <h3 id="inference-title">Optimize inference.</h3>
+            <p>Compare latency and cost per successful task. In this simulation, the faster endpoint missed a refund case the original got right.</p>
+            <p>In the <strong>source build</strong>, test two endpoints at different concurrency levels. Bluefold recommends a tested configuration only if it meets your limits and preserves previous passes.</p>
+            <a href="https://github.com/bluefold-ai/bluefold/blob/main/docs/remote-gpu.md#optimize-inference">Compare serving settings <span aria-hidden="true">↗</span></a>
+            <a href="#example">Try a two-second deadline <span aria-hidden="true">↓</span></a>
+          </div>
+          <a class="path-image" href="assets/inference.png">
+            <img width="1250" height="820" loading="lazy" src="assets/inference.png" alt="Simulated inference benchmark. The candidate handles more requests per second but fails RF-001, passing seven of eight cases.">
+          </a>
+        </article>
+        <article id="research" class="path" aria-labelledby="research-title">
+          <div>
+            <h3 id="research-title">Turn research into experiments.</h3>
+            <p>Review search terms, then choose two to eight sources from public papers or your library. Check your assistant’s findings against the quotes and flag conflicting evidence.</p>
+            <p>Choose <strong>Review change</strong> to plan a test on one case. After verification, return to the report to see the decision and any regressions.</p>
+            <a href="https://github.com/bluefold-ai/bluefold/blob/main/docs/research.md#deep-research">Start a study <span aria-hidden="true">↗</span></a>
+            <a href="paper/">Try a paper experiment <span aria-hidden="true">→</span></a>
+          </div>
+          <a class="path-image" href="assets/research.png">
+            <img width="1250" height="820" loading="lazy" src="assets/research.png" alt="Open full report. Two sources on retry costs, a reader assessment and a proposed one-retry experiment.">
+          </a>
+        </article>
+      </div>
+    </section>
     <section id="desktop" class="tint" aria-labelledby="workspace-title">
      <div class="wrap">
       <div class="section-head">
-        <div><div class="eyebrow">Inside Bluefold</div>
+        <div><div class="eyebrow">Agent walkthrough</div>
           <h2 id="workspace-title">Why did the agent say “settled”?</h2>
         </div>
         <p>The agent confirmed a refund after both lookups failed. On <a href="assets/home.png">Home</a>, choose <strong>Open sample project</strong> to investigate eight simulated refunds offline.</p>
@@ -115,56 +179,6 @@
         <a href="https://github.com/bluefold-ai/bluefold/blob/main/docs/eval.md#bring-a-real-trace">Import a trace</a>
       </div>
      </div>
-    </section>
-    <section id="workflows" aria-labelledby="workflows-title">
-      <div class="wrap">
-        <div class="section-head">
-          <div><div class="eyebrow">New in 0.1.6</div>
-            <h2 id="workflows-title">Work on your own project.</h2>
-          </div>
-          <p>Inspect a run locally or ask <a href="https://github.com/bluefold-ai/bluefold#your-agent-your-own-sign-in">Codex, Claude Code or a local model</a> for a second opinion. Review the request before sending it.</p>
-        </div>
-        <div class="paths" role="navigation" aria-label="Project workflows">
-          <a href="#connect">Agent traces</a>
-          <a href="#research">Deep research</a>
-          <a href="#train">Post-training</a>
-        </div>
-        <article id="connect" class="path" aria-labelledby="connect-title">
-          <div>
-            <h3 id="connect-title">Did the retry work?</h3>
-            <p>Connect a Python project and review the launch command, or receive OpenTelemetry traces from a running app.</p>
-            <p>In this LangGraph example, the first lookup failed and the retry succeeded. Label the expected answer to check whether the agent got the task right.</p>
-            <a href="https://github.com/bluefold-ai/bluefold/blob/main/docs/connect.md">Capture an agent run <span aria-hidden="true">↗</span></a>
-          </div>
-          <a class="path-image" href="assets/connect.png">
-            <img width="1250" height="820" loading="lazy" src="assets/connect.png" alt="Open full trace. The second find_receipt call succeeded. The task is still unverified.">
-          </a>
-        </article>
-        <article id="research" class="path" aria-labelledby="research-title">
-          <div>
-            <h3 id="research-title">Would fewer retries cut costs?</h3>
-            <p>Review search terms, then choose two to eight sources from public papers or your library. Check your assistant’s findings against the quotes and flag conflicting evidence.</p>
-            <p>Choose <strong>Review change</strong> to plan a test on one case. After verification, return to the report to see the decision and any regressions.</p>
-            <a href="https://github.com/bluefold-ai/bluefold/blob/main/docs/research.md#deep-research">Start a study <span aria-hidden="true">↗</span></a>
-            <a href="paper/">Try a paper experiment <span aria-hidden="true">→</span></a>
-          </div>
-          <a class="path-image" href="assets/research.png">
-            <img width="1250" height="820" loading="lazy" src="assets/research.png" alt="Open full report. Two sources on retry costs, a reader assessment and a proposed one-retry experiment.">
-          </a>
-        </article>
-        <article id="train" class="path" aria-labelledby="train-title">
-          <div>
-            <h3 id="train-title">Should training stop earlier?</h3>
-            <p>Open a training log or explore the sample. Here, training loss kept falling while validation loss rose from 1.07 at step 60 to 1.26 at step 120.</p>
-            <p>For a supported local run, draft a trial with fewer steps. Review it before starting training, then compare both runs on the same practice tasks.</p>
-            <a href="https://github.com/bluefold-ai/bluefold/blob/main/docs/post-training.md">Analyze a training run <span aria-hidden="true">↗</span></a>
-            <a href="https://github.com/bluefold-ai/bluefold#try-fine-tuning">Try fine-tuning <span aria-hidden="true">↗</span></a>
-          </div>
-          <a class="path-image" href="assets/training.png">
-            <img width="1250" height="820" loading="lazy" src="assets/training.png" alt="Open full training report. The simulated LoRA run shows validation loss rising after step 60.">
-          </a>
-        </article>
-      </div>
     </section>
     <section id="example" class="comparison" aria-labelledby="comparison-title">
       <div class="wrap">
