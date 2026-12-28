@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#fdfdfb">
+  <title>Check for template overlap in fine-tuning data | Bluefold Labs</title>
+  <meta name="description" content="Inspect 40 synthetic test prompts. Mask product names to see why a duplicate check misses every reused template in this fine-tuning dataset.">
+  <link rel="canonical" href="https://bluefold-ai.github.io/bluefold/labs/template-overlap/">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://bluefold-ai.github.io/bluefold/labs/template-overlap/">
+  <meta property="og:title" content="0 duplicate prompts. 40 of 40 reused a template.">
+  <meta property="og:description" content="Compare test and training messages in your browser. See what changes when you mask product names.">
+  <meta property="og:image" content="https://bluefold-ai.github.io/bluefold/labs/template-overlap/share.png">
+  <meta property="og:image:alt" content="Bluefold Labs. None of the 40 test prompts duplicate training prompts, but all 40 reuse a training template.">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="../../icon.svg" type="image/svg+xml">
+  <link rel="preload" href="../../assets/plex-sans.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../../site.css">
+  <link rel="stylesheet" href="lab.css">
+  <script defer src="sample.js"></script>
+  <script defer src="audit.js"></script>
+  <script defer src="lab.js"></script>
+</head>
+<body>
+  <header>
+    <div class="wrap">
+      <a class="skip" href="#main">Skip to experiment</a>
+      <a class="brand" href="../../"><img src="../../icon.svg" width="32" height="32" alt="">Bluefold</a>
+      <nav aria-label="Main">
+        <a href="../">Labs</a>
+        <a href="#method">Method</a>
+        <a href="https://github.com/bluefold-ai/bluefold/tree/main/examples/template-overlap">Run locally <span aria-hidden="true">↗</span></a>
+      </nav>
+    </div>
+  </header>
+  <main id="main">
+    <section class="lab wrap" aria-labelledby="title">
+      <div class="intro">
+        <div class="eyebrow">Bluefold Labs · Post-training</div>
+        <h1 id="title">0 duplicate prompts. <em>40 of 40 reused a template.</em></h1>
+        <p>How much of the test set looks familiar? Compare 40 test messages with 220 training examples from Bluefold’s synthetic support dataset.</p>
+        <p id="hint" hidden>Turn on <strong>Mask product names</strong> to see which sentence patterns appear in both sets.</p>
+      </div>
+      <div class="audit app-frame">
+        <div class="toolbar" hidden>
+          <label for="row">Test message</label>
+          <select id="row"></select>
+          <button id="previous" aria-label="Previous test message">←</button>
+          <button id="next" aria-label="Next test message">→</button>
+        </div>
+        <div class="pair" aria-live="polite" aria-atomic="true">
+          <div class="source">Training row <span id="train-index">1</span></div>
+          <p id="train-prompt">Please refund <mark>the rain jacket</mark>.</p>
+          <div class="source">Test row <span id="test-index">2</span></div>
+          <p id="test-prompt">Please refund <mark>the travel mug</mark>.</p>
+          <p class="annotation">Both route to <strong id="team">Billing</strong>. <span id="copies"></span></p>
+        </div>
+        <div class="result">
+          <label class="toggle" hidden><input type="checkbox" id="mask">Mask product names</label>
+          <div class="total" role="status" aria-atomic="true">
+            <strong id="overlap">0/40</strong>
+            <span id="measure">test prompts match a training prompt exactly</span>
+          </div>
+          <div id="marks" aria-hidden="true" hidden></div>
+          <noscript>Replace each product name above with <code>{item}</code>. Both messages become “Please refund {item}.” The same check finds a training match for all 40 test prompts.</noscript>
+        </div>
+      </div>
+    </section>
+    <section id="method" class="tint" aria-labelledby="method-title">
+      <div class="wrap">
+        <div>
+          <h2 id="method-title">What does the test measure?</h2>
+          <p>All <strong id="pattern-count">17</strong> test patterns appear among the 20 training patterns. This split checks familiar requests with different product combinations. It leaves open how the model handles new phrasing.</p>
+          <p>Try “I’d like my money back for the travel mug.” Keep the billing label, write more paraphrases before training, and compare both sets on the same model.</p>
+        </div>
+        <div>
+          <h2>Run this on your own model.</h2>
+          <p>The browser checks the dataset only. To test a model, use the sample in Bluefold and <a href="../../llm-fine-tuning/">compare its answers</a> on the original and reworded prompts.</p>
+          <div class="actions">
+            <a class="primary" href="https://github.com/bluefold-ai/bluefold"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M12 2.5 15 8.6 21.8 9.6 16.9 14.4 18 21.1 12 17.9 6 21.1 7.1 14.4 2.2 9.6 9 8.6Z"/></svg>Star on GitHub</a>
+            <a class="outline" href="../../#download">Download Bluefold <span aria-hidden="true">↓</span></a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+  <footer class="wrap links">
+    <a href="https://github.com/bluefold-ai/bluefold/tree/main/examples/template-overlap">Reproduce in Python ↗</a>
+    <a href="https://github.com/bluefold-ai/bluefold/tree/main/bluefold/engine/samples">View the dataset ↗</a>
+    <a href="../../paper/?k=3">Try the Qwen voting experiment →</a>
+  </footer>
+</body>
+</html>

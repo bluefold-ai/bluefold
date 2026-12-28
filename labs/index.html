@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#fdfdfb">
+  <title>Bluefold Labs | Inference and post-training experiments</title>
+  <meta name="description" content="Replay a Qwen voting experiment and audit a fine-tuning dataset. Inspect individual answers, count tokens, and check for repeated templates in your browser.">
+  <link rel="canonical" href="https://bluefold-ai.github.io/bluefold/labs/">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Bluefold Labs · Inference and post-training experiments">
+  <meta property="og:description" content="Could three samples replace five? Can a test set with zero duplicates still reuse every template? Try both experiments in your browser.">
+  <meta property="og:url" content="https://bluefold-ai.github.io/bluefold/labs/">
+  <meta property="og:image" content="https://bluefold-ai.github.io/bluefold/labs/share.png">
+  <meta property="og:image:alt" content="Bluefold Labs. Inference and post-training experiments you can run in your browser.">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="../icon.svg" type="image/svg+xml">
+  <link rel="preload" href="../assets/plex-sans.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../site.css">
+  <link rel="stylesheet" href="labs.css">
+  <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "CollectionPage",
+      "name": "Bluefold Labs",
+      "url": "https://bluefold-ai.github.io/bluefold/labs/",
+      "hasPart": [
+        {"@type": "WebPage", "name": "Qwen voting experiment", "url": "https://bluefold-ai.github.io/bluefold/paper/"},
+        {"@type": "WebPage", "name": "Fine-tuning template audit", "url": "https://bluefold-ai.github.io/bluefold/labs/template-overlap/"}
+      ]
+    }
+  </script>
+</head>
+<body class="lab-index">
+  <header>
+    <div class="wrap">
+      <a class="skip" href="#main">Skip to experiments</a>
+      <a class="brand" href="../"><img src="../icon.svg" width="32" height="32" alt="">Bluefold</a>
+      <nav aria-label="Main">
+        <a href="../#workflows">Workflows</a>
+        <a href="../#community">Community</a>
+        <a href="../#download">Download</a>
+        <a href="https://github.com/bluefold-ai/bluefold">GitHub <span aria-hidden="true">↗</span></a>
+      </nav>
+    </div>
+  </header>
+  <main id="main" class="wrap">
+    <div class="lab-lead">
+      <h1>Bluefold Labs</h1>
+      <p>Explore inference and post-training experiments in your browser. Inspect the original data, change one setting, and see how the result changes.</p>
+    </div>
+    <article id="voting">
+      <div>
+        <div class="lab-label">Inference optimization</div>
+        <h2>40% fewer tokens. <em>Same score?</em></h2>
+        <p>With Qwen2.5 1.5B Instruct, three samples got the same eight problems right as five. Reverse the order and the scores diverge. When answers tie, the first tied answer wins.</p>
+        <div class="lab-links">
+          <a class="outline" href="../paper/?k=3">Run experiment <span aria-hidden="true">→</span></a>
+          <a href="https://github.com/bluefold-ai/bluefold/tree/main/examples/paper-to-experiment">Reproduce locally ↗</a>
+        </div>
+      </div>
+      <div class="lab-evidence">
+        <table>
+          <caption>One recording · 16 math problems</caption>
+          <thead><tr><th scope="col">Samples</th><th scope="col">Tokens</th><th scope="col">Recorded</th><th scope="col">Reversed</th></tr></thead>
+          <tbody>
+            <tr><th scope="row"><a href="../paper/?k=3&amp;q=Q08#order">3 samples</a></th><td>10,273</td><td>8/16</td><td>5/16</td></tr>
+            <tr><th scope="row"><a href="../paper/?k=5&amp;q=Q07#order">5 samples</a></th><td>17,220</td><td>8/16</td><td>10/16</td></tr>
+            <tr><th scope="row"><a href="../paper/?k=7&amp;q=Q13#order">7 samples</a></th><td>24,167</td><td>9/16</td><td>8/16</td></tr>
+          </tbody>
+        </table>
+        <p>Choose a sample count to inspect the tied votes. Each setting reuses the same recording. Token counts include prompts and replies.</p>
+      </div>
+    </article>
+    <article id="templates">
+      <div>
+        <div class="lab-label">Model post-training</div>
+        <h2>0 duplicate prompts. <em>40 of 40 reused a template.</em></h2>
+        <p>All 40 test messages are new. Replace each product name with a placeholder and all 17 sentence patterns appear in training. How would you test unfamiliar phrasing?</p>
+        <div class="lab-links">
+          <a class="outline" href="template-overlap/">Explore dataset <span aria-hidden="true">→</span></a>
+          <a href="https://github.com/bluefold-ai/bluefold/tree/main/examples/template-overlap">Reproduce locally ↗</a>
+        </div>
+      </div>
+      <div class="lab-evidence">
+        <div class="lab-label">Synthetic support messages · 220 train, 40 test</div>
+        <div class="example-links">
+          <a href="template-overlap/?row=2">Please refund <mark>the travel mug</mark>.</a>
+          <a href="template-overlap/?row=4">How do I clean <mark>the coffee grinder</mark>?</a>
+          <a href="template-overlap/?row=9">Where is the parcel with <mark>the desk lamp</mark>?</a>
+        </div>
+        <p>Choose any test message to see its training counterpart. This audit measures overlap in the dataset. Model accuracy requires a separate test.</p>
+      </div>
+    </article>
+    <div class="lab-next">
+      <strong>Run this on your own model.</strong>
+      <a class="outline" href="https://github.com/bluefold-ai/bluefold">Star on GitHub <span aria-hidden="true">↗</span></a>
+      <a class="primary" href="../#download">Download Bluefold <span aria-hidden="true">↓</span></a>
+    </div>
+  </main>
+  <footer class="wrap links">
+    <a href="../llm-inference-benchmark/">Benchmark LLM inference</a>
+    <a href="../llm-fine-tuning/">Check for LoRA overfitting</a>
+    <a href="../ai-agent-evaluation/">Evaluate an AI agent</a>
+    <a href="../community/">Contribute an experiment</a>
+  </footer>
+</body>
+</html>

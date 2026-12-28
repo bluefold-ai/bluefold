@@ -178,7 +178,7 @@
     recording = record
     const imported = record !== example
     get("model").textContent = record.model
-    for (const id of ["share", "order-share", "data", "compare", "example-summary", "example-method"]) get(id).hidden = imported
+    for (const id of ["share", "order-share", "data", "compare", "example-summary", "example-method", "example-budget"]) get(id).hidden = imported
     for (const id of ["reset", "custom-summary", "custom-method"]) get(id).hidden = !imported
     if (imported) {
       const counts = [3, 5, 7].map(k => score(recording, k).after.pass)

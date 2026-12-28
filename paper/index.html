@@ -6,8 +6,8 @@
   <meta name="page-type" content="software">
   <meta name="site-kind" content="software">
   <meta name="theme-color" content="#fdfdfb">
-  <title>LLM self-consistency experiment with Qwen | Bluefold</title>
-  <meta name="description" content="Can five answers beat one? Count votes, inspect mistakes and compare token use on 16 math problems with recorded Qwen outputs.">
+  <title>LLM self-consistency experiment with Qwen | Bluefold Labs</title>
+  <meta name="description" content="Compare 3, 5 and 7 samples on 16 recorded Qwen math problems. Count tokens, inspect tied votes and see why reversing the order changes exact matches.">
   <link rel="canonical" href="https://bluefold-ai.github.io/bluefold/paper/">
   <meta property="og:title" content="Can five answers beat one? A Bluefold experiment">
   <meta property="og:description" content="Try self-consistency on 16 math problems. See when voting helps and how many extra tokens it takes.">
@@ -30,6 +30,7 @@
       <a class="skip" href="#main">Skip to experiment</a>
       <a class="brand" href="../"><img src="../icon.svg" width="32" height="32" alt="">Bluefold</a>
       <nav aria-label="Main">
+        <a href="../labs/">Labs</a>
         <a href="#method">Method</a>
         <a class="film" href="walkthrough.mp4">Watch demo</a>
         <a href="https://github.com/bluefold-ai/bluefold/tree/main/examples/paper-to-experiment">Run locally <span aria-hidden="true">↗</span></a>
@@ -40,7 +41,7 @@
   <main id="main">
     <section class="lab wrap" data-enter>
       <div class="intro">
-        <div class="eyebrow">From paper to experiment</div>
+        <div class="eyebrow">Bluefold Labs · Inference</div>
         <h1>Can <span id="number">five</span> answers <em>beat one?</em></h1>
         <p><a href="https://arxiv.org/abs/2203.11171v4">Wang et al. <span aria-hidden="true">↗</span></a> call this method <strong>self-consistency</strong>. Sample several solutions and choose the most frequent answer. Can voting improve the score without losing any correct answers?</p>
         <p>Replay 16 math problems with answers from <strong id="model">Qwen2.5 1.5B Instruct</strong>. Your browser reads the recording locally.</p>
@@ -156,19 +157,29 @@
               </div>
               <div class="tools">
                 <button id="order-share">Copy comparison link</button>
-                <a class="star-link" href="https://github.com/bluefold-ai/bluefold">
-                  <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><use href="#star"/></svg>
-                  Star Bluefold on GitHub
-                </a>
               </div>
             </div>
           </div>
         </div>
         <div class="order-review">
+          <p id="example-budget">On this Qwen recording, three samples used <b>40.3% fewer tokens</b> than five (10,273 vs. 17,220). Both got the same 8/16 right. Reversing the votes gave 5/16 with three samples and 10/16 with five.</p>
           <p>Two orders on one recording can’t tell us which order works better in general.</p>
           <strong>Would you flag every tie or only the ones that could change a result?</strong>
           <a href="https://github.com/bluefold-ai/bluefold/issues/7">Review the scoring rule on GitHub <span aria-hidden="true">↗</span></a>
         </div>
+      </div>
+    </section>
+    <section class="wrap model-run" aria-labelledby="model-run-title">
+      <div>
+        <h2 id="model-run-title">Run this on your own model.</h2>
+        <p>Record answers to the 16 questions with a <a href="https://github.com/bluefold-ai/bluefold/tree/main/examples/paper-to-experiment#collect-new-answers-locally">local model</a> or a <a href="https://github.com/bluefold-ai/bluefold/tree/main/examples/paper-to-experiment#run-on-a-remote-gpu">remote GPU</a>, then choose <a href="#load">Load recording</a> to score them here.</p>
+      </div>
+      <div class="actions">
+        <a class="primary" href="https://github.com/bluefold-ai/bluefold">
+          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><use href="#star"/></svg>
+          Star Bluefold on GitHub
+        </a>
+        <a class="outline" href="../#download">Download Bluefold <span aria-hidden="true">↓</span></a>
       </div>
     </section>
     <section id="method">
@@ -179,6 +190,7 @@
           <p id="example-summary">Three and five samples both scored 8/16. Seven scored 9/16. Look at question 7 to see why an extra vote mattered.</p>
           <p id="custom-summary" hidden></p>
           <a class="outline" id="compare" href="?k=7&amp;q=Q07">Inspect question 7 <span aria-hidden="true">↑</span></a>
+          <a class="next-lab" href="../labs/template-overlap/">Check for training template overlap <span aria-hidden="true">→</span></a>
         </div>
         <div class="notes">
           <details>

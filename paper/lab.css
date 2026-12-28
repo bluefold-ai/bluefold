@@ -4,7 +4,7 @@ header{position:static}
 .intro .eyebrow{margin-bottom:22px}
 h1{font-size:clamp(44px,4.55vw,64px);line-height:1.05}
 .intro p{margin-top:20px;font-size:clamp(16px,1.23vw,18px);max-width:43ch}
-.intro a,.notes a{font-weight:550;text-decoration:underline;text-decoration-color:#a8bfd2}
+.intro a,.notes a,.model-run p a{font-weight:550;text-decoration:underline;text-decoration-color:#a8bfd2}
 [hidden]{display:none!important}
 #model,.arm span,.outcomes span,#explain,#multiplier{overflow-wrap:anywhere}
 .settings{margin-top:14px}
@@ -69,6 +69,10 @@ h2{font-size:clamp(21px,1.7vw,26px);letter-spacing:-.035em}
 .tools button{padding:0}
 .star-link{margin-left:auto}
 .tools button:hover{text-decoration:underline;text-underline-offset:4px}
+.model-run{display:flex;align-items:center;justify-content:space-between;gap:28px;padding-block:40px;border-top:1px solid var(--rule)}
+.model-run p{margin-top:10px;max-width:56ch}
+.model-run .actions{margin-top:0;flex-shrink:0}
+.next-lab{display:flex;align-items:center;gap:6px;margin-top:16px;min-height:44px;font-weight:500}
 #method{background:var(--tint);border-top:1px solid var(--rule)}
 .protocol{padding-block:clamp(60px,7vw,110px);align-items:start}
 .protocol h2{font-size:clamp(32px,3.2vw,47px);letter-spacing:-.05em}
@@ -89,6 +93,7 @@ h2{font-size:clamp(21px,1.7vw,26px);letter-spacing:-.035em}
 }
 @media(max-width:980px){
   .wrap{width:min(90%,720px)}
+  .model-run{flex-direction:column;align-items:start;gap:20px}
   .lab,.protocol{grid-template-columns:1fr;gap:28px}
   .lab{padding-block:36px}
   h1 em{display:inline}
@@ -136,9 +141,12 @@ h2{font-size:clamp(21px,1.7vw,26px);letter-spacing:-.035em}
   .outcomes span span{display:block;padding:0;font-size:15px}
   .tools{column-gap:12px;font-size:13px}
   .notes summary{font-size:17px}
+  .model-run .actions{width:100%}
+  .model-run .actions a{width:100%;justify-content:center}
   #question{font-size:15px}
 }
 @media(max-width:380px){
+  nav a[href*="paper-to-experiment"]{display:none}
   .notebook{--inset:12px}
   .segment button{min-width:40px}
   .setting-line{font-size:15px}
@@ -166,7 +174,7 @@ h2{font-size:clamp(21px,1.7vw,26px);letter-spacing:-.035em}
   #order .protocol{grid-template-rows:auto 1fr}
   .order-sheet{grid-column:2;grid-row:1/3}
 }
-.order-review p{margin-top:0}
+.order-review p:first-child{margin-top:0}
 .order-review strong{display:block;margin-top:18px;padding-top:18px;border-top:1px solid var(--rule)}
 .order-score,.vote-line{display:flex;align-items:center;gap:18px}
 .order-score{font-size:15px;padding-bottom:16px}
