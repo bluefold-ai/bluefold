@@ -154,22 +154,23 @@
   document.querySelector("#example .demo").hidden = false
 
   const captions = {
-    eval: "Two failed refund lookups in the execution trace",
-    score: "Eight refund cases with six passes and two failures in the baseline",
-    repeat: "Decision history with the saved scores, the reason for the change and a link to investigate RF-012",
-    experiment: "Results of testing two prompts on the same eight simulated refunds",
-    stability: "The refund workflow passes all eight cases once, but two cases fail on the second of three attempts",
-    research: "Research showing suggested topics and papers",
-    train: "Train with your own files, Eval corrections, or the built-in sample",
-    agent: "Example agent diagnosis with numbered evidence and a proposed change"
+    score: "Evaluate groups RF-018 and RF-014 under Answer mismatch. Six of eight tasks passed.",
+    diagnose: "Diagnose shows the expected and observed answers and contrasts RF-018 with a passing case.",
+    improve: "Improve shows the proposed prompt change and the goal of fixing RF-018 while keeping RF-011 passing.",
+    verify: "The recorded comparison flags RF-012 as a regression even though seven of eight cases passed.",
+    repeat: "Decision history with the saved scores, reasoning and a link to investigate RF-012.",
+    experiment: "An example prompt comparison shows two fixes and one regression.",
+    research: "Research shows suggested papers and a search field for keywords, an arXiv ID or a link.",
+    train: "Train a model from files, corrected answers or the built-in sample."
   }
-  const sections = document.querySelectorAll(".choices details")
+  const more = get("more-views")
+  const sections = document.querySelectorAll(".choices details[data-view]")
   const inline = matchMedia("(max-width: 860px)")
   const tour = document.querySelector(".tour")
   const preview = get("preview")
   // On a phone, keep the screenshot next to the expanded step.
   function placePreview() {
-    const open = document.querySelector(".choices details[open]")
+    const open = document.querySelector(".choices details[data-view][open]")
     const parent = inline.matches && open ? open : tour
     if (preview.parentElement !== parent) parent.append(preview)
   }
@@ -190,10 +191,15 @@
     })
   }
 
+  more.addEventListener("toggle", () => {
+    if (!more.open && more.querySelector("details[open]")) get("evaluate").open = true
+  })
+
   // Keep existing demo links useful, including direct visits and browser history.
   function reveal(id) {
-    const target = get(id)
-    if (target instanceof HTMLDetailsElement) {
+    const target = get(id)?.closest("details")
+    if (target) {
+      if (more.contains(target)) more.open = true
       target.open = true
       if (target.dataset.view) showView(target)
       const scope = target.dataset.view && !inline.matches ? get("desktop") : target
