@@ -160,8 +160,6 @@
     verify: "The recorded comparison flags RF-012 as a regression even though seven of eight cases passed.",
     repeat: "Decision history with the saved scores, reasoning and a link to investigate RF-012.",
     experiment: "An example prompt comparison shows two fixes and one regression.",
-    research: "Research shows suggested papers and a search field for keywords, an arXiv ID or a link.",
-    train: "Train a model from files, corrected answers or the built-in sample."
   }
   const more = get("more-views")
   const sections = document.querySelectorAll(".choices details[data-view]")
@@ -195,8 +193,25 @@
     if (!more.open && more.querySelector("details[open]")) get("evaluate").open = true
   })
 
+  const paths = [...document.querySelectorAll(".path")]
+  const links = [...document.querySelectorAll(".paths a")]
+  function showPath(active) {
+    for (const path of paths) path.hidden = path !== active
+    for (const link of links) {
+      if (link.hash === "#" + active.id) link.setAttribute("aria-current", "location")
+      else link.removeAttribute("aria-current")
+    }
+  }
+  showPath(paths.find(path => "#" + path.id === location.hash) || paths[0])
+
   // Keep existing demo links useful, including direct visits and browser history.
   function reveal(id) {
+    const path = paths.find(item => item.id === id)
+    if (path) {
+      showPath(path)
+      get("workflows").scrollIntoView({ block: "start" })
+      return
+    }
     const target = get(id)?.closest("details")
     if (target) {
       if (more.contains(target)) more.open = true
