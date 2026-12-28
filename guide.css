@@ -1,0 +1,49 @@
+header{position:static}
+.opening,.method{display:grid;grid-template-columns:minmax(0,1.08fr) minmax(0,1fr);gap:7%;padding-block:clamp(48px,6vw,88px);border-bottom:1px solid var(--rule)}
+.opening{align-items:center}
+h1{font-size:clamp(42px,4.25vw,62px);line-height:1.06}
+.opening h1+p{font-size:clamp(18px,1.42vw,21px);max-width:48ch;margin:22px 0 28px}
+.results caption{text-align:left;color:var(--link);font:14px/1.6 var(--mono);margin-bottom:16px}
+.results table{white-space:normal;background:var(--tint);border-block:1px solid var(--rule)}
+.results th,.results td{width:auto;padding:14px 12px;text-align:right}
+.results th:first-child{text-align:left}
+.results thead th{font-weight:550}
+.results td{font-size:16px;font-variant-numeric:tabular-nums}
+.results .fixed{color:#126451}
+.results .regressed{color:#a13630}
+.results p,figcaption{margin-top:16px;font-size:15px;color:var(--muted)}
+.method{align-items:start;font-size:17px;line-height:1.65}
+.method h2{font-size:clamp(26px,2.3vw,34px);letter-spacing:-.035em}
+.method h2:not(:first-child){margin-top:40px}
+.method p,.method li{margin-top:14px}
+.method strong{color:var(--ink)}
+.method ol{padding-left:1.4em;color:var(--muted)}
+.method li::marker{color:var(--link);font-weight:550}
+.method p a{text-decoration:underline;text-decoration-color:#9eafc1}
+.method p a:hover{text-decoration-color:currentColor}
+figure{margin:0;position:sticky;top:36px}
+figure img{width:100%;height:auto;border:1px solid var(--rule);border-radius:10px;box-shadow:0 12px 34px -16px #24354a38;cursor:zoom-in}
+footer{padding-bottom:48px}
+footer .links a:last-child{margin-left:auto;font-weight:500}
+@media(max-width:1000px){
+  .opening,.method{gap:5%}
+  .results th,.results td{padding-inline:8px}
+  footer .links a:last-child{margin-left:0}
+}
+@media(max-width:860px){
+  main.wrap,footer.wrap{max-width:670px}
+  .opening,.method{grid-template-columns:minmax(0,1fr);gap:34px;padding-block:40px}
+  figure{position:static}
+  .results caption{font-size:13px}
+}
+@media(max-width:500px){
+  h1{font-size:clamp(32px,8.5vw,42px)}
+  nav{gap:12px}
+  .results th,.results td{padding:12px 5px;font-size:clamp(12px,3.45vw,15px)}
+  .results thead th{font-size:12px}
+  .method{font-size:16px}
+  footer .links{display:grid;gap:4px}
+}
+@media(max-width:380px){
+  nav a:first-child{display:none}
+}

@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>LLM inference benchmark for latency and cost | Bluefold</title>
+  <meta name="description" content="Benchmark LLM inference across two endpoints. Compare P95 latency, throughput, and cost per correct answer, then see why the faster endpoint missed a refund.">
+  <link rel="canonical" href="https://bluefold-ai.github.io/bluefold/llm-inference-benchmark/">
+  <meta property="og:type" content="article">
+  <meta property="og:url" content="https://bluefold-ai.github.io/bluefold/llm-inference-benchmark/">
+  <meta property="og:title" content="LLM inference benchmark for latency and cost | Bluefold">
+  <meta property="og:description" content="Benchmark LLM inference across two endpoints. Compare P95 latency, throughput, and cost per correct answer, then see why the faster endpoint missed a refund.">
+  <meta property="og:image" content="https://bluefold-ai.github.io/bluefold/assets/inference.png">
+  <meta property="og:image:alt" content="Benchmark results at concurrency 1, 2, and 4. The faster INT4 endpoint loses RF-001 at every load.">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="../icon.svg" type="image/svg+xml">
+  <link rel="preload" href="../assets/plex-sans.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../site.css">
+  <link rel="stylesheet" href="../guide.css">
+  <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "TechArticle",
+      "datePublished": "2026-12-28",
+      "headline": "How to benchmark LLM inference",
+      "description": "Benchmark LLM inference across two endpoints. Compare P95 latency, throughput, and cost per correct answer, then see why the faster endpoint missed a refund.",
+      "url": "https://bluefold-ai.github.io/bluefold/llm-inference-benchmark/",
+      "image": "https://bluefold-ai.github.io/bluefold/assets/inference.png",
+      "author": {"@type": "Organization", "name": "Bluefold", "url": "https://github.com/bluefold-ai"}
+    }
+  </script>
+</head>
+<body>
+  <header>
+    <div class="wrap">
+      <a class="skip" href="#main">Skip to guide</a>
+      <a class="brand" href="../"><img src="../icon.svg" width="32" height="32" alt="">Bluefold</a>
+      <nav aria-label="Main">
+        <a href="../#guides">Guides</a>
+        <a href="../#download">Download</a>
+        <a href="https://github.com/bluefold-ai/bluefold">GitHub <span aria-hidden="true">↗</span></a>
+      </nav>
+    </div>
+  </header>
+  <main id="main" class="wrap">
+    <article>
+      <div class="opening">
+        <div>
+          <h1>How to benchmark <em>LLM inference</em></h1>
+          <p>One endpoint served 144 requests per second. The other served 83. The slower one was the only one to get all eight refunds right.</p>
+          <a class="outline" href="../assets/inference.png">View the benchmark results <span aria-hidden="true">→</span></a>
+        </div>
+        <div class="results">
+          <table>
+            <caption>Simulated endpoints · Four concurrent requests</caption>
+            <thead><tr><th scope="col">Metric</th><th scope="col">BF16</th><th scope="col">INT4</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">Throughput (req/s)</th><td>83.10</td><td>144.32</td></tr>
+              <tr><th scope="row">P95 latency (ms)</th><td>48.29</td><td>28.49</td></tr>
+              <tr><th scope="row">Correct answers</th><td>8/8</td><td>7/8</td></tr>
+            </tbody>
+          </table>
+          <p>These numbers illustrate a decision on synthetic data. Real throughput depends on the model, server, hardware, and workload.</p>
+        </div>
+      </div>
+      <div class="method">
+        <div>
+          <h2>Define what must stay correct</h2>
+          <p>In this LLM inference benchmark, the minimum pass rate is 80%. The faster endpoint scores 87.5%, yet it fails RF-001 at every load. The reference endpoint got that case right. Preserving every reference pass rules out the faster option.</p>
+          <p>To try the same idea without a model server, set a <strong>2 s</strong> deadline in the <a href="../#example">recorded refund demo</a>. Both versions now get four of eight answers right on time.</p>
+          <h2>Run the same workload at several loads</h2>
+          <p>The <a href="https://github.com/bluefold-ai/bluefold/blob/main/docs/remote-gpu.md#optimize-inference">development build</a> includes <strong>Inference → Optimize inference</strong>. Connect two deployed model endpoints. The BF16 and INT4 labels describe the variants you provide. Bluefold leaves their weights unchanged.</p>
+          <ol>
+            <li>Use the same prompts and grading rules for each endpoint. Record the hardware, model revision, cache state, and rates.</li>
+            <li>Try concurrency levels 1, 2, and 4. With eight cases, one repeat, and one warmup per endpoint per level, the preview should show 54 requests. Review the destinations and potential charges before running.</li>
+            <li>Use the baseline at the lowest concurrency as the reference. Compare the same cases at each load. Check P95 latency for slow replies and time to first token for streaming responsiveness.</li>
+          </ol>
+          <h2>Calculate cost per successful task</h2>
+          <p>Divide the cost of all measured attempts, including failures, by the number of correct answers. For example, a batch costing $0.14 with seven correct answers costs $0.02 per pass. With zero passes the metric is undefined.</p>
+          <p>Choose <strong>Adjust limits → Recalculate</strong> to test another latency target on saved measurements. Repeat the best settings on representative traffic before changing a deployment.</p>
+        </div>
+        <figure>
+          <a href="../assets/inference.png"><img src="../assets/inference.png" width="1250" height="820" alt="Benchmark results at concurrency 1, 2, and 4. The faster INT4 endpoint loses RF-001 at every load."></a>
+          <figcaption>The baseline at concurrency four has the lowest estimated cost per pass among qualifying settings. Select the image for the full results.</figcaption>
+        </figure>
+      </div>
+    </article>
+  </main>
+  <footer class="wrap">
+    <div class="links">
+      <strong>Related guides</strong>
+      <a href="../ai-agent-evaluation/">AI agent evaluation</a>
+      <a href="../llm-fine-tuning/">LLM fine-tuning</a>
+      <a href="https://github.com/bluefold-ai/bluefold">Star Bluefold on GitHub <span aria-hidden="true">↗</span></a>
+    </div>
+  </footer>
+</body>
+</html>

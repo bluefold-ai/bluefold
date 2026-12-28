@@ -6,10 +6,11 @@
   <meta name="page-type" content="software">
   <meta name="site-kind" content="software">
   <meta name="theme-color" content="#fdfdfb">
-  <title>Bluefold — An agent that builds better AI.</title>
-  <meta name="description" content="Build better agents. Improve models. Optimize inference. Trace failures, fine-tune models, and compare speed, cost, and accuracy in one open-source desktop app.">
+  <title>Bluefold | AI agent evaluation, LLM fine-tuning &amp; inference</title>
+  <meta name="description" content="Evaluate AI agents, fine-tune LLMs, and benchmark inference with Bluefold. Trace failed tool calls and compare quality, latency, and cost on the same tasks.">
   <link rel="canonical" href="https://bluefold-ai.github.io/bluefold/">
   <meta property="og:title" content="Bluefold — An agent that builds better AI.">
+  <meta property="og:type" content="website">
   <meta property="og:description" content="Build better agents. Improve models. Optimize inference. Trace failures, fine-tune models, and compare speed, cost, and accuracy in one open-source desktop app.">
   <meta property="og:image" content="https://bluefold-ai.github.io/bluefold/assets/bluefold.png">
   <meta property="og:image:alt" content="Bluefold — An agent that builds better AI. Build better agents. Improve models. Optimize inference.">
@@ -17,6 +18,24 @@
   <meta property="og:image:height" content="630">
   <meta name="twitter:card" content="summary_large_image">
   <meta property="og:url" content="https://bluefold-ai.github.io/bluefold/">
+  <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "SoftwareSourceCode",
+      "name": "Bluefold",
+      "url": "https://bluefold-ai.github.io/bluefold/",
+      "codeRepository": "https://github.com/bluefold-ai/bluefold",
+      "license": "https://github.com/bluefold-ai/bluefold/blob/main/LICENSE",
+      "description": "Open-source desktop app for AI agent evaluation, LLM fine-tuning, and inference benchmarking.",
+      "image": "https://bluefold-ai.github.io/bluefold/assets/bluefold.png",
+      "isAccessibleForFree": true,
+      "runtimePlatform": [
+        "macOS",
+        "Windows",
+        "Linux"
+      ]
+    }
+  </script>
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="preload" href="assets/plex-sans.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="site.css">
@@ -79,7 +98,7 @@
             <p>Trace a failed tool call in a Python project or import OpenTelemetry traces. In this LangGraph run, a retry found the missing receipt.</p>
             <p>Ask Bluefold to suggest a new retry rule. Test it on cases where the retry helped and cases where it failed.</p>
             <a href="https://github.com/bluefold-ai/bluefold/blob/main/docs/connect.md">Capture an agent run <span aria-hidden="true">↗</span></a>
-            <a href="#desktop">Walk through a failure <span aria-hidden="true">↓</span></a>
+            <a href="ai-agent-evaluation/">Find agent regressions <span aria-hidden="true">→</span></a>
           </div>
           <a class="path-image" href="assets/connect.png">
             <img width="1250" height="820" loading="lazy" src="assets/connect.png" alt="Open full trace. The second find_receipt call succeeded. The task is still unverified.">
@@ -91,7 +110,7 @@
             <p>Would a shorter fine-tuning run give better answers? In this example, training loss kept falling while validation loss rose from 1.07 at step 60 to 1.26 at step 120.</p>
             <p>Use Bluefold to draft a trial with fewer steps. Review the settings, run the trial, and compare both models on the same practice questions.</p>
             <a href="https://github.com/bluefold-ai/bluefold/blob/main/docs/post-training.md">Analyze a training run <span aria-hidden="true">↗</span></a>
-            <a href="https://github.com/bluefold-ai/bluefold#try-fine-tuning">Try fine-tuning <span aria-hidden="true">↗</span></a>
+            <a href="llm-fine-tuning/">Check for LoRA overfitting <span aria-hidden="true">→</span></a>
           </div>
           <a class="path-image" href="assets/training.png">
             <img width="1250" height="820" loading="lazy" src="assets/training.png" alt="Open full training report. The simulated LoRA run shows validation loss rising after step 60.">
@@ -102,7 +121,7 @@
             <h3 id="inference-title">Optimize inference.</h3>
             <p>Compare latency and cost per successful task. In this simulation, the faster endpoint missed a refund case the original got right.</p>
             <p>In the <strong>source build</strong>, test two endpoints at different concurrency levels. Bluefold recommends a tested configuration only if it meets your limits and preserves previous passes.</p>
-            <a href="https://github.com/bluefold-ai/bluefold/blob/main/docs/remote-gpu.md#optimize-inference">Compare serving settings <span aria-hidden="true">↗</span></a>
+            <a href="llm-inference-benchmark/">Benchmark LLM inference <span aria-hidden="true">→</span></a>
             <a href="#example">Try a two-second deadline <span aria-hidden="true">↓</span></a>
           </div>
           <a class="path-image" href="assets/inference.png">
@@ -335,7 +354,13 @@
           <a href="https://github.com/bluefold-ai/bluefold#command-line">Install the CLI <span aria-hidden="true">↗</span></a>
         </div>
        </div>
-        <div class="end"><a class="brand" href="#top"><img loading="lazy" src="icon.svg" width="32" height="32" alt="">Bluefold</a><span>Open source under Apache 2.0</span><a href="community/">Contribute <span aria-hidden="true">↗</span></a><a href="https://github.com/bluefold-ai/bluefold/issues/new/choose">Report an issue <span aria-hidden="true">↗</span></a></div>
+        <div class="links guides" id="guides">
+          <strong>Practical guides</strong>
+          <a href="ai-agent-evaluation/">AI agent evaluation</a>
+          <a href="llm-fine-tuning/">LLM fine-tuning</a>
+          <a href="llm-inference-benchmark/">LLM inference benchmarks</a>
+        </div>
+        <div class="end"><a class="brand" href="#top"><img loading="lazy" src="icon.svg" width="32" height="32" alt="">Bluefold</a><span>Open source under Apache 2.0</span><a href="community/">Contribute <span aria-hidden="true">↗</span></a><a href="sitemap.xml">Sitemap</a><a href="https://github.com/bluefold-ai/bluefold/issues/new/choose">Report an issue <span aria-hidden="true">↗</span></a></div>
       </div>
   </footer>
 </body>

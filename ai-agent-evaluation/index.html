@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AI agent evaluation and regression testing | Bluefold</title>
+  <meta name="description" content="Run a free AI agent evaluation on eight simulated refunds. Trace a failed tool call, spot a regression, and test a prompt change against the same cases.">
+  <link rel="canonical" href="https://bluefold-ai.github.io/bluefold/ai-agent-evaluation/">
+  <meta property="og:type" content="article">
+  <meta property="og:url" content="https://bluefold-ai.github.io/bluefold/ai-agent-evaluation/">
+  <meta property="og:title" content="AI agent evaluation and regression testing | Bluefold">
+  <meta property="og:description" content="Run a free AI agent evaluation on eight simulated refunds. Trace a failed tool call, spot a regression, and test a prompt change against the same cases.">
+  <meta property="og:image" content="https://bluefold-ai.github.io/bluefold/assets/verify.png">
+  <meta property="og:image:alt" content="Bluefold blocks version 1.8 with an 87.5% pass rate because RF-012 regressed.">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="../icon.svg" type="image/svg+xml">
+  <link rel="preload" href="../assets/plex-sans.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../site.css">
+  <link rel="stylesheet" href="../guide.css">
+  <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "TechArticle",
+      "datePublished": "2026-12-28",
+      "headline": "AI agent evaluation beyond the pass rate",
+      "description": "Run a free AI agent evaluation on eight simulated refunds. Trace a failed tool call, spot a regression, and test a prompt change against the same cases.",
+      "url": "https://bluefold-ai.github.io/bluefold/ai-agent-evaluation/",
+      "image": "https://bluefold-ai.github.io/bluefold/assets/verify.png",
+      "author": {"@type": "Organization", "name": "Bluefold", "url": "https://github.com/bluefold-ai"}
+    }
+  </script>
+</head>
+<body>
+  <header>
+    <div class="wrap">
+      <a class="skip" href="#main">Skip to guide</a>
+      <a class="brand" href="../"><img src="../icon.svg" width="32" height="32" alt="">Bluefold</a>
+      <nav aria-label="Main">
+        <a href="../#guides">Guides</a>
+        <a href="../#download">Download</a>
+        <a href="https://github.com/bluefold-ai/bluefold">GitHub <span aria-hidden="true">↗</span></a>
+      </nav>
+    </div>
+  </header>
+  <main id="main" class="wrap">
+    <article>
+      <div class="opening">
+        <div>
+          <h1>AI agent evaluation <em>beyond the pass rate</em></h1>
+          <p>The refund agent improved from 6/8 to 7/8. Would you ship it? Check the three answers that changed before you decide.</p>
+          <a class="outline" href="../#example">Try the eight refunds <span aria-hidden="true">→</span></a>
+        </div>
+        <div class="results">
+          <table>
+            <caption>Changed answers · Simulated refunds</caption>
+            <thead><tr><th scope="col">Case</th><th scope="col">Version 1.7</th><th scope="col">Version 1.8</th><th scope="col">Result</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">RF-014</th><td>settled</td><td>pending</td><td class="fixed">Fixed</td></tr>
+              <tr><th scope="row">RF-018</th><td>settled</td><td>unknown</td><td class="fixed">Fixed</td></tr>
+              <tr><th scope="row">RF-012</th><td>settled</td><td>unknown</td><td class="regressed">Regressed</td></tr>
+            </tbody>
+          </table>
+          <p>Two answers improved. One previously correct answer broke. The other five stayed correct.</p>
+        </div>
+      </div>
+      <div class="method">
+        <div>
+          <h2>Trace the two identical replies</h2>
+          <p>Open the <a href="../#example">browser demo</a> and select <strong>RF-018</strong>. Both receipt lookups returned HTTP 503. Version 1.7 still said “settled.” Version 1.8 correctly returned “unknown” because it had no receipt.</p>
+          <p>Now select <strong>RF-012</strong>. The agent also changed its answer to “unknown” here, but this time the lookup returned a receipt confirming settlement. An evaluation that checks only the original failure would miss this regression.</p>
+          <h2>Test a more specific rule</h2>
+          <p>Try the instruction “Return unknown when both receipt lookups fail. If a receipt exists, report its status.” The demo compares two recorded versions. To see whether your own prompt works, run it on fresh inputs as well as the saved cases.</p>
+          <ol>
+            <li>Keep the task IDs, expected answers, tools, and grading rule fixed. Include RF-018 and RF-012 together.</li>
+            <li>Run both prompts on the same cases. Inspect every pass that became a failure, even if the average rose.</li>
+            <li>Add a response deadline if timing matters. With <strong>2 s</strong> selected, both versions get only 4/8 right on time. RF-018 took 2.75 seconds.</li>
+          </ol>
+          <h2>Check whether a fix holds up</h2>
+          <p>In the <a href="../#stability">three-run simulation</a>, “Retry once” passes all eight cases on the first run. Two timeouts on the second run leave just six cases that pass every time. Compare that with “Return unknown” before deciding which policy to test in your app.</p>
+          <p>To evaluate your own agent, <a href="https://github.com/bluefold-ai/bluefold/blob/main/docs/connect.md#receive-traces">capture OpenTelemetry traces</a> or <a href="https://github.com/bluefold-ai/bluefold/blob/main/docs/eval.md#start-with-your-own-results">import JSONL results</a>. Record the expected outcome for each task so a successful tool call can still lead to a failed evaluation.</p>
+        </div>
+        <figure>
+          <a href="../assets/verify.png"><img src="../assets/verify.png" width="1130" height="785" alt="Bluefold blocks version 1.8 with an 87.5% pass rate because RF-012 regressed."></a>
+          <figcaption>The suite requires at least 85% correct and zero new failures. Version 1.8 clears the first condition and misses the second.</figcaption>
+        </figure>
+      </div>
+    </article>
+  </main>
+  <footer class="wrap">
+    <div class="links">
+      <strong>Related guides</strong>
+      <a href="../llm-fine-tuning/">LLM fine-tuning</a>
+      <a href="../llm-inference-benchmark/">LLM inference benchmarks</a>
+      <a href="https://github.com/bluefold-ai/bluefold">Star Bluefold on GitHub <span aria-hidden="true">↗</span></a>
+    </div>
+  </footer>
+</body>
+</html>
