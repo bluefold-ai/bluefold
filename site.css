@@ -29,12 +29,15 @@ header .wrap{height:83px;border-bottom:1px solid var(--rule)}
 nav{gap:clamp(18px,3vw,42px);font-size:15px}
 nav a{color:var(--ink);font-weight:500;white-space:nowrap}
 .nav nav a:has(svg){display:inline-flex;align-items:center;gap:6px}
-.hero{display:grid;grid-template-columns:minmax(0,1fr);align-items:center;min-height:100svh;padding-top:83px}
-.hero>.wrap{min-width:0;display:grid;grid-template-columns:minmax(0, .85fr) minmax(0, 1.15fr);align-items:center;gap:5%;padding-block:clamp(54px,6vw,96px)}
-.hero h1{font-size:clamp(46px,5vw,72px);line-height:1.03}
+.hero{display:grid;grid-template-columns:minmax(0,1fr);align-items:center;min-height:min(92svh,850px);padding-top:83px}
+.hero>.wrap{min-width:0;display:grid;grid-template-columns:minmax(0,.94fr) minmax(0,1.06fr);align-items:center;gap:4%;padding-block:clamp(50px,5vw,82px)}
+.hero h1{font-size:clamp(44px,4.65vw,65px);line-height:1.045}
+.hero h1 em{font-size:.7em;letter-spacing:-.045em;line-height:1.15;margin-top:.22em}
 .trace-preview{margin:0}
-.trace-preview a{display:block;overflow:hidden;border-radius:12px;border:1px solid var(--rule);box-shadow:0 15px 38px -15px #24354a38}
-.trace-preview a,#preview{cursor:zoom-in}
+.trace-preview>a{display:block;overflow:hidden;border-radius:12px;border:1px solid var(--rule);box-shadow:0 15px 38px -15px #24354a38}
+.trace-preview>a,#preview{cursor:zoom-in}
+.trace-preview figcaption{text-align:center;font-size:15px;margin-top:14px}
+.trace-preview figcaption span{margin-left:4px}
 .study{padding-block:clamp(56px,7vw,100px)}
 .study>.wrap{display:grid;grid-template-columns:minmax(0,.81fr) minmax(0,1.19fr);align-items:center;gap:6%}
 .study-intro p{margin-top:20px;max-width:41ch;font-size:17px}
@@ -42,8 +45,9 @@ nav a{color:var(--ink);font-weight:500;white-space:nowrap}
 .comparison{padding-block:clamp(44px,6vw,84px)}
 .whats-new{display:inline-flex;align-items:center;min-height:44px;gap:9px;font:14px var(--mono);margin-bottom:8px}
 #workflows{padding-block:clamp(44px,6vw,84px);border-top:1px solid var(--rule)}
-#workflows .section-head a,#desktop .section-head a,.intro p a{text-decoration:underline;text-decoration-color:#9eafc1}
-.intro p a:hover{text-decoration-color:currentColor}
+#workflows .section-head a,#desktop .section-head a,.intro p a,.path p a{text-decoration:underline;text-decoration-color:#9eafc1}
+.intro p a{display:inline-block}
+.intro p a:hover,.path p a:hover{text-decoration-color:currentColor}
 .paths{display:flex;gap:clamp(18px,3vw,44px);border-bottom:1px solid var(--rule);margin-bottom:30px}
 .paths a{display:inline-flex;align-items:center;min-height:48px;border-bottom:2px solid transparent;margin-bottom:-1px;font-weight:500;color:var(--muted)}
 .paths a[aria-current],.paths a:hover{border-color:var(--link);color:var(--link);text-decoration:none}
@@ -57,8 +61,7 @@ nav a{color:var(--ink);font-weight:500;white-space:nowrap}
 .entry-points a{display:inline-flex;align-items:center;gap:6px}
 .entry-points a[href^="#"]::after{content:"↑";font-size:13px}
 .entry-points a[href^="http"]::after{content:"↗";font-size:13px}
-.intro p{margin-top:22px;line-height:1.65;font-size:clamp(16px,1.32vw,18px)}
-.intro p a{display:inline-block}
+.intro p{margin-top:22px;max-width:49ch;line-height:1.6;font-size:clamp(16px,1.32vw,18px)}
 .actions{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-top:30px;font-weight:500}
 .actions a{min-height:44px;align-content:center}
 .actions .outline{min-height:51px;gap:8px}
@@ -237,6 +240,7 @@ summary:hover{color:var(--link)}
   .hero>.wrap{column-gap:3%;grid-template-columns:minmax(0,.95fr) minmax(0,1.05fr)}
   .study>.wrap{gap:4%}
   .actions{gap:12px;font-size:15px}
+  .end{flex-wrap:wrap;gap:18px}
   .intro p{font-size:16px}
   .demo-body{grid-template-columns:1.5fr 1fr}
   .cases{padding:11px 12px}
@@ -278,7 +282,6 @@ summary:hover{color:var(--link)}
   #reason{min-height:auto}
   .follow{align-items:start;flex-direction:column;gap:12px}
   .downloads{gap:4%}
-  .end{flex-wrap:wrap;gap:18px}
 }
 @media(max-width:650px){
   .wrap{width:90%}
@@ -291,7 +294,7 @@ summary:hover{color:var(--link)}
   nav a,.end a:not(.brand),.links a{gap:4px}
   nav a[href$="desktop.md"],nav a[href="#workflows"]{display:none}
   .hero>.wrap{grid-template-columns:1fr;padding-block:40px 20px;gap:26px}
-  .platforms{font-size:13px;margin-top:12px}
+  .platforms{font-size:13px;margin-top:12px;text-wrap:pretty}
   .study{padding-block:44px}
   .study-intro p{font-size:16px}
   .study-intro p+p,.experiment .eyebrow,.experiment p{display:none}
@@ -299,11 +302,11 @@ summary:hover{color:var(--link)}
   .entry-points{display:grid;justify-items:start;font-size:15px}
   .actions .outline{min-height:46px}
   .actions a{padding:0 12px;gap:6px}
-  .hero h1{font-size:min(11vw,62px)}
+  .hero h1{font-size:min(10.55vw,59px)}
   .intro p{max-width:39ch;font-size:17px}
   .actions{gap:10px;flex-wrap:wrap}
   .primary{min-width:0;min-height:46px;height:46px;gap:7px;font-size:15px}
-  .actions .primary{font-size:14px}
+  .trace-preview figcaption{font-size:14px;text-wrap:balance}
   .follow .outline{white-space:normal;gap:8px;padding-inline:14px}
   .contributions a{column-gap:12px}
   .contributions strong{font-size:19px}

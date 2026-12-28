@@ -7,13 +7,13 @@
   <meta name="site-kind" content="software">
   <meta name="theme-color" content="#fdfdfb">
   <title>Bluefold | AI agent evaluation, LLM fine-tuning &amp; inference</title>
-  <meta name="description" content="Evaluate AI agents, fine-tune LLMs, and benchmark inference with Bluefold. Trace failed tool calls and compare quality, latency, and cost on the same tasks.">
+  <meta name="description" content="Bluefold is an open-source AI agent for researchers, engineers, and infrastructure teams. Debug agents, fine-tune LLMs, and benchmark inference on your own tasks.">
   <link rel="canonical" href="https://bluefold-ai.github.io/bluefold/">
-  <meta property="og:title" content="Bluefold — An agent that builds better AI.">
+  <meta property="og:title" content="Bluefold — Build better agents and models. Run them more efficiently.">
   <meta property="og:type" content="website">
-  <meta property="og:description" content="Build better agents. Improve models. Optimize inference. Trace failures, fine-tune models, and compare speed, cost, and accuracy in one open-source desktop app.">
+  <meta property="og:description" content="An open-source AI agent for AI researchers, engineers, and infrastructure teams. Debug agents, fine-tune models, and optimize inference in one workspace.">
   <meta property="og:image" content="https://bluefold-ai.github.io/bluefold/assets/bluefold.png">
-  <meta property="og:image:alt" content="Bluefold — An agent that builds better AI. Build better agents. Improve models. Optimize inference.">
+  <meta property="og:image:alt" content="Bluefold — Build better agents and models. Run them more efficiently. An open-source AI agent for researchers, engineers, and infrastructure teams.">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta name="twitter:card" content="summary_large_image">
@@ -26,7 +26,11 @@
       "url": "https://bluefold-ai.github.io/bluefold/",
       "codeRepository": "https://github.com/bluefold-ai/bluefold",
       "license": "https://github.com/bluefold-ai/bluefold/blob/main/LICENSE",
-      "description": "Open-source desktop app for AI agent evaluation, LLM fine-tuning, and inference benchmarking.",
+      "description": "Bluefold is an open-source AI agent for AI researchers, engineers, and infrastructure teams. Debug agents, fine-tune models, and optimize inference in one workspace.",
+      "audience": {
+        "@type": "Audience",
+        "audienceType": "AI researchers, AI engineers, and infrastructure teams"
+      },
       "image": "https://bluefold-ai.github.io/bluefold/assets/bluefold.png",
       "isAccessibleForFree": true,
       "runtimePlatform": [
@@ -63,18 +67,19 @@
      <div class="wrap">
       <div class="intro">
         <a class="whats-new" href="https://github.com/bluefold-ai/bluefold/releases/latest">New in 0.1.6 <span aria-hidden="true">↗</span></a>
-        <h1>An agent that <em>builds better AI.</em></h1>
-        <p><a href="#connect">Build better agents.</a> <a href="#train">Improve models.</a> <a href="#inference">Optimize inference.</a></p>
+        <h1>Build better agents and models. <em>Run them more efficiently.</em></h1>
+        <p>Bluefold is an open-source AI agent for <a href="#research">AI researchers</a>, engineers, and infrastructure teams. <a href="#connect">Debug agents</a>, <a href="#train">fine-tune models</a>, and <a href="#inference">optimize inference</a> in one workspace.</p>
         <div class="actions">
-          <a class="primary" href="#download">Download Bluefold <span aria-hidden="true">↓</span></a>
-          <a class="outline" href="#example">Try the demo <span aria-hidden="true">→</span></a>
+          <a class="primary" href="#example">Try the demo <span aria-hidden="true">→</span></a>
+          <a class="outline" href="#download">Download Bluefold <span aria-hidden="true">↓</span></a>
         </div>
-        <span class="platforms">Open-source desktop app · macOS, Windows &amp; Linux</span>
+        <span class="platforms">No signup needed · macOS, Windows &amp; Linux</span>
       </div>
       <figure class="trace-preview">
         <a href="assets/eval.png" aria-label="Open full-size trace for RF-018">
           <img src="assets/eval.png" width="1130" height="785" fetchpriority="high" alt="RF-018 failed despite an OK runtime. The lookup and retry both returned HTTP 503.">
         </a>
+        <figcaption><a href="#desktop">Both lookups failed. Why did the agent say “settled”? <span aria-hidden="true">→</span></a></figcaption>
       </figure>
      </div>
     </section>
@@ -82,21 +87,33 @@
       <div class="wrap">
         <div class="section-head">
           <div><div class="eyebrow">Workflows</div>
-            <h2 id="workflows-title">Test one change at a time.</h2>
+            <h2 id="workflows-title">What are you working on?</h2>
           </div>
-          <p>Work manually or plan an experiment with <a href="https://github.com/bluefold-ai/bluefold#your-agent-your-own-sign-in">Codex, Claude Code, or a local model</a>. Bluefold compares both versions on the same tasks. You decide what to keep.</p>
+          <p>Run an experiment manually or with <a href="https://github.com/bluefold-ai/bluefold#your-agent-your-own-sign-in">Codex, Claude Code, or a local model</a>. Compare both versions on the same tasks to see what improved, what broke, and what it cost.</p>
         </div>
         <div class="paths" role="navigation" aria-label="Project workflows">
+          <a href="#research">Research</a>
           <a href="#connect">Agents</a>
           <a href="#train">Models</a>
-          <a href="#inference">Inference</a>
-          <a href="#research">Research</a>
+          <a href="#inference">Infrastructure</a>
         </div>
+        <article id="research" class="path" aria-labelledby="research-title">
+          <div>
+            <h3 id="research-title">Turn a paper into an experiment.</h3>
+            <p>Would a second lookup recover a missing receipt before the deadline? Compare findings from papers in your library and check each claim against the original text.</p>
+            <p>Choose <strong>Review change</strong> to plan a retry experiment. After the test, return to the report and check whether the extra call was worth it.</p>
+            <a href="https://github.com/bluefold-ai/bluefold/blob/main/docs/research.md#deep-research">Start a study <span aria-hidden="true">↗</span></a>
+            <a href="paper/">Replay a Qwen voting experiment <span aria-hidden="true">→</span></a>
+          </div>
+          <a class="path-image" href="assets/research.png">
+            <img width="1250" height="820" loading="lazy" src="assets/research.png" alt="Open full report. Two sources on retry costs, a reader assessment and a proposed one-retry experiment.">
+          </a>
+        </article>
         <article id="connect" class="path" aria-labelledby="connect-title">
           <div>
-            <h3 id="connect-title">Build better agents.</h3>
-            <p>Trace a failed tool call in a Python project or import OpenTelemetry traces. In this LangGraph run, a retry found the missing receipt.</p>
-            <p>Ask Bluefold to suggest a new retry rule. Test it on cases where the retry helped and cases where it failed.</p>
+            <h3 id="connect-title">Trace a failed tool call.</h3>
+            <p>Connect a Python agent or import OpenTelemetry traces. In this LangGraph run, a second call to <code>find_receipt</code> recovered the receipt.</p>
+            <p>Ask Bluefold to propose a retry rule. Check the cases it fixes and the ones it breaks before you ship it.</p>
             <a href="https://github.com/bluefold-ai/bluefold/blob/main/docs/connect.md">Capture an agent run <span aria-hidden="true">↗</span></a>
             <a href="ai-agent-evaluation/">Find agent regressions <span aria-hidden="true">→</span></a>
           </div>
@@ -106,9 +123,9 @@
         </article>
         <article id="train" class="path" aria-labelledby="train-title">
           <div>
-            <h3 id="train-title">Improve models.</h3>
-            <p>Would a shorter fine-tuning run give better answers? In this example, training loss kept falling while validation loss rose from 1.07 at step 60 to 1.26 at step 120.</p>
-            <p>Use Bluefold to draft a trial with fewer steps. Review the settings, run the trial, and compare both models on the same practice questions.</p>
+            <h3 id="train-title">Find the right time to stop fine-tuning.</h3>
+            <p>In this simulated LoRA run, training loss kept falling while validation loss rose from 1.07 at step 60 to 1.26 at step 120.</p>
+            <p>Would fewer steps improve the answers? Draft a shorter run, review the settings, and compare both models on the same practice questions.</p>
             <a href="https://github.com/bluefold-ai/bluefold/blob/main/docs/post-training.md">Analyze a training run <span aria-hidden="true">↗</span></a>
             <a href="llm-fine-tuning/">Check for LoRA overfitting <span aria-hidden="true">→</span></a>
           </div>
@@ -118,26 +135,14 @@
         </article>
         <article id="inference" class="path" aria-labelledby="inference-title">
           <div>
-            <h3 id="inference-title">Optimize inference.</h3>
-            <p>Compare latency and cost per successful task. In this simulation, the faster endpoint missed a refund case the original got right.</p>
-            <p>In the <strong>source build</strong>, test two endpoints at different concurrency levels. Bluefold recommends a tested configuration only if it meets your limits and preserves previous passes.</p>
+            <h3 id="inference-title">Measure the cost of a correct answer.</h3>
+            <p>The faster endpoint missed a refund that the baseline got right. Compare latency, throughput, and cost per successful task in this simulated benchmark.</p>
+            <p>In the <a href="https://github.com/bluefold-ai/bluefold/blob/main/docs/remote-gpu.md#optimize-inference">development build</a>, test two endpoints under different loads. See which settings meet your limits without breaking previously passing cases.</p>
             <a href="llm-inference-benchmark/">Benchmark LLM inference <span aria-hidden="true">→</span></a>
             <a href="#example">Try a two-second deadline <span aria-hidden="true">↓</span></a>
           </div>
           <a class="path-image" href="assets/inference.png">
             <img width="1250" height="820" loading="lazy" src="assets/inference.png" alt="Simulated inference benchmark. The candidate handles more requests per second but fails RF-001, passing seven of eight cases.">
-          </a>
-        </article>
-        <article id="research" class="path" aria-labelledby="research-title">
-          <div>
-            <h3 id="research-title">Turn research into experiments.</h3>
-            <p>Review search terms, then choose two to eight sources from public papers or your library. Check your assistant’s findings against the quotes and flag conflicting evidence.</p>
-            <p>Choose <strong>Review change</strong> to plan a test on one case. After verification, return to the report to see the decision and any regressions.</p>
-            <a href="https://github.com/bluefold-ai/bluefold/blob/main/docs/research.md#deep-research">Start a study <span aria-hidden="true">↗</span></a>
-            <a href="paper/">Try a paper experiment <span aria-hidden="true">→</span></a>
-          </div>
-          <a class="path-image" href="assets/research.png">
-            <img width="1250" height="820" loading="lazy" src="assets/research.png" alt="Open full report. Two sources on retry costs, a reader assessment and a proposed one-retry experiment.">
           </a>
         </article>
       </div>
@@ -204,9 +209,9 @@
         <div class="section-head">
           <div>
             <div class="eyebrow">Version comparison · Simulated refunds</div>
-            <h2 id="comparison-title">Verify every change.</h2>
+            <h2 id="comparison-title">The score rose from 6/8 to 7/8. Would you ship it?</h2>
           </div>
-          <p>The refund agent went from 6/8 to 7/8. It fixed two cases but failed one it used to pass. Can you spot it?</p>
+          <p>The refund agent fixed two cases but broke one. Select a case to inspect the trace, then set a two-second deadline to see if the improvement holds.</p>
         </div>
         <noscript>Enable JavaScript to compare the cases, or <a href="https://github.com/bluefold-ai/bluefold#test-your-own-agent">follow the walkthrough on GitHub</a>.</noscript>
         <div class="demo" hidden>
@@ -301,7 +306,7 @@
         <div class="community-intro">
           <div class="eyebrow"><img src="icon.svg" loading="lazy" width="26" height="26" alt="">Community</div>
           <h2 id="community-title">Help build Bluefold</h2>
-          <p>Help us catch misleading improvements. Replay a recorded experiment, share a case where a higher score hid a regression, or review how Bluefold interprets a trace.</p>
+          <p>Replay a paper experiment, share an agent failure, or report how a model runs on your hardware. Your examples help us test the next change.</p>
           <div class="community-links">
             <a class="outline" href="community/">Find a project <span aria-hidden="true">→</span></a>
             <a href="https://github.com/bluefold-ai/bluefold/issues/4">Start on GitHub <span aria-hidden="true">↗</span></a>
@@ -360,7 +365,7 @@
           <a href="llm-fine-tuning/">LLM fine-tuning</a>
           <a href="llm-inference-benchmark/">LLM inference benchmarks</a>
         </div>
-        <div class="end"><a class="brand" href="#top"><img loading="lazy" src="icon.svg" width="32" height="32" alt="">Bluefold</a><span>Open source under Apache 2.0</span><a href="community/">Contribute <span aria-hidden="true">↗</span></a><a href="sitemap.xml">Sitemap</a><a href="https://github.com/bluefold-ai/bluefold/issues/new/choose">Report an issue <span aria-hidden="true">↗</span></a></div>
+        <div class="end"><a class="brand" href="#top"><img loading="lazy" src="icon.svg" width="32" height="32" alt="">Bluefold</a><span>An agent that builds better AI.</span><a href="https://github.com/bluefold-ai/bluefold/blob/main/LICENSE">Apache 2.0</a><a href="community/">Contribute <span aria-hidden="true">↗</span></a><a href="sitemap.xml">Sitemap</a><a href="https://github.com/bluefold-ai/bluefold/issues/new/choose">Report an issue <span aria-hidden="true">↗</span></a></div>
       </div>
   </footer>
 </body>
