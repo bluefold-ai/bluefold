@@ -1,5 +1,13 @@
 # Changes
 
+## 0.2.6
+
+**Yoomi has moved.** This release points the desktop updater, help links and command-line tools to the new repository and website.
+
+If you use Yoomi 0.2.5 or Bluefold, finish local runs, quit the app and [install this release manually once](docs/desktop.md#updating-yoomi). Earlier installers still check the old address. Projects, settings and the update verification key stay the same.
+
+The macOS app is ad hoc signed and has no Apple notarization. The Windows installer is unsigned.
+
 ## 0.2.5
 
 **Bluefold is now Yoomi.** Install the full desktop app once on macOS, Windows or Linux. The Bluefold updater cannot install the renamed packages. Finish any local runs, quit Bluefold and [install Yoomi](docs/desktop.md#updating-yoomi). Keep your projects and settings in place.

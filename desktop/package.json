@@ -1,6 +1,6 @@
 {
   "name": "bluefold-desktop",
-  "version": "0.2.5",
+  "version": "0.2.6",
   "private": true,
   "description": "An open-source agent for inference optimization, model improvement, and agent evaluation.",
   "main": "main.cjs",

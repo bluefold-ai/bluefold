@@ -95,15 +95,15 @@ In a recorded Qwen2.5 1.5B run, three samples per vote used **40.3% fewer tokens
 
 ## Download the desktop app
 
-**Upgrading from Bluefold?** Finish local runs, quit Bluefold and install Yoomi 0.2.5 once using the links below. Your projects and settings stay in place. [Upgrade instructions](docs/desktop.md#updating-yoomi)
+**Moving from Yoomi 0.2.5 or Bluefold?** Install Yoomi 0.2.6 once using the links below. Earlier builds check the old repository for updates. Keep your existing projects and settings. [Upgrade instructions](docs/desktop.md#updating-yoomi)
 
 | Platform | Installer |
 | --- | --- |
-| macOS | [Apple silicon](https://github.com/bluefold-ai/yoomi/releases/download/v0.2.5/Yoomi-0.2.5-mac-arm64.dmg) · [Intel](https://github.com/bluefold-ai/yoomi/releases/download/v0.2.5/Yoomi-0.2.5-mac-x64.dmg) |
-| Windows x64 | [Installer](https://github.com/bluefold-ai/yoomi/releases/download/v0.2.5/Yoomi-0.2.5-win-x64.exe) |
-| Linux x64 | [AppImage](https://github.com/bluefold-ai/yoomi/releases/download/v0.2.5/Yoomi-0.2.5-linux-x64.AppImage) · [Debian / Ubuntu](https://github.com/bluefold-ai/yoomi/releases/download/v0.2.5/Yoomi-0.2.5-linux-x64.deb) |
+| macOS | [Apple silicon](https://github.com/bluefold-ai/yoomi/releases/download/v0.2.6/Yoomi-0.2.6-mac-arm64.dmg) · [Intel](https://github.com/bluefold-ai/yoomi/releases/download/v0.2.6/Yoomi-0.2.6-mac-x64.dmg) |
+| Windows x64 | [Installer](https://github.com/bluefold-ai/yoomi/releases/download/v0.2.6/Yoomi-0.2.6-win-x64.exe) |
+| Linux x64 | [AppImage](https://github.com/bluefold-ai/yoomi/releases/download/v0.2.6/Yoomi-0.2.6-linux-x64.AppImage) · [Debian / Ubuntu](https://github.com/bluefold-ai/yoomi/releases/download/v0.2.6/Yoomi-0.2.6-linux-x64.deb) |
 
-[Desktop setup](docs/desktop.md) · [In-app updates](docs/desktop.md#updating-yoomi) · [Python wheel](https://github.com/bluefold-ai/yoomi/releases/download/v0.2.5/yoomi-0.2.5-py3-none-any.whl) · [Installer checksums](https://github.com/bluefold-ai/yoomi/releases/download/v0.2.5/SHA256SUMS) · [Release notes](https://github.com/bluefold-ai/yoomi/releases/tag/v0.2.5)
+[Desktop setup](docs/desktop.md) · [In-app updates](docs/desktop.md#updating-yoomi) · [Python wheel](https://github.com/bluefold-ai/yoomi/releases/download/v0.2.6/yoomi-0.2.6-py3-none-any.whl) · [Installer checksums](https://github.com/bluefold-ai/yoomi/releases/download/v0.2.6/SHA256SUMS) · [Release notes](https://github.com/bluefold-ai/yoomi/releases/tag/v0.2.6)
 
 The macOS app has an ad hoc signature and lacks notarization. The Windows installer is unsigned. See [installation and update instructions](docs/desktop.md#updating-yoomi) or use the [CLI](#command-line).
 
@@ -112,7 +112,7 @@ The macOS app has an ad hoc signature and lacks notarization. The Windows instal
 
 Local training on macOS requires Apple silicon. On Windows, use [WSL 2](docs/desktop.md#train-with-wsl-2) for training and agent calls.
 
-Open **Settings → Updates** and choose **Download**. Finish training and save your work before restarting. Bluefold users need [one manual install](docs/desktop.md#updating-yoomi).
+Open **Settings → Updates** and choose **Download**. Finish training and save your work before restarting. Users of Yoomi 0.2.5 and Bluefold need [one manual install](docs/desktop.md#updating-yoomi).
 
 </details>
 
@@ -147,7 +147,7 @@ uv run yoomi
 To install the released CLI separately, use the [migration instructions](docs/desktop.md#command-line) if you have an older CLI installed.
 
 ```sh
-uv tool install https://github.com/bluefold-ai/yoomi/releases/download/v0.2.5/yoomi-0.2.5-py3-none-any.whl
+uv tool install https://github.com/bluefold-ai/yoomi/releases/download/v0.2.6/yoomi-0.2.6-py3-none-any.whl
 yoomi
 ```
 

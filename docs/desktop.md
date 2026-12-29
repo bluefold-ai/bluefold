@@ -2,7 +2,7 @@
 
 [Yoomi](https://bluefold-ai.github.io/yoomi/) is an open-source agent for inference optimization, model improvement, and agent evaluation.
 
-[Download Yoomi 0.2.5](https://github.com/bluefold-ai/yoomi/releases/tag/v0.2.5) for your operating system. The app includes Python, uv and the interface. If you use Bluefold, [install Yoomi manually once](#updating-yoomi).
+[Download Yoomi 0.2.6](https://github.com/bluefold-ai/yoomi/releases/tag/v0.2.6) for your operating system. The app includes Python, uv and the interface. If you use Yoomi 0.2.5 or Bluefold, [install Yoomi manually once](#updating-yoomi).
 
 [macOS](#macos) · [Windows](#windows) · [Linux](#linux) · [Updates](#updating-yoomi) · [Local files](#local-files)
 
@@ -65,13 +65,13 @@ Training packages, model weights, and third-party agents are separate. In an emp
 
 ## Updating Yoomi
 
-**Moving from Bluefold?** Download the full Yoomi installer once, including if you have the Bluefold 0.2.4 patch. The old updater expects different filenames and cannot install Yoomi. After the switch you can use **Settings → Updates** again.
+**Moving from Yoomi 0.2.5 or Bluefold?** Install the full Yoomi 0.2.6 desktop app manually once. Earlier builds check for updates at the previous repository address and reject redirects. After switching, use **Settings → Updates** to check for new versions.
 
 ### Moving from legacy 0.2.0–0.6.0 builds
 
 The same manual steps apply if you used an early build with a higher version number.
 
-1. Save your work, stop local training and quit Bluefold. Back up your [project and data folders](#local-files) and keep them in place.
+1. Save your work, stop local training and quit Yoomi or Bluefold. Back up your [project and data folders](#local-files) and keep them in place.
 2. Replace the app using the instructions for [macOS](#macos), [Windows](#windows) or [Linux](#linux). If you installed the CLI separately, [reinstall it with uv](#command-line).
 3. Launch the new copy. If needed, choose **Open a folder** to reopen your project. The new app ignores cached updates from the previous release series.
 
@@ -231,13 +231,13 @@ On macOS, use **Settings…** in the app menu or the **View** menu for navigatio
 
 ## Check your download
 
-Download [SHA256SUMS](https://github.com/bluefold-ai/yoomi/releases/download/v0.2.5/SHA256SUMS) from the same release. Run the command for your platform in the download folder, substituting the exact filename you downloaded.
+Download [SHA256SUMS](https://github.com/bluefold-ai/yoomi/releases/download/v0.2.6/SHA256SUMS) from the same release. Run the command for your platform in the download folder, substituting the exact filename you downloaded.
 
 | System | Command |
 | --- | --- |
-| macOS | `shasum -a 256 Yoomi-0.2.5-mac-arm64.dmg` |
-| Windows PowerShell | `Get-FileHash -Algorithm SHA256 .\Yoomi-0.2.5-win-x64.exe` |
-| Linux | `sha256sum Yoomi-0.2.5-linux-x64.AppImage` |
+| macOS | `shasum -a 256 Yoomi-0.2.6-mac-arm64.dmg` |
+| Windows PowerShell | `Get-FileHash -Algorithm SHA256 .\Yoomi-0.2.6-win-x64.exe` |
+| Linux | `sha256sum Yoomi-0.2.6-linux-x64.AppImage` |
 
 Compare the full hash with the line for your filename. Letter case is immaterial. If the values differ, stop and download the file again from the release page.
 
@@ -245,13 +245,13 @@ The macOS app is ad hoc signed and has no Apple notarization. The Windows instal
 
 ## macOS
 
-The app requires macOS 13 or newer. Choose the [Apple silicon DMG](https://github.com/bluefold-ai/yoomi/releases/download/v0.2.5/Yoomi-0.2.5-mac-arm64.dmg) for an M-series Mac or the [Intel DMG](https://github.com/bluefold-ai/yoomi/releases/download/v0.2.5/Yoomi-0.2.5-mac-x64.dmg) for an Intel Mac. Open the disk image, drag Yoomi to Applications and launch it from there.
+The app requires macOS 13 or newer. Choose the [Apple silicon DMG](https://github.com/bluefold-ai/yoomi/releases/download/v0.2.6/Yoomi-0.2.6-mac-arm64.dmg) for an M-series Mac or the [Intel DMG](https://github.com/bluefold-ai/yoomi/releases/download/v0.2.6/Yoomi-0.2.6-mac-x64.dmg) for an Intel Mac. Open the disk image, drag Yoomi to Applications and launch it from there.
 
 Local training requires Apple silicon. TRL requires macOS 14 or later and MLX-LM requires macOS 15 or later. On Intel, you can compare evaluation files and monitor logs. Use the Apple silicon build on an M-series Mac so the trainers see its native architecture.
 
 ## Windows
 
-Run the [Windows x64 installer](https://github.com/bluefold-ai/yoomi/releases/download/v0.2.5/Yoomi-0.2.5-win-x64.exe) and open Yoomi. It starts in native Windows mode. WSL is optional for working with existing data and results.
+Run the [Windows x64 installer](https://github.com/bluefold-ai/yoomi/releases/download/v0.2.6/Yoomi-0.2.6-win-x64.exe) and open Yoomi. It starts in native Windows mode. WSL is optional for working with existing data and results.
 
 | Task | Where to start |
 | --- | --- |
@@ -282,13 +282,13 @@ If the app cannot connect, reopen Yoomi in Windows mode. Check that your default
 
 Choose one package for x86-64 Linux.
 
-- **[AppImage](https://github.com/bluefold-ai/yoomi/releases/download/v0.2.5/Yoomi-0.2.5-linux-x64.AppImage)**. After checking the file, run `chmod +x Yoomi-0.2.5-linux-x64.AppImage`, then `./Yoomi-0.2.5-linux-x64.AppImage` from the same folder.
-- **[Debian or Ubuntu package](https://github.com/bluefold-ai/yoomi/releases/download/v0.2.5/Yoomi-0.2.5-linux-x64.deb)**. Open the file in your package manager, install it and launch Yoomi from the applications menu.
+- **[AppImage](https://github.com/bluefold-ai/yoomi/releases/download/v0.2.6/Yoomi-0.2.6-linux-x64.AppImage)**. After checking the file, run `chmod +x Yoomi-0.2.6-linux-x64.AppImage`, then `./Yoomi-0.2.6-linux-x64.AppImage` from the same folder.
+- **[Debian or Ubuntu package](https://github.com/bluefold-ai/yoomi/releases/download/v0.2.6/Yoomi-0.2.6-linux-x64.deb)**. Open the file in your package manager, install it and launch Yoomi from the applications menu.
 
-If a legacy Debian package has a higher version number, the package manager treats 0.2.5 as a downgrade. From the folder containing the [verified download](#check-your-download), run the following command and review the proposed changes before confirming.
+If a legacy Debian package has a higher version number, the package manager treats 0.2.6 as a downgrade. From the folder containing the [verified download](#check-your-download), run the following command and review the proposed changes before confirming.
 
 ```sh
-sudo apt install --allow-downgrades ./Yoomi-0.2.5-linux-x64.deb
+sudo apt install --allow-downgrades ./Yoomi-0.2.6-linux-x64.deb
 ```
 
 The AppImage keeps a copy of its Python runtime under `$XDG_DATA_HOME/bluefold` (normally `~/.local/share/bluefold`) so training environments still work after the image unmounts.
@@ -316,12 +316,12 @@ The [terminal walkthrough](reference.md#command-line) uses the `yoomi` command.
 **Install the released wheel** if you do not have a source checkout.
 
 ```sh
-uv tool install https://github.com/bluefold-ai/yoomi/releases/download/v0.2.5/yoomi-0.2.5-py3-none-any.whl
+uv tool install https://github.com/bluefold-ai/yoomi/releases/download/v0.2.6/yoomi-0.2.6-py3-none-any.whl
 yoomi --version
 yoomi
 ```
 
-Check that `yoomi --version` prints `0.2.5`. To reinstall from the matching tag, use `uv tool install --reinstall git+https://github.com/bluefold-ai/yoomi.git@v0.2.5`.
+Check that `yoomi --version` prints `0.2.6`. To reinstall from the matching tag, use `uv tool install --reinstall git+https://github.com/bluefold-ai/yoomi.git@v0.2.6`.
 
 ## Local files
 

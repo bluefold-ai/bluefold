@@ -30,6 +30,8 @@ function legacy(version) {
 }
 
 function releaseRuntime(version) {
+  // The first Yoomi shell still uses the previous repository for updates.
+  if (version === "0.2.5") return 6
   return legacy(version) ? 5 : require("./update-runtime.json").runtime
 }
 
