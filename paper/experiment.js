@@ -127,8 +127,8 @@ window.bluefoldExperiment = (() => {
       "",
       "Can voting improve exact matches over greedy decoding without breaking any correct answers?",
       "",
-      (example ? `[Replay this comparison](https://bluefold-ai.github.io/yoomi/paper/?k=${k}) · ` : "") +
-        "[Code and method](https://github.com/bluefold-ai/yoomi/tree/main/examples/paper-to-experiment)",
+      (example ? `[Replay this comparison](https://yoomi-labs.github.io/yoomi/paper/?k=${k}) · ` : "") +
+        "[Code and method](https://github.com/yoomi-labs/yoomi/tree/main/examples/paper-to-experiment)",
       "",
       `**Goal ${met ? "met" : "missed"}.** The vote fixed ${fixed} cases and introduced ${regressed} regressions. Of the fixes, ${recovered} had an unparsed greedy answer.`,
       "",
