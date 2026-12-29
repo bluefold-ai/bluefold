@@ -5,6 +5,7 @@ from . import (
     benchmarks,
     computers,
     inference_experiments,
+    reading_training,
     traces,
     training_reviews,
 )
@@ -25,9 +26,10 @@ _TRAINING_STATES = {
 }
 
 
-def _training(project):
+def _training(project, db):
     """Read the project log and local status files. Do not resume a remote worker."""
     remote = computers.sent(project)
+    linked = {tag for tag, in db.execute("SELECT tag FROM reading_training")} if reading_training._exists(db) else set()
     for row in project.runs():
         name = row["run"]
         state = row["state"]
@@ -48,8 +50,9 @@ def _training(project):
         practice = (row.get("answers") or {}).get("practice")
         if status == "review" and practice and all(type(practice.get(k)) is int for k in ("matches", "rows")):
             detail = f"Practice · {practice['matches']} of {practice['rows']} matched. Check held-out tasks before adoption."
+        suffix = " · Research linked" if row.get("tag") in linked else ""
         yield dict(id=f"run:{name}", workspace="training", kind="run", title=name,
-                   subtitle=f"{method} · {label}", status=status, detail=detail, ref=dict(run=name),
+                   subtitle=f"{method} · {label}{suffix}", status=status, detail=detail, ref=dict(run=name),
                    updatedAt=row.get("endedAt") or row.get("changedAt") or row.get("startedAt") or row["createdAt"])
 
 
@@ -58,7 +61,7 @@ def _entries(db, project):
     if db is not None and db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='experiment_flags'").fetchone():
         flags = {key: (bool(pin), bool(archive), revision) for key, pin, archive, revision in
                  db.execute("SELECT id, pinned, archived, revision FROM experiment_flags")}
-    records = [*agent_experiments.entries(db), *_training(project), *training_reviews.entries(db), *inference_experiments.entries(db),
+    records = [*agent_experiments.entries(db), *_training(project, db), *training_reviews.entries(db), *inference_experiments.entries(db),
                *benchmarks.entries(db, str(project.root.resolve()))]
     for item in records:
         pinned, archived, revision = flags.get(item["id"], (False, False, 0))

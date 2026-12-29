@@ -47,7 +47,8 @@ def cancel(request_id):
         return dict(cancelled=True)
 
 
-def steer(request_id, text):
+def submit(request_id, text):
+    """Queue one instruction. A worker pumping the pipes must not block on its own receipt."""
     if not isinstance(text, str) or not text.strip() or len(text) > 4000 or "\0" in text:
         raise Problem("Enter an instruction of up to 4,000 characters.")
     with _lock:
@@ -58,11 +59,17 @@ def steer(request_id, text):
             raise Problem("Wait for the agent to accept more input.", "busy")
         turn.pending = receipt = Future()
         turn.update = text.strip()
+    return receipt
+
+
+def steer(request_id, text):
+    receipt = submit(request_id, text)
     try:
         accepted = receipt.result(_ACK_TIMEOUT)
     except TimeoutError:
         with _lock:
-            if turn.pending is receipt and turn.update:
+            turn = _active.get(request_id)
+            if turn and turn.pending is receipt and turn.update:
                 turn.settle(False)  # still unsent
         raise Problem("Could not confirm delivery. Check the answer before sending again.", "not_ready") from None
     if not accepted:
@@ -76,6 +83,7 @@ class _Turn:
         self.pending = self.update = self.sent = None
         self.confirm_by = None
         self.accepted = []
+        self.stream = self.block = None
 
     def take(self):
         with _lock:
@@ -128,6 +136,21 @@ class _Claude(_Turn):
         if kind == "system" and event.get("subtype") == "init":
             self.session = event.get("session_id", "")
             self.ready = True
+        elif kind == "stream_event" and self.stream and not event.get("parent_tool_use_id"):
+            part = event.get("event") or {}
+            if part.get("type") == "content_block_start":
+                self.block = None
+                block = part.get("content_block") or {}
+                if block.get("type") == "text" or (block.get("type") == "tool_use" and block.get("name") == "StructuredOutput"):
+                    self.block = part.get("index")
+                    self.stream(None)
+            elif part.get("type") == "content_block_delta" and self.block is not None and self.block == part.get("index"):
+                delta = part.get("delta") or {}
+                key = {"input_json_delta": "partial_json", "text_delta": "text"}.get(delta.get("type"))
+                if key and isinstance(delta.get(key), str):
+                    self.stream(delta[key])
+            elif part.get("type") in ("content_block_stop", "message_stop"):
+                self.block = None
         elif kind == "user" and event.get("isReplay") and self.sent and event.get("uuid") == self.sent:
             with _lock:
                 self.settle(True)
@@ -216,6 +239,13 @@ class _Codex(_Turn):
             return
         if method == "thread/tokenUsage/updated":
             self.usage = params["tokenUsage"]["total"]
+        elif method == "item/started" and self.stream:
+            item = params["item"]
+            if item.get("type") == "agentMessage" and item.get("phase") != "commentary":
+                self.block = item.get("id")
+                self.stream(None)
+        elif method == "item/agentMessage/delta" and self.stream and self.block and self.block == params.get("itemId"):
+            self.stream(params["delta"])
         elif method == "item/completed":
             item = params["item"]
             if item.get("type") == "agentMessage" and item.get("phase") != "commentary":
@@ -274,11 +304,14 @@ def _exchange(child, turn, check, until):
                     return answer
 
 
-def run(request_id, agent, command, text, read, schema, model, effort, folder, wall, env, check, seconds, *, accepted=None):
+def run(request_id, agent, command, text, read, schema, model, effort, folder, wall, env, check, seconds, *, accepted=None, stream=None):
     _key(request_id)
     if agent not in ("claude", "codex"):
         raise Problem("This agent does not support steering.", "not_supported")
     turn = _Claude(command, text, read) if agent == "claude" else _Codex(command, text, schema, model, effort, folder)
+    turn.stream = stream
+    if agent == "claude" and stream:
+        turn.command.append("--include-partial-messages")
     with _lock:
         if request_id in _active:
             raise Problem("This request is already running.", "busy")

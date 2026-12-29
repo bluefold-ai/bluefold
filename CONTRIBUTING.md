@@ -98,6 +98,8 @@ Run these checks in `ui/` with the same Playwright setup. They use isolated proj
 | `node agent-accounts.mjs` | Sign in with a disposable CLI, cancel authorization and check that switching accounts never repeats a request |
 | `node research.mjs` | Research search, review, and reading workflows |
 | `node research-search.mjs` | Local search, saved evidence, comparison consent, citations and answer history |
+| `node team.mjs` | Parallel agents, Git worktrees, local checks, review and undo with offline provider fixtures |
+| `node reading-project.mjs` | From a passage to a retry plan, loopback concurrency test and unstarted training draft |
 | `node research-workflow.mjs` | Research handoff to a code change, a bounded prompt experiment and regression checks |
 | `node resources.mjs` | Search a simulated inventory of tools, agents, computers and models, and check removal confirmation |
 | `node remote-gpu.mjs` | Add, test and remove a model server using a local stand-in |

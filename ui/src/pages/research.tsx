@@ -1,3 +1,5 @@
+import { ReadingReuse } from "@/parts/reading-reuse"
+import { ProjectResearch } from "@/parts/project-research"
 import type { ExcerptInput } from "@/parts/excerpt"
 import { CaseQuestion } from "@/parts/research-cases"
 import { ReadingDesk, useReadingTabs } from "@/parts/reading-desk"
@@ -43,7 +45,9 @@ const base = (id: string) => id.replace(/v\d+$/, "")
 const same = (a: string, b: string) => a === b || base(a) === b || a === base(b)
 const needsLookup = (text: string) => /^(?:[a-z]+:\/\/|arxiv:|www\.|arxiv\.org\/|\d{4}\.\d+)/i.test(text.trim())
 
-export default function ResearchPage({ project, intent }: { project: string | null; intent?: ResearchLaunch }) {
+export default function ResearchPage({ project, intent, passage, consumed }: {
+  project: string | null; intent?: ResearchLaunch; passage?: ExcerptInput; consumed: () => void
+}) {
   const last = useRef<ResearchLaunch | undefined>(undefined)
   const inProject = useRef(project)
   const [proposal, setProposal] = useState<Saved>()
@@ -53,7 +57,8 @@ export default function ResearchPage({ project, intent }: { project: string | nu
   const saved = data ?? []
   const byId = new Map(saved.map(row => [row.id, row]))
   const mine = (paper: Paper) => byId.get(paper.id) ?? saved.find(row => same(row.id, paper.id))
-  const { data: posts = [], reload: reloadPosts, problem: postsProblem } = useCall<SavedPost[]>("saved_posts")
+  const { data: savedPosts, reload: reloadPosts, problem: postsProblem } = useCall<SavedPost[]>("saved_posts")
+  const posts = savedPosts ?? []
   const mineToo = (post: Post) => posts.find(row => row.id === post.id)
   const { data: latest, reload: reloadLatest, problem: listProblem } = useCall<ReadingList>("reading_list")
   const topics = latest?.topics ?? []
@@ -212,6 +217,21 @@ export default function ResearchPage({ project, intent }: { project: string | nu
   }, [page, detail, reportId, action.going, action.clear])
 
   useEffect(() => {
+    if (page !== "research" || !reportId || (detail !== "paper" && detail !== "post")) return
+    const entries = detail === "paper" ? data : savedPosts
+    if (!entries && !(detail === "paper" ? problem : postsProblem)) return
+    // Resolve locally only. Other open documents and unsaved notes stay in their tabs.
+    const source = entries?.find(row => row.id === reportId)
+    if (source && "hasPage" in source && !source.hasPage) {
+      height.current = window.scrollY
+      setOpened(source, { kind: "post", sourceId: source.id, title: source.title, mode: "summary",
+        url: source.url, quote: source.summary, section: "Summary", page: null, context: "" })
+    } else if (source) open(source)
+    else toast.error("This source is no longer available in the local library.")
+    location.replace(at("research"))
+  }, [page, detail, reportId, data, savedPosts, problem, postsProblem])
+
+  useEffect(() => {
     if (page !== "research" || !reportId || (detail !== "report" && detail !== "question")) return
     if (opened) {
       toast.info("Return from the reader to open the selected " + detail + ".")
@@ -308,6 +328,14 @@ export default function ResearchPage({ project, intent }: { project: string | nu
     height.current = window.scrollY
     setOpened(row, excerpt)
   }
+  // Carry the location in memory only. A retained reader can already have other tabs open.
+  useEffect(() => {
+    if (!passage || page !== "research") return
+    const loading = passage.kind === "paper" ? !data && !problem : !savedPosts && !postsProblem
+    if (!localSource(passage) && (loading || (!latest && !listProblem))) return
+    openSource(passage)
+    consumed()
+  }, [passage, page, data, problem, savedPosts, postsProblem, latest, listProblem, consumed])
   function showQuestion(id: string) {
     select(id)
     setTab("questions")
@@ -411,6 +439,8 @@ export default function ResearchPage({ project, intent }: { project: string | nu
         <TabsTrigger value="compare">Search &amp; compare</TabsTrigger>
         <TabsTrigger value="deep">Deep research</TabsTrigger>
       </TabsList>
+      <ProjectResearch project={project} openSource={openSource} />
+      <ReadingReuse project={project} />
       {intent && <Button variant="ghost" size="sm" asChild><a href={intent.back}>Return to {intent.back.startsWith("#/home") ? "Home" : intent.back.startsWith("#/eval") ? "case" : "cycle"}</a></Button>}
     </>} />
     {browsing && <TabsContent key={tab} value={tab} className="flex min-h-0 min-w-0 flex-col">

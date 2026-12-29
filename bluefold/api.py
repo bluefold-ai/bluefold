@@ -115,13 +115,49 @@ from .preferences import client_preferences, set_client_preferences
 from .profile_reader import profile_reader_preview, read_profile
 from .project_experiments import organize_experiment, project_experiments
 from .prompt_draft import draft_preview, draft_prompt
+from .reading_analysis import reading_analysis
 from .reading_annotations import (
     reading_annotations,
     remove_reading_annotation,
     save_reading_annotation,
 )
-from .reading_experiments import preview_reading_experiment, save_reading_experiment
-from .reading_proposal import propose_reading_change
+from .reading_experiments import (
+    preview_reading_experiment,
+    reading_method_history,
+    save_reading_experiment,
+)
+from .reading_inference import (
+    preview_reading_inference,
+    reading_inference_options,
+    review_reading_inference,
+    save_reading_inference,
+)
+from .reading_loop import preview_reading_loop, run_reading_loop
+from .reading_outcomes import reading_outcome
+from .reading_planner import reading_plan
+from .reading_proposal import (
+    advise_reading_plan,
+    explain_reading_outcome,
+    propose_reading_change,
+)
+from .reading_retry import (
+    preview_reading_retry,
+    reading_retry_options,
+    save_reading_retry,
+)
+from .reading_retry_loop import (
+    preview_reading_retry_loop,
+    reading_retry_results,
+    run_reading_retry_loop,
+)
+from .reading_reuse import reading_methods, remove_reading_method, share_reading_method
+from .reading_suggestions import reading_issues, reading_suggestions
+from .reading_training import (
+    draft_reading_training,
+    preview_reading_training,
+    reading_training_options,
+    reading_training_source,
+)
 from .reading_view import dismiss_reading_item, keep_reading_view, reading_view
 from .refund_demo import try_refund_fix
 from .remote_jobs import remote_jobs
@@ -177,6 +213,26 @@ from .study_drafts import (
     research_source,
     save_research_draft,
 )
+from .team import (
+    archive_team,
+    save_team_file,
+    start_team,
+    team_check_history,
+    team_context,
+    team_control,
+    team_diff,
+    team_file,
+    team_files,
+    team_list,
+    team_patch,
+    team_status,
+    team_terminal,
+)
+from .team_evidence import team_evidence
+from .team_loop import keep_team_trial, start_team_loop
+from .team_memory import team_memory, team_memory_action
+from .team_plan import team_plan, team_preview, team_refine
+from .team_trials import team_loop_preview, team_settings
 from .tool_inventory import tool_inventory, tool_support
 from .training_adapter import training_adapter
 from .training_audit import review_training_data, training_data_audit
@@ -216,6 +272,9 @@ from .workflows import run_workflow, workflow_preview, workflow_stability, workf
 from .zotero import zotero_library
 
 __all__ = [
+    "team_evidence", "team_memory", "team_memory_action", "team_settings", "team_loop_preview", "start_team_loop", "keep_team_trial",
+    "archive_team", "save_team_file", "start_team", "team_check_history", "team_context", "team_control", "team_diff", "team_file",
+    "team_files", "team_list", "team_patch", "team_status", "team_terminal", "team_plan", "team_preview", "team_refine",
     "project_experiments", "organize_experiment", "inference_versions", "inference_preview", "inference_comparison", "save_inference_comparison",
     "gpu_architectures", "review_metric_diagnosis", "inference_live_options", "inference_live_preview", "start_inference_live", "inference_live_sample", "stop_inference_live",
     "benchmark_advisor_preview", "review_benchmark", "benchmark_example", "benchmark_options", "benchmark_preview", "run_benchmark", "benchmark_result", "benchmark_case", "cancel_benchmark", "remove_benchmark", "recent_benchmarks", "review_optimization",
@@ -250,6 +309,14 @@ __all__ = [
     "download_pdf", "keep_place", "keep_reading_place", "ask_reading_passage", "reading_list", "refresh_reading_list",
     "reading_annotations", "save_reading_annotation", "remove_reading_annotation",
     "preview_reading_experiment", "propose_reading_change", "save_reading_experiment",
+    "reading_method_history", "reading_retry_options", "preview_reading_retry", "save_reading_retry",
+    "reading_analysis", "reading_methods", "share_reading_method", "remove_reading_method",
+    "reading_plan", "advise_reading_plan", "reading_outcome", "explain_reading_outcome",
+    "preview_reading_loop", "run_reading_loop",
+    "preview_reading_retry_loop", "run_reading_retry_loop", "reading_retry_results",
+    "reading_issues", "reading_suggestions",
+    "reading_inference_options", "preview_reading_inference", "save_reading_inference", "review_reading_inference",
+    "reading_training_options", "preview_reading_training", "draft_reading_training", "reading_training_source",
     "read_post", "save_post", "saved_posts", "update_post", "remove_post",
     "import_agent_run", "agent_efficiency", "case_contrast", "decision_report", "agent_scorecard", "trace_reliability", "plan_trace_change", "research_experiments", "record_iteration", "iterations", "delete_iteration",
     "automatic_diagnosis", "diagnosis_groups", "diagnosis_preview", "diagnose_traces", "prompt_preview", "run_prompt_trial",

@@ -10,7 +10,7 @@ import { NumberField } from "@/components/ui/number-field"
 import { SectionHeader } from "@/components/ui/page-header"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { count, madeWith, moment, number, settingNames, shortModel } from "@/lib/words"
-import { at } from "@/route"
+import { at, go } from "@/route"
 import { AgentFields, profileName, useTaskAgent } from "./agent-switcher"
 import { EditExperiment } from "./code-launch"
 import { ProblemNote } from "./state"
@@ -24,6 +24,7 @@ const link = "w-fit underline underline-offset-2 focus-ring"
 const destination = (t: LoopTarget | null) => t ? t.name + " (" + t.host + ") · GPU " + t.index + " · " + t.nameOfGPU + " · " + number(t.memory) + " MiB" : "This computer"
 
 type Config = {
+  reading_draft?: string
   project: string; run: string; goal: string; setting: string; values: number[] | null; on: string | null
   runs: number; minutes: number; agent: string; model?: string | null; effort?: string | null; _account?: string
 }
@@ -64,6 +65,7 @@ function ReviewLoop({ config, recipient, disabled, onStart }: {
           <p className="font-medium">{destination(data.target)}</p>
           {data.target ? <p>Each job transfers its configuration, {count(data.trainRows, "training row")} and {count(data.practiceRows, "practice example")} over SSH. Loopomi may install the trainer and download the model there. GPU charges may apply.</p> : <p>Loopomi collects missing practice answers locally before the first trial.</p>}
           {data.needsReference && <p className="text-warning">One additional reference run trains first on this GPU. Its measurements can change the initial choices below. The same time limit covers all jobs.</p>}
+          {config.reading_draft && <p>Start {config.reading_draft} first. Try only the step limits below, in order. Stop on a clean gain or incomplete evidence.</p>}
           <p className="text-muted-foreground">The final test stays private. Each trial writes a separate configuration and keeps the baseline intact.</p>
         </section>
         <section aria-label="Candidate changes" className="grid gap-2">
@@ -105,6 +107,37 @@ function Option({ label, entries, value, set }: { label: string; entries: [strin
       <SelectContent>{entries.map(([id, name]) => <SelectItem key={id} value={id}>{name}</SelectItem>)}</SelectContent>
     </Select>
   </Field>
+}
+
+export function ReadingLoop({ project, draft, baseline, before, after }: {
+  project: string; draft: string; baseline: string; before: number; after: number
+}) {
+  const [runs, setRuns] = useState(1)
+  const [minutes, setMinutes] = useState<number | null>(60)
+  const schedule = (n: number) => Array.from({ length: n }, (_, i) => Math.round(after + (before - after) * i / n))
+  const config = { project, run: baseline, reading_draft: draft, goal: "quality", setting: "maxSteps",
+    values: schedule(runs), runs, minutes: minutes ?? 0, agent: "fixed", on: null }
+  return <details className="text-xm">
+    <summary className="w-fit cursor-pointer rounded-sm text-action-ink focus-ring">Auto training with a budget</summary>
+    <div className="mt-2 grid gap-3">
+      <p className="text-xs text-muted-foreground">Start with this draft, then try intermediate step limits if needed. Each local trial checks the same practice cases against {baseline}.</p>
+      <div className="flex flex-wrap items-end gap-3">
+        <Field className="w-auto"><FieldLabel htmlFor="reading-loop-count">Step limits in order</FieldLabel>
+          <Select value={String(runs)} onValueChange={value => setRuns(Number(value))}>
+            <SelectTrigger id="reading-loop-count"><SelectValue /></SelectTrigger>
+            <SelectContent>{Array.from({ length: Math.min(3, Math.abs(before - after)) }, (_, i) => i + 1).map(n =>
+              <SelectItem key={n} value={String(n)}>{schedule(n).join(" → ")} · {count(n, "trial")}</SelectItem>)}
+            </SelectContent>
+          </Select>
+        </Field>
+        <Field className="w-36"><FieldLabel htmlFor="reading-loop-minutes">Minutes at most</FieldLabel>
+          <NumberField id="reading-loop-minutes" min={1} max={1440} value={minutes} onValueChange={setMinutes} />
+        </Field>
+        <ReviewLoop key={JSON.stringify(config)} config={config} recipient="Local planner"
+          disabled={!minutes || !Number.isInteger(minutes) || minutes < 1 || minutes > 1440} onStart={id => go("improve", id)} />
+      </div>
+    </div>
+  </details>
 }
 
 export function AutoTraining({ project, runs, initial, onStart }: {

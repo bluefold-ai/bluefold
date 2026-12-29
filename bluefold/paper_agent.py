@@ -103,14 +103,17 @@ def _ask(agent, model, effort, question, data, schema):
     return _request(agent, model, effort, ROLE, question, data, schema)
 
 
-def _request(agent, model, effort, role, question, data, schema, request_id=None):
+def _request(agent, model, effort, role, question, data, schema, request_id=None, *, project=None):
     prompt = question + "\n\n" + json.dumps(data, ensure_ascii=False)
+    keep_out = [home(), projects.place(), *projects.known()]
+    if project is not None:
+        keep_out.append(project)
     result = agents.ask(
         agent,
         prompt,
         schema,
         model=model,
-        keep_out=[home(), projects.place(), *projects.known()],
+        keep_out=keep_out,
         effort=effort,
         role=role,
         use="research",

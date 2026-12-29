@@ -1,0 +1,301 @@
+"""Review, dispatch and manage isolated Codex and Claude Code assignments."""
+
+from contextlib import suppress
+from pathlib import Path
+from uuid import uuid4
+
+from . import team_git, traces
+from .engine import Problem, tasks
+from .engine.api import call
+from .engine.files import digest, locked, now
+from .team_plan import approved_only, profile_for, require_stamp, review, team_plan
+from .team_store import (
+    ACTIVE,
+    changes,
+    directory,
+    event,
+    folder,
+    history,
+    idle,
+    load,
+    member,
+    save,
+    scratch,
+    settle,
+    summary,
+    transaction,
+    view,
+)
+
+
+def _launch(session, row, *, terminal=False):
+    job = "team-" + uuid4().hex
+    if terminal:
+        row.update(terminalJob=job, terminalStop=False)
+    else:
+        row.update(job=job, state="waiting", reason="Starting agent", canSteer=False, stream="")
+    save(session)
+    try:
+        tasks.begin("team", about={"team": session["id"], "worker": row["id"]},
+                    args=dict(project=session["project"], id=session["id"], worker=row["id"], terminal=terminal),
+                    id=job, reason="Running a command" if terminal else "Starting agent")
+    except (OSError, Problem):
+        if terminal:
+            row["terminal"]["running"] = False
+            event(row, "error", "Could not start this command.")
+        else:
+            settle(row, "failed", "Could not start this worker. Check the project and resume.")
+
+
+@call
+def start_team(project, root, head, goal, area, files, workers, stamp, approved=False, evidence=None, memory=None):
+    approved_only(approved)
+    session, preview = review(project, root, head, goal, area, files, workers, require_stamp(stamp), evidence, memory)
+    plan = team_plan(project, root, goal, area)
+    session.update(id=uuid4().hex, createdAt=now(), checks=plan["checks"], objective=plan["objective"])
+    base = folder(project, session["id"])
+    base.mkdir(mode=0o700, parents=True)
+    with locked(base.parent / (base.name + ".lock")):
+        created = []
+        try:
+            for row in session["workers"]:
+                worker = uuid4().hex
+                tree = str(base / worker)
+                team_git.create(session["root"], head, tree)
+                created.append(tree)
+                if team_git.read(tree, files) != preview["sources"]:
+                    raise Problem("The checked out files differ from the approved version.", "changed")
+                row.update(id=worker, tree=tree, state="waiting", reason="Ready to start", events=[], queue=[],
+                           steers=[], stream="", canSteer=False, applied=False, changed=[], terminal=None, job=None,
+                           lastRequest=row["instruction"], approvedFiles=digest(preview["sources"]), handoff=None)
+                event(row, "user", row["instruction"])
+        except (Problem, OSError):
+            for tree in created:
+                with suppress(Problem, OSError):
+                    team_git.remove(session["root"], tree)
+            with suppress(OSError):
+                base.rmdir()
+            raise
+        for row in session["workers"]:
+            _launch(session, row)
+        save(session)
+    return view(session)
+
+
+@call
+def team_list(project):
+    result = []
+    for base in directory(project).glob("*/session.json"):
+        try:
+            with transaction(project, base.parent.name, update=False) as session:
+                result.append(summary(session))
+        except Problem as error:
+            if error.code != "not_found":
+                raise
+    return sorted(result, key=lambda item: item["updatedAt"], reverse=True)
+
+
+@call
+def team_status(project, id):
+    with transaction(project, id, update=False) as session:
+        return view(session)
+
+
+@call
+def team_check_history(project, id):
+    """Offer commands from previous goals in this exact project and source checkout."""
+    current = load(project, id)
+    recent = {}
+    for path in directory(project).glob("*/session.json"):
+        if path.parent.name == id:
+            continue
+        try:
+            other = load(project, path.parent.name)
+        except Problem:
+            continue  # A deleted or damaged session should not block new checks.
+        if other["root"] != current["root"]:
+            continue
+        for row in other["workers"]:
+            for check in row.get("comparisons", []):
+                cmd = check["command"]
+                if cmd not in recent or recent[cmd]["at"] < check["at"]:
+                    recent[cmd] = dict(command=cmd, at=check["at"], goal=other["goal"], head=other["head"],
+                                       baseline=check["baseline"]["code"], candidate=check["candidate"]["code"])
+    return sorted(recent.values(), key=lambda entry: entry["at"], reverse=True)[:5]
+
+
+def _context(session, row, sender):
+    idle(row)
+    profile_for(row)
+    sources = team_git.read(row["tree"], session["files"])
+    payload = dict(sources=sources, history=history(row), briefing=session.get("briefing", []))
+    if sender is not None:
+        other = member(session, sender)
+        idle(other, applied=True)
+        if other is row:
+            raise Problem("Choose another worker to share findings.")
+        report = next((e["text"] for e in reversed(other["events"]) if e["type"] == "agent"), "")
+        diff = team_git.diff(other["tree"], session["head"])["diff"]
+        if not report and not diff:
+            raise Problem("This worker has no findings or changes to share yet.")
+        if len(diff) > 32000:
+            raise Problem("The diff is too long to share. Send a short summary instead.")
+        payload["handoff"] = f"{other['role']}\n{report}\n{diff}"
+    return dict(payload, stamp=digest([session["id"], row["id"], row["binding"], row["state"], sender, payload]))
+
+
+@call
+def team_context(project, id, worker, fromWorker=None):
+    with transaction(project, id, update=False) as session:
+        return _context(session, member(session, worker), fromWorker)
+
+
+@call
+def team_control(project, id, worker, action, text="", approved=False, stamp=None, fromWorker=None):
+    with transaction(project, id) as session:
+        row = member(session, worker)
+        state = row["state"]
+        if action in ("steer", "queue", "send", "resume"):
+            approved_only(approved)
+            if action != "resume":
+                text = traces.field(text, 4000, "a message", multiline=True)
+        if action in ("steer", "queue"):
+            if state not in ("waiting", "running"):
+                raise Problem("This turn ended. Review a follow-up instead.", "not_ready")
+            if len(row["steers"]) + len(row["queue"]) >= 8:
+                raise Problem("Wait for a message to finish before adding more.")
+            if action == "steer":
+                if not row["canSteer"]:
+                    raise Problem("Live steering is unavailable. Queue this for the next turn.", "not_ready")
+                row["steers"].append(dict(id=uuid4().hex, text=text))
+            else:
+                row["queue"].append(text)
+        elif action == "discard_queue":
+            row["queue"] = []
+        elif action in ("stop", "pause"):
+            if state not in ACTIVE or state == "stopping":
+                raise Problem("This worker is no longer running.", "not_ready")
+            if action == "stop":
+                row.update(state="stopping", reason="Stopping", canSteer=False, queue=[])
+            else:
+                row.update(state="pausing", reason="Pausing", canSteer=False)
+        elif action == "stop_terminal":
+            if not row["terminal"] or not row["terminal"]["running"]:
+                raise Problem("The command already finished.")
+            row["terminalStop"] = True
+        elif action in ("send", "resume"):
+            preview = _context(session, row, fromWorker)
+            if preview["stamp"] != require_stamp(stamp):
+                raise Problem("The conversation or files changed. Review again.", "changed")
+            if action == "resume":
+                if state not in ("paused", "failed", "stopped") or fromWorker is not None:
+                    raise Problem("Choose a paused, failed or stopped worker to resume.")
+                event(row, "system", "Resuming from saved messages and files.")
+            else:
+                row.update(lastRequest=text, handoff=preview.get("handoff"))
+                if fromWorker:
+                    event(row, "system", "Included findings from " + member(session, fromWorker)["role"])
+                event(row, "user", text)
+            row["approvedFiles"] = digest(preview["sources"])
+            _launch(session, row)
+        else:
+            raise Problem("Unknown team action.")
+    return view(session)
+
+
+@call
+def team_files(project, id, worker):
+    with transaction(project, id, update=False) as session:
+        return team_git.list_files(member(session, worker)["tree"])
+
+
+def _file(row, path):
+    text = team_git.read(row["tree"], [path])[path]
+    return dict(text=text, stamp=digest([row["id"], path, text]))
+
+
+@call
+def team_file(project, id, worker, path):
+    with transaction(project, id, update=False) as session:
+        return _file(member(session, worker), path)
+
+
+@call
+def save_team_file(project, id, worker, path, text, stamp, approved=False):
+    approved_only(approved)
+    with transaction(project, id) as session:
+        row = member(session, worker)
+        idle(row)
+        if _file(row, path)["stamp"] != require_stamp(stamp):
+            raise Problem("This file changed. Reload it before saving.", "changed")
+        team_git.edit(row["tree"], {path: text})
+        changes(session, row)
+        event(row, "system", "Saved " + path)
+        return _file(row, path)
+
+
+@call
+def team_diff(project, id, worker):
+    with transaction(project, id, update=False) as session:
+        return team_git.diff(member(session, worker)["tree"], session["head"])
+
+
+@call
+def team_patch(project, id, worker, action, stamp, approved=False):
+    approved_only(approved)
+    with transaction(project, id) as session:
+        row = member(session, worker)
+        idle(row, applied=True)
+        require_stamp(stamp)
+        if action == "apply" and not row["applied"]:
+            team_git.apply(session["root"], row["tree"], session["head"], stamp)
+            row.update(applied=True, appliedStamp=stamp)
+            event(row, "system", "Applied changes to the project.")
+        elif action == "undo" and row["applied"] and row["appliedStamp"] == stamp:
+            team_git.undo(session["root"], row["tree"], session["head"], stamp)
+            row.update(applied=False)
+            event(row, "system", "Undid these changes in the project.")
+        else:
+            raise Problem("The change no longer matches this action. Review it again.", "changed")
+    return view(session)
+
+
+@call
+def team_terminal(project, id, worker, command, approved=False, compare=False, stamp=None):
+    approved_only(approved)
+    command = traces.field(command, 2000, "a local command", multiline=True)
+    with transaction(project, id) as session:
+        row = member(session, worker)
+        idle(row)
+        row["terminal"] = dict(running=True, code=None, output="", command=command)
+        if compare:
+            diff = team_git.diff(row["tree"], session["head"])
+            if not diff["files"] or diff["stamp"] != require_stamp(stamp):
+                raise Problem("Review the changes again before comparing.", "changed")
+            row["terminal"]["stamp"] = stamp
+        event(row, "command", command)
+        _launch(session, row, terminal=True)
+    return view(session)
+
+
+@call
+def archive_team(project, id, approved=False):
+    approved_only(approved)
+    base = folder(project, id)
+    with locked(base.parent / (id + ".lock")):
+        session = load(project, id)
+        for row in session["workers"]:
+            idle(row, applied=True)
+        trees = []
+        for row in session["workers"]:
+            tree = Path(row["tree"])
+            if tree.exists() or tree.is_symlink():
+                trees.append(tree)
+            trees.extend(scratch(row))
+        if set(base.iterdir()) - {base / "session.json", *trees}:
+            raise Problem(f"Check unexpected files in {base} before deleting this team.", "changed")
+        team_git.remove_all(session["root"], trees)
+        (base / "session.json").unlink()
+        with suppress(OSError):
+            base.rmdir()
+    return True

@@ -8,6 +8,7 @@ from . import (
     computers,
     diagnosis,
     platforms,
+    reading_training,
     spent,
     traces,
     training_comparison,
@@ -82,12 +83,12 @@ def _recipient(agent, model, effort):
 
 @call
 def training_loop_preview(project, run, on=None, goal="quality", setting="auto", values=None,
-                          runs=3, minutes=60, agent="fixed", model=None, effort=None):
+                          runs=3, minutes=60, agent="fixed", model=None, effort=None, reading_draft=None):
     """Local preview only. No trainer, remote connection or model invocation."""
-    return _preview(project, run, on, goal, setting, values, runs, minutes, agent, model, effort)[0]
+    return _preview(project, run, on, goal, setting, values, runs, minutes, agent, model, effort, reading_draft)[0]
 
 
-def _preview(project, run, on, goal, setting, values, runs, minutes, agent, model, effort):
+def _preview(project, run, on, goal, setting, values, runs, minutes, agent, model, effort, reading_draft=None):
     from . import training_policy
 
     platforms.require_training()
@@ -98,6 +99,12 @@ def _preview(project, run, on, goal, setting, values, runs, minutes, agent, mode
     made = p.made(run)
     if made.get("origin") != "made here" or not made.get("settings"):
         raise Problem("Choose a training job created in this project.", "not_supported")
+    selection = None
+    if reading_draft is not None:
+        if (on is not None or agent != "fixed" or model or effort or goal != "quality" or setting != "maxSteps"
+                or not values or len(values) != runs or not isinstance(reading_draft, str)):
+            raise Problem("Review one local trial per listed step limit with the fixed planner.")
+        selection = reading_training.loop_selection(p, run, reading_draft, values)
     target = computers.loop_target(on) if on else None
     if target:
         if made["tool"] == "mlx-lm":
@@ -113,17 +120,27 @@ def _preview(project, run, on, goal, setting, values, runs, minutes, agent, mode
     source = _source(p, run, verify_answers=not target or last.get("target") == target)
     fresh = bool(target and (source["sent"].get("target") != target or not source["answered"]))
     identity = _recipient(agent, model, effort)
-    plan = training_policy.proposal(project, run, goal, setting, values, [], fresh=fresh)
+    plan = training_policy.proposal(project, run, goal, setting, values, [], fresh=fresh, reading_draft=reading_draft)
     packet = dict(target=target, needsReference=fresh, trainRows=made["rows"]["train"],
                   practiceRows=made["rows"]["practice"], **plan)
+    if selection:
+        packet["reading"] = selection
+        # Never authorize an intermediate value omitted from the approval dialog.
+        if plan["candidates"] and [item["after"] for item in plan["candidates"]] != values:
+            raise Problem("A step limit is no longer available. Check prior trials or choose fewer limits.", "changed")
     packet["stamp"] = digest([str(p.root.resolve()), run, source["proof"], goal, setting, values, runs, minutes,
                               identity, packet, [e["run"] for e in p.events() if e["event"] == "created"]])
+    if selection:
+        # Creating a session consumes this exact approval even if the user
+        # cancels while the baseline is still being scored, before trial one.
+        previous = sorted(path.name for path in (p.root / "improve").glob("improve-*"))
+        packet["stamp"] = digest([packet["stamp"], previous])
     return packet, source, identity
 
 
 @call
 def start_training_loop(project, run, stamp, approved=False, on=None, goal="quality", setting="auto",
-                        values=None, runs=3, minutes=60, agent="fixed", model=None, effort=None):
+                        values=None, runs=3, minutes=60, agent="fixed", model=None, effort=None, reading_draft=None):
     """Start only the reviewed loop. A fresh target gets a separate matched reference."""
     from . import improve
 
@@ -131,7 +148,7 @@ def start_training_loop(project, run, stamp, approved=False, on=None, goal="qual
         raise Problem("Review and approve the training loop and its budget.", "needs_permission")
     p = Project(project)
     with locked(p.root / "improve" / ".start.lock"):
-        packet, source, identity = _preview(project, run, on, goal, setting, values, runs, minutes, agent, model, effort)
+        packet, source, identity = _preview(project, run, on, goal, setting, values, runs, minutes, agent, model, effort, reading_draft)
         if stamp != packet["stamp"]:
             raise Problem(_STALE, "changed")
         if not packet["candidates"]:
@@ -141,6 +158,8 @@ def start_training_loop(project, run, stamp, approved=False, on=None, goal="qual
                     baseline=None if fresh else run, phase="Checking the baseline", stamp=stamp,
                     source=source["proof"], recipient=identity,
                     deadline=time.time() + 60 * minutes)
+        if "reading" in packet:
+            loop["reading"] = packet["reading"]
         return improve.start(project, run, agent, runs, minutes, model=model, effort=effort, on=on, loop=loop)
 
 
@@ -238,9 +257,15 @@ class _Loop:
         # Stable tags also cover a crash between job creation and saving its run ID.
         tag = f"{self.session['id']}/{n}"
         note = f"Auto training from {source}" if n else f"GPU reference for {source}"
-        made = improve.again(p, source, settings, note, tag, self.session["on"],
-                             device="cuda" if self.target else None)
-        run = made["run"]
+        selection = self.config.get("reading")
+        if selection and n == 1:
+            run = selection["draft"]
+            if reading_training.loop_selection(p, source, run, self.config["values"]) != selection:
+                raise Problem(_STALE, "changed")
+        else:
+            made = improve.again(p, source, settings, note, tag, self.session["on"],
+                                 device="cuda" if self.target else None)
+            run = made["run"]
         trial = p.made(run)
         spec = job.verify(p.folder(run), trial["jobSha"])
         initial = read_json(p.folder(source) / "job.json")
@@ -251,6 +276,15 @@ class _Loop:
                 or any(spec["files"][k] != initial["files"][k] for k in ("chat_template.jinja", "requirements.lock"))
                 or any(trial["settings"][k] != v for k, v in settings.items() if k != "timeLimitMinutes")):
             raise Problem("The generated job differs from the reviewed settings. Training was not started.", "changed")
+        if selection:
+            if n == 1:
+                from .engine.run import set_time_limit
+
+                # Respect a shorter per-job deadline the user may already have set.
+                allowed = settings["timeLimitMinutes"]
+                set_time_limit(p, run, min(p.time_limit(run) or allowed, allowed))
+            else:
+                reading_training.link_follow_up(p, selection, run, change["maxSteps"])
         return run
 
     def train(self, run, title):
@@ -260,11 +294,23 @@ class _Loop:
         self.save(f"{title} · {run} on {self.session['on'] or 'this computer'}")
         status = api.run(self.root, run)
         self.check()
+        selection = self.config.get("reading")
+        draft = selection and run == selection["draft"]
+        if draft and status["state"] != "ready" and not self.config.get("startedDraft"):
+            # A saved draft is also launchable from Runs. Never cancel or
+            # attribute someone else's job to this plan after a restart.
+            raise Problem("The draft started separately. Review it in Runs.", "changed")
         if status["state"] == "ready":
+            if draft and (self.config.get("startedDraft") or reading_training.loop_selection(
+                    self.project, self.config["baseline"], run, self.config["values"]) != selection):
+                raise Problem(_STALE, "changed")
             if self.target:
                 computers.start(self.project, run, self.session["on"], target=self.target, deadline=self.deadline)
             else:
                 api.start(self.root, run)
+                if draft:
+                    self.config["startedDraft"] = True
+                    self.save(f"Training approved draft · {run}")
         # These jobs belong to this plan. Cancellation and timeout stop the same job,
         # including its remote watcher, without ever touching the original baseline.
         row = improve.wait_for_run(self, self.root, run)
@@ -371,7 +417,11 @@ class _Loop:
                 if len(rows) >= s["runs"]:
                     return self.finish("The trial limit was reached. No improvement was verified.")
                 self.save("Reviewing measurements and prior trials")
-                proposal = training_policy.proposal(self.root, base, cfg["goal"], cfg["setting"], cfg["values"], rows)
+                draft = cfg.get("reading", {}).get("draft")
+                proposal = training_policy.proposal(self.root, base, cfg["goal"], cfg["setting"], cfg["values"], rows,
+                                                    reading_draft=draft)
+                if draft and not rows and proposal["candidates"] and proposal["candidates"][0]["after"] != cfg["values"][0]:
+                    raise Problem(_STALE, "changed")
                 if not proposal["candidates"]:
                     return self.finish(proposal["diagnosis"])
                 self.check()

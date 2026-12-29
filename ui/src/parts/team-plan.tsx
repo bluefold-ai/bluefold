@@ -1,0 +1,219 @@
+import { useState } from "react"
+import { ArrowLeft, ArrowRight, FolderOpen, GitBranch, LockKeyhole, Plus, Sparkles, Trash2 } from "lucide-react"
+import { call, useAction, useCall, type AgentAccountsState } from "@/api"
+import { Button } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
+import { SegmentedControl, SegmentedControlItem } from "@/components/ui/segmented-control"
+import { Textarea } from "@/components/ui/textarea"
+import type { Area, Team, TeamPlan, TeamPreview, WorkerSpec } from "@/lib/team"
+import { EvidencePicker, type Evidence } from "@/parts/team-evidence"
+import { MemoryPicker, type MemoryRef } from "@/parts/team-memory"
+import type { TeamIntent } from "@/parts/team-launch"
+import { ProblemNote } from "@/parts/state"
+import { areas, identity, matches, provider, Review, selectStyle, Sources } from "@/parts/team-common"
+import { at } from "@/route"
+
+const examples = {
+  agent: "Fix the most common tool routing failure and add a regression test.",
+  inference: "Reduce time to first token without lowering throughput. Compare the same prompts before and after.",
+  training: "Improve validation accuracy without changing the test set or increasing the training budget.",
+}
+
+type NewTeamProps = {
+  project: string; initial: string; initialArea: Area; intent?: TeamIntent; onStart: (team: Team) => void
+}
+
+export function NewTeam(props: NewTeamProps) {
+  const [root, setRoot] = useState(props.initial)
+  const [area, setArea] = useState(props.initialArea)
+  const [goal, setGoal] = useState(props.intent?.goal ?? "")
+  const [plan, setPlan] = useState<TeamPlan>()
+  const action = useAction()
+  const pick = window.bluefoldChooseAgentFolder
+  if (plan) return <Plan {...props} area={area} goal={goal.trim()} plan={plan} back={() => setPlan(undefined)} />
+
+  return <div className="flex min-h-0 flex-1 flex-col overflow-auto px-5">
+    <form className="mx-auto my-auto grid w-full max-w-2xl gap-4 pt-6 pb-[10vh]" onSubmit={event => {
+      event.preventDefault()
+      if (goal.trim() && root.trim() && !action.going) void action.run(async () => {
+        setPlan(await call<TeamPlan>("team_plan", { project: props.project, root: root.trim(), goal: goal.trim(), area }))
+      })
+    }}>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-xl font-semibold tracking-tight">What should we improve?</h1>
+        <SegmentedControl aria-label="Goal area" value={area} onValueChange={value => setArea(value as Area)} disabled={action.going}>
+          {Object.entries(areas).map(([id, label]) => <SegmentedControlItem value={id} key={id}>{label}</SegmentedControlItem>)}
+        </SegmentedControl>
+      </div>
+      <p className="text-sm text-muted-foreground">Loopomi splits your goal into tasks. Choose Codex or Claude Code for each task and run them in parallel.</p>
+      <div className="overflow-hidden rounded-2xl border border-outline-border bg-field-surface shadow-sm focus-within:border-input-focus">
+        <Textarea aria-label="Goal" value={goal} maxLength={4000} disabled={action.going} onChange={e => setGoal(e.target.value)}
+          placeholder={examples[area]} className="max-h-[28dvh] min-h-28 resize-none rounded-none border-0 bg-transparent p-4 focus-visible:ring-0" />
+        <div className="flex flex-wrap items-center gap-1.5 border-t bg-muted/30 p-2.5">
+          <div className="relative min-w-44 flex-1">
+            <FolderOpen className="pointer-events-none absolute top-1/2 left-2 size-4 -translate-y-1/2 text-muted-foreground" />
+            <Input size="sm" aria-label="Source folder" placeholder="Path to a local Git repository" className="pl-8 md:text-xm" value={root}
+              disabled={action.going} spellCheck={false} autoComplete="off" onChange={e => setRoot(e.target.value)} />
+          </div>
+          {pick && <Button type="button" variant="ghost" disabled={action.going} onClick={() => void action.run(async () => {
+            const path = await pick()
+            if (path) setRoot(path)
+          })}>Choose folder</Button>}
+          <Button type="submit" disabled={!goal.trim() || !root.trim()} loading={action.going}>Plan with Loopomi<ArrowRight /></Button>
+        </div>
+      </div>
+      <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
+        <p className="flex items-start gap-1.5"><LockKeyhole className="size-3.5 shrink-0" />Planning stays local. Review the files and tasks before sharing.</p>
+        {!goal && <Button type="button" variant="outline" size="xs" disabled={action.going} onClick={() => setGoal(examples[area])}>Use example goal</Button>}
+      </div>
+      <ProblemNote problem={action.problem} />
+    </form>
+  </div>
+}
+
+function Assignment({ worker, index, accounts, update, remove }: {
+  worker: WorkerSpec; index: number; accounts?: AgentAccountsState
+  update: (patch: Partial<WorkerSpec>) => void; remove?: () => void
+}) {
+  const profiles = accounts?.accounts ?? []
+  const levels = worker.agent === "codex" ? ["minimal", "low", "medium", "high", "xhigh"] : ["low", "medium", "high", "max"]
+  return <section aria-label={"Task " + index} className="grid min-w-0 gap-2 border-t py-4">
+    <div className="flex min-w-0 items-center gap-2">
+      <span className="text-xs text-muted-foreground tabular-nums">{index}.</span>
+      <Input aria-label={"Role " + index} placeholder="Role" size="sm" value={worker.role} maxLength={60} className="min-w-0 flex-1 font-medium"
+        onChange={e => update({ role: e.target.value })} />
+      <label className="flex items-center gap-1.5"><input type="checkbox" aria-label={"Allow edits " + index} checked={worker.edit}
+        onChange={e => update({ edit: e.target.checked })} />Allow edits</label>
+      {remove && <Button size="icon-sm" variant="ghost" aria-label={"Remove task " + index} onClick={remove}><Trash2 /></Button>}
+    </div>
+    <Textarea aria-label={"Instructions " + index} placeholder="What should this agent do?" maxLength={2000} value={worker.instruction}
+      className="max-h-40 min-h-18 resize-y md:text-xm" onChange={e => update({ instruction: e.target.value })} />
+    <div className="grid min-w-0 grid-cols-2 gap-2 @2xl:grid-cols-[1fr_1fr_1.2fr_1fr]">
+      <select className={selectStyle} aria-label={"Agent " + index} value={worker.agent} onChange={e => {
+        update({ agent: e.target.value as WorkerSpec["agent"], account: "default", model: null, effort: null })
+      }}>
+        <option value="codex">Codex</option>
+        <option value="claude">Claude Code</option>
+      </select>
+      <select className={selectStyle} aria-label={"Account " + index} value={worker.account} onChange={e => update({ account: e.target.value })}>
+        {!profiles.some(p => p.id === worker.account) && <option value={worker.account}>{worker.account === "default" ? "Default account" : worker.account}</option>}
+        {profiles.map(p => <option key={p.id} value={p.id}>{p.id === "default" ? "Default account" : p.name}{p.signedIn === false ? " · Signed out" : ""}</option>)}
+      </select>
+      <Input size="sm" className="min-w-0 md:text-xm" aria-label={"Model " + index} placeholder="Default model" maxLength={256}
+        value={worker.model ?? ""} spellCheck={false} onChange={e => update({ model: e.target.value || null })} />
+      <select className={selectStyle} aria-label={"Effort " + index} value={worker.effort ?? ""} onChange={e => update({ effort: e.target.value || null })}>
+        <option value="">Default effort</option>
+        {levels.map(level => <option value={level} key={level}>{level === "xhigh" ? "Extra high" : level[0].toUpperCase() + level.slice(1)} effort</option>)}
+      </select>
+    </div>
+  </section>
+}
+
+function FilePicker({ plan, files, change }: { plan: TeamPlan; files: string[]; change: (paths: string[]) => void }) {
+  const [query, setQuery] = useState("")
+  const filtered = [...plan.selected, ...plan.files.filter(path => !plan.selected.includes(path))].filter(path => matches(path, query))
+  return <section className="grid min-w-0 gap-2">
+    <div className="flex items-center justify-between gap-2">
+      <h2 className="font-medium">Shared files</h2>
+      <span className="text-xs text-muted-foreground">{files.length} / 8 · 128 KB total limit</span>
+    </div>
+    <Input aria-label="Find files" placeholder="Find files" value={query} onChange={e => setQuery(e.target.value)} size="sm" suggestions={plan.files} />
+    <div className="max-h-[35dvh] overflow-auto rounded-lg border p-1">
+      {filtered.map(path => <label key={path} className="flex cursor-pointer items-start gap-2 rounded-md px-2 py-1.5 hover:bg-ghost-hover">
+        <input type="checkbox" className="mt-0.5 shrink-0" aria-label={"Select " + path} checked={files.includes(path)} disabled={files.length >= 8 && !files.includes(path)}
+          onChange={e => change(e.target.checked ? [...files, path] : files.filter(p => p !== path))} />
+        <code className="text-xs break-all">{path}</code>
+      </label>)}
+      {!filtered.length && <p className="p-2 text-muted-foreground">No matching files</p>}
+    </div>
+    {plan.truncated && <p className="text-xs text-warning">Only part of this repository is listed.</p>}
+    {plan.dirty && <p className="text-xs text-warning">You have local changes. Each task starts from the last commit.</p>}
+  </section>
+}
+
+function Plan({ project, area, goal, plan, back, onStart, intent }: NewTeamProps & { area: Area; goal: string; plan: TeamPlan; back: () => void }) {
+  const [evidence, setEvidence] = useState<Evidence[]>([])
+  const [memory, setMemory] = useState<MemoryRef[]>([])
+  const [workers, setWorkers] = useState(plan.workers)
+  const [files, setFiles] = useState(plan.selected)
+  const [review, setReview] = useState<{ preview: TeamPreview; refine: boolean }>()
+  const action = useAction()
+  const codex = useCall<AgentAccountsState>("agent_accounts", { agent: "codex" })
+  const claude = useCall<AgentAccountsState>("agent_accounts", { agent: "claude" })
+  const accounts = { codex: codex.data, claude: claude.data }
+  const request = { project, root: plan.root, head: plan.head, goal, area, files, workers, evidence: evidence.map(({ id, stamp }) => ({ id, stamp })), memory }
+  const valid = (files.length > 0 || !workers.some(w => w.edit)) && workers.every(w => w.role.trim() && w.instruction.trim())
+  const preview = (refine: boolean) => void action.run(async () => {
+    setReview({ preview: await call<TeamPreview>("team_preview", request), refine })
+  })
+  const first = provider[workers[0].agent]
+  return <div className="@container flex min-h-0 flex-1 flex-col">
+    <div className="min-h-0 flex-1 overflow-auto">
+      <fieldset disabled={action.going} className="mx-auto grid w-full max-w-5xl min-w-0 gap-5 px-6 py-4">
+        <header className="grid gap-2">
+          <div className="flex min-w-0 items-center gap-2 text-xs text-muted-foreground">
+            <Button variant="ghost" size="xs" className="-ml-1.5" onClick={back}><ArrowLeft />Edit goal</Button>
+            <GitBranch className="size-3.5 shrink-0" /><span className="truncate" title={plan.root}>{plan.branch || "Detached"} · {plan.head.slice(0, 8)} · {plan.root}</span>
+          </div>
+          <h1 className="text-lg font-semibold tracking-tight whitespace-pre-wrap [overflow-wrap:anywhere]">{goal}</h1>
+          <p className="text-muted-foreground">{plan.objective}</p>
+        </header>
+        <div className="grid min-w-0 items-start gap-6 @3xl:grid-cols-[minmax(0,1fr)_minmax(16rem,32%)]">
+          <div className="min-w-0">
+            <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+              <h2 className="font-medium">Parallel tasks</h2>
+              <Button size="sm" variant="outline" disabled={workers.length >= 4}
+                onClick={() => setWorkers([...workers, { ...workers[0], role: "", instruction: "", edit: false }])}><Plus />Add agent</Button>
+            </div>
+            {workers.map((w, i) => <Assignment key={i} index={i + 1} worker={w} accounts={accounts[w.agent]}
+              update={patch => {
+                if (patch.agent) patch.account = accounts[patch.agent]?.active ?? "default"
+                setWorkers(workers.map((worker, j) => i === j ? { ...worker, ...patch } : worker))
+              }}
+              remove={workers.length > 1 ? () => setWorkers(workers.filter((_, j) => j !== i)) : undefined} />)}
+            <ProblemNote problem={codex.problem || claude.problem} />
+            <a className="text-xs text-action-ink hover:underline focus-ring" href={at("agents")}>Manage accounts</a>
+          </div>
+          <aside className="grid min-w-0 gap-5">
+            <EvidencePicker project={project} area={area} intent={intent} value={evidence} change={setEvidence} />
+            <MemoryPicker project={project} area={area} value={memory} onChange={setMemory} />
+            <FilePicker plan={plan} files={files} change={setFiles} />
+            <div className="border-t pt-4">
+              <h2 className="font-medium">How to verify</h2>
+              <ul className="mt-2 list-disc space-y-1.5 pl-4 text-muted-foreground">{plan.checks.filter(check => check !== plan.objective).map(check => <li key={check}>{check}</li>)}</ul>
+            </div>
+          </aside>
+        </div>
+      </fieldset>
+    </div>
+    <ProblemNote problem={action.problem} className="max-h-36 overflow-auto" />
+    <div className="flex flex-wrap items-center justify-end gap-2 border-t px-5 py-3">
+      <p className="mr-auto text-xs text-muted-foreground">{valid ? "Each task gets a separate Git worktree." : !files.length ? "Select files or turn off edits." : "Fill in each role and its instructions."}</p>
+      <Button variant="outline" disabled={!valid || action.going} onClick={() => preview(true)}><Sparkles />Refine with {first}</Button>
+      <Button disabled={!valid || action.going} onClick={() => preview(false)}>Review plan<ArrowRight /></Button>
+    </div>
+    {review && <Review title={review.refine ? "Refine the plan with " + first : "Review your team"}
+      description={review.refine ? "Send the goal, assignments, selected context and files to " + first + " for revised instructions. You can edit them before starting. Usage charges may apply."
+        : "Each agent receives the goal, its task and the selected context and files. Edits stay in separate worktrees until you apply them. Usage charges may apply."}
+      confirm={review.refine ? "Refine plan" : "Start team"} cancel={() => setReview(undefined)}
+      consent={review.refine ? undefined : "I approve sending these tasks and files to the selected agents."}
+      submit={async () => {
+        const approved = { ...request, stamp: review.preview.stamp, approved: true }
+        if (review.refine) {
+          setWorkers(await call<WorkerSpec[]>("team_refine", approved))
+          setReview(undefined)
+        } else onStart(await call<Team>("start_team", approved))
+      }}>
+      <p className="font-medium whitespace-pre-wrap">{goal}</p>
+      {workers.map((w, i) => <div key={i} className="grid gap-1 border-t pt-2">
+        <p className="font-medium">{w.role} · {w.edit ? "Can edit" : "Read only"}</p>
+        <p className="text-xs text-muted-foreground">{identity(w, accounts[w.agent]?.accounts.find(p => p.id === w.account)?.name ?? w.account)}</p>
+        <p className="whitespace-pre-wrap">{w.instruction}</p>
+      </div>)}
+      {!review.refine && <ul className="list-disc space-y-1 pl-4 text-muted-foreground">
+        {plan.checks.map(check => <li key={check}>{check}</li>)}
+      </ul>}
+      <Sources preview={review.preview} />
+    </Review>}
+  </div>
+}

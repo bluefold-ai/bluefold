@@ -1,0 +1,167 @@
+import { useLayoutEffect, useRef, useState } from "react"
+import { ArrowUp, Bot, CornerDownRight, ListPlus, Pause, Play, Square } from "lucide-react"
+import { call, useAction } from "@/api"
+import { Button } from "@/components/ui/button"
+import { CopyButton } from "@/components/ui/copy-button"
+import { Textarea } from "@/components/ui/textarea"
+import type { TeamEvent, TeamPreview, Worker } from "@/lib/team"
+import { cn } from "@/lib/utils"
+import { ProblemNote } from "@/parts/state"
+import { identity, provider, Review, selectStyle, Sources, type TaskProps, working } from "@/parts/team-common"
+
+function Event({ event, agent }: { event: TeamEvent; agent: string }) {
+  const { type, text } = event
+  if (type === "user" || type === "steer") return <div className="ml-auto w-fit max-w-[90%] rounded-xl bg-selection px-3 py-2 text-selection-foreground">
+    {type === "steer" && <div className="mb-1 flex items-center gap-1 text-xs font-medium"><CornerDownRight className="size-3.5" />Steer</div>}
+    <p className="whitespace-pre-wrap">{text}</p>
+  </div>
+  if (type === "agent") return <div>
+    <div className="mb-1 flex items-center gap-1.5 text-xs text-muted-foreground">
+      <Bot className="size-4" />{agent}<CopyButton size="icon-xs" label="Copy response" value={text} />
+    </div>
+    <p className="whitespace-pre-wrap">{text}</p>
+  </div>
+  if (type === "experiment") return <details className="text-xs text-muted-foreground">
+    <summary className="cursor-pointer rounded-sm focus-ring">{text.split("\n")[0]}</summary>
+    <p className="mt-1">{text.split("\n")[1]}</p>
+  </details>
+  if (type === "command") return <code className="block text-xs whitespace-pre-wrap">$ {text}</code>
+  return <p className={cn("text-xs whitespace-pre-wrap text-muted-foreground", type === "error" && "text-destructive")}>{text}</p>
+}
+
+function Transcript({ worker }: { worker: Worker }) {
+  const log = useRef<HTMLDivElement>(null)
+  const follow = useRef(true)
+  useLayoutEffect(() => {
+    if (follow.current && log.current) log.current.scrollTop = log.current.scrollHeight
+  }, [worker.events.length, worker.stream, worker.reason])
+  return <div ref={log} role="log" aria-label="Task activity"
+    className="min-h-20 flex-1 space-y-4 overflow-auto px-5 py-4 text-sm leading-relaxed [overflow-wrap:anywhere]"
+    onScroll={e => {
+      const el = e.currentTarget
+      follow.current = el.scrollHeight - el.clientHeight - el.scrollTop < 48
+    }}>
+    {worker.events.map((event, i) => <Event key={event.at + i} event={event} agent={provider[worker.agent]} />)}
+    {worker.stream && <div>
+      <div className="mb-1 flex items-center gap-1.5 text-xs text-muted-foreground"><Bot className="size-4" />{provider[worker.agent]}</div>
+      <p className="whitespace-pre-wrap">{worker.stream}</p>
+    </div>}
+    {working(worker) && <p className="flex items-center gap-2 text-xs text-muted-foreground">
+      <span className="size-1.5 rounded-full bg-action motion-safe:animate-pulse" />{worker.reason || "Working…"}
+    </p>}
+  </div>
+}
+
+type Turn = { action: "send" | "resume"; preview: TeamPreview; fromWorker?: string; text?: string }
+
+export function Conversation({ project, team, worker, refresh }: TaskProps) {
+  const [draft, setDraft] = useState("")
+  const [from, setFrom] = useState("")
+  const [turn, setTurn] = useState<Turn>()
+  const action = useAction()
+  const params = { project, id: team.id, worker: worker.id }
+  const running = worker.state === "running" || worker.state === "waiting"
+  const changing = worker.state === "pausing" || worker.state === "stopping"
+  const blocked = action.going || changing || !!worker.terminal?.running || worker.applied
+  const results = team.workers.filter(w => w.id !== worker.id && w.state === "done" && !w.terminal?.running)
+  const fromWorker = results.find(w => w.id === from)?.id
+  const name = identity(worker, worker.accountName)
+  const canResume = ["paused", "failed", "stopped"].includes(worker.state)
+  const canSend = draft.trim() && !blocked
+  function control(command: "queue" | "steer" | "pause" | "stop" | "discard_queue") {
+    const send = command === "queue" || command === "steer"
+    void action.run(async () => {
+      await call("team_control", { ...params, action: command, ...(send && { text: draft.trim(), approved: true }) })
+      if (send) setDraft("")
+      refresh()
+    })
+  }
+  function review(command: "send" | "resume") {
+    void action.run(async () => {
+      const context = command === "send" ? { fromWorker } : {}
+      const preview = await call<Turn["preview"]>("team_context", { ...params, ...context })
+      setTurn({ action: command, ...context, preview, text: command === "send" ? draft.trim() : undefined })
+    })
+  }
+  return <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+    <div className="flex flex-wrap items-center gap-1.5 border-b px-4 py-2">
+      <details className="min-w-36 flex-1 text-xs">
+        <summary className="cursor-pointer truncate text-muted-foreground focus-ring" title={name}>{name} · {worker.edit ? "Can edit" : "Read only"}</summary>
+        <p className="max-h-32 overflow-auto pt-2 whitespace-pre-wrap [overflow-wrap:anywhere]">{worker.instruction}</p>
+      </details>
+      {running && <>
+        <Button variant="ghost" size="sm" disabled={action.going} title="Interrupt the current request. Resume with a new request."
+          onClick={() => control("pause")}><Pause />Pause</Button>
+        <Button variant="ghost" size="sm" disabled={action.going} onClick={() => control("stop")}><Square />Stop</Button>
+      </>}
+      {canResume && !worker.applied && <Button variant="outline" size="sm" disabled={blocked}
+        onClick={() => review("resume")}><Play />Resume</Button>}
+    </div>
+    <Transcript worker={worker} />
+    <div className="grid shrink-0 gap-2 px-4 pb-4">
+      {(worker.queue.length > 0 || worker.pending.length > 0) && <div className="max-h-28 overflow-auto border-t pt-2 text-xs [overflow-wrap:anywhere]">
+        {worker.pending.map((text, i) => <p key={i}>Awaiting delivery · {text}</p>)}
+        {worker.queue.length > 0 && <>
+          <div className="flex items-center justify-between"><span>Queued for the next turn</span>
+            <Button size="xs" variant="ghost" disabled={action.going} onClick={() => control("discard_queue")}>Clear queue</Button>
+          </div>
+          {worker.queue.map((text, i) => <p key={i} className="text-muted-foreground">{text}</p>)}
+        </>}
+      </div>}
+      <ProblemNote problem={action.problem} className="max-h-32 overflow-auto" />
+      {worker.applied ? <p className="text-xs text-muted-foreground">Changes applied. Undo in Changes to continue this task.</p>
+        : <div className="rounded-xl border border-input bg-field-surface focus-within:border-input-focus">
+          <Textarea aria-label="Follow-up" placeholder={running ? "Adjust this task or queue the next step…" : "Ask for a follow-up…"}
+            value={draft} maxLength={4000} disabled={action.going} onChange={e => setDraft(e.target.value)}
+            className="max-h-[20dvh] min-h-16 resize-none rounded-xl border-0 bg-transparent focus-visible:ring-0"
+            onKeyDown={e => {
+              if (e.key === "Enter" && (e.metaKey || e.ctrlKey) && !e.nativeEvent.isComposing && canSend && !running) {
+                e.preventDefault()
+                review("send")
+              }
+            }} />
+          <div className="flex flex-wrap items-center justify-end gap-2 px-2 pb-2">
+            {running ? <>
+              <span className="mr-auto min-w-32 flex-1 text-xs text-muted-foreground">
+                {worker.canSteer ? "Steer now or queue another turn." : "Queue a new turn after this one."}
+              </span>
+              <Button size="sm" variant="outline" disabled={!canSend} onClick={() => control("queue")}><ListPlus />Queue</Button>
+              <Button size="sm" title={worker.canSteer ? "Send to the current turn" : "Live steering is unavailable right now"}
+                disabled={!canSend || !worker.canSteer} onClick={() => control("steer")}><CornerDownRight />Steer</Button>
+            </> : <>
+              {results.length > 0 && <div className="mr-auto min-w-36 flex-1">
+                <select className={selectStyle} aria-label="Include teammate results" disabled={blocked} value={fromWorker || ""} onChange={e => setFrom(e.target.value)}>
+                  <option value="">Include teammate results…</option>
+                  {results.map(w => <option key={w.id} value={w.id}>{w.role} · {provider[w.agent]}</option>)}
+                </select>
+              </div>}
+              <Button size="sm" disabled={!canSend} onClick={() => review("send")}>Send<ArrowUp /></Button>
+            </>}
+          </div>
+        </div>}
+      {worker.terminal?.running && <p className="text-xs text-muted-foreground">Wait for the command to finish or stop it in {worker.terminal.loop ? "Optimize" : "Terminal"}.</p>}
+    </div>
+    {turn && <Review title={turn.action === "send" ? "Review follow-up" : "Resume this task?"}
+      description={name + " will receive the task context, previous turns and files shown below. This starts a new request and may incur charges."}
+      confirm={turn.action === "send" ? "Send follow-up" : "Resume task"} cancel={() => setTurn(undefined)}
+      submit={async () => {
+        await call("team_control", { ...params, action: turn.action, text: turn.text, fromWorker: turn.fromWorker, stamp: turn.preview.stamp, approved: true })
+        if (turn.action === "send") { setDraft(""); setFrom("") }
+        setTurn(undefined)
+        refresh()
+      }}>
+      {turn.text && <p className="whitespace-pre-wrap">{turn.text}</p>}
+      {!!turn.preview.history?.length && <details>
+        <summary className="cursor-pointer font-medium focus-ring">Recent messages · {turn.preview.history.length}</summary>
+        {turn.preview.history.map((item, index) => <p key={index} className="mt-2 whitespace-pre-wrap">
+          <strong>{item.type === "agent" ? provider[worker.agent] : item.type === "experiment" ? "Loopomi" : "You"}</strong> · {item.text}
+        </p>)}
+      </details>}
+      {turn.preview.handoff && <div>
+        <p className="mb-1 font-medium">Teammate report and changes</p>
+        <pre tabIndex={0} className="max-h-48 overflow-auto rounded-lg bg-muted p-3 text-xs whitespace-pre-wrap">{turn.preview.handoff}</pre>
+      </div>}
+      <Sources preview={turn.preview} />
+    </Review>}
+  </div>
+}

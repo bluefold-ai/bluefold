@@ -748,7 +748,8 @@ def found_json(text):
 
 
 def scrub(text):
-    return EMAIL.sub("…", text.replace(str(Path.home()), "~"))
+    text = text.replace(str(Path.home()), "~")
+    return EMAIL.sub("…", text) if "@" in text else text
 
 
 def fence(folders):
@@ -817,12 +818,12 @@ def ask(id, prompt, schema, model=None, keep_out=(), check=lambda: None, seconds
             raise
 
 
-def _ask(id, prompt, schema, model, keep_out, check, seconds, effort, role, use, request_id):
+def _ask(id, prompt, schema, model, keep_out, check, seconds, effort, role, use, request_id, *, stream=None):
     a, began = wanted(id, model, effort), time.monotonic()
     if a.get("own") and "address" not in a:
         model = None  # a command of the user's own never hears of it, so nothing here may say that it was used
     try:
-        said = question(id, a, prompt, schema, model, keep_out, check, seconds, effort, role, request_id)
+        said = question(id, a, prompt, schema, model, keep_out, check, seconds, effort, role, request_id, stream=stream)
     except BaseException as e:
         if "address" not in a and isinstance(e, Problem) and e.code in ("agent_missing", "agent_signed_out"):
             from . import choices
@@ -835,7 +836,7 @@ def _ask(id, prompt, schema, model, keep_out, check, seconds, effort, role, use,
     return said
 
 
-def question(id, a, prompt, schema, model, keep_out, check, seconds, effort, role, request_id=None):
+def question(id, a, prompt, schema, model, keep_out, check, seconds, effort, role, request_id=None, *, stream=None):
     """{answer, inputTokens, outputTokens, seconds, fenced, model}. `check` is called while waiting and may raise to give up.
     `fenced` says whether the system kept the agent out of the folders. It is None for a server, which only gets the text."""
     if id == FIXED:
@@ -861,13 +862,15 @@ def question(id, a, prompt, schema, model, keep_out, check, seconds, effort, rol
             accepted = []
             try:
                 answer, tokens_in, tokens_out, by = steering.run(
-                    request_id, id, command, text, read, schema, model, effort, folder, wall, environment(), check, seconds, accepted=accepted)
+                    request_id, id, command, text, read, schema, model, effort, folder, wall, environment(), check, seconds, accepted=accepted, stream=stream)
             except Problem as error:
                 if error.code == "agent_auth_error" and a["account"](path)[0] is False:
                     raise Problem(f"{a['name']} is not signed in. Check the login in Agents.", "agent_signed_out", link=a["link"]) from None
                 # Older Codex cannot isolate dynamic tools. Fall back only before sending any prompt.
                 if error.code != "not_supported" or id != "codex":
                     raise
+                if stream is not None:
+                    raise Problem("Update Codex to use live team instructions. Your request was not sent.", "not_supported") from None
             else:
                 return dict(answer=answer, inputTokens=tokens_in, outputTokens=tokens_out, seconds=round(time.monotonic() - began, 1),
                             fenced=complete, model=by or model, steers=accepted)

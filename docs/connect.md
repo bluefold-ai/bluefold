@@ -31,6 +31,30 @@ In a source build on macOS, Linux or WSL 2, choose **My app → Detect → Auto 
 
 **Use trusted code only.** Each check starts the project interpreter with a temporary working folder and a limited environment for up to 60 seconds. The process runs with your local permissions and can change files, contact services or incur charges. A stopped or failed batch saves no partial grades. External effects can persist. Duration includes interpreter startup. See the [Python API](api.md#check-a-python-function).
 
+## Run a team in Loopomi
+
+Open **Agent team**, describe a goal and choose a trusted Git checkout. For example, ask to lower P95 latency on a fixed workload while preserving every passing response. Select Agent, Inference or Model. Loopomi proposes a plan locally. Review the proposed files, choose up to four Codex or Claude Code workers and set each account, model and editing permission. You can use the same provider more than once. Use the first worker to refine the plan if useful.
+
+The official command-line tools must be installed and authorized. You can close their windows. Starting a team sends the goal, each assignment and the selected committed source text to the respective workers. Each worker starts from the same commit. Existing local edits stay in your original folder. Agents return proposed text replacements in selected files. Loopomi checks them and edits each private Git worktree. Agents cannot execute shell commands in this workflow.
+
+Use **Steer** for a live correction when available, or **Queue** to send another request after a successful turn. A paused turn can restart using saved messages and files. Closing the Loopomi window leaves active jobs running while the computer stays on. Returning to the project reopens saved goals. A failed request waits for you to retry. A teammate only gets another worker’s report and diff when you include them in a reviewed follow-up.
+
+Use **Terminal** for local checks. **Compare versions** runs the same command on clean copies of the original commit and the proposed patch. Pick a reproducible test and review its output. On your next goal in this project and checkout, expand **Previous checks** to reuse a command after reviewing its earlier result. A passing exit code alone cannot prove a speed or quality improvement. Shell commands have your local permissions and can affect files outside the worktree. Output remains in the local session. Look at **Changes** before applying the diff. Undo works while the applied files and base revision still match. Delete a team only when you no longer need its local history, pending files and undo action.
+
+### From a finding to a repeatable result
+
+Choose **Plan with team** from a reading selection, an agent trace, a benchmark or a training result. The goal is editable. In **Project evidence**, review the source summary and add any other relevant records. **Project memory** lets you include a few earlier results. Check the exact text in the preview before sending.
+
+In **Optimize**, choose a numeric setting such as `max_retries` and enter alternatives. Give Loopomi a repeatable command for this project, such as `python3 evaluate.py`. The command must finish with exit code 0 even if some cases fail. It can print diagnostics before its final JSON line.
+
+```json
+{"p95_ms":145,"cases":{"correct_route":true,"timeout":false}}
+```
+
+Use stable case IDs and identical inputs. Failures to run or parse a check can use the shared retry allowance. A valid regression stays recorded. The assigned agent can choose the next value using aggregate measurements, or Loopomi can search locally. Commands run with your permissions. A time limit cannot cap charges from an external service. Use local checks or configure separate spending limits.
+
+Review the repeat measurements before keeping a value. Two consistent measurements provide a useful check, but variable workloads still need representative samples. **Memory** keeps results and notes after team deletion. Share a confirmed method to offer its direction as a hypothesis to another project on this device. The receiving project needs its own baseline and verification.
+
 ## Edit code with an agent
 
 In a source build on macOS, Linux or WSL 2, open **Code** in **Agent**, **Inference** or **Post-training**. For kernel and training changes, see [Code experiments](#code-experiments). Choose a local source folder, with or without Git. If you have already detected your app, choose **Edit code** to use that folder. Starting from a saved change plan fills in the request for you.

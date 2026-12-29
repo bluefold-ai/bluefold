@@ -1,3 +1,6 @@
+import { experimentIntent, PlanWithTeam } from "@/parts/team-launch"
+import { ReadingReuse } from "@/parts/reading-reuse"
+import { ProjectResearch } from "@/parts/project-research"
 import { useEffect, useRef, useState } from "react"
 import { Archive, ArchiveRestore, ArrowUpRight, ChevronDown, ChevronUp, X, ChevronRight, FlaskConical, Gauge, Layers, Pin, PinOff, Plus, RefreshCw, Search, Upload } from "lucide-react"
 import { call, useAction, useCall } from "@/api"
@@ -85,6 +88,8 @@ function Details({ row, busy, organize }: { row: Experiment; busy: boolean; orga
       {destinations(row).map(([text, href], i) => <Button key={href} size="sm" variant="ghost" className={i ? undefined : "-ml-2.5 text-action-ink"} asChild>
         <a href={href}>{text}{!i && <ArrowUpRight />}</a>
       </Button>)}
+      {!row.archived && (["review", "decided", "attention"].includes(row.status) || row.status === "planned" && row.kind === "plan") &&
+        <PlanWithTeam intent={experimentIntent(row.workspace, row.id, kinds[row.kind].toLowerCase(), row.status === "attention")} />}
       <div className="flex flex-wrap gap-1 @md:ml-auto [&>button]:text-muted-foreground">
         {!row.archived && <Button size="sm" variant="ghost" disabled={busy} onClick={() => organize(row.pinned ? "unpin" : "pin")}>
           {row.pinned ? <><PinOff />Unpin</> : <><Pin />Pin</>}
@@ -174,6 +179,8 @@ export default function ExperimentsPage({ project, scope, focus }: Props) {
     <PageHeader className="items-center [&>div:first-child]:basis-32" title="Experiments" actions={<>
       {showFilters && <span role="status" className="mr-1 text-xs text-muted-foreground tabular-nums">{count(filtered.length, "experiment")}</span>}
       {project && <Button size="icon-sm" variant="ghost" title="Refresh experiments" aria-label="Refresh experiments" onClick={() => { action.clear(); reload() }}><RefreshCw /></Button>}
+      <ProjectResearch project={project} />
+      <ReadingReuse project={project} />
       <NewExperiment project={project} />
     </>} />
     <div className="filter-bar flex min-w-0 flex-wrap items-center gap-3">

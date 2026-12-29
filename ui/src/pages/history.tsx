@@ -25,7 +25,8 @@ export function History({ project, research, traces, decisionId }: { decisionId?
   const action = useAction()
   const [query, setQuery] = useWorkspaceField("decisions.query", "")
   const fields = (r: Iteration) => [r.source.name, r.source.version, r.candidate.version, decisionLabels[r.decision],
-    r.proposal, r.target, r.note, r.paper?.title, r.reading?.excerpt.title, r.reading?.excerpt.quote]
+    r.proposal, r.target, r.note, r.paper?.title,
+    ...(r.reading && "quote" in r.reading.excerpt ? [r.reading.excerpt.title, r.reading.excerpt.quote] : [])]
   const matches = matching(query)
   const visible = data?.filter(r => decisionId ? r.id === decisionId : matches(fields(r)))
   return <section aria-label="Decision history" className="grid min-w-0 gap-3 text-xm">

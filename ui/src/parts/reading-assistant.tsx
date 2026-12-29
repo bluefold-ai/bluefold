@@ -1,3 +1,4 @@
+import { passageIntent, PlanWithTeam } from "@/parts/team-launch"
 import "@/styles/reading-assistant.css"
 import { lazy, Suspense, useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type RefObject } from "react"
 import { AlignLeft, ArrowUp, BookPlus, Bot, ChevronDown, Ellipsis, FlaskConical, Highlighter, Languages, LocateFixed, MessageSquareText, NotebookPen, RotateCcw, TextQuote, X } from "lucide-react"
@@ -8,6 +9,7 @@ import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMe
 import { Textarea } from "@/components/ui/textarea"
 import { toast } from "@/components/ui/toast"
 import { AgentFields, profileName, useTaskAgent } from "@/parts/agent-switcher"
+import { ReadingAgent } from "@/parts/reading-advisor"
 import { LiveTurn, TurnInput } from "@/parts/turn-input"
 import { activePane } from "@/parts/reading-desk"
 import { BilingualButton, BilingualPanel } from "@/parts/bilingual"
@@ -21,6 +23,7 @@ import { useNativeWindows } from "@/platform"
 
 type Source = ReaderSource & Pick<EvidenceProps, "onClip"> & {
   project: string | null
+  savedSource?: boolean
   onNote?: (text: string) => boolean
 }
 type Turn = { question: string; answer: string; by: string; recipient: string; context?: SharedDocument }
@@ -82,7 +85,9 @@ export function useReadingAssistant(options: Source, initialNotes = false) {
     details: tab === "notes",
     setDetails: (value: boolean) => select(value ? "notes" : null),
     trigger: <>{annotations.trigger}
-      {method && method.project === project && <Suspense><ReadingExperiment project={project} excerpt={method.excerpt} close={() => setMethod(undefined)} /></Suspense>}
+      {method && method.project === project && <ReadingAgent.Provider value={task}>
+        <Suspense><ReadingExperiment project={project} excerpt={method.excerpt} close={() => setMethod(undefined)} /></Suspense>
+      </ReadingAgent.Provider>}
       {!windows && <>
         <BilingualButton open={tab === "bilingual"} toggle={() => select(tab === "bilingual" ? null : "bilingual")} />
         {askTrigger}
@@ -494,7 +499,8 @@ function Assistant(props: Source & {
             {!turns.length && !busy && (!question || prompts.some(p => p.text === draft)) && prompts.map(({ label, icon: Icon, text }) => <Button type="button" key={label} variant="outline" size="sm" className="gap-1 px-1.5"
               disabled={!!pending} onClick={() => suggest(text)}><Icon />{label}</Button>)}
             {!excerpt.parts && <Button type="button" variant="outline" size="sm" className="gap-1 px-1.5"
-              disabled={!!pending} onClick={() => props.plan(excerpt)}><FlaskConical />Plan experiment</Button>}
+              disabled={!!pending} onClick={() => props.plan(excerpt)}><FlaskConical />Try in project</Button>}
+            {props.project && !excerpt.parts && <PlanWithTeam intent={passageIntent(excerpt, !!props.savedSource)} disabled={!!pending} />}
           </div>}
       </>}
       {turns.map(({ question, answer, by, context }, i) => <section key={i} data-exchange className="mt-5 grid gap-2">

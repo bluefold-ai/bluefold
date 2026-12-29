@@ -31,6 +31,9 @@ def _packet(db, id, revision, workflow, version, attempts=1):
     cases = traces.regression(db, t["version"])
     if not 1 <= len(cases) <= 12 or any(row["example"] != t["example"] for row in cases.values()):
         raise Problem("Use a baseline of up to 12 cases. Keep samples separate from real cases.")
+    baseline = t.get("changeReading", {}).get("baseline")
+    if t.get("changeHarness") and baseline and baseline != traces.reading_baseline(cases.values()):
+        raise Problem("The regression baseline changed. Review the cases and create a new retry plan.", "changed")
     runner = workflow_runner.configured(workflow)
     public = dict(name=runner.name, version=version, instruction=t["changeNote"],
                   inputs=[row["prompt"] for row in cases.values()], count=len(cases), attempts=attempts, versions=versions)

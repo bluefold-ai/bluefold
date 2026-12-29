@@ -41,7 +41,53 @@ Open **Search & compare** to search the material on this computer. Try a metric 
 
 ## Test a method you read about
 
-1. Open a paper or blog in a project with a failed case. Select the method, then choose **Plan experiment** in the reading assistant. You can also open **Highlights** and use the flask beside a saved passage. Select text on one page at a time in a PDF.
+Select up to 4,000 characters in a paper or post and choose **Try in project** in the reading assistant. In a PDF, select text on one page at a time. You can also start from a highlight or a question’s saved evidence. Loopomi checks for a single matching method locally. You can switch areas before saving. The project supplies the baseline and you choose the new value.
+
+| Area | Baseline | What to review |
+| --- | --- | --- |
+| Agent | A failed regression case with a recorded retry and no active plan | Set a limit of 0–3 retries on eligible reads. Inspect cases that passed after a retry. Review the patch before approving a workflow. |
+| Inference | A finished benchmark with a reachable configuration and at least two cases | Compare the original load with a new concurrency on the same baseline endpoint. Review prompts and request count before sending. Compare passes, throughput, latency and cost when pricing is available. |
+| Post-training | A completed local training run | Change only the step limit. Review the model, data and fixed settings before saving. Start training separately and compare on the same practice cases. |
+
+Saving a draft keeps the selected quote in this project. It does not start a workflow, send benchmark requests or train a model. Open **From this passage** to revisit linked work. On a result, expand **Reading method** and choose **Open in reader** to return to the passage while the source is available.
+
+### Review a plan and its results
+
+Loopomi suggests a retry limit, concurrency or training step count locally from your passage and baseline. Read the reasoning before saving. A fixed step limit can test a shorter training budget. It cannot reproduce an adaptive stopping rule.
+
+Choose **Review with agent** to check the suggestion with your preferred agent. Inspect the passage, optional goal, allowed values and aggregate evidence before choosing **Send for review**. Applying a suggestion only edits the draft. You still approve execution and any experiment budget separately.
+
+After a comparison, Loopomi checks for lost passes, incomplete answers and missed targets. Choose **Explain results** to share the displayed aggregate findings with an agent for a follow-up test. This request excludes the passage, prompts, answers and project files. A provider response cannot change a verdict or start a follow-up.
+
+### Start from a project result
+
+Choose **Find research** in Research or Experiments. Select an unplanned regression failure, a completed benchmark or a finished local training run. You can also start from a supported result in its workspace. Check the measurements and matched words for each passage. A missing tool result, a retrieval error and an incomplete reply lead to different suggestions. Failures without a measured retry open an editable case plan.
+
+Loopomi searches saved text, question excerpts and the last inbox on this device for relevant English or Chinese terms. It shows one matching passage per source. A match tells you what the source discusses. To test whether it helps, choose **Try in project**. The selected result becomes the baseline.
+
+Expand **Project fit and cost** to check the setting, estimated work and proposed diff. You can select a local source folder and a Python, JSON, TOML or YAML file. Loopomi checks simple numeric settings without running or editing the file. When a matching declaration is unambiguous, choose **Review in Code** to prepare a separate task. Check the active configuration before sending. Missing time or price data means the cost is unknown.
+
+### Run a bounded experiment
+
+Start from a saved draft. Review every allowed change and the total budget before approving the first round.
+
+| Workspace | What changes | What to check |
+| --- | --- | --- |
+| Agent | **Explore retry limits automatically** in a compatible workflow. Choose the allowed retry counts, rounds and seconds. | Each round runs against the same regression suite. A lost pass stops the experiment. Additional limits are exploratory and leave the original plan intact. |
+| Inference | **Automatic comparisons** varies concurrency within the approved range. | Review prompts, endpoint, rounds, request and output limits and time. Loopomi stops on a missed quality target or regression. Check throughput alongside p95 latency. |
+| Post-training | **Auto training with a budget** on the ready local draft starts at the planned step count. | Review the minutes and allowed intermediate step counts toward the baseline. Compare practice answers and keep the test set separate. |
+
+Cancel a running task to stop further work. Requests already sent can still incur charges. Resource limits bound the work Loopomi schedules. Price estimates use available measurements and rates. They cannot cap a provider's invoice. Review the results before adopting a change.
+
+### Reuse a tested setting
+
+Open **Reusable methods** in Research or Experiments. Review the evidence and choose **Share setting** to make a verified value available to other projects on this device. Eligible results include kept retry improvements, repeated throughput gains without worse p95 latency, and comparable practice gains without regressions. Sample demonstrations do not qualify.
+
+Only the area and numeric setting are shared. Source passages, prompts, endpoints and project details stay out of this list. Choose **Try here** in another project to review the setting against that project's own baseline. Removing a shared setting leaves existing experiments intact.
+
+### Plan a change for a failed case
+
+1. In **Try in project**, choose **Agent** and **Plan a change for a failed case**.
 2. Choose a failure. Loopomi shows its baseline, the regression cases to repeat and previous passes to protect. An existing plan opens for review. For a new plan, Loopomi matches common methods to local templates. If nothing matches, adapt the suggested starting point to the passage.
 3. Optionally choose **Draft with agent**. Describe the desired behavior without private details. Review the selection and description, choose an agent and click **Send for draft**. Those two fields go to the agent with drafting instructions. Loopomi excludes the case record, reference answers, notes and reading chat. Usage charges may apply.
 4. Edit the change, metric and target. For a regression failure, the initial goal requires one more passing case. To meet a numerical goal, the selected failure must pass and all previous passes must hold. **Save experiment** checks that the baseline has not changed, then stores the plan and source in this project. Saving makes no code changes or agent requests.

@@ -56,7 +56,7 @@ try {
     await page.setViewportSize({ width: 1250, height: 820 })
   }
   await button("Open sample project").waitFor()
-  assert.deepEqual(await sidebar.getByRole("link").allTextContents(), ["Home", "Code", "Experiments", "Monitor", "Research", "Evaluate", "Diagnose", "Improve", "Verify"])
+  assert.deepEqual(await sidebar.getByRole("link").allTextContents(), ["Home", "Agent team", "Code", "Experiments", "Monitor", "Research", "Evaluate", "Diagnose", "Improve", "Verify"])
   for (const name of ["Evidence", "Resources"]) assert.equal(await group(name).getAttribute("aria-expanded"), "false")
   assert.equal(await page.locator("main").getByRole("link").count(), 5)
   await page.getByRole("link", { name: /^Edit code with an agent/ }).waitFor()

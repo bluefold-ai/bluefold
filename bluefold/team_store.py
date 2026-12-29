@@ -1,0 +1,185 @@
+"""Project-scoped sessions. Detached workers share a short lock only while committing state."""
+
+import re
+from contextlib import contextmanager
+from pathlib import Path
+
+from . import team_git
+from .engine import Problem, tasks
+from .engine.files import digest, home, locked, now, read_json, write_json
+from .team_plan import project_path
+
+ACTIVE = ("waiting", "running", "pausing", "stopping")
+_PRIVATE = {"binding", "job", "approvedFiles", "handoff", "appliedStamp", "scratch", "lastRequest", "steers",
+            "terminalJob", "terminalStop", "diffStamp"}
+
+
+def directory(project):
+    return home() / "teams" / digest(project_path(project))
+
+
+def folder(project, id):
+    if not isinstance(id, str) or not re.fullmatch("[a-f0-9]{32}", id):
+        raise Problem("Choose a saved team.", "not_found")
+    return directory(project) / id
+
+
+def event(row, kind, text):
+    row["events"].append(dict(type=kind, text=text, at=now()))
+
+
+def remember(session, row, comparison):
+    from . import team_memory
+
+    try:
+        team_memory.record(session, row, comparison)
+    except (Problem, OSError) as error:
+        event(row, "error", f"Could not save to project memory. {error}")
+
+
+def history(row):
+    """Preview and prompt share the exact same conversation. Never forward shell output."""
+    return [dict(type=e["type"], text=e["text"]) for e in row["events"] if e["type"] in ("user", "agent", "steer", "experiment")][-12:]
+
+
+def member(session, worker):
+    for row in session["workers"]:
+        if row["id"] == worker:
+            return row
+    raise Problem("This worker is not part of the selected team.", "not_found")
+
+
+def busy(row):
+    return row["state"] in ACTIVE or bool(row["terminal"] and row["terminal"]["running"])
+
+
+def idle(row, *, applied=False):
+    if busy(row):
+        raise Problem("Wait for this worker to finish or stop it first.", "not_ready")
+    if row["applied"] and not applied:
+        raise Problem("Undo the applied change before editing this worktree.", "not_ready")
+
+
+def changes(session, row):
+    try:
+        preview = team_git.diff(row["tree"], session["head"])
+        row.update(changed=preview["files"], diffStamp=preview["stamp"])
+    except (Problem, OSError):
+        row["changed"] = []
+        event(row, "system", "Cannot review these files automatically. Inspect the worktree before continuing.")
+
+
+def settle(row, state, reason):
+    row.update(state=state, reason=reason, canSteer=False, stream="", job=None, handoff=None)
+    for steer in row["steers"]:
+        event(row, "system", "Delivery not confirmed. Send again if needed.\n" + steer["text"])
+    row["steers"] = []
+    event(row, "error" if state == "failed" else "system", reason)
+
+
+def _lost(job):
+    try:
+        return not job or tasks.raw(job)["state"] in tasks.ENDED
+    except Problem:
+        return True
+
+
+def scratch(row):
+    base = Path(row["tree"]).parent
+    for name in row.get("scratch", []):
+        if not re.fullmatch(r"team-[a-f0-9]{32}-(baseline|candidate)", name):
+            raise Problem("The comparison folder changed.", "changed")
+        if (base / name).exists() or (base / name).is_symlink():
+            yield base / name
+
+
+def _recover(session):
+    changed = False
+    for row in session["workers"]:
+        if row["state"] in ACTIVE and _lost(row["job"]):
+            # Never silently repeat a possibly billed or previously completed request.
+            settle(row, "failed", "The worker was interrupted. Inspect its files before resuming.")
+            changes(session, row)
+            changed = True
+        if row["terminal"] and row["terminal"]["running"] and _lost(row["terminalJob"]):
+            row["terminal"]["running"] = False
+            if row["terminal"].get("loop"):
+                row["loop"].update(state="failed", reason="Experiment interrupted. Review the finished checks before starting again.")
+            event(row, "error", "Terminal interrupted. Check the worktree before running again.")
+            try:
+                for tree in scratch(row):
+                    team_git.remove(session["root"], tree)
+                row["scratch"] = []
+            except Problem as error:
+                event(row, "error", str(error))
+            changes(session, row)
+            changed = True
+    return changed
+
+
+def save(session):
+    session["updatedAt"] = now()
+    write_json(folder(session["project"], session["id"]) / "session.json", session)
+
+
+def load(project, id):
+    parent = folder(project, id)
+    session = read_json(parent / "session.json")
+    if not session or session["project"] != project_path(project) or session["id"] != id:
+        raise Problem("This team is not in the open project.", "not_found")
+    for row in session["workers"]:
+        if (not re.fullmatch("[a-f0-9]{32}", row["id"]) or Path(row["tree"]) != parent / row["id"]
+                or Path(row["tree"]).is_symlink()):
+            raise Problem("The location of this worktree changed.", "changed")
+    return session
+
+
+@contextmanager
+def transaction(project, id, *, update=True, recover=True):
+    base = folder(project, id)
+    with locked(base.parent / (id + ".lock")):
+        session = load(project, id)
+        recovered = recover and _recover(session)
+        yield session
+        if update or recovered:
+            save(session)
+
+
+def summary(session):
+    rows = session["workers"]
+    active = sum(busy(row) for row in rows)
+    failed = sum(row["state"] == "failed" for row in rows)
+    paused = sum(row["state"] == "paused" for row in rows)
+    changed = sum(bool(row["changed"]) and not row["applied"] for row in rows)
+    if active:
+        text = f"{active} of {len(rows)} active"
+    elif failed:
+        text = f"{failed} failed · Review before resuming"
+    elif paused:
+        text = f"{paused} paused"
+    elif changed:
+        checks = [r["comparisons"][0] for r in rows if r["changed"] and not r["applied"] and r.get("comparisons")
+                  and r.get("diffStamp") == r["comparisons"][0]["stamp"]]
+        if any(c["candidate"]["code"] != 0 for c in checks):
+            text = "Candidate check failed · Review output"
+        elif len(checks) == changed:
+            text = "Checks completed · Review changes"
+        else:
+            text = "Review changes and run checks"
+    elif all(row["applied"] or not row["edit"] for row in rows) and any(row["applied"] for row in rows):
+        text = "Changes applied · Verify in your project"
+    elif any(row["state"] == "stopped" for row in rows):
+        text = "Stopped"
+    else:
+        text = "Review findings"
+    return dict(id=session["id"], goal=session["goal"], area=session["area"], root=session["root"],
+                count=len(rows), active=active, summary=text, updatedAt=session["updatedAt"])
+
+
+def view(session):
+    rows = []
+    for row in session["workers"]:
+        fields = {k: v for k, v in row.items() if k not in _PRIVATE}
+        rows.append(dict(fields, pending=[s["text"] for s in row["steers"]]))
+    return dict(summary(session), workers=rows, files=session["files"], branch=session["branch"], head=session["head"],
+                briefing=session.get("briefing", []), objective=session["objective"], checks=session["checks"], createdAt=session["createdAt"])

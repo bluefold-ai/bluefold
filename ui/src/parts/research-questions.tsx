@@ -1,4 +1,4 @@
-import { useRef, useState } from "react"
+import { lazy, Suspense, useRef, useState } from "react"
 import { ArrowUpRight, BookOpen, FileText, Highlighter, Link2, Pencil, Plus, Trash2, Unlink2 } from "lucide-react"
 import { call, useAction, useCall } from "@/api"
 import {
@@ -27,6 +27,7 @@ type Workspace = {
   startStudy: (topic: string, id: string, excerpts: ExcerptInput[]) => void; read: () => void
 }
 
+const ReadingExperiment = lazy(() => import("@/parts/reading-experiment"))
 const hint = "text-xs leading-5 text-muted-foreground"
 const picker = "h-control-md w-full min-w-0 truncate rounded-md border border-input bg-background px-2 text-xm font-normal focus-ring"
 const modes = { abstract: "Abstract", summary: "Blog summary", text: "Paper text", pdf: "PDF", post: "Blog post" }
@@ -145,8 +146,11 @@ function LinkDialog({ rows, link, close }: { rows: Report[]; link: (id: string) 
   </Dialog>
 }
 
-function Evidence({ row, open, remove }: { row: Passage; open: () => void; remove: () => void }) {
+function Evidence({ row, open, remove, project }: { row: Passage; open: () => void; remove: () => void; project: string | null }) {
   const [expanded, setExpanded] = useState(false)
+  const [experiment, setExperiment] = useState<{ project: string | null; excerpt: ExcerptInput }>()
+  if (experiment && experiment.project !== project) setExperiment(undefined)
+  const { id, createdAt, ...excerpt } = row
   const long = row.quote.length > 450 || row.quote.split("\n").length > 5
   return <li className="grid min-w-0 gap-2 py-4">
     <div className="flex min-w-0 items-start justify-between gap-2">
@@ -159,6 +163,10 @@ function Evidence({ row, open, remove }: { row: Passage; open: () => void; remov
     <blockquote className={cn("reading-copy border-l-2 border-border pl-3 whitespace-pre-wrap", long && !expanded && "line-clamp-5")}>{row.quote}</blockquote>
     <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
       <Button variant="link" size="xs" onClick={open}>Open passage</Button>
+      <Button variant="link" size="xs" onClick={() => setExperiment({ project, excerpt: { ...excerpt, context: "" } })}>Try in project</Button>
+      {experiment && experiment.project === project && <Suspense>
+        <ReadingExperiment {...experiment} close={() => setExperiment(undefined)} />
+      </Suspense>}
       {long && <Button variant="link" size="xs" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>{expanded ? "Show less" : "Show full excerpt"}</Button>}
       {row.url.startsWith("https://") && <Button variant="link" size="xs" asChild>
         <a href={row.url} rel="noreferrer" target="_blank">Original<ArrowUpRight /></a>
@@ -257,7 +265,7 @@ function QuestionDetail({ id, workspace }: { id: string; workspace: Workspace })
       </h3>
       {!question.excerpts.length ? <p className={hint}>Select a passage in a paper or blog post and choose Add as evidence.</p> :
         <ul className="divide-y divide-border border-t border-border">
-          {question.excerpts.map(row => <Evidence key={row.id} row={row} open={() => openSource(row)} remove={() => setDialog(row)} />)}
+          {question.excerpts.map(row => <Evidence key={row.id} row={row} project={project} open={() => openSource(row)} remove={() => setDialog(row)} />)}
         </ul>}
     </section>
     <div ref={history} tabIndex={-1} className="min-w-0 focus-ring">

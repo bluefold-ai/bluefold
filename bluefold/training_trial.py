@@ -75,7 +75,7 @@ def _verify_source(p, row):
             raise Problem("The model template no longer matches this run.", "changed")
 
 
-def draft(project, run, stamp, approved=False, change=None, candidate=None):
+def draft(project, run, stamp, approved=False, change=None, candidate=None, *, reading_stamp=None):
     """Recheck a recommendation or one user-selected setting before creating a local job."""
     from . import api, improve
 
@@ -104,7 +104,9 @@ def draft(project, run, stamp, approved=False, change=None, candidate=None):
         trial = offer(project, row, [{"change": change}])
         if not trial:
             raise Problem("Change exactly one value. Use positive steps, learning rate or batch size.")
-        stamp = digest([stamp, trial["setting"], trial["after"]])
+        # A research draft must never relabel an unrelated manual trial that
+        # happened to use the same settings. Only the opaque stamp reaches the job.
+        stamp = reading_stamp or digest([stamp, trial["setting"], trial["after"]])
     _verify_source(p, row)
     key = trial["setting"]
     # Keep the original step budget even if batch size changes. The explicit

@@ -100,7 +100,7 @@ export function OptimizationSetup({ plan, hosts = [], update, reviewOnly = false
   </>
 }
 
-export function PlanSummary({ plan, hosts }: { plan: Plan; hosts: string[] }) {
+export function PlanSummary({ plan, hosts, baseline }: { plan: Plan; hosts: string[]; baseline?: number }) {
   return <div className="grid gap-1 text-xs text-muted-foreground">
     <p className="font-medium text-foreground">{goals[plan.goal]} · Pass rate ≥ {plan.minPassRate}%
       {plan.maxP95Ms != null && " · P95 ≤ " + plan.maxP95Ms + " ms"}
@@ -109,7 +109,7 @@ export function PlanSummary({ plan, hosts }: { plan: Plan; hosts: string[] }) {
       {plan.maxTtftMs != null && " · P95 TTFT ≤ " + plan.maxTtftMs + " ms"}
     </p>
     {plan.goal === "goodput" && <p>Goodput counts correct answers per second within the selected time limits. These limits also apply to each request.</p>}
-    <p>Each configuration must retain every baseline pass at concurrency {plan.levels[0]}.</p>
+    <p>Each configuration must retain every baseline pass at concurrency {baseline ?? plan.levels[0]}.</p>
     <p>{plan.stream ? "Streaming on · Measure time to first token" : "Streaming off"} · {plan.gpu ?
       "Run nvidia-smi on " + hosts.join(" and ") + " for host-wide utilization, memory, power and temperature" : "GPU sampling off"}</p>
   </div>

@@ -1,15 +1,21 @@
-import { useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { ArrowLeft, ArrowRight, BookOpen, Bot, CheckCircle2, FlaskConical } from "lucide-react"
 import { call, useAction, useCall, type Project } from "@/api"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
+import { SegmentedControl, SegmentedControlItem } from "@/components/ui/segmented-control"
 import { Textarea } from "@/components/ui/textarea"
+import { suggestReadingLane, type ReadingLane } from "@/lib/reading-method"
 import { count } from "@/lib/words"
-import { AgentFields, useTaskAgent } from "@/parts/agent-switcher"
+import { AgentFields } from "@/parts/agent-switcher"
+import { useReadingAgent } from "@/parts/reading-advisor"
 import { EditPlan } from "@/parts/code-launch"
 import type { ExcerptInput } from "@/parts/excerpt"
+import { ReadingInference } from "@/parts/reading-inference"
+import { ReadingRetry } from "@/parts/reading-retry"
 import { ReadingMethod, type ReadingSource } from "@/parts/reading-source"
+import { ReadingTraining } from "@/parts/reading-training"
 import { ResearchTrials } from "@/parts/research-trials"
 import { ProblemNote } from "@/parts/state"
 import { reductionMeasures } from "@/parts/suite-goal"
@@ -17,10 +23,16 @@ import { changeKinds, changeMetrics, taskOutcome, type Trace, type TraceSummary 
 import { useNativeWindows } from "@/platform"
 import { at } from "@/route"
 
-type Props = { project: string | null; excerpt: ExcerptInput; close: () => void }
+type Props = { project: string | null; excerpt: ExcerptInput; close: () => void; initial?: { lane: ReadingLane; baseline: string; signal: string } }
 type Draft = { kind: keyof typeof changeKinds; note: string; metric: keyof typeof changeMetrics; target: string }
 type Preview = Draft & Omit<ReadingSource, "excerpt"> & { threshold: number | null; methodMatched: boolean }
 type Review = { row: TraceSummary; preview: Preview }
+type LinkedExperiment = { module: ReadingLane; title: string; detail: string; route: string[] }
+const methods = {
+  agent: { label: "Agent", match: "tool retries", component: ReadingRetry },
+  inference: { label: "Inference", match: "request concurrency", component: ReadingInference },
+  training: { label: "Post-training", match: "training steps", component: ReadingTraining },
+}
 const small = "text-xs leading-5 text-muted-foreground"
 const field = "grid min-w-0 gap-1.5 text-xm font-medium"
 const select = "h-control-md min-w-0 w-full truncate rounded-md border border-input bg-field-surface px-2 font-normal focus-ring"
@@ -100,7 +112,7 @@ function Proposal({ excerpt, project, goal, editGoal, busy, generate, back }: {
   excerpt: ExcerptInput; project: string; goal: string; editGoal: (value: string) => void; busy: boolean
   generate: (work: () => Promise<Draft>) => void; back: () => void
 }) {
-  const task = useTaskAgent(project)
+  const task = useReadingAgent(project)
   return <>
     <DialogHeader>
       <DialogTitle>Draft with agent</DialogTitle>
@@ -124,11 +136,20 @@ function Proposal({ excerpt, project, goal, editGoal, busy, generate, back }: {
   </>
 }
 
-export default function ReadingExperiment({ project, excerpt, close }: Props) {
+export default function ReadingExperiment({ project, excerpt, close, initial }: Props) {
   const windows = useNativeWindows()
+  const suggested = initial?.lane ?? suggestReadingLane(excerpt.quote)
+  const [lane, setLane] = useState<ReadingLane>(suggested ?? "agent")
+  const [retry, setRetry] = useState(initial ? initial.signal === "retry" : suggested === "agent")
+  const initialCase = useRef(initial?.lane === "agent" && !retry ? initial.baseline : undefined)
+  const [saving, setSaving] = useState(false)
+  const [saved, setSaved] = useState(false)
+  const casePlan = lane === "agent" && !retry
+  const Lane = methods[lane].component
+  const history = useCall<LinkedExperiment[]>(project ? "reading_method_history" : null, { project, excerpt })
   const projects = useCall<Project[]>(project ? "projects" : null)
   const projectName = projects.data?.find(p => p.folder === project)?.name
-  const cases = useCall<TraceSummary[]>(project ? "traces" : null, { project })
+  const cases = useCall<TraceSummary[]>(project && casePlan ? "traces" : null, { project })
   const failures = cases.data?.filter(t => taskOutcome(t) === "fail")
   const [review, setReview] = useState<Review>()
   const [draft, setDraft] = useState<Draft>()
@@ -140,7 +161,7 @@ export default function ReadingExperiment({ project, excerpt, close }: Props) {
   const [discard, setDiscard] = useState<"close" | "pick">()
   const [result, setResult] = useState<{ trace: Trace; saved: boolean }>()
   const action = useAction()
-  const busy = action.going
+  const busy = action.going || saving
   function reset() {
     setDiscard(undefined)
     setReview(undefined)
@@ -174,6 +195,12 @@ export default function ReadingExperiment({ project, excerpt, close }: Props) {
       setThreshold(preview.threshold?.toString() ?? "")
     })
   }
+  useEffect(() => {
+    if (!initialCase.current || !failures || !casePlan) return
+    const row = failures.find(item => item.id === initialCase.current)
+    initialCase.current = undefined
+    if (row && !row.changeKind) choose(row)
+  }, [cases.data, casePlan])
   function edit(changes: Partial<Draft>) {
     if (!draft) return
     setChanged(true)
@@ -194,7 +221,7 @@ export default function ReadingExperiment({ project, excerpt, close }: Props) {
     })
   }
   return <Dialog open onOpenChange={open => { if (!open) dismiss() }}>
-    <DialogContent showCloseButton={!busy} className="gap-4 p-4 text-xm [overflow-wrap:anywhere] sm:max-w-xl sm:p-6">
+    <DialogContent showCloseButton={!busy} className="scroll-pb-24 gap-4 p-4 text-xm [overflow-wrap:anywhere] sm:max-w-xl sm:p-6">
       {discard ? <>
         <DialogHeader><DialogTitle>Discard this draft?</DialogTitle><DialogDescription>Nothing has been saved to the case.</DialogDescription></DialogHeader>
         <DialogFooter>
@@ -209,15 +236,48 @@ export default function ReadingExperiment({ project, excerpt, close }: Props) {
             setRequest(false)
           })} />
         : <>
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2"><FlaskConical className="size-5" />Plan an experiment</DialogTitle>
-            <DialogDescription>{review ? "Review the change and how you’ll measure it." : "Test this method against a failed case" + (projectName ? " in " + projectName : "") + "."}</DialogDescription>
+          <DialogHeader className="text-left">
+            <DialogTitle className="flex items-center gap-2"><FlaskConical className="size-5" />{saved ? "Experiment saved" : "Try in project"}</DialogTitle>
+            <DialogDescription>{review ? "Review the change and how you’ll measure it." :
+              saved ? <>Saved in <bdi>{projectName ?? "this project"}</bdi>.</> :
+              <>{projectName && <><bdi>{projectName}</bdi> · </>}Preview a change locally.</>}</DialogDescription>
           </DialogHeader>
           <Method excerpt={excerpt} />
+          {project && !review && !saved && <>
+            {!!history.data?.length && <details className="min-w-0 border-y py-2">
+              <summary className="w-fit cursor-pointer font-medium focus-ring">From this passage · {history.data.length}</summary>
+              <div className="mt-2 grid gap-1">
+                {history.data.map(row => <a key={at(...row.route)} href={at(...row.route)}
+                  onClick={e => busy ? e.preventDefault() : close()}
+                  className="flex min-w-0 items-center justify-between gap-2 rounded-md px-2 py-1 focus-ring hover:bg-muted">
+                  <span className="min-w-0"><bdi>{row.title}</bdi><span className={"block " + small}>{row.detail}</span></span>
+                  <ArrowRight className="size-4 shrink-0" />
+                </a>)}
+              </div>
+            </details>}
+            <ProblemNote problem={history.problem} />
+            <div className="grid min-w-0 gap-2">
+              <SegmentedControl aria-label="Project area" className="w-full" disabled={busy} value={lane}
+                onValueChange={value => { action.clear(); setLane(value as ReadingLane) }}>
+                {Object.entries(methods).map(([key, method]) => <SegmentedControlItem key={key} value={key}
+                  className="flex-1 px-1 text-xs sm:text-xm">{method.label}</SegmentedControlItem>)}
+              </SegmentedControl>
+              {lane === "agent" && <label className={field}>Experiment
+                <select aria-label="Experiment" className={select} disabled={busy} value={retry ? "retry" : "case"}
+                  onChange={e => { action.clear(); setRetry(e.target.value === "retry") }}>
+                  <option value="case">Plan a change for a failed case</option>
+                  <option value="retry">Change the tool retry limit</option>
+                </select>
+              </label>}
+              {suggested === lane && !casePlan && <p className={small}>{initial ? "Check this method against the selected project result." : `Suggested because the passage mentions ${methods[lane].match}.`}</p>}
+            </div>
+          </>}
           {!project ? <>
-            <p>Open a project from the Projects menu to choose a failed case. You can save the passage in Highlights first.</p>
+            <p>Open a project from the Projects menu to choose a baseline. You can save the passage in Highlights first.</p>
             <DialogFooter><Button variant="outline" onClick={close}>Back to reading</Button></DialogFooter>
           </>
+            : !casePlan ? <Lane project={project} excerpt={excerpt} close={close} setBusy={setSaving} onSaved={() => setSaved(true)}
+              initialBaseline={initial?.lane === lane ? initial.baseline : undefined} />
             : !review || !draft ? <>
               <div className="grid gap-2">
                 {!cases.data && !cases.problem && <p role="status">Loading project cases…</p>}

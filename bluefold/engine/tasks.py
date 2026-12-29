@@ -25,7 +25,7 @@ ENDED = ("done", "failed", "cancelled")
 SHOWN = ("id", "kind", "state", "reason", "code", "detail", "link", "done", "total", "unit", "startedAt", "endedAt", "about", "result")
 # What does the work of each kind: work() in one of our modules. With a dot in it, a name is the full name of a module,
 # so that other programs can add kinds of their own.
-WORK = {"install": "tools", "download": "models", "answer": "answers", "count": "ask", "ask": None}
+WORK = {"team": "bluefold.team_worker", "install": "tools", "download": "models", "answer": "answers", "count": "ask", "ask": None}
 LOST = "Its process disappeared. Start it again and it carries on"
 
 

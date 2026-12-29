@@ -42,6 +42,20 @@ def proposal(project, source, excerpt):
     return dict(**ref(source), excerpt=excerpt, **{k: draft[k] for k in ("stamp", "kind", "note", "target", "metric", "threshold")})
 
 
+def test_passage_history_matches_the_occurrence_and_keeps_context_out(place, failure):
+    excerpt = clip()
+    assert api.reading_method_history(place, excerpt) == []
+    saved = save(place, **proposal(place, failure, excerpt))
+    again = dict(excerpt, quote=excerpt["quote"].replace(" ", "\n"), context="changed context")
+    link, = api.reading_method_history(place, again)
+    assert link["route"] == ["cycle", "verify", saved["id"]]
+    assert "PUBLIC_METHOD" not in json.dumps(link) and "PRIVATE_CONTEXT" not in json.dumps(link)
+    assert api.reading_method_history(place, dict(excerpt, offset=2)) == []
+    assert api.reading_method_history(place / "other", excerpt) == []
+    with pytest.raises(Problem):
+        api.reading_method_history(place, dict(excerpt, title="Another source"))
+
+
 def test_private_change_runs_through_normal_verification_and_history(place, failure):
     excerpt = clip()
     request = proposal(place, failure, excerpt)

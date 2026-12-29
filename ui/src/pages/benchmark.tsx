@@ -1,3 +1,5 @@
+import { PlanWithTeam } from "@/parts/team-launch"
+import { ReadingOutcome } from "@/parts/reading-advisor"
 import { useEffect, useState } from "react"
 import { ArrowLeftRight, ArrowRight, ChevronRight, FolderOpen, FolderPlus, Square, Trash2 } from "lucide-react"
 import { call, ended, useAction, useCall } from "@/api"
@@ -8,12 +10,16 @@ import { PageHeader, SectionHeader } from "@/components/ui/page-header"
 import { Progress } from "@/components/ui/progress"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { clearSweep, currentSweep, observedEndpoint, proposedLevels, type SweepSuggestion } from "@/lib/diagnosis-sweep"
+import { cn } from "@/lib/utils"
 import { count } from "@/lib/words"
 import { BenchmarkResults, type Summary } from "@/parts/benchmark-results"
 import { VllmReport } from "@/parts/vllm-report"
 import { InferenceWalkthrough } from "@/parts/inference-walkthrough"
-import { type SweepExample, OptimizationResults, VerificationResults, type Optimization, type OptimizationView, type Verification } from "@/parts/optimization-results"
+import { GpuReadings, type Samples, type SweepExample, OptimizationResults, VerificationResults, type Optimization, type OptimizationView, type Verification } from "@/parts/optimization-results"
 import { defaultPlan, invalidLimit, LevelButtons, Numeric, OptimizationSetup, PlanSummary, sampleHosts, type Plan } from "@/parts/optimization-setup"
+import { ProjectResearch } from "@/parts/project-research"
+import { ReadingLoopResults, ReadingLoopReview, type ReadingLoop } from "@/parts/reading-loop"
+import { MethodSource, type MethodInput } from "@/parts/reading-source"
 import { ProblemNote } from "@/parts/state"
 import { useNativeWindows } from "@/platform"
 import { at, go } from "@/route"
@@ -40,10 +46,13 @@ type Preview = {
   stamp: string; cases: { name: string; prompt: string }[]; requests: number; maxOutputTokens: number
   before: Target; after: Target; warnings: string[]; verification?: { choice: NonNullable<Optimization["recommendation"]> }
 }
+type ReadingMethod = { id: string; baseline: string; original: number; concurrency: number; excerpt: MethodInput }
 type Result = {
+  readingMethod?: ReadingMethod
+  readingLoop?: ReadingLoop
   id: string; state: "waiting" | "running" | "done" | "cancelled" | "failed"
   createdAt: string; reason: string; done: number; total: number; names: string[]; stale: boolean; warnings: string[]
-  config: Config; before: Target; after: Target; summary: Summary | null; optimization?: Optimization | null; verification?: Verification
+  config: Config; before: Target; after: Target; summary: (Summary & Record<"before" | "after", { gpu?: Samples | null }>) | null; optimization?: Optimization | null; verification?: Verification
 }
 type Props = { project: string | null; id?: string; copyId?: string; optimize?: boolean; onProject?: (which: "new" | "open") => void }
 
@@ -109,13 +118,14 @@ function Endpoint({ title, side, options, update, optimize }: {
   </section>
 }
 
-function Settings({ config, data }: { config: Config; data: Preview | Result }) {
+function Settings({ config, data, pairedLoad }: { config: Config; data: Preview | Result; pairedLoad?: ReadingMethod }) {
   const plan = config.optimization
+  const shared = pairedLoad ?? ("readingMethod" in data ? data.readingMethod : undefined)
   return <section className={section}>
-    <div className={columns}>{sides.map(key => {
+    <div className={shared ? "grid min-w-0" : columns}>{(shared ? sides.slice(0, 1) : sides).map(key => {
       const t = data[key], side = config[key]
       return <div key={key} className="grid min-w-0 content-start gap-1">
-        <h3 className="text-xs text-muted-foreground">{titles[key]} · {t.name}</h3>
+        <h3 className="text-xs text-muted-foreground">{shared ? "Shared endpoint" : titles[key]} · {t.name}</h3>
         <p className="font-medium">{t.model}{side.quantization && " · " + side.quantization}</p>
         <p>{t.transport === "ssh" ? "SSH · " + t.host + " → 127.0.0.1:" + t.port + "/v1" : t.address}</p>
         {!!t.cards?.length && <p className="text-xs text-muted-foreground">Last known GPUs on this host · {t.cards.map(c =>
@@ -130,17 +140,32 @@ function Settings({ config, data }: { config: Config; data: Preview | Result }) 
     })}</div>
     <p className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
       <span>{config.version ?? "Refund example"}</span>
-      <span>Concurrency {plan ? plan.levels.join(" → ") : config.concurrency}</span>
+      <span>Concurrency {shared ? shared.original + " → " + shared.concurrency : plan ? plan.levels.join(" → ") : config.concurrency}</span>
       <span>{config.repeats}× per case{plan && " at each level"}</span>
-      <span>{count(config.warmup, "warmup")} per endpoint{plan && " at each level"}</span>
+      <span>{count(config.warmup, "warmup")} {shared ? "per load" : plan ? "per endpoint at each level" : "per endpoint"}</span>
       <span>Timeout {config.timeout} s</span>
     </p>
-    {plan && <PlanSummary plan={plan} hosts={sampleHosts([data.before, data.after])} />}
+    {plan && <PlanSummary plan={plan} baseline={shared?.original} hosts={sampleHosts(shared ? [data.before] : [data.before, data.after])} />}
   </section>
 }
 
-function Review({ project, config, preview, edit }: { project: string; config: Config; preview: Preview; edit: () => void }) {
+function ResearchLink({ method }: { method: ReadingMethod }) {
+  return <section aria-label="Research method" className="grid min-w-0 gap-1.5 border-l-2 border-action-ink pl-3">
+    <p className="font-medium">Concurrent requests · {method.original} → {method.concurrency}</p>
+    <p className="text-xs text-muted-foreground">Same endpoint and prompts at both loads.{" "}
+      <a className={link} href={at("benchmark", method.baseline)}>Original benchmark</a>
+    </p>
+    <MethodSource excerpt={method.excerpt} />
+  </section>
+}
+
+function Review({ project, config, preview, edit, method }: {
+  project: string; config: Config; preview: Preview; edit: () => void; method?: ReadingMethod
+}) {
   const start = useAction()
+  const [automatic, setAutomatic] = useState(false)
+  const canAdjust = method && preview.requests <= 250 && (method.concurrency > method.original
+    ? Math.min(8, preview.cases.length) - method.original >= 2 : method.original >= 3)
   const choice = preview.verification?.choice
   const [approved, approve] = useState(false)
   function run() {
@@ -148,19 +173,22 @@ function Review({ project, config, preview, edit }: { project: string; config: C
     approve(false)
     const from = location.hash
     void start.run(async () => {
-      const { id } = await call<{ id: string }>("run_benchmark", { project, config, stamp: preview.stamp, approved: true })
+      const { id } = await call<{ id: string }>("run_benchmark", { project, config, stamp: preview.stamp, approved: true, reading_draft: method?.id })
       if (location.hash === from) go("benchmark", id)
     })
   }
   return <>
-    <PageHeader title={choice ? "Review verification" : config.refineOf ? "Review next load" : "Review requests"} description={count(preview.requests, "request") + " including warmup · Up to " + count(preview.maxOutputTokens, "output token")}
-      actions={<Button variant="outline" disabled={start.going} onClick={edit}>{choice || config.refineOf ? "Back to results" : "Edit settings"}</Button>} />
+    <PageHeader title={choice ? "Review verification" : config.refineOf ? "Review next load" : "Review requests"} description={count(preview.requests, "request") + " including warmup · Up to " + count(preview.maxOutputTokens, "output token") + (automatic ? " per round" : "")}
+      actions={<Button variant="outline" disabled={start.going} onClick={edit}>{method ? "All experiments" : choice || config.refineOf ? "Back to results" : "Edit settings"}</Button>} />
+    {method && <ResearchLink method={method} />}
     {config.refineOf && <p>Test an intermediate load against the original baseline and both neighboring loads. This sweep creates a separate result.</p>}
     {choice && <p>Check <strong>{titles[choice.side]} at concurrency {choice.level}</strong> against the baseline.
       Loopomi will repeat the full sweep with the same prompts, endpoints and prices under the reviewed limits.</p>}
-    <Settings config={config} data={preview} />
+    <Settings config={config} data={preview} pairedLoad={method} />
     <section className={section}>
-      <SectionHeader title={count(preview.cases.length, "prompt")} description="Only the prompts go to both endpoints. Loopomi checks exact matches locally. Reference answers stay here. Tools and external checks will not run." />
+      <SectionHeader title={count(preview.cases.length, "prompt")} description={method
+        ? "Only the prompts go to this endpoint. The passage and reference answers stay here. Loopomi checks exact matches locally."
+        : "Only the prompts go to both endpoints. Loopomi checks exact matches locally. Reference answers stay here. Tools and external checks will not run."} />
       <ol aria-label="Prompts to send" className="max-h-60 min-w-0 divide-y divide-border overflow-y-auto border-y border-border">
         {preview.cases.map((item, i) => <li key={i} className="grid gap-1 py-2">
           <span className="text-xs text-muted-foreground">{i + 1} · {item.name}</span>
@@ -170,14 +198,22 @@ function Review({ project, config, preview, edit }: { project: string; config: C
       {config.warmup > 0 && <p className="text-xs text-muted-foreground">Warmups repeat the first prompt. Charges can apply even though these replies are excluded from measurements.</p>}
       {preview.warnings.map(w => <p className="text-warning" key={w}>{w}</p>)}
     </section>
-    <label className="flex items-start gap-2">
-      <input type="checkbox" checked={approved} disabled={start.going || !!start.problem} onChange={e => approve(e.target.checked)} className="mt-1 shrink-0" />
-      <span>I approve sending these prompts to both endpoints{config.optimization?.gpu && " and running nvidia-smi on the listed hosts"}. Providers may charge for requests. Loopomi saves benchmark replies locally.</span>
-    </label>
-    <ProblemNote problem={start.problem}>{choice || config.refineOf ? "Go back and review the sweep again." : "Edit settings and preview the requests again before retrying."}</ProblemNote>
-    <Button className="justify-self-start" disabled={!approved || !!start.problem} loading={start.going} onClick={run}>
-      {choice ? "Run verification" : config.optimization ? "Run optimization" : "Run benchmark"}
-    </Button>
+    {method && (canAdjust ? <label className="flex items-start gap-2">
+      <input className="mt-1 shrink-0" type="checkbox" checked={automatic} disabled={start.going}
+        onChange={e => { setAutomatic(e.target.checked); approve(false); start.clear() }} />
+      <span>Automatically adjust concurrency after each comparison</span>
+    </label> : <p className="text-xs text-muted-foreground">Automatic comparisons require two candidate loads in this direction and at most 250 requests per round.</p>)}
+    {automatic && method ? <ReadingLoopReview project={project} method={method} cases={preview.cases.length}
+      requests={preview.requests} timeout={config.timeout} gpu={!!config.optimization?.gpu} action={start} /> : <>
+      <label className="flex items-start gap-2">
+        <input type="checkbox" checked={approved} disabled={start.going || !!start.problem} onChange={e => approve(e.target.checked)} className="mt-1 shrink-0" />
+        <span>I approve sending these prompts to {method ? "the same endpoint at both loads" : "both endpoints"}{config.optimization?.gpu && " and running nvidia-smi on the listed hosts"}. Providers may charge for requests. Loopomi saves benchmark replies locally.</span>
+      </label>
+      <ProblemNote problem={start.problem}>{method ? "Reopen the draft in Experiments to check the workload and endpoint again." : choice || config.refineOf ? "Go back and review the sweep again." : "Edit settings and preview the requests again before retrying."}</ProblemNote>
+      <Button className="justify-self-start" disabled={!approved || !!start.problem} loading={start.going} onClick={run}>
+        {method ? "Run comparison" : choice ? "Run verification" : config.optimization ? "Run optimization" : "Run benchmark"}
+      </Button>
+    </>}
   </>
 }
 
@@ -451,6 +487,19 @@ function Create({ project, copyId, optimize, suggestion }: { project: string; co
   </>
 }
 
+function ReadingDraft({ project, id }: { project: string; id: string }) {
+  type Draft = { result: string } | { config: Config; preview: Preview; readingMethod: ReadingMethod }
+  const { data, problem, reload } = useCall<Draft>("review_reading_inference", { project, id })
+  if (problem) return <ProblemNote problem={problem}>
+    <Button variant="outline" size="sm" onClick={reload}>Refresh</Button>
+    <Button variant="ghost" size="sm" asChild><a href={at("experiments", "inference")}>All experiments</a></Button>
+  </ProblemNote>
+  if (!data) return <p role="status">Checking the saved benchmark draft…</p>
+  if ("result" in data) return <Saved project={project} id={data.result} />
+  return <Review project={project} config={data.config} preview={data.preview} method={data.readingMethod}
+    edit={() => go("experiments", "inference")} />
+}
+
 function Saved({ project, id }: { project: string; id: string }) {
   const windows = useNativeWindows()
   const { data, problem, reload } = useCall<Result>("benchmark_result", { project, id }, r => r && ended(r.state) ? undefined : 1000)
@@ -470,7 +519,7 @@ function Saved({ project, id }: { project: string; id: string }) {
       preview({ packet, config })
     })
   }
-  const optimizing = !!data.config.optimization
+  const optimizing = !!data.config.optimization && !data.readingMethod
   function cancel() {
     void action.run(async () => {
       await call("cancel_benchmark", { project, id })
@@ -495,8 +544,15 @@ function Saved({ project, id }: { project: string; id: string }) {
           <ChevronRight aria-hidden className={showSettings ? "rotate-90" : undefined} />Run settings
         </Button>}
         <Button size="sm" variant="ghost" asChild><a href={at("experiments", "inference")}>All experiments</a></Button>
-        {!windows && !active && <Button size="sm" variant="outline" asChild><a href={at("benchmark", "copy", id)}>Run again</a></Button>}
+        {!active && !data.stale && <PlanWithTeam intent={{ area: "inference", sourceId: data.id,
+          goal: (data.state !== "done" ? "Diagnose the interrupted benchmark and propose a reproducible retry."
+            : data.summary?.regressed ? "Recover the regressed answers before tuning throughput."
+            : "Reduce P95 latency and improve successful requests per second without reducing answer quality.") +
+            " Retest with the same workload, concurrency and warmup." }} />}
+        {!windows && data.state === "done" && !data.stale && <ProjectResearch project={project} lane="inference" baseline={data.id} />}
+        {!windows && !active && !data.readingMethod && <Button size="sm" variant="outline" asChild><a href={at("benchmark", "copy", id)}>Run again</a></Button>}
       </>} />
+    {data.readingMethod && <ResearchLink method={data.readingMethod} />}
     <ProblemNote problem={action.problem} />
     {active ? <>
       <section className={section}>
@@ -507,6 +563,8 @@ function Saved({ project, id }: { project: string; id: string }) {
         <Progress value={data.done} max={data.total} aria-label="Benchmark progress" />
         <p className="text-xs text-muted-foreground">You can reopen this benchmark in Experiments. After cancellation, requests already sent may still finish and incur charges.</p>
       </section>
+      {data.readingLoop && data.readingMethod && <ReadingLoopResults project={project} id={id} loop={data.readingLoop} done={data.done}
+        names={data.names} original={data.readingMethod.original} repeats={data.config.repeats} active stale={data.stale} />}
       <Settings config={data.config} data={data} />
     </> : <>
       {data.state !== "done" && <p className="text-warning">{data.state === "cancelled" ? "Cancelled" : "Failed"} · {data.reason}</p>}
@@ -515,10 +573,16 @@ function Saved({ project, id }: { project: string; id: string }) {
       {!!data.warnings.length && <p className="text-xs leading-5 text-muted-foreground">{data.warnings.join(" ")}</p>}
       {data.verification && data.config.confirmOf && <VerificationResults check={data.verification}
         source={data.config.confirmOf} names={data.names} reference={data.config.concurrency} />}
-      {data.optimization ? <OptimizationResults view={view} setView={setView} reviewSweep={windows ? undefined : reviewSweep} warmup={data.config.warmup} busy={action.going} project={project} id={id} data={data.optimization} names={data.names}
+      {data.state === "done" && data.readingMethod && !data.stale && <ReadingOutcome project={project} lane="inference" id={id} />}
+      {data.readingLoop && data.readingMethod ? <ReadingLoopResults project={project} id={id} loop={data.readingLoop} done={data.done}
+        names={data.names} original={data.readingMethod.original} repeats={data.config.repeats} active={false} stale={data.stale} />
+        : data.optimization ? <OptimizationResults view={view} setView={setView} reviewSweep={windows ? undefined : reviewSweep} warmup={data.config.warmup} busy={action.going} project={project} id={id} data={data.optimization} names={data.names}
         repeats={data.config.repeats} before={data.before.model} after={data.after.model} stale={data.stale} /> :
         data.summary && <BenchmarkResults project={project} id={id} summary={data.summary} names={data.names}
-        repeats={data.config.repeats} before={data.before.model} after={data.after.model} />}
+        repeats={data.config.repeats}
+        before={data.readingMethod ? "Concurrency " + data.readingMethod.original : data.before.model}
+        after={data.readingMethod ? "Concurrency " + data.readingMethod.concurrency : data.after.model} />}
+      {!data.readingLoop && data.readingMethod && data.config.optimization?.gpu && data.summary && <GpuReadings summary={data.summary} />}
       <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-3">
         <span className="text-xs text-muted-foreground">Saved locally in this project.</span>
         <AlertDialog>
@@ -543,13 +607,16 @@ export default function BenchmarkPage({ project, id, copyId, onProject, optimize
   // until then, but never reuse it when switching between existing projects.
   const [suggestion] = useState(() => optimize && !windows && !id && !copyId ? currentSweep() : undefined)
   useEffect(() => { if (project && suggestion) clearSweep() }, [project, suggestion])
-  return <div className="@container mx-auto grid w-full min-w-0 max-w-workspace grid-cols-1 gap-4 pb-6 text-xm [overflow-wrap:anywhere]">
+  const results = id && id !== "example" && id !== "vllm"
+  return <div className={cn("@container mx-auto grid w-full min-w-0 grid-cols-1 pb-6 text-xm [overflow-wrap:anywhere]",
+    results ? "gap-3" : "max-w-workspace gap-4")}>
     {id === "example" ? <Example /> : id === "vllm" ? <VllmReport /> :
       !project ? <><PageHeader title={title} description="Open a project to keep benchmark settings, measurements and replies together."
       actions={onProject && <>
         <Button onClick={() => onProject("new")}><FolderPlus />New project</Button>
         <Button variant="outline" onClick={() => onProject("open")}><FolderOpen />Open folder</Button>
       </>} />{suggestion && <SweepBrief suggestion={suggestion} />}<OfflineLinks /></>
+      : id?.startsWith("reading-") ? <ReadingDraft key={project + "/" + id} project={project} id={id} />
       : id ? <Saved key={project + "/" + id} project={project} id={id} />
       : windows ? <PageHeader title={title} description="Use WSL 2 to run new benchmarks on Windows. Open existing results in Experiments." />
       : <Create project={project} copyId={copyId} optimize={optimize} suggestion={suggestion} />}

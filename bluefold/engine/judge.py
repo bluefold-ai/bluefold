@@ -184,5 +184,7 @@ def ended(rows, code, total, adapter, log, stopped=None, limit=None):
     if not adapter:
         return "failed", "tool_failed", "The tool ended without saving a model."
     if done < total:
+        if total == 1:
+            return "failed", "tool_failed", "The tool ended before completing the first step."
         return "failed", "tool_failed", f"The tool ended after {done} of {total} steps."
-    return "finished", "done", f"All {total} steps done"
+    return "finished", "done", "1 step done" if total == 1 else f"All {total} steps done"

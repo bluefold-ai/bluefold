@@ -1,3 +1,4 @@
+import { PlanWithTeam } from "@/parts/team-launch"
 import { reports, reportRoute } from "@/lib/tool-reports"
 import { LiveInference } from "./live-inference"
 import { matching, NoMatches, RecordSearch } from "@/parts/model-review"
@@ -297,6 +298,11 @@ function Saved({ project, id }: { project: string | null; id: string }) {
     <PageHeader title="Saved comparison" description={data && data.before + " → " + data.after + " · " + new Date(data.createdAt!).toLocaleString("en")}
       actions={<>
         <Button size="sm" variant="ghost" asChild><a href={at("experiments", "inference")}>All experiments</a></Button>
+        {data && !data.stale && <PlanWithTeam intent={{ area: "inference", sourceId: "inference:" + id,
+          goal: (data.regressed ? "Identify the source of the regressions and recover the affected cases."
+            : data.complete ? "Improve P95 latency without losing any passing cases."
+            : "Make the two measurements comparable and identify missing workload coverage.") +
+            " Compare quality, latency and cost per successful request on matching inputs." }} />}
         <Button size="sm" variant="outline" asChild><a href={at("inference")}>New comparison</a></Button>
       </>} />
     <ProblemNote problem={problem} />

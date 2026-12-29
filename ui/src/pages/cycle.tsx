@@ -1,5 +1,7 @@
+import { ProjectResearch } from "@/parts/project-research"
 import { ReportLink } from "@/parts/report-link"
 import { ReadingMethod } from "@/parts/reading-source"
+import { ReadingOutcome } from "@/parts/reading-advisor"
 import { lazy, Suspense, useState, type ReactNode } from "react"
 import { ArrowRight, BookOpen, ChevronRight } from "lucide-react"
 import { useCall, type Run } from "@/api"
@@ -178,6 +180,8 @@ function Diagnose({ project, trace, rows, research }: { project: string; trace: 
     <AutomaticDiagnosis key={trace.id + ":" + trace.revision} project={project} trace={trace} rows={rows} />
     <section className="grid min-w-0 gap-3 border-t border-border pt-4 text-xm">
       <SectionHeader title="Local checks" className="items-center" actions={<>
+        {!trace.changeKind && trace.use === "regression" && taskOutcome(trace) === "fail" &&
+          <ProjectResearch project={project} lane="agent" baseline={trace.id} />}
         {!!trace.findings.length && <Button variant="ghost" size="sm" aria-expanded={expanded} onClick={() => expand(!expanded)}>
           {expanded ? "Hide findings" : "Show " + count(trace.findings.length, "finding")}
         </Button>}
@@ -231,6 +235,8 @@ function CaseStage({ stage, project, trace, rows, research }: { stage: string; p
   if (stage === "diagnose") return <Diagnose trace={trace} project={project} rows={rows} research={research} />
   if (stage === "verify") return <>
     <PlanSummary trace={trace} />
+    {trace.changeReading && trace.changeHarness?.patch.op === "limit_retries" &&
+      <ReadingOutcome project={project} lane="agent" id={trace.id} />}
     {!trace.changeKind && <Actions><Link primary href={cycleLink("improve", trace.id)}>Plan a change</Link></Actions>}
     {pending.length > 0 && <section><SectionHeader title="Other planned changes" /><Cases traces={pending} next="verify" /></section>}
     <SectionHeader className="items-center" title="Check for regressions" actions={<>

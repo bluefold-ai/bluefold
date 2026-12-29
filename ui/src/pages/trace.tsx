@@ -1,3 +1,4 @@
+import { PlanWithTeam } from "@/parts/team-launch"
 import { Reproduce } from "@/parts/reproduction"
 import { ReportLink } from "@/parts/report-link"
 import { ReadingMethod } from "@/parts/reading-source"
@@ -150,6 +151,11 @@ export function TracePage({ project, id, comparison, onChange, research }: { res
     <div className="flex min-w-0 flex-wrap items-center gap-1 border-b bg-background pb-2">
       <Button variant="ghost" size="sm" className="mr-auto" asChild><a href={at("eval")}><ArrowLeft />Back to monitor</a></Button>
       <Button variant="ghost" size="sm" onClick={() => document.getElementById("task-evidence")?.scrollIntoView({block: "start"})}>Jump to evidence</Button>
+      {!trace.experimentStale && <PlanWithTeam intent={{ area: "agent", sourceId: "trace:" + trace.id,
+        goal: (trace.toolErrors ? "Reproduce the tool errors without repeating external side effects. "
+          : taskOutcome(trace) === "fail" ? "Reproduce the failing case and isolate the earliest incorrect step. "
+          : "Turn the observed behavior into a repeatable check. ") +
+          "Test one change against the same cases and protect previous passes." }} />}
       <Button variant="outline" size="sm" asChild><a href={at("cycle", "diagnose", trace.id)}>Diagnose case<ArrowRight /></a></Button>
     </div>
     <PageHeader title={trace.name} inlineDescription

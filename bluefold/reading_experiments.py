@@ -1,4 +1,4 @@
-"""Prepare a private experiment from a selected method and one failed project case."""
+"""Link a private reading selection to experiments in the active project."""
 
 import re
 
@@ -47,6 +47,35 @@ def _proposal(quote, case):
     return dict(kind="prompt", methodMatched=False,
                 note="Check the requested constraints against the available facts before answering. "
                      "Ask for clarification if a required detail is missing.")
+
+
+def checked_passage(excerpt):
+    """Validate against the local library and retain only the selected passage."""
+    with papers._store() as library:
+        research_questions.check_passage(library, excerpt)
+    return dict(excerpt, context="")
+
+
+def same_passage(saved, excerpt):
+    """Match the same occurrence, regardless of surrounding text or PDF line breaks."""
+    if not isinstance(saved, dict) or not isinstance(saved.get("quote"), str):
+        return False
+    if any(saved.get(key) != excerpt.get(key) for key in ("kind", "sourceId", "url", "mode", "page")):
+        return False
+    location = "offset" if "offset" in saved and "offset" in excerpt else "section"
+    return saved.get(location) == excerpt.get(location) and saved["quote"].split() == excerpt["quote"].split()
+
+
+@call
+def reading_method_history(project, excerpt):
+    """Return local navigation targets for this passage in the current project only."""
+    from . import reading_inference, reading_retry, reading_training
+
+    selection = checked_passage(excerpt)
+    rows = []
+    for module, lane in (("agent", reading_retry), ("inference", reading_inference), ("training", reading_training)):
+        rows.extend(dict(row, module=module) for row in lane.history(project, selection)[:8])
+    return rows
 
 
 def _baseline(project, db, library, id, revision, excerpt):
