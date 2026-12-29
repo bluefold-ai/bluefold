@@ -1,12 +1,12 @@
 {
   "name": "bluefold-desktop",
-  "version": "0.2.5",
+  "version": "0.2.6",
   "private": true,
   "description": "An open-source agent for inference optimization, model improvement, and agent evaluation.",
   "main": "main.cjs",
   "author": "Yoomi",
   "license": "Apache-2.0",
-  "homepage": "https://github.com/bluefold-ai/bluefold",
+  "homepage": "https://github.com/bluefold-ai/yoomi",
   "scripts": {
     "icons": "node icons.cjs",
     "build": "npm run icons && electron-builder --publish never",

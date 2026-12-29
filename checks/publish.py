@@ -14,7 +14,7 @@ import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-REPO = "bluefold-ai/bluefold"
+REPO = "bluefold-ai/yoomi"
 MANIFEST = "Yoomi-update.json"
 KEY = Path.home() / ".config/bluefold-release/updates-v1.pem"
 GH = os.environ.get("BLUEFOLD_GH", "gh")

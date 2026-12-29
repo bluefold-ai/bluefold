@@ -15,7 +15,7 @@ CLI = ROOT / "checks/ci_release.cjs"
 DESKTOP = "0.2.1"
 PATCH = "0.2.123"
 SUFFIXES = ("mac-arm64.dmg", "mac-x64.dmg", "win-x64.exe", "linux-x64.deb", "linux-x64.AppImage")
-DOWNLOAD = "https://github.com/bluefold-ai/bluefold/releases/download/v"
+DOWNLOAD = "https://github.com/bluefold-ai/yoomi/releases/download/v"
 pytestmark = pytest.mark.skipif(not shutil.which("node"), reason="Release checks use Node.js")
 requires_hash = pytest.mark.skipif(not shutil.which("sha256sum"), reason="Installer hashes use sha256sum")
 
@@ -24,7 +24,7 @@ requires_hash = pytest.mark.skipif(not shutil.which("sha256sum"), reason="Instal
 def offline(tmp_path, monkeypatch):
     # Keep the CLI's real metadata checks, checksum computation and staging logic.
     monkeypatch.chdir(tmp_path)
-    monkeypatch.setenv("GITHUB_REPOSITORY", "bluefold-ai/bluefold")
+    monkeypatch.setenv("GITHUB_REPOSITORY", "bluefold-ai/yoomi")
     monkeypatch.setenv("GITHUB_EVENT_NAME", "push")
     monkeypatch.setenv("GITHUB_REF", "refs/heads/main")
     monkeypatch.setenv("GITHUB_SHA", "a" * 40)

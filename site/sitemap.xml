@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url><loc>https://bluefold-ai.github.io/bluefold/</loc></url>
-  <url><loc>https://bluefold-ai.github.io/bluefold/labs/</loc></url>
-  <url><loc>https://bluefold-ai.github.io/bluefold/labs/template-overlap/</loc></url>
-  <url><loc>https://bluefold-ai.github.io/bluefold/ai-agent-evaluation/</loc></url>
-  <url><loc>https://bluefold-ai.github.io/bluefold/llm-fine-tuning/</loc></url>
-  <url><loc>https://bluefold-ai.github.io/bluefold/llm-inference-benchmark/</loc></url>
-  <url><loc>https://bluefold-ai.github.io/bluefold/paper/</loc></url>
-  <url><loc>https://bluefold-ai.github.io/bluefold/community/</loc></url>
+  <url><loc>https://bluefold-ai.github.io/yoomi/</loc></url>
+  <url><loc>https://bluefold-ai.github.io/yoomi/labs/</loc></url>
+  <url><loc>https://bluefold-ai.github.io/yoomi/labs/template-overlap/</loc></url>
+  <url><loc>https://bluefold-ai.github.io/yoomi/ai-agent-evaluation/</loc></url>
+  <url><loc>https://bluefold-ai.github.io/yoomi/llm-fine-tuning/</loc></url>
+  <url><loc>https://bluefold-ai.github.io/yoomi/llm-inference-benchmark/</loc></url>
+  <url><loc>https://bluefold-ai.github.io/yoomi/paper/</loc></url>
+  <url><loc>https://bluefold-ai.github.io/yoomi/community/</loc></url>
 </urlset>

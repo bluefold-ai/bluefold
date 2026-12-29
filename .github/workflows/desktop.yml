@@ -153,7 +153,7 @@ jobs:
   stage:
     # A reusable workflow sees the caller's push or dispatch event.
     if: >-
-      github.repository == 'bluefold-ai/bluefold' && !inputs.mac_runner &&
+      github.repository == 'bluefold-ai/yoomi' && !inputs.mac_runner &&
       ((github.event_name == 'push' && github.ref == 'refs/heads/desktop-clients' && !github.event.deleted) ||
        (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.stage))
     needs: [linux, windows, mac]

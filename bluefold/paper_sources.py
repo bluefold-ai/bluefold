@@ -54,7 +54,7 @@ class _NoRedirect(urllib.request.HTTPRedirectHandler):
 
 
 def _read(url):
-    headers = {"User-Agent": f"Yoomi/{__version__} (+https://github.com/bluefold-ai/bluefold)"}
+    headers = {"User-Agent": f"Yoomi/{__version__} (+https://github.com/bluefold-ai/yoomi)"}
     request = urllib.request.Request(url, headers=headers)
     data = bytearray()
     deadline = time.monotonic() + 20

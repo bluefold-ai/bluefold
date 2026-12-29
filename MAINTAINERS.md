@@ -17,7 +17,7 @@ You can focus on a single test suite, trace format or platform.
 
 ## Offer a review
 
-[Offer to review an area](https://github.com/bluefold-ai/bluefold/issues/new?template=review.yml). Name the part you can check, link an example if you have one, and say whether you’re available for one change or several. Here’s one way to ask.
+[Offer to review an area](https://github.com/bluefold-ai/yoomi/issues/new?template=review.yml). Name the part you can check, link an example if you have one, and say whether you’re available for one change or several. Here’s one way to ask.
 
 > I can review the next OTLP import change. I’ll check the parent links and token totals on two synthetic traces. I can run the Python tests on Linux.
 

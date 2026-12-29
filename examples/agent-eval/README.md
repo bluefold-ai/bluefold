@@ -1,17 +1,17 @@
 # Measure a refund agent
 
-[Compare two refund rules in your browser](https://bluefold-ai.github.io/bluefold/#stability) or [reproduce the simulation offline](../../docs/eval.md#try-a-fix-offline). Both rules use the same eight cases. The simulation injects a timeout on the second run when the agent retries a missing receipt.
+[Compare two refund rules in your browser](https://bluefold-ai.github.io/yoomi/#stability) or [reproduce the simulation offline](../../docs/eval.md#try-a-fix-offline). Both rules use the same eight cases. The simulation injects a timeout on the second run when the agent retries a missing receipt.
 
 | Rule | Run 1 | Run 2 | Run 3 | Passed every run | Change review |
 | --- | ---: | ---: | ---: | ---: | --- |
 | Retry once | 8/8 | 6/8 | 8/8 | 6/8 | Blocked |
 | Return unknown | 8/8 | 8/8 | 8/8 | 8/8 | Incomplete evidence |
 
-**Retry once** passes 22 of 24 checks. On the second run, the agent reports RF-013 and RF-018 as settled without a receipt. **Return unknown** passes all 24 checks, but the [review](../../docs/eval.md#share-a-change-review) still calls for real executions. [What would you test next?](https://github.com/bluefold-ai/bluefold/issues/1)
+**Retry once** passes 22 of 24 checks. On the second run, the agent reports RF-013 and RF-018 as settled without a receipt. **Return unknown** passes all 24 checks, but the [review](../../docs/eval.md#share-a-change-review) still calls for real executions. [What would you test next?](https://github.com/bluefold-ai/yoomi/issues/1)
 
 ## Compare the same eight cases
 
-This separate [version comparison](https://bluefold-ai.github.io/bluefold/#example) uses recorded results. In the app, choose **Open sample project** in an empty **Monitor**, then open **Evidence → Regression**. Choose **1.7** as the baseline and **1.8** as the candidate. Expand **Scoring rules**, apply a two-second deadline, then change it to three seconds. No agent connection or model download is required.
+This separate [version comparison](https://bluefold-ai.github.io/yoomi/#example) uses recorded results. In the app, choose **Open sample project** in an empty **Monitor**, then open **Evidence → Regression**. Choose **1.7** as the baseline and **1.8** as the candidate. Expand **Scoring rules**, apply a two-second deadline, then change it to three seconds. No agent connection or model download is required.
 
 | Measure | 1.7 | 1.8 |
 | --- | ---: | ---: |

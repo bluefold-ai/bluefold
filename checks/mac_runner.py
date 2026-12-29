@@ -6,7 +6,7 @@ import subprocess
 import sys
 import time
 
-REPO = "bluefold-ai/bluefold"
+REPO = "bluefold-ai/yoomi"
 WORKFLOW = ".github/workflows/desktop.yml"
 QUEUE_LIMIT = 120
 POOLS = {"arm64": ("macos-15", "macos-26"), "x64": ("macos-15-intel", "macos-26-intel")}

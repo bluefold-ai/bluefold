@@ -10,7 +10,7 @@ I reversed the order of Qwen's answers on 16 math problems.
 5 samples per problem → 8/16 rose to 10/16
 
 Our scorer picks the first tied answer. Try the replay in Yoomi.
-https://bluefold-ai.github.io/bluefold/paper/?k=3&q=Q08#order
+https://bluefold-ai.github.io/yoomi/paper/?k=3&q=Q08#order
 
 ## Alternative two-post thread
 
@@ -23,7 +23,7 @@ Same 10,273 tokens. No new model calls.
 Our scorer takes the first answer among the tied leaders.
 
 Replay it in Yoomi
-https://bluefold-ai.github.io/bluefold/paper/?k=3&q=Q08#order
+https://bluefold-ai.github.io/yoomi/paper/?k=3&q=Q08#order
 
 ### X · Reply with 02-five-samples.png
 
@@ -32,7 +32,7 @@ With five samples, reversing the order moved the score the other way, from 8/16 
 One small recording, two different swings. Would you count a tie as an abstention?
 
 Star Yoomi to keep the open-source eval tools handy.
-https://github.com/bluefold-ai/bluefold
+https://github.com/bluefold-ai/yoomi
 
 ## LinkedIn · Attach 01 and 02 in order
 
@@ -46,10 +46,10 @@ With five samples per question, the score moved the other way, from 8/16 to 10/1
 
 We built Yoomi so you can see exactly which cases changed. Try switching from 3 to 5 in the browser. No install or GPU needed.
 
-https://bluefold-ai.github.io/bluefold/paper/?k=3&q=Q08#order
+https://bluefold-ai.github.io/yoomi/paper/?k=3&q=Q08#order
 
 If you'd like to run your own evals, you can star the open-source project here.
-https://github.com/bluefold-ai/bluefold
+https://github.com/bluefold-ai/yoomi
 
 ## r/LocalLLaMA · Use the current Project Showcase thread
 
@@ -57,7 +57,7 @@ I'm a maintainer of Yoomi, an open-source desktop app for inspecting model and a
 
 Here's a browser replay of Qwen2.5 1.5B Instruct on 16 arithmetic questions, recorded with llama-cpp-python. Reverse the first three samples per question and the score drops from 8/16 to 5/16. On Q08, one output failed to parse, so 70 and 56 tied. Our scorer takes the first answer among the tied leaders. Switch to five samples and the overall score moves in the opposite direction.
 
-You can inspect every changed answer in the [replay](https://bluefold-ai.github.io/bluefold/paper/?k=3&q=Q08#order), download the data, or run the [Python example](https://github.com/bluefold-ai/bluefold/tree/main/examples/paper-to-experiment) offline. The [source](https://github.com/bluefold-ai/bluefold) is public.
+You can inspect every changed answer in the [replay](https://bluefold-ai.github.io/yoomi/paper/?k=3&q=Q08#order), download the data, or run the [Python example](https://github.com/bluefold-ai/yoomi/tree/main/examples/paper-to-experiment) offline. The [source](https://github.com/bluefold-ai/yoomi) is public.
 
 How do you handle ties in your own local evals? I'm considering reporting both the score and the number of cases where a tie could change correctness.
 
@@ -69,6 +69,6 @@ How do you handle ties in your own local evals? I'm considering reporting both t
 
 ## Replay links
 
-- [Three samples, Q08](https://bluefold-ai.github.io/bluefold/paper/?k=3&q=Q08#order)
-- [Five samples, Q07](https://bluefold-ai.github.io/bluefold/paper/?k=5&q=Q07#order)
-- [Browser scoring code](https://github.com/bluefold-ai/bluefold/blob/main/site/paper/experiment.js)
+- [Three samples, Q08](https://bluefold-ai.github.io/yoomi/paper/?k=3&q=Q08#order)
+- [Five samples, Q07](https://bluefold-ai.github.io/yoomi/paper/?k=5&q=Q07#order)
+- [Browser scoring code](https://github.com/bluefold-ai/yoomi/blob/main/site/paper/experiment.js)

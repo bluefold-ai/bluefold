@@ -8,12 +8,12 @@
   <meta name="theme-color" content="#fdfdfb">
   <title>LLM self-consistency experiment with Qwen | Yoomi Labs</title>
   <meta name="description" content="Compare 3, 5 and 7 samples on 16 recorded Qwen math problems. Count tokens, inspect tied votes and see why reversing the order changes exact matches.">
-  <link rel="canonical" href="https://bluefold-ai.github.io/bluefold/paper/">
+  <link rel="canonical" href="https://bluefold-ai.github.io/yoomi/paper/">
   <meta property="og:title" content="Can five answers beat one? A Yoomi experiment">
   <meta property="og:description" content="Try self-consistency on 16 math problems. See when voting helps and how many extra tokens it takes.">
   <meta property="og:type" content="website">
-  <meta property="og:url" content="https://bluefold-ai.github.io/bluefold/paper/">
-  <meta property="og:image" content="https://bluefold-ai.github.io/bluefold/paper/share.png">
+  <meta property="og:url" content="https://bluefold-ai.github.io/yoomi/paper/">
+  <meta property="og:image" content="https://bluefold-ai.github.io/yoomi/paper/share.png">
   <meta property="og:image:alt" content="Yoomi compares a single answer with five votes on 16 arithmetic problems.">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="../icon.svg" type="image/svg+xml">
@@ -33,7 +33,7 @@
         <a href="../labs/">Labs</a>
         <a href="#method">Method</a>
         <a class="film" href="walkthrough.mp4">Watch demo (Bluefold)</a>
-        <a href="https://github.com/bluefold-ai/bluefold/tree/main/examples/paper-to-experiment">Run locally <span aria-hidden="true">↗</span></a>
+        <a href="https://github.com/bluefold-ai/yoomi/tree/main/examples/paper-to-experiment">Run locally <span aria-hidden="true">↗</span></a>
         <a href="../#download">Download Yoomi</a>
       </nav>
     </div>
@@ -49,7 +49,7 @@
           <div class="recording">
             <button class="outline" id="load">Load recording</button>
             <input id="recording" type="file" accept=".json,application/json" aria-label="Load recording JSON" hidden>
-            <a href="https://github.com/bluefold-ai/bluefold/tree/main/examples/paper-to-experiment#run-on-a-remote-gpu">Run on a remote GPU <span aria-hidden="true">↗</span></a>
+            <a href="https://github.com/bluefold-ai/yoomi/tree/main/examples/paper-to-experiment#run-on-a-remote-gpu">Run on a remote GPU <span aria-hidden="true">↗</span></a>
           </div>
           <p id="feedback" role="status"></p>
           <div class="setting-line">
@@ -66,7 +66,7 @@
           </div>
           <a class="order-link" href="#order">Check the vote order <span aria-hidden="true">↓</span></a>
         </div>
-        <noscript>Enable JavaScript to count the votes or <a href="https://github.com/bluefold-ai/bluefold/tree/main/examples/paper-to-experiment">run the experiment locally</a>.</noscript>
+        <noscript>Enable JavaScript to count the votes or <a href="https://github.com/bluefold-ai/yoomi/tree/main/examples/paper-to-experiment">run the experiment locally</a>.</noscript>
       </div>
       <div class="notebook app-frame" hidden>
         <div class="sheet">
@@ -111,7 +111,7 @@
           <a id="data" download="yoomi-recording.json">Get data <span aria-hidden="true">↓</span></a>
           <button id="share">Copy link</button>
           <button id="reset" hidden>Reset demo</button>
-          <a class="star-link" href="https://github.com/bluefold-ai/bluefold">
+          <a class="star-link" href="https://github.com/bluefold-ai/yoomi">
             <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path id="star" d="M12 2.5 15 8.6 21.8 9.6 16.9 14.4 18 21.1 12 17.9 6 21.1 7.1 14.4 2.2 9.6 9 8.6Z"/></svg>
             Star Yoomi on GitHub
           </a>
@@ -165,17 +165,17 @@
           <p id="example-budget">On this Qwen recording, three samples used <b>40.3% fewer tokens</b> than five (10,273 vs. 17,220). Both got the same 8/16 right. Reversing the votes gave 5/16 with three samples and 10/16 with five.</p>
           <p>Two orders on one recording can’t tell us which order works better in general.</p>
           <strong>Would you flag every tie or only the ones that could change a result?</strong>
-          <a href="https://github.com/bluefold-ai/bluefold/issues/7">Review the scoring rule on GitHub <span aria-hidden="true">↗</span></a>
+          <a href="https://github.com/bluefold-ai/yoomi/issues/7">Review the scoring rule on GitHub <span aria-hidden="true">↗</span></a>
         </div>
       </div>
     </section>
     <section class="wrap model-run" aria-labelledby="model-run-title">
       <div>
         <h2 id="model-run-title">Run this on your own model.</h2>
-        <p>Record answers to the 16 questions with a <a href="https://github.com/bluefold-ai/bluefold/tree/main/examples/paper-to-experiment#collect-new-answers-locally">local model</a> or a <a href="https://github.com/bluefold-ai/bluefold/tree/main/examples/paper-to-experiment#run-on-a-remote-gpu">remote GPU</a>, then choose <a href="#load">Load recording</a> to score them here.</p>
+        <p>Record answers to the 16 questions with a <a href="https://github.com/bluefold-ai/yoomi/tree/main/examples/paper-to-experiment#collect-new-answers-locally">local model</a> or a <a href="https://github.com/bluefold-ai/yoomi/tree/main/examples/paper-to-experiment#run-on-a-remote-gpu">remote GPU</a>, then choose <a href="#load">Load recording</a> to score them here.</p>
       </div>
       <div class="actions">
-        <a class="primary" href="https://github.com/bluefold-ai/bluefold">
+        <a class="primary" href="https://github.com/bluefold-ai/yoomi">
           <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><use href="#star"/></svg>
           Star Yoomi on GitHub
         </a>
@@ -211,8 +211,8 @@
           </details>
           <details>
             <summary>Reproduce the study in Yoomi</summary>
-            <p>Use the <a href="https://github.com/bluefold-ai/bluefold/tree/main/examples/paper-to-experiment">Python example</a> to create an Eval project with the same answers and a change plan. You can also collect new answers with a local GGUF model or a remote GPU server. Choose <strong>Load recording</strong> to open the resulting JSON file for these same 16 problems.</p>
-            <p>Would a stricter vote still help? Require two matching answers and count abstentions. <a href="https://github.com/bluefold-ai/bluefold/issues/new?template=experiment.yml">Propose a follow-up on GitHub <span aria-hidden="true">↗</span></a></p>
+            <p>Use the <a href="https://github.com/bluefold-ai/yoomi/tree/main/examples/paper-to-experiment">Python example</a> to create an Eval project with the same answers and a change plan. You can also collect new answers with a local GGUF model or a remote GPU server. Choose <strong>Load recording</strong> to open the resulting JSON file for these same 16 problems.</p>
+            <p>Would a stricter vote still help? Require two matching answers and count abstentions. <a href="https://github.com/bluefold-ai/yoomi/issues/new?template=experiment.yml">Propose a follow-up on GitHub <span aria-hidden="true">↗</span></a></p>
           </details>
         </div>
       </div>
