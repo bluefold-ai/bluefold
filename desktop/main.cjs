@@ -31,7 +31,7 @@ async function failure(error) {
   if (closing) return
   closing = true
   await backend?.stop()
-  const hint = wsl ? "Make sure your default WSL 2 distribution is installed, runs on x86-64 and supports localhost forwarding. Reopen Loopomi to use Windows mode.\n\n" : ""
+  const hint = wsl ? "Make sure your default WSL 2 distribution is installed, runs on x86-64 and supports localhost forwarding. Reopen pomi to use Windows mode.\n\n" : ""
   const message = hint + String(error.message).replace(/key=[^\s]+/g, "key=[redacted]").slice(0, 1200)
   if (testing) { progress(message); console.error(message) }
   else dialog.showErrorBox(name + " could not connect to its local service", message)
@@ -73,7 +73,7 @@ function updateUI() {
     },
     error(detail) {
       if (!closing && !main.isDestroyed()) dialog.showMessageBox(main, {
-        type: "warning", title: "Loopomi", message: "Update unavailable", detail
+        type: "warning", title: "pomi", message: "Update unavailable", detail
       })
     },
     restart,
@@ -184,7 +184,7 @@ async function open() {
   if (!wsl) web.ipc.handle("bluefold:choose-agent-folder", async event => {
     const frame = event.senderFrame
     if (web.isDestroyed() || event.sender !== web || !frame || frame !== web.mainFrame || frame.detached ||
-        frame.url.split("#", 1)[0] !== url.origin + "/") throw Error("Unavailable outside Loopomi")
+        frame.url.split("#", 1)[0] !== url.origin + "/") throw Error("Unavailable outside pomi")
     const selection = await dialog.showOpenDialog(main, { title: "Choose a project folder", properties: ["openDirectory"] })
     return selection.canceled ? null : selection.filePaths[0] ?? null
   })
@@ -240,7 +240,7 @@ async function open() {
   }
   if (!testing) {
     main.show()
-    if (boot.rejected) updates.ui.error("A saved update failed verification. Loopomi has opened the last working version.")
+    if (boot.rejected) updates.ui.error("A saved update failed verification. pomi has opened the last working version.")
     updates?.schedule()
     return
   }
@@ -260,7 +260,7 @@ async function open() {
     // The same project has three different sidebars. Test each in the packaged
     // client, including its lazy-loaded pages, without changing launch preferences.
     const views = [
-      ['', platform === 'windows' ? 'Loopomi for Windows' : 'Loopomi', 'Agent',
+      ['', platform === 'windows' ? 'pomi for Windows' : 'pomi', 'Agent',
         ['Monitor', 'Evaluate', 'Diagnose', 'Improve', 'Verify', 'Regression', 'Compare']],
       ['#/home/training', 'Post-training', 'Post-training',
         ['Runs', 'Training examples', 'Watch', 'Compare', platform === 'windows' ? 'Prepare data' : 'Plan runs']],
@@ -329,8 +329,8 @@ else {
       try { store.save({ active: null }) } catch { return failure(error) }
     }
     await dialog.showMessageBox({
-      type: "warning", message: "Loopomi could not start version " + current,
-      detail: "Loopomi will reopen the previous version. Your projects are unchanged.", buttons: ["Reopen"]
+      type: "warning", message: "pomi could not start version " + current,
+      detail: "pomi will reopen the previous version. Your projects are unchanged.", buttons: ["Reopen"]
     })
     restart()
   })

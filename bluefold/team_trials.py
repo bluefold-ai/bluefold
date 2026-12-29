@@ -83,7 +83,7 @@ def prepare(session, row, config):
         raise Problem("This setting changed. Reload the available settings.", "changed")
     setting, (start, end) = selected
     if setting["value"] in config["values"]:
-        raise Problem("Leave the current value out of the candidate list. Loopomi measures it first.")
+        raise Problem("Leave the current value out of the candidate list. pomi measures it first.")
     patch = team_git.read(row["tree"], snap["files"])
     if team_git.diff(row["tree"], session["head"]) != snap:
         raise Problem("The worktree changed. Review the experiment again.", "changed")

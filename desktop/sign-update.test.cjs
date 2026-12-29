@@ -35,7 +35,7 @@ function fixture(t, { assetVersion = version, schema = 1, runtime = 1 } = {}) {
   })
   const sums = path.join(dir, "SHA256SUMS")
   fs.writeFileSync(sums, files.map(f => f.sha256 + "  " + f.name + "\n").join(""))
-  const output = path.join(dir, "Loopomi-update.json")
+  const output = path.join(dir, "pomi-update.json")
   const run = (...args) => spawnSync(process.execPath, ["sign-update.cjs", "--dir", dir, ...args], { cwd: repo, encoding: "utf8" })
   const sign = (...args) => run("--key", key, ...args)
   function rejected(result) {

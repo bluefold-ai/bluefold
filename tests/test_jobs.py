@@ -1,4 +1,4 @@
-"""A job folder on another computer: its own script, its own environment, and no Loopomi."""
+"""A job folder on another computer: its own script, its own environment, and no pomi."""
 
 import os
 import shutil

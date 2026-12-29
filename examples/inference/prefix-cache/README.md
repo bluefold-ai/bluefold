@@ -2,7 +2,7 @@
 
 On one Apple M4 Pro, median time to the first generated token fell from **142.135 ms** with full prefill to **13.008 ms** with a warm prefix cache. Building that cache separately took **141.918 ms** with the model already warm. The two modes produced identical greedy token sequences for all 24 synthetic records. Each mode copied all 24 status labels correctly.
 
-The recording uses [Qwen2.5-0.5B-Instruct, 4-bit](https://huggingface.co/mlx-community/Qwen2.5-0.5B-Instruct-4bit/tree/a5339a4131f135d0fdc6a5c8b5bbed2753bbe0f3) on the Metal GPU under macOS 15.5 with Python 3.12.12. The [raw measurements](results.json) include the model revision, weights checksum, library versions and recording time. The [benchmark](prefix_cache.py) runs MLX directly, outside the Loopomi client.
+The recording uses [Qwen2.5-0.5B-Instruct, 4-bit](https://huggingface.co/mlx-community/Qwen2.5-0.5B-Instruct-4bit/tree/a5339a4131f135d0fdc6a5c8b5bbed2753bbe0f3) on the Metal GPU under macOS 15.5 with Python 3.12.12. The [raw measurements](results.json) include the model revision, weights checksum, library versions and recording time. The [benchmark](prefix_cache.py) runs MLX directly, outside the pomi client.
 
 ## Reproduce the experiment
 

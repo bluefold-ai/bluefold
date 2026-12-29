@@ -53,7 +53,9 @@ def test_search_only_relevant_quotes_and_exclude_private_context(place):
 
 
 def test_use_measured_inference_deduplicate_saved_full_text(place, baseline, server, monkeypatch):
-    save_paper(monkeypatch, FIRST, "Try concurrent requests.", "Higher concurrency can increase p95 latency.")
+    # The measured baseline can flag either throughput or latency depending on scheduling.
+    # Only the second passage addresses both, so ranking and deduplication stay testable.
+    save_paper(monkeypatch, FIRST, "Try concurrent requests.", "Higher concurrency can increase throughput and p95 latency.")
     issue, = api.reading_issues(place, "inference")
     result = api.reading_suggestions(place, "inference", baseline)
     assert issue == result["issue"] and "p95" in issue["evidence"]

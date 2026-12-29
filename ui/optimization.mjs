@@ -20,7 +20,7 @@ try {
     legacy: { name: "Ordinary workflow", command },
     refund: { name: "Refund staging", harness: true, command }
   }))
-  backend = spawn(join(root, ".venv/bin/loopomi"), ["open", "--no-browser", "--port", "0"], { cwd: place, env })
+  backend = spawn(join(root, ".venv/bin/pomi"), ["open", "--no-browser", "--port", "0"], { cwd: place, env })
   const address = await new Promise((resolve, reject) => {
     let text = ""
     backend.stdout.on("data", chunk => {
@@ -35,13 +35,14 @@ try {
   browser = await chromium.launch()
   page = await browser.newPage({ userAgent: "Mozilla/5.0 (Macintosh) BluefoldDesktop/test", viewport: desktop })
   page.setDefaultTimeout(12000)
-  const errors = [], calls = []
+  const errors = [], calls = [], outcomes = []
+  let approvedSource
   page.on("pageerror", e => errors.push(e.message))
   page.on("response", r => { if (r.status() >= 400) errors.push(new URL(r.url()).pathname) })
   const local = new Set(["automatic_diagnosis", "platform", "projects", "tasks", "runs", "agent_preference", "client_preferences",
     "make_project", "example_traces", "traces", "trace", "case_contrast", "prompt_experiments",
     "harness_optimization_options", "harness_optimization_preview", "save_harness_optimization",
-    "workflows", "workflow_preview", "run_workflow", "task", "agent_scorecard"])
+    "workflows", "workflow_preview", "run_workflow", "task", "agent_scorecard", "reading_outcome"])
   await page.route("**/*", route => {
     const url = new URL(route.request().url())
     const name = url.pathname.startsWith("/api/") ? url.pathname.slice(5) : null
@@ -49,6 +50,12 @@ try {
       errors.push("Unexpected connection to " + url.pathname)
       return route.abort()
     }
+    if (name === "run_workflow") {
+      const { project, id } = route.request().postDataJSON()
+      approvedSource = { project, id, lane: "agent" }
+    }
+    // The results view reads local evidence for this run. Agent explanations still require consent.
+    if (name === "reading_outcome") outcomes.push(route.request().postDataJSON())
     if (name) calls.push(name)
     return route.continue()
   })
@@ -131,6 +138,8 @@ try {
   await verification.getByRole("link", { name: "no-retry · Pass" }).click()
   await page.getByText(/workflow reported applying the approved harness patch/i).waitFor()
   assert.deepEqual(errors, [])
+  assert.ok(outcomes.length > 0)
+  for (const result of outcomes) assert.deepEqual(result, approvedSource)
   console.log("Harness patch, workflow approval, eight receipts, blocked regression and narrow layout passed.")
 } catch (e) {
   if (page) console.error((await page.locator("body").innerText()).slice(-1900))

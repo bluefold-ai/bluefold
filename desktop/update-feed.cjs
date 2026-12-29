@@ -11,7 +11,7 @@ const manifestLimit = 64 * 1024
 function parts(version) {
   const values = typeof version === "string" && version.length <= 50 ? version.split(".") : []
   if (values.length !== 3 || !values.every(v => /^(?:0|[1-9]\d*)$/.test(v) && Number.isSafeInteger(Number(v)))) {
-    throw Error("Expected a stable Loopomi version.")
+    throw Error("Expected a stable pomi version.")
   }
   return values.map(Number)
 }
@@ -34,11 +34,11 @@ function releaseRuntime(version) {
 }
 
 function manifestName(version) {
-  return legacy(version) ? "Bluefold-update.json" : "Loopomi-update.json"
+  return legacy(version) ? "Bluefold-update.json" : "pomi-update.json"
 }
 
 function names(version, schema = 1) {
-  const product = legacy(version) ? "Bluefold" : "Loopomi"
+  const product = legacy(version) ? "Bluefold" : "pomi"
   const wheel = product.toLowerCase() + "-" + version + "-py3-none-any.whl"
   if (schema === 2) return [wheel]
   if (schema !== 1) throw Error("Unknown update schema.")
@@ -92,7 +92,7 @@ function verifyManifest(raw, publicKey, expectedVersion) {
   const key = publicKey instanceof crypto.KeyObject ? publicKey : crypto.createPublicKey(publicKey)
   if (key.type !== "public" || key.asymmetricKeyType !== "ed25519" ||
       signature.length !== 64 || !crypto.verify(null, bytes, key, signature)) {
-    throw Error("Could not verify Loopomi’s update signature.")
+    throw Error("Could not verify pomi’s update signature.")
   }
   return validateManifest(json(bytes), expectedVersion)
 }
@@ -106,7 +106,7 @@ async function* chunks(address, limit, signal, fetch) {
     signal.throwIfAborted()
     const response = await fetch(url.href, {
       signal, credentials: "omit", redirect: "manual", cache: "no-store", referrerPolicy: "no-referrer",
-      headers: { "User-Agent": "LoopomiDesktop" }
+      headers: { "User-Agent": "pomiDesktop" }
     })
     if (response.status !== 200 || response.redirected || !response.body) {
       await response.body?.cancel()
@@ -152,7 +152,7 @@ async function check(current, publicKey, { signal, fetch = globalThis.fetch } = 
   const release = json(await text(latest, 512 * 1024, until, fetch))
   if (release?.draft !== false || release.prerelease !== false ||
       typeof release.tag_name !== "string" || !release.tag_name.startsWith("v")) {
-    throw Error("GitHub did not return a stable Loopomi release.")
+    throw Error("GitHub did not return a stable pomi release.")
   }
   // Older desktops only know about /latest. Always offer a new full release
   // first, even when Pages is unreachable or still advertises an older patch.

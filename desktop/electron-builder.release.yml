@@ -1,9 +1,9 @@
 # Preserve the installed app and Linux package IDs across the display name change.
-# Everything else is shared with electron-builder.yml, which builds Loopomi Dev.
+# Everything else is shared with electron-builder.yml, which builds pomi Dev.
 extends: ./electron-builder.yml
 appId: org.bluefold.desktop
-productName: Loopomi
-artifactName: Loopomi-${version}-${os}-${arch}.${ext}
+productName: pomi
+artifactName: pomi-${version}-${os}-${arch}.${ext}
 extraMetadata:
   name: bluefold-desktop
   channel: release

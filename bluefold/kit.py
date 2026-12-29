@@ -1,4 +1,4 @@
-"""Bring Loopomi, its tools and models to a computer without internet, on a USB drive or in any other folder.
+"""Bring pomi, its tools and models to a computer without internet, on a USB drive or in any other folder.
 
 `pack` makes the folder on a computer with internet. On the other one, which has to be of the same kind, install.sh in
 that folder installs everything and downloads nothing. The folder holds plain files only, because many drives keep no
@@ -39,7 +39,7 @@ FORMAT = "bluefold-kit-1"
 PIP = "pip==26.3.1"  # uv has no command that only downloads packages
 
 INSTALL = """#!/bin/sh
-# Installs Loopomi, its tools and its models from this folder. Nothing is downloaded.
+# Installs pomi, its tools and its models from this folder. Nothing is downloaded.
 set -eu
 here=$(cd "$(dirname "$0")" && pwd)
 if [ "$(uname -s) $(uname -m)" != "@KIND@" ]; then
@@ -52,19 +52,19 @@ cp "$here/uv" "$temp/uv"
 chmod +x "$temp/uv"
 export UV_CACHE_DIR="$temp/cache" UV_NO_PROGRESS=1 UV_NO_CONFIG=1
 "$temp/uv" python install --no-bin --mirror "file://$here/python" @PYTHON@
-"$temp/uv" tool install --offline --no-index --find-links "$here/wheels" --managed-python --python @PYTHON@ --force "loopomi==@VERSION@"
-loopomi="$("$temp/uv" tool dir --bin)/loopomi"
-"$loopomi" unpack "$here"
-echo "Start Loopomi with: $loopomi"
+"$temp/uv" tool install --offline --no-index --find-links "$here/wheels" --managed-python --python @PYTHON@ --force "pomi==@VERSION@"
+pomi="$("$temp/uv" tool dir --bin)/pomi"
+"$pomi" unpack "$here"
+echo "Start pomi with: $pomi"
 """
 
-README = """Loopomi @VERSION@ for a computer without internet
+README = """pomi @VERSION@ for a computer without internet
 
 This folder is for @SYSTEM@. Copy it to the other computer, open a terminal there and run:
 
   sh install.sh
 
-It installs Loopomi and what is listed in kit.json, and downloads nothing.
+It installs pomi and what is listed in kit.json, and downloads nothing.
 A drive formatted as FAT32 cannot hold files over 4 GB. exFAT can.
 """
 
@@ -100,12 +100,12 @@ def unpack(folder):
     folder = Path(folder).expanduser().absolute()
     made = read_json(folder / "kit.json")
     if not made or made.get("format") != FORMAT:
-        raise Problem(f"{folder} holds no complete Loopomi kit", "not_found")
+        raise Problem(f"{folder} holds no complete pomi kit", "not_found")
     if made["computer"] != kind():
         raise Problem(f"This kit was made for {made['computer']}, and this computer is {kind()}", "not_supported")
     for t in made["tools"]:
         if t["lock"] != sha(tools.lock(t["tool"])):
-            raise Problem(f"This kit was made with Loopomi {made['bluefold']}, which uses other packages. Install Loopomi from the kit as well: sh install.sh", "changed")
+            raise Problem(f"This kit was made with pomi {made['bluefold']}, which uses other packages. Install pomi from the kit as well: sh install.sh", "changed")
         if why := tools.can_run(t["tool"]):
             raise Problem(why, "not_supported")
     return tasks.begin("unpack", dict(folder=str(folder)), dict(what="unpack", folder=str(folder)), id=f"unpack-{uuid.uuid4().hex[:8]}")
@@ -133,8 +133,8 @@ def packing(task, folder, tools_, models_):
         (folder / "uv").chmod(0o755)
         wheels = folder / "wheels"
         wheels.mkdir()
-        task.tell("Downloading the packages of Loopomi")
-        fetch_wheels(task, wheels, [str(own_wheel(wheels))], env, "Loopomi")
+        task.tell("Downloading the packages of pomi")
+        fetch_wheels(task, wheels, [str(own_wheel(wheels))], env, "pomi")
         for tool in tools_:
             task.tell(f"Downloading the packages of {tools.TOOLS[tool]['name']}")
             fetch_wheels(task, wheels, ["--require-hashes", "--no-deps", "-r", str(tools.lock(tool))], env, tools.TOOLS[tool]["name"])
@@ -215,11 +215,11 @@ def fetch_wheels(task, folder, what, env, name):
 
 
 def own_wheel(folder):
-    """Loopomi itself as a package, made from the files that are running now.
+    """pomi itself as a package, made from the files that are running now.
     https://packaging.python.org/en/latest/specifications/binary-distribution-format/"""
-    dist, rows = metadata.distribution("loopomi"), []
-    info = f"loopomi-{dist.version}.dist-info"
-    target = folder / f"loopomi-{dist.version}-py3-none-any.whl"
+    dist, rows = metadata.distribution("pomi"), []
+    info = f"pomi-{dist.version}.dist-info"
+    target = folder / f"pomi-{dist.version}-py3-none-any.whl"
     with zipfile.ZipFile(target, "w", zipfile.ZIP_DEFLATED) as z:
 
         def put(name, data):
@@ -227,7 +227,7 @@ def own_wheel(folder):
             rows.append(f"{name},sha256={base64.urlsafe_b64encode(hashlib.sha256(data).digest()).rstrip(b'=').decode()},{len(data)}")
 
         root = Path(__file__).parent.parent
-        for package in ("bluefold", "loopomi"):
+        for package in ("bluefold", "pomi"):
             for f in sorted((root / package).rglob("*")):
                 if f.is_file() and "__pycache__" not in f.parts and f.name != ".DS_Store":
                     put(f.relative_to(root).as_posix(), f.read_bytes())
@@ -235,7 +235,7 @@ def own_wheel(folder):
         for name in ("METADATA", "entry_points.txt", *licenses):
             if (text := dist.read_text(name)) is not None:
                 put(f"{info}/{name}", text.encode())
-        put(f"{info}/WHEEL", b"Wheel-Version: 1.0\nGenerator: loopomi\nRoot-Is-Purelib: true\nTag: py3-none-any\n")
+        put(f"{info}/WHEEL", b"Wheel-Version: 1.0\nGenerator: pomi\nRoot-Is-Purelib: true\nTag: py3-none-any\n")
         z.writestr(f"{info}/RECORD", "\n".join([*rows, f"{info}/RECORD,,"]) + "\n")
     return target
 

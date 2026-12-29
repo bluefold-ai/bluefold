@@ -90,7 +90,7 @@ def python_tools():
     key = str(Path.cwd()) + digest([Path("pyproject.toml")])
     if not VENV.parent.exists():
         run("uv", "venv", ".venv")
-    if read(stamp) != key or not all((VENV / name).is_file() for name in ("loopomi", "pytest", "ruff")):
+    if read(stamp) != key or not all((VENV / name).is_file() for name in ("pomi", "pytest", "ruff")):
         run("uv", "pip", "install", "--python", str(VENV / "python"), "-e", ".[dev]")
         stamp.write_text(key)
 

@@ -1,6 +1,6 @@
-# Loopomi walkthroughs
+# pomi walkthroughs
 
-[Loopomi](../README.md) · [Website](https://bluefold-ai.github.io/bluefold/) · [Desktop setup](desktop.md) · [Settings and compatibility](reference.md)
+[pomi](../README.md) · [Website](https://bluefold-ai.github.io/bluefold/) · [Desktop setup](desktop.md) · [Settings and compatibility](reference.md)
 
 - [Benchmark inference](#optimize-inference) and compare token use, latency, and cost per correct answer.
 - [Fine-tune a model](#try-fine-tuning) and check whether it handles unfamiliar wording.
@@ -72,9 +72,9 @@ With your own results, [compare P95 latency, tokens, and cost per pass](eval.md#
 
 **Did training help?** [Check your training data](post-training.md#check-data-before-training) before starting SFT or DPO. After training, choose [**Compare runs**](post-training.md#compare-practice-answers). A model going from 30/40 to 34/40 may have fixed five answers and broken one. Inspect that regression, then save a decision in **Experiments** before spending a held-out test.
 
-**Try one change.** [Open your own logs](post-training.md#open-your-own-run) to inspect the recipe and replay the metrics. For eligible local Loopomi runs, choose **Plan a trial** or edit a suggestion in **Review trial**. Create a draft with one changed setting. Start training separately and compare both runs on the same practice questions. For external runs, copy the experiment plan to your trainer.
+**Try one change.** [Open your own logs](post-training.md#open-your-own-run) to inspect the recipe and replay the metrics. For eligible local pomi runs, choose **Plan a trial** or edit a suggestion in **Review trial**. Create a draft with one changed setting. Start training separately and compare both runs on the same practice questions. For external runs, copy the experiment plan to your trainer.
 
-On Apple silicon, Linux, or [WSL 2](desktop.md#train-with-wsl-2), start an empty project. Open **Post-training → Runs → Sample dataset** to review the model and training tool. Choose **Start training** to sort fictional customer messages. Loopomi installs the tool and downloads a small model (272 MB) if needed. On an M4 Pro, MLX-LM and the model took about 0.8 GB in total and training took about 40 seconds.
+On Apple silicon, Linux, or [WSL 2](desktop.md#train-with-wsl-2), start an empty project. Open **Post-training → Runs → Sample dataset** to review the model and training tool. Choose **Start training** to sort fictional customer messages. pomi installs the tool and downloads a small model (272 MB) if needed. On an M4 Pro, MLX-LM and the model took about 0.8 GB in total and training took about 40 seconds.
 
 **Can the model handle unfamiliar wording?** [Mask the product names](https://bluefold-ai.github.io/bluefold/labs/template-overlap/?row=2) in the sample or [audit the split locally](../examples/template-overlap/). All 17 sentence patterns in the test set appear among the 20 training patterns. In one trial, the model classified all 40 test messages correctly but only 13 of 20 reworded messages.
 
@@ -82,16 +82,16 @@ On Apple silicon, Linux, or [WSL 2](desktop.md#train-with-wsl-2), start an empty
 
 A [refund agent](https://bluefold-ai.github.io/bluefold/ai-agent-evaluation/) says `settled`. Both lookups failed. The runtime finished normally, but the agent gave the wrong answer. **How do you fix that without breaking refunds that have a receipt?**
 
-[![Loopomi shows RF-018 with a failed task, an OK runtime and two HTTP 503 errors in the execution trace](../site/assets/eval.png)](https://bluefold-ai.github.io/bluefold/#desktop)
+[![pomi shows RF-018 with a failed task, an OK runtime and two HTTP 503 errors in the execution trace](../site/assets/eval.png)](https://bluefold-ai.github.io/bluefold/#desktop)
 
-On a fresh [**Home** screen](../site/assets/home.png), choose **Open sample project**. Loopomi opens RF-018 in a separate project. You can investigate all eight simulated refunds offline without a model, GPU or account.
+On a fresh [**Home** screen](../site/assets/home.png), choose **Open sample project**. pomi opens RF-018 in a separate project. You can investigate all eight simulated refunds offline without a model, GPU or account.
 
 | Step | What to try |
 | --- | --- |
 | [**Evaluate**](../site/assets/score.png) | Open **Evaluate** in the sidebar. Version 1.7 passed 6/8 cases. With RF-018 selected, choose **Diagnose selected case**. |
 | [**Diagnose**](../site/assets/diagnose.png) | Compare RF-018 with RF-011. The agent answered `settled` in both cases, but only RF-011 had a receipt. Choose **Plan a targeted change**. |
 | [**Improve**](../site/assets/improve.png) | Select **Prompt** and enter “Return unknown when both refund lookups fail.” Choose **Set a suite goal**, enter **85** for **Minimum pass rate (%)** and choose **Save change**. |
-| [**Verify**](../site/assets/verify.png) | Choose **Verify change**. Version 1.8 passed 7/8 cases (87.5%), yet **Suite goal missed** appears because a previously passing case failed. Select **Investigate RF-012** to see why Loopomi blocked the change. |
+| [**Verify**](../site/assets/verify.png) | Choose **Verify change**. Version 1.8 passed 7/8 cases (87.5%), yet **Suite goal missed** appears because a previously passing case failed. Select **Investigate RF-012** to see why pomi blocked the change. |
 
 **The sample compares two recorded versions.** It shows how a higher score can hide a regression. Your proposed prompt still needs a [fresh experiment](eval.md#compare-two-prompts). You can also [compare the eight cases in your browser](https://bluefold-ai.github.io/bluefold/#refund-comparison).
 
@@ -107,7 +107,7 @@ On **Home**, use **Manual** mode to work locally. Native Windows opens in this m
 | Local Codex or Claude Code sessions | [Connect an agent](eval.md#connect-an-agent) | Choose **Find sessions**, select a project and preview the steps before importing. |
 | A runtime log | [Import a trace](eval.md#bring-a-real-trace) | Open **Monitor** to inspect tool calls and timing. For an unverified task, choose **Label task** to record expected and observed answers. |
 
-**Trace a failure.** [Try a LangGraph refund lookup](connect.md#try-a-refund-lookup) with a simulated model. Watch a tool fail and retry, compare the call durations and see which branch the agent skipped. Loopomi also supports the OpenAI Agents SDK and OpenTelemetry. Captures save call structure, timing, status and available token counts. Choose **Label task** to add the expected and observed answers.
+**Trace a failure.** [Try a LangGraph refund lookup](connect.md#try-a-refund-lookup) with a simulated model. Watch a tool fail and retry, compare the call durations and see which branch the agent skipped. pomi also supports the OpenAI Agents SDK and OpenTelemetry. Captures save call structure, timing, status and available token counts. Choose **Label task** to add the expected and observed answers.
 
 **Test a real change.** Keep a failed case alongside one that passed. In a source build, open [**Agent → Code**](connect.md#edit-code-with-an-agent) or choose **Edit code** on a saved plan. Review and apply the fix, rerun the original inputs and use **Verify change → Score a new version** to [compare the results](eval.md#walk-through-a-regression). You can also [run a trusted test workflow](eval.md#run-a-workflow) after approving the inputs and repeat count. Use WSL 2 for external workflows on Windows.
 
@@ -123,14 +123,14 @@ On **Home**, use **Manual** mode to work locally. Native Windows opens in this m
 
 ## Catch regressions before merging
 
-Use [`loopomi regression`](regression.md) to check two recorded versions offline or [run it in CI](../examples/regression-ci/). The included router improves from 8/10 to 9/10, yet it mistakes “membership” for a shipping request. That new failure blocks the change even with a 90% pass-rate requirement.
+Use [`pomi regression`](regression.md) to check two recorded versions offline or [run it in CI](../examples/regression-ci/). The included router improves from 8/10 to 9/10, yet it mistakes “membership” for a shipping request. That new failure blocks the change even with a 90% pass-rate requirement.
 
 From a checkout with this command, try the [example](../examples/regression-ci/README.md) in a virtual environment.
 
 ```sh
 python -m pip install .
 cd examples/regression-ci
-loopomi regression --baseline baseline.jsonl --candidate candidate.jsonl --policy policy.toml --show-case-ids
+pomi regression --baseline baseline.jsonl --candidate candidate.jsonl --policy policy.toml --show-case-ids
 ```
 
 The command exits with code 1 and identifies T-03. Replace `candidate.jsonl` with `fixed.jsonl` to see 10/10 and exit code 0. Only code 0 passes. In the desktop app, open **Regression → Review report → CLI & CI** for a CI template or an exact local comparison.
@@ -139,7 +139,7 @@ The command exits with code 1 and identifies T-03. Replace `candidate.jsonl` wit
 
 [Try the refund agent in your browser](https://bluefold-ai.github.io/bluefold/#stability) without installing anything. With **Retry once**, all eight simulated refunds pass on the first run. On the second, the agent reports two refunds as settled after the retry times out. Switch to **Return unknown** and compare the results. [What would you test next?](https://github.com/bluefold-ai/bluefold/issues/1)
 
-**[Reproduce the browser demo offline](eval.md#try-a-fix-offline).** Start a fresh sample project. Before saving a plan, choose **Try a fix → Retry once → Run sample**. Across three runs, 22 of 24 checks pass, but only 6 of 8 cases pass every time. Open **Review report** to see why Loopomi blocks the change and save a Markdown summary. The simulation runs offline on all three platforms.
+**[Reproduce the browser demo offline](eval.md#try-a-fix-offline).** Start a fresh sample project. Before saving a plan, choose **Try a fix → Retry once → Run sample**. Across three runs, 22 of 24 checks pass, but only 6 of 8 cases pass every time. Open **Review report** to see why pomi blocks the change and save a Markdown summary. The simulation runs offline on all three platforms.
 
 [Watch the 15-second replay](pictures/refund-replay.gif) · [See the three-run report](../site/assets/stability.png)
 
@@ -159,9 +159,9 @@ Open [**Search & compare**](research.md#search-and-compare) to check a claim acr
 
 **[Can five answers beat one?](https://bluefold-ai.github.io/bluefold/paper/)** Try the idea behind [self-consistency](https://arxiv.org/abs/2203.11171v4) on 16 math problems. Your browser replays recorded Qwen2.5 1.5B Instruct answers. Change the vote size, inspect a question and save the report. No account or model download required.
 
-[![Loopomi compares greedy decoding and a five-sample vote on the same math problems](../site/paper/share.png)](https://bluefold-ai.github.io/bluefold/paper/)
+[![pomi compares greedy decoding and a five-sample vote on the same math problems](../site/paper/share.png)](https://bluefold-ai.github.io/bluefold/paper/)
 
-The vote improved exact matches from **3/16 to 8/16** at **4.9×** the token use. Four of the five fixes started with an unparsed answer. [Inspect the one numerical correction](https://bluefold-ai.github.io/bluefold/paper/?k=5&q=Q02) or [replay the study in Loopomi](../examples/paper-to-experiment/README.md). [Watch the walkthrough](https://bluefold-ai.github.io/bluefold/paper/walkthrough.mp4).
+The vote improved exact matches from **3/16 to 8/16** at **4.9×** the token use. Four of the five fixes started with an unparsed answer. [Inspect the one numerical correction](https://bluefold-ai.github.io/bluefold/paper/?k=5&q=Q02) or [replay the study in pomi](../examples/paper-to-experiment/README.md). [Watch the walkthrough](https://bluefold-ai.github.io/bluefold/paper/walkthrough.mp4).
 
 **Have a GPU server?** [Run the 16 questions remotely](../examples/paper-to-experiment/README.md#run-on-a-remote-gpu) and choose **Load recording** in the browser demo. You can inspect the results without uploading the file.
 
@@ -173,17 +173,17 @@ Open [Settings](desktop.md#settings) from the bottom of the sidebar or press **�
 
 Use **Manual** for local checks. After a local training run finishes, **Post-training → Plan runs** offers **Fixed plan**. Use **Post-training → Watch** to follow logs, including jobs you started elsewhere.
 
-On **Home**, choose **Agent** to **Analyze traces** or **Find research**. On Windows, first choose **Loopomi → Restart with WSL 2**. Try “How often did tasks fail even when the runtime reported success?” Preview the request and approve what goes to the selected agent. Review its evidence and edit the proposed change before saving. Use the picker beside the send button to select an assistant for this task. Click the [Usage](reference.md#choose-a-model-and-check-your-usage) icon beside **Settings** for plan limits and token counts. [See what your agent receives](reference.md#your-agent-your-own-sign-in).
+On **Home**, choose **Agent** to **Analyze traces** or **Find research**. On Windows, first choose **pomi → Restart with WSL 2**. Try “How often did tasks fail even when the runtime reported success?” Preview the request and approve what goes to the selected agent. Review its evidence and edit the proposed change before saving. Use the picker beside the send button to select an assistant for this task. Click the [Usage](reference.md#choose-a-model-and-check-your-usage) icon beside **Settings** for plan limits and token counts. [See what your agent receives](reference.md#your-agent-your-own-sign-in).
 
 ![Choosing a reviewer for one sample trace with model, effort and simulated plan limits](pictures/switch-agent.png)
 
-Loopomi sends no telemetry. You can [work offline](reference.md#without-internet) once your tools and models are installed.
+pomi sends no telemetry. You can [work offline](reference.md#without-internet) once your tools and models are installed.
 
 ## Long-term vision
 
 *An agent that builds better AI.*
 
-Today you choose the experiment and decide what to keep. Our goal is for Loopomi to use the failures and decisions in your project to recommend a change to a retry policy, training recipe, or model server setting and show you how to test it on your tasks.
+Today you choose the experiment and decide what to keep. Our goal is for pomi to use the failures and decisions in your project to recommend a change to a retry policy, training recipe, or model server setting and show you how to test it on your tasks.
 
 ## Community
 

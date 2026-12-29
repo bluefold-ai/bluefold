@@ -143,30 +143,30 @@ jobs:
           cache: pip
           cache-dependency-path: pyproject.toml
       - run: pip install -q uv && uv build --wheel -o dist && uv tool install dist/*.whl
-      - run: cd / && "$(uv tool dir --bin)/loopomi" --version && "$(uv tool dir --bin)/loopomi" tools
+      - run: cd / && "$(uv tool dir --bin)/pomi" --version && "$(uv tool dir --bin)/pomi" tools
       - name: Check the installed regression CLI on freshly executed tasks
         run: |
           set -eu
           sample="$GITHUB_WORKSPACE/examples/regression-ci"
-          mkdir "$RUNNER_TEMP/loopomi-regression"
-          cd "$RUNNER_TEMP/loopomi-regression"
+          mkdir "$RUNNER_TEMP/pomi-regression"
+          cd "$RUNNER_TEMP/pomi-regression"
           python -I "$sample/run.py" fixed > measured.jsonl
-          "$(uv tool dir --bin)/loopomi" regression \
+          "$(uv tool dir --bin)/pomi" regression \
             --baseline "$sample/baseline.jsonl" --candidate measured.jsonl \
             --policy "$sample/policy.toml" --json --markdown summary.md --junit junit.xml > report.json
       - name: Include regression findings in the job summary
         if: always()
         run: |
-          summary="$RUNNER_TEMP/loopomi-regression/summary.md"
+          summary="$RUNNER_TEMP/pomi-regression/summary.md"
           if test -s "$summary"; then cat "$summary" >> "$GITHUB_STEP_SUMMARY"; fi
       - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: regression-reports
           path: |
-            ${{ runner.temp }}/loopomi-regression/report.json
-            ${{ runner.temp }}/loopomi-regression/summary.md
-            ${{ runner.temp }}/loopomi-regression/junit.xml
+            ${{ runner.temp }}/pomi-regression/report.json
+            ${{ runner.temp }}/pomi-regression/summary.md
+            ${{ runner.temp }}/pomi-regression/junit.xml
           if-no-files-found: ignore
           retention-days: 7
       - if: inputs.release-wheel && inputs.patch-base != ''

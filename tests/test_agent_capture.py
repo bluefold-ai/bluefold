@@ -66,7 +66,9 @@ def post(receiver, data, status=200, binary=False, **headers):
         return response.read()
 
 
-def test_launch_approval_and_structural_save(app):
+def test_launch_approval_and_structural_save(app, monkeypatch):
+    monkeypatch.setenv("LOOPOMI_GPU_KEY", "private")
+    (app / "main.py").write_text('import os\nassert "LOOPOMI_GPU_KEY" not in os.environ\nprint("PRIVATE_RAW_DATA")')
     opts = launch(app)
     with pytest.raises(Problem):
         api.run_agent_capture(**opts)

@@ -1,4 +1,4 @@
-# Reviewing and maintaining Loopomi
+# Reviewing and maintaining pomi
 
 Start with one [open question](ROADMAP.md#now). A counterexample someone else can reproduce is a useful review, even if you’ve never submitted code.
 

@@ -1,4 +1,4 @@
-"""Every call of Loopomi, for the command line, the window and your own scripts. Described in docs/api.md.
+"""Every call of pomi, for the command line, the window and your own scripts. Described in docs/api.md.
 
 The training engine's calls are here under their own names. Everything in and out is plain JSON, nothing is printed,
 and what cannot be done raises Problem.
@@ -348,7 +348,7 @@ def local_training_active():
 
 @call
 def projects():
-    """The project folders Loopomi has opened, the last one first."""
+    """The project folders pomi has opened, the last one first."""
     return _projects.listing()
 
 
@@ -360,7 +360,7 @@ def open_project(folder=None):
 
 @call
 def make_project(name):
-    """A new empty project in ~/Loopomi."""
+    """A new empty project in ~/pomi."""
     return _projects.make(name)
 
 
@@ -404,7 +404,7 @@ def split(project, file, method="sft"):
 
 @call
 def tools():
-    """Every tool Loopomi knows: what it does with it (`label`, `how`, `connect`), what was tried (`tested`), and whether it is installed."""
+    """Every tool pomi knows: what it does with it (`label`, `how`, `connect`), what was tried (`tested`), and whether it is installed."""
     return _catalog.listing()
 
 
@@ -413,7 +413,7 @@ def tools():
 
 @call
 def pack(folder, tools=(), models=()):
-    """Task. A new folder with Loopomi, these tools and these models, for a computer of the same kind without internet."""
+    """Task. A new folder with pomi, these tools and these models, for a computer of the same kind without internet."""
     _platforms.require_training()
     from . import kit
 
@@ -439,7 +439,7 @@ def create_run(project, train, practice, test=None, tool="trl", method="sft", mo
     if model and not revision and not model_dir and not on:
         here = [m["revision"] for m in engine.models() if m["name"] == model]
         if not here:
-            raise Problem(f"{model} is not on this computer. Download it first: loopomi models download {model} --yes", "not_found")
+            raise Problem(f"{model} is not on this computer. Download it first: pomi models download {model} --yes", "not_found")
         if len(here) > 1:
             raise Problem(f"{model} is here {len(here)} times. Say which one, with its revision: {', '.join(here)}")
         revision = here[0]
@@ -537,7 +537,7 @@ def cancel(id):
 
 @call
 def computers():
-    """The computers you added, as they were when Loopomi last looked."""
+    """The computers you added, as they were when pomi last looked."""
     return _computers.listing()
 
 
@@ -746,7 +746,7 @@ def agent_choices(agent, refresh=None):
 
 @call
 def agent_questions(days=30):
-    """What Loopomi itself asked every agent in these days, with the tokens: together, for each model, and for what it was."""
+    """What pomi itself asked every agent in these days, with the tokens: together, for each model, and for what it was."""
     return _spent.totals(days)
 
 
