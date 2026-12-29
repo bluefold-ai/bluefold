@@ -8,7 +8,8 @@ import { SegmentedControl, SegmentedControlItem } from "@/components/ui/segmente
 import { Textarea } from "@/components/ui/textarea"
 import { suggestReadingLane, type ReadingLane } from "@/lib/reading-method"
 import { count } from "@/lib/words"
-import { AgentFields, useTaskAgent } from "@/parts/agent-switcher"
+import { AgentFields } from "@/parts/agent-switcher"
+import { useReadingAgent } from "@/parts/reading-advisor"
 import { EditPlan } from "@/parts/code-launch"
 import type { ExcerptInput } from "@/parts/excerpt"
 import { ReadingInference } from "@/parts/reading-inference"
@@ -111,7 +112,7 @@ function Proposal({ excerpt, project, goal, editGoal, busy, generate, back }: {
   excerpt: ExcerptInput; project: string; goal: string; editGoal: (value: string) => void; busy: boolean
   generate: (work: () => Promise<Draft>) => void; back: () => void
 }) {
-  const task = useTaskAgent(project)
+  const task = useReadingAgent(project)
   return <>
     <DialogHeader>
       <DialogTitle>Draft with agent</DialogTitle>
@@ -220,7 +221,7 @@ export default function ReadingExperiment({ project, excerpt, close, initial }: 
     })
   }
   return <Dialog open onOpenChange={open => { if (!open) dismiss() }}>
-    <DialogContent showCloseButton={!busy} className="gap-4 p-4 text-xm [overflow-wrap:anywhere] sm:max-w-xl sm:p-6">
+    <DialogContent showCloseButton={!busy} className="scroll-pb-24 gap-4 p-4 text-xm [overflow-wrap:anywhere] sm:max-w-xl sm:p-6">
       {discard ? <>
         <DialogHeader><DialogTitle>Discard this draft?</DialogTitle><DialogDescription>Nothing has been saved to the case.</DialogDescription></DialogHeader>
         <DialogFooter>

@@ -97,6 +97,8 @@ def test_training_uses_observed_duration_and_flags_a_different_configuration(sou
     unknown = api.reading_analysis(**args)
     assert unknown["estimatedUsd"] is None and unknown["estimatedSeconds"] is None
     assert "-maxSteps = 10\n+maxSteps = 5" in unknown["diff"]
+    assert unknown["work"].startswith("Up to 5 steps (")
+    assert api.reading_analysis(**dict(args, value=1))["work"].startswith("Up to 1 step (")
     p = source.folder(ONE) / "status.json"
     p.write_text(json.dumps(dict(json.loads(p.read_text()), startedAt="2026-01-01T00:00:00Z", endedAt="2026-01-01T00:01:00Z")))
     root = source.root / "source"

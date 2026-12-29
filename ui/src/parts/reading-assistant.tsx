@@ -8,6 +8,7 @@ import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMe
 import { Textarea } from "@/components/ui/textarea"
 import { toast } from "@/components/ui/toast"
 import { AgentFields, profileName, useTaskAgent } from "@/parts/agent-switcher"
+import { ReadingAgent } from "@/parts/reading-advisor"
 import { LiveTurn, TurnInput } from "@/parts/turn-input"
 import { activePane } from "@/parts/reading-desk"
 import { BilingualButton, BilingualPanel } from "@/parts/bilingual"
@@ -82,7 +83,9 @@ export function useReadingAssistant(options: Source, initialNotes = false) {
     details: tab === "notes",
     setDetails: (value: boolean) => select(value ? "notes" : null),
     trigger: <>{annotations.trigger}
-      {method && method.project === project && <Suspense><ReadingExperiment project={project} excerpt={method.excerpt} close={() => setMethod(undefined)} /></Suspense>}
+      {method && method.project === project && <ReadingAgent.Provider value={task}>
+        <Suspense><ReadingExperiment project={project} excerpt={method.excerpt} close={() => setMethod(undefined)} /></Suspense>
+      </ReadingAgent.Provider>}
       {!windows && <>
         <BilingualButton open={tab === "bilingual"} toggle={() => select(tab === "bilingual" ? null : "bilingual")} />
         {askTrigger}

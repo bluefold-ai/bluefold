@@ -1,7 +1,7 @@
 // End-to-end checks with a local blog, regression cases, a loopback model and a synthetic completed job.
 import assert from "node:assert/strict"
 import { spawn } from "node:child_process"
-import { mkdirSync, mkdtempSync, realpathSync, rmSync } from "node:fs"
+import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { fileURLToPath } from "node:url"
@@ -14,13 +14,39 @@ import { checkReadingTraining, trainingSetup } from "./reading-training-check.mj
 
 const root = fileURLToPath(new URL("../", import.meta.url))
 const home = realpathSync(mkdtempSync(join(tmpdir(), "bluefold-reading-project-")))
+const log = join(home, "reviews.jsonl")
+writeFileSync(log, "")
+const reviews = () => readFileSync(log, "utf8").split("\n").filter(Boolean).map(line => JSON.parse(line))
 const screens = process.argv[2]
 if (screens) mkdirSync(screens, { recursive: true })
 const env = { PATH: "/usr/bin:/bin", HOME: home, BLUEFOLD_HOME: join(home, ".bluefold"), UV_OFFLINE: "1", PYTHONPATH: root }
 const backend = spawn(join(root, ".venv/bin/python"), ["-B", "-c", `
-from bluefold import api, blogs, paper_sources, server
+from bluefold import agents, api, blogs, paper_sources, server
 from pathlib import Path
 import sys, json
+
+# Keep discovery and opt-in reviews entirely inside this temporary server.
+def ask(agent, prompt, schema, **options):
+    with open(Path.home() / "reviews.jsonl", "a") as stream:
+        print(json.dumps(dict(agent=agent, prompt=prompt)), file=stream)
+    assert agent == "codex" and options["use"] == "research"
+    if "recommend" in schema["properties"]:
+        evidence = json.loads(prompt.split("\\n\\n", 1)[1])
+        if evidence["lane"] == "training":
+            assert "private input" not in prompt and "run-0001" not in prompt
+            return {"answer": dict(recommend=False, value=evidence["value"], reason="Check the practice set first.",
+                risk="A shorter budget could lose passes.", check="Preserve all previous passes.")}
+        return {"answer": dict(recommend=True, value=0, reason="Test immediate fallback.",
+            risk="A useful retry may be lost.", check="Replay every previously passing case.")}
+    assert set(schema["properties"]) == {"interpretation", "nextTest"}
+    return {"answer": dict(interpretation="Both loads preserved every pass.",
+        nextTest="Repeat the pair and check tail latency.")}
+
+agents.ask = ask
+agents.look = lambda key: agents.shown(key, agents.known(key), "program", offline=False)
+agents.listing = lambda: [agents.look("codex")]
+api.agent_choices = lambda **kwargs: None
+api.set_agent_preference("codex")
 source = Path.home() / "source"
 source.mkdir()
 (source / "settings.py").write_text("MAX_RETRIES = 2\\n")
@@ -85,8 +111,8 @@ try {
   await page.getByRole("tab", { name: "Inbox" }).click()
   await page.getByRole("button", { name: /^Recovering from tool failures/ }).click()
   await page.getByRole("button", { name: "Open reader", exact: true }).click()
-  await checkReadingRetry(page, shot)
-  await checkReadingInference(page, shot)
+  await checkReadingRetry(page, shot, reviews)
+  await checkReadingInference(page, shot, reviews)
   await checkReadingLoop(page, shot)
   await checkReadingTraining(page, shot)
   await page.getByRole("button", { name: "Back", exact: true }).click()
@@ -96,7 +122,8 @@ try {
   const dialog = page.getByRole("dialog", { name: "Try in project" })
   await dialog.getByText("Test recovery in production.").waitFor()
   await dialog.getByRole("radio", { name: "Post-training" }).click()
-  await dialog.getByText("Training steps · 120 → 60").waitFor()
+  // The summary has no training direction. Use the conservative baseline-only suggestion.
+  await dialog.getByText("Training steps · 120 → 90").waitFor()
   await dialog.getByRole("radio", { name: "Inference" }).click()
   await dialog.getByText("Concurrent requests · 1 → 2").waitFor()
   await dialog.getByRole("radio", { name: "Agent" }).click()
@@ -147,8 +174,9 @@ try {
   assert.match(instruction, /concurrency is still 1/)
   assert.doesNotMatch(instruction, /private serving notes|Measure throughput|Recovering from tool failures/)
   await shot("reading-code-review")
+  assert.equal(reviews().length, 3, "Only the three approved reviews should reach the agent")
   assert.deepEqual(errors, [])
-  console.log("Passed local recommendations, setting diffs, experiment budgets, reading links, history and method reuse.")
+  console.log("Passed local recommendations, approved agent reviews, setting diffs, experiment budgets, reading links, history and method reuse.")
 } catch (error) {
   if (page) console.error((await page.locator("body").innerText()).slice(-1500))
   throw error

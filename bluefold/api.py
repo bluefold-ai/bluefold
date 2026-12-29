@@ -132,7 +132,13 @@ from .reading_inference import (
     save_reading_inference,
 )
 from .reading_loop import preview_reading_loop, run_reading_loop
-from .reading_proposal import propose_reading_change
+from .reading_outcomes import reading_outcome
+from .reading_planner import reading_plan
+from .reading_proposal import (
+    advise_reading_plan,
+    explain_reading_outcome,
+    propose_reading_change,
+)
 from .reading_retry import (
     preview_reading_retry,
     reading_retry_options,
@@ -281,6 +287,7 @@ __all__ = [
     "preview_reading_experiment", "propose_reading_change", "save_reading_experiment",
     "reading_method_history", "reading_retry_options", "preview_reading_retry", "save_reading_retry",
     "reading_analysis", "reading_methods", "share_reading_method", "remove_reading_method",
+    "reading_plan", "advise_reading_plan", "reading_outcome", "explain_reading_outcome",
     "preview_reading_loop", "run_reading_loop",
     "preview_reading_retry_loop", "run_reading_retry_loop", "reading_retry_results",
     "reading_issues", "reading_suggestions",

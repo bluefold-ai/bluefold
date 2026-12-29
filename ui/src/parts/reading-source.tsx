@@ -8,6 +8,9 @@ export const OpenReadingSource = createContext<((excerpt: ExcerptInput) => void)
 
 export type MethodInput = ExcerptInput | { reuse: { lane: ReadingLane; value: number } }
 
+// Keep the local save action in view when a long review pushes it below the fold.
+export const readingActions = "sticky -bottom-4 z-10 -mb-4 flex flex-wrap items-center justify-end gap-2 border-t bg-background pt-3 pb-4 peer-data-[reviewing=true]/advisor:hidden sm:-bottom-6 sm:-mb-6 sm:pb-6"
+
 export type ReadingLaneProps = {
   project: string
   excerpt: MethodInput

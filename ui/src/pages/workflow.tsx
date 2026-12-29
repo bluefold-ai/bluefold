@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input"
 import { PageHeader, SectionHeader } from "@/components/ui/page-header"
 import { RetryHistory, RetryLoop, RetryResults, type RetryReport } from "@/parts/reading-retry-loop"
 import { ReadingMethod } from "@/parts/reading-source"
+import { ReadingOutcome } from "@/parts/reading-advisor"
 import { ProblemNote } from "@/parts/state"
 import type { HarnessPatch, Trace } from "@/parts/trace"
 import { useNativeWindows } from "@/platform"
@@ -18,7 +19,7 @@ type Preview = { name: string; attempts: number; versions: string[]; instruction
 type Completed = { version: string; workflowId: string; scored: number }
 const field = "grid min-w-0 gap-1.5 font-medium"
 
-function Progress({ source, id, reset }: { source: string; id: string; reset: () => void }) {
+function Progress({ project, source, id, reset }: { project: string; source: string; id: string; reset: () => void }) {
   const { data: task, problem } = useTask<Completed | RetryReport>(id)
   const cancel = useAction()
   const finished = task && ended(task.state)
@@ -29,6 +30,7 @@ function Progress({ source, id, reset }: { source: string; id: string; reset: ()
     {!finished && !problem && <ProgressBar aria-label="Workflow progress" value={task?.total ? task.done ?? 0 : undefined} max={task?.total ?? undefined} />}
     {!finished && task && <Button size="sm" variant="outline" className="justify-self-start" disabled={cancel.going}
       onClick={() => void cancel.run(async () => { await call("cancel", { id }) })}>Cancel verification</Button>}
+    {result && <ReadingOutcome project={project} lane="agent" id={source} />}
     {result && ("rounds" in result ? <RetryResults report={result} source={source} /> : <Button className="justify-self-start" asChild><a href={at("regression", "case-" + source, result.version)}>Compare with baseline</a></Button>)}
     {finished && <Button className="justify-self-start" variant="ghost" size="sm" onClick={reset}>New verification</Button>}
   </section>
@@ -55,9 +57,10 @@ function Setup({ project, trace }: { project: string; trace: Trace }) {
     approve(false)
     action.clear()
   }
-  if (job) return <Progress source={trace.id} id={job} reset={() => { edit(); start(""); name("") }} />
+  if (job) return <Progress project={project} source={trace.id} id={job} reset={() => { edit(); start(""); name("") }} />
   return <>
     <SectionHeader title="Run your workflow" description="Each case runs in a fresh process. Compare its answer and elapsed time with the recorded baseline. Token use, cost and tool totals depend on your program." />
+    {first != null && <ReadingOutcome project={project} lane="agent" id={trace.id} />}
     {first != null && <RetryHistory project={project} id={trace.id} revision={trace.revision} />}
     <ProblemNote problem={list.problem ?? action.problem} />
     {!list.data && !list.problem ? <p role="status">Checking workflows…</p> : !options?.length ? <section className="grid min-w-0 gap-3">

@@ -51,6 +51,14 @@ Select up to 4,000 characters in a paper or post and choose **Try in project** i
 
 Saving a draft keeps the selected quote in this project. It does not start a workflow, send benchmark requests or train a model. Open **From this passage** to revisit linked work. On a result, expand **Reading method** and choose **Open in reader** to return to the passage while the source is available.
 
+### Review a plan and its results
+
+Bluefold suggests a retry limit, concurrency or training step count locally from your passage and baseline. Read the reasoning before saving. A fixed step limit can test a shorter training budget. It cannot reproduce an adaptive stopping rule.
+
+Choose **Review with agent** to check the suggestion with your preferred agent. Inspect the passage, optional goal, allowed values and aggregate evidence before choosing **Send for review**. Applying a suggestion only edits the draft. You still approve execution and any experiment budget separately.
+
+After a comparison, Bluefold checks for lost passes, incomplete answers and missed targets. Choose **Explain results** to share the displayed aggregate findings with an agent for a follow-up test. This request excludes the passage, prompts, answers and project files. A provider response cannot change a verdict or start a follow-up.
+
 ### Start from a project result
 
 Choose **Find research** in Research or Experiments. Select an unplanned regression failure, a completed benchmark or a finished local training run. You can also start from a supported result in its workspace. Check the measurements and matched words for each passage. A missing tool result, a retrieval error and an incomplete reply lead to different suggestions. Failures without a measured retry open an editable case plan.

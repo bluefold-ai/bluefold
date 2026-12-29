@@ -65,6 +65,7 @@ def test_review_save_then_compare_without_leaking_the_source(source):
     assert link == dict(baseline=ONE, excerpt=dict(excerpt, context=""), before=10, after=5)
     entry, = api.reading_method_history(".", excerpt)
     assert entry["module"] == "training" and entry["route"] == ["runs", TWO]
+    assert entry["detail"] == "Steps 10 → 5 · Draft"
     assert api.reading_method_history(".", dict(excerpt, offset=1)) == []
     assert api.reading_method_history(source.root / "other", excerpt) == []
 

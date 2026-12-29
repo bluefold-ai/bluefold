@@ -2,7 +2,7 @@
 
 import json
 
-from . import optimization, traces
+from . import optimization, reading_retry_loop, traces
 from .engine import Problem
 from .engine.api import call
 from .engine.files import digest
@@ -68,6 +68,24 @@ def save_reading_retry(project, id, revision, excerpt, value, stamp):
         return optimization.save_plan(db, source, packet, packet["target"])
 
 
+def workflow_version(db, key, revision):
+    row = db.execute("""SELECT json_extract(summary,'$.version') FROM traces
+                        WHERE json_extract(summary,'$.trialSource')=?
+                        AND json_extract(summary,'$.trialRevision')=?
+                        AND json_extract(summary,'$.harnessApplied')=1
+                        AND json_extract(summary,'$.workflowAttempt')=1 ORDER BY rowid DESC LIMIT 1""",
+                     (key, revision)).fetchone()
+    return row[0] if row else None
+
+
+def _has_trial(db, key, revision):
+    if reading_retry_loop._exists(db) and db.execute(
+            "SELECT 1 FROM reading_retry_loops WHERE source=? AND revision=? AND report!='' LIMIT 1",
+            (key, revision)).fetchone():
+        return True
+    return workflow_version(db, key, revision) is not None
+
+
 def history(project, excerpt):
     """Include earlier reading plans and closed decisions from the same project snapshot."""
     rows = []
@@ -76,12 +94,16 @@ def history(project, excerpt):
             return []
         plans = db.execute("""
             SELECT id, json_extract(summary,'$.name'), json_extract(summary,'$.version'),
-                   json_extract(record,'$.changeReading.excerpt')
+                   json_extract(record,'$.changeReading.excerpt'), json_extract(record,'$.revision'),
+                   json_extract(record,'$.changeHarness.patch.op')
             FROM traces WHERE json_extract(summary,'$.changeKind') IS NOT NULL
             ORDER BY json_extract(record,'$.changeUpdatedAt') DESC""")
-        for key, name, version, raw in plans:
+        for key, name, version, raw, revision, op in plans:
             if raw and same_passage(json.loads(raw), excerpt):
-                rows.append(dict(title=f"Agent · {name}", detail=f"{version} · Planned", route=["cycle", "verify", key]))
+                status = "Review results" if op == "limit_retries" and _has_trial(db, key, revision) else "Planned"
+                rows.append(dict(title=f"Agent · {name}", detail=f"{version} · {status}", route=["cycle", "verify", key]))
+                if len(rows) == 8:
+                    return rows
         if db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='iterations'").fetchone():
             decisions = db.execute("""
                 SELECT id, json_extract(record,'$.source.name'), json_extract(record,'$.source.version'),

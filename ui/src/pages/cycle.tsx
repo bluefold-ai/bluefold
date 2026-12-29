@@ -1,6 +1,7 @@
 import { ProjectResearch } from "@/parts/project-research"
 import { ReportLink } from "@/parts/report-link"
 import { ReadingMethod } from "@/parts/reading-source"
+import { ReadingOutcome } from "@/parts/reading-advisor"
 import { lazy, Suspense, useState, type ReactNode } from "react"
 import { ArrowRight, BookOpen, ChevronRight } from "lucide-react"
 import { useCall, type Run } from "@/api"
@@ -234,6 +235,8 @@ function CaseStage({ stage, project, trace, rows, research }: { stage: string; p
   if (stage === "diagnose") return <Diagnose trace={trace} project={project} rows={rows} research={research} />
   if (stage === "verify") return <>
     <PlanSummary trace={trace} />
+    {trace.changeReading && trace.changeHarness?.patch.op === "limit_retries" &&
+      <ReadingOutcome project={project} lane="agent" id={trace.id} />}
     {!trace.changeKind && <Actions><Link primary href={cycleLink("improve", trace.id)}>Plan a change</Link></Actions>}
     {pending.length > 0 && <section><SectionHeader title="Other planned changes" /><Cases traces={pending} next="verify" /></section>}
     <SectionHeader className="items-center" title="Check for regressions" actions={<>

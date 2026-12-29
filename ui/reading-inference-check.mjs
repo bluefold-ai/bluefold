@@ -36,7 +36,7 @@ def setup_inference(project):
     assert api.task(key, wait=15)["state"] == "done"
 `
 
-export async function checkReadingInference(page, shot) {
+export async function checkReadingInference(page, shot, reviews) {
   const quote = "Measure throughput at higher request concurrency."
   const paragraph = page.locator(".post").getByText(quote, { exact: true })
   const assistant = page.getByRole("complementary", { name: "Reading assistant" })
@@ -68,6 +68,30 @@ export async function checkReadingInference(page, shot) {
   const metrics = page.getByRole("table", {name: "Benchmark measurements"})
   await metrics.getByText("Concurrency 1", {exact:true}).waitFor()
   await metrics.getByText("Concurrency 4", {exact:true}).waitFor()
+  const assessment = page.getByRole("region", { name: "Bluefold assessment" })
+  await button("Explain results", assessment).click()
+  const send = button("Send for review", assessment)
+  await send.waitFor()
+  await assessment.getByText(/Share only the assessment above and concurrency 4/).waitFor()
+  assert.equal(reviews().length, 1, "Viewing an assessment must not contact an agent")
+  assert.match(await assessment.innerText(), /Passed 8\/8 → 8\/8/)
+  assert.doesNotMatch(await assessment.innerText(), /Measure throughput at higher|Refund 1\.|lab\.example|Recovering from tool failures/)
+  await shot("reading-assessment-preview")
+  const submitted = page.waitForRequest("**/api/explain_reading_outcome")
+  await send.click()
+  assert.equal((await submitted).postDataJSON().approved, true)
+  await assessment.getByText("Both loads preserved every pass.", { exact: false }).waitFor()
+  await assessment.getByText("Repeat the pair and check tail latency.", { exact: false }).waitFor()
+  assert.equal(reviews().length, 2)
+  const review = reviews()[1]
+  assert.equal(review.agent, "codex")
+  const payload = JSON.parse(review.prompt.split("\n\n").at(-1))
+  assert.deepEqual(Object.keys(payload).sort(), ["facts", "lane", "nextStep", "status", "summary", "value"])
+  assert.equal(payload.lane, "inference")
+  assert.equal(payload.value, 4)
+  assert.ok(payload.facts.some(fact => fact.includes("Passed 8/8 → 8/8")))
+  assert.doesNotMatch(review.prompt, /Measure throughput at higher|Limit tool retries|Reading tests|Refund 1\.|lab\.example|lab\/base|127\.0\.0\.1/)
+  await shot("reading-assessment-reply")
   const source = page.getByRole("region", { name: "Research method" })
   await source.locator("summary").click()
   await source.getByText(quote, { exact: true }).waitFor()

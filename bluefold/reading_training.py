@@ -101,7 +101,7 @@ def history(project, excerpt):
             run, state = trials[tag]["run"], trials[tag]["state"]
             route = ["training-compare", run, link["baseline"]] if state == "finished" else ["runs", run]
             status = "Draft" if state == "ready" else state.capitalize()
-            items.append(dict(title=f"Post-training · {run}", detail=f"{link['before']} → {link['after']} steps · {status}",
+            items.append(dict(title=f"Post-training · {run}", detail=f"Steps {link['before']} → {link['after']} · {status}",
                               route=route))
     return items
 

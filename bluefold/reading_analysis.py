@@ -94,7 +94,8 @@ def _training(project, baseline, value):
             pass
     return dict(before=trial["before"], estimatedUsd=None, estimatedSeconds=seconds or None,
                 fit="The local trainer supports this step limit. Compare practice results before using held-out data.",
-                work=f"Up to {value:,} steps ({value / trial['before']:.2f}× the previous limit), with batch size {row['settings']['batch']}.",
+                work=f"Up to {value:,} step{'s' if value != 1 else ''} ({value / trial['before']:.2f}× the previous limit), "
+                     f"with batch size {row['settings']['batch']}.",
                 basis="Time assumes the same elapsed time per completed step, including setup and evaluation.")
 
 

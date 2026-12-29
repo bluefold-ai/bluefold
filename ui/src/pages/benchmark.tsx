@@ -1,3 +1,4 @@
+import { ReadingOutcome } from "@/parts/reading-advisor"
 import { useEffect, useState } from "react"
 import { ArrowLeftRight, ArrowRight, ChevronRight, FolderOpen, FolderPlus, Square, Trash2 } from "lucide-react"
 import { call, ended, useAction, useCall } from "@/api"
@@ -558,6 +559,7 @@ function Saved({ project, id }: { project: string; id: string }) {
       {!!data.warnings.length && <p className="text-xs leading-5 text-muted-foreground">{data.warnings.join(" ")}</p>}
       {data.verification && data.config.confirmOf && <VerificationResults check={data.verification}
         source={data.config.confirmOf} names={data.names} reference={data.config.concurrency} />}
+      {data.state === "done" && data.readingMethod && !data.stale && <ReadingOutcome project={project} lane="inference" id={id} />}
       {data.readingLoop && data.readingMethod ? <ReadingLoopResults project={project} id={id} loop={data.readingLoop} done={data.done}
         names={data.names} original={data.readingMethod.original} repeats={data.config.repeats} active={false} stale={data.stale} />
         : data.optimization ? <OptimizationResults view={view} setView={setView} reviewSweep={windows ? undefined : reviewSweep} warmup={data.config.warmup} busy={action.going} project={project} id={id} data={data.optimization} names={data.names}

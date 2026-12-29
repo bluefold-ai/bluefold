@@ -4,8 +4,9 @@ import { call, useAction, useCall } from "@/api"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { count, shortModel } from "@/lib/words"
-import { MethodSource, type MethodInput, type ReadingLaneProps } from "@/parts/reading-source"
+import { MethodSource, readingActions, type MethodInput, type ReadingLaneProps } from "@/parts/reading-source"
 import { MissingBaseline, ReadingAnalysis } from "@/parts/reading-analysis"
+import { ReadingOutcome, ReadingSuggestion, useReadingPlan } from "@/parts/reading-advisor"
 import { ProblemNote } from "@/parts/state"
 import { useNativeWindows } from "@/platform"
 import { at } from "@/route"
@@ -29,14 +30,15 @@ export function ReadingTraining({ project, excerpt, preset, initialBaseline, clo
   const action = useAction()
   const hint = useId()
   const base = choice ? options.data?.find(row => row.run === choice) : options.data?.find(row => row.steps !== preset) ?? options.data?.[0]
-  const starter = base && (base.steps === 1 ? 2 : Math.floor(base.steps / 2))
+  const local = useReadingPlan(project, "training", base?.run, excerpt)
+  const starter = local.data?.value ?? (base && (base.steps === 1 ? 2 : Math.floor(base.steps / 2)))
   const steps = Number(preset ?? value ?? starter)
   const invalid = !Number.isInteger(steps) || steps < 1 || steps > 10_000_000
   const issue = invalid ? "Enter a whole number from 1 to 10,000,000." :
     steps === base?.steps ? (preset == null ? "Choose a different step count to compare." :
       "This run already uses the saved limit. Choose a run with a different step count.") : null
   const args = { project, run: base?.run, steps, excerpt }
-  const preview = useCall<Preview>(base && !issue && !result ? "preview_reading_training" : null, args)
+  const preview = useCall<Preview>(base && !issue && !result && !local.loading ? "preview_reading_training" : null, args)
   const plan = preview.data
   const problem = options.problem ?? preview.problem ?? action.problem
 
@@ -85,6 +87,8 @@ export function ReadingTraining({ project, excerpt, preset, initialBaseline, clo
           onChange={e => { edit(e.target.value); action.clear() }} />
       </label>
     </fieldset>
+    <ReadingSuggestion project={project} lane="training" baseline={base.run} excerpt={excerpt} local={local}
+      current={steps} apply={n => { edit(String(n)); action.clear() }} />
     <p id={hint} className={issue ? "text-xs text-destructive" : small}>
       {issue ?? "Change only the step limit. Other settings stay fixed."}
     </p>
@@ -99,7 +103,7 @@ export function ReadingTraining({ project, excerpt, preset, initialBaseline, clo
     </div>
     <ReadingAnalysis project={project} lane="training" baseline={base.run} value={steps} enabled={!!plan} busy={action.going} close={close} />
     <ProblemNote problem={problem} />
-    <div className="flex flex-wrap items-center gap-2">
+    <div className={readingActions}>
       <p className={small + " mr-auto"}>Saves a local job and source link. Training starts separately.</p>
       {problem && <Button variant="ghost" size="sm" onClick={() => {
         options.reload(); preview.reload(); action.clear()
@@ -109,13 +113,16 @@ export function ReadingTraining({ project, excerpt, preset, initialBaseline, clo
   </section>
 }
 
-export function TrainingMethod({ project, run, baseline, ready }: { project: string; run: string; baseline?: string | null; ready?: boolean }) {
+export function TrainingMethod({ project, run, baseline, ready, finished = true }: {
+  project: string; run: string; baseline?: string | null; ready?: boolean; finished?: boolean
+}) {
   const windows = useNativeWindows()
   const { data } = useCall<Link | null>("reading_training_source", { project, run })
   if (!data || (baseline !== undefined && data.baseline !== baseline)) return null
   return <section aria-label="Research method" className="grid min-w-0 gap-1.5 border-l-2 border-action-ink pl-3">
     <p className={small}>Training steps · {data.before} → {data.after} · <a className="underline underline-offset-2 focus-ring" href={at("runs", data.baseline)}>Baseline {data.baseline}</a></p>
     <MethodSource excerpt={data.excerpt} />
+    {finished && !ready && <ReadingOutcome project={project} lane="training" id={run} />}
     {ready && !windows && <ReadingLoop key={run} project={project} draft={run} baseline={data.baseline}
       before={data.before} after={data.after} />}
   </section>

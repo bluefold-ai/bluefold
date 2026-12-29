@@ -4,8 +4,9 @@ import { call, useAction, useCall } from "@/api"
 import { Button } from "@/components/ui/button"
 import { count } from "@/lib/words"
 import type { Plan } from "@/parts/optimization-setup"
-import type { ReadingLaneProps } from "@/parts/reading-source"
+import { readingActions, type ReadingLaneProps } from "@/parts/reading-source"
 import { MissingBaseline, ReadingAnalysis } from "@/parts/reading-analysis"
+import { ReadingSuggestion, useReadingPlan } from "@/parts/reading-advisor"
 import { ProblemNote } from "@/parts/state"
 import { useNativeWindows } from "@/platform"
 import { at } from "@/route"
@@ -35,10 +36,11 @@ export function ReadingInference({ project, excerpt, preset, initialBaseline, cl
   const [draft, saved] = useState<Draft>()
   const action = useAction()
   const base = selected ? options.data?.find(row => row.id === selected) : options.data?.find(row => preset == null || row.levels.includes(preset)) ?? options.data?.[0]
-  const concurrency = preset ?? (base && (level && base.levels.includes(level) ? level : suggestedLoad(base)))
+  const local = useReadingPlan(project, "inference", base?.id, excerpt)
+  const concurrency = preset ?? (base && (level && base.levels.includes(level) ? level : local.data?.value ?? suggestedLoad(base)))
   const conflict = preset != null && base && !base.levels.includes(preset)
   const args = { project, baseline: base?.id, concurrency, excerpt }
-  const preview = useCall<Preview>(base && !conflict && !draft ? "preview_reading_inference" : null, args)
+  const preview = useCall<Preview>(base && !conflict && !draft && !local.loading ? "preview_reading_inference" : null, args)
   const plan = preview.data
   const problem = options.problem ?? preview.problem ?? action.problem
   function save() {
@@ -83,6 +85,12 @@ export function ReadingInference({ project, excerpt, preset, initialBaseline, cl
         </select>
       </label>
     </fieldset>
+    <ReadingSuggestion project={project} lane="inference" baseline={base.id} excerpt={excerpt} local={local}
+      current={concurrency} apply={n => { change(n); action.clear() }} />
+    {local.data?.reviewBaseline && <div className="flex flex-wrap gap-2">
+      <Button asChild size="xs" variant="outline"><a href={at("benchmark", base.id)} onClick={close}>Inspect answers</a></Button>
+      <Button asChild size="xs" variant="link"><a href={at("benchmark", "copy", base.id)} onClick={close}>Edit baseline settings</a></Button>
+    </div>}
     <div aria-live="polite" className="grid min-w-0 gap-1 border-y py-3 text-xm">
       <h3 className="font-medium tabular-nums">Concurrent requests · {base.original} → {concurrency}</h3>
       {plan && <>
@@ -96,7 +104,7 @@ export function ReadingInference({ project, excerpt, preset, initialBaseline, cl
     </div>
     <ReadingAnalysis project={project} lane="inference" baseline={base.id} value={concurrency} enabled={!!plan} busy={action.going} close={close} />
     <ProblemNote problem={problem} />
-    <div className="flex flex-wrap items-center gap-2">
+    <div className={readingActions}>
       <p className={small + " mr-auto"}>Saves a local draft. Requests require separate approval.</p>
       {problem && <Button variant="ghost" size="sm" onClick={() => {
         options.reload(); preview.reload(); action.clear()

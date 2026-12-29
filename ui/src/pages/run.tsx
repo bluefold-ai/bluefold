@@ -78,7 +78,8 @@ export default function RunPage({ project, name, runs, onChange }: { project: st
         {run.reason && run.note && <p className="max-w-[72ch] text-sm text-pretty text-muted-foreground">{run.note}</p>}
         {round ? <p className="max-w-[72ch] border-l-2 border-gray-alpha-300 pl-3 text-sm text-pretty">{round.reason} <a className="whitespace-nowrap text-muted-foreground underline underline-offset-2" href={at("improve", round.session.id)}>Planned by {round.session.agentName}</a></p>
           : run.userNote && <p className="max-w-[72ch] text-sm text-pretty">{run.userNote}</p>}
-        {(run.tag?.startsWith("trial/") || run.tag?.startsWith("improve-")) && <TrainingMethod project={project} run={run.run} ready={run.state === "ready"} />}
+        {(run.tag?.startsWith("trial/") || run.tag?.startsWith("improve-")) && <TrainingMethod project={project} run={run.run}
+          ready={run.state === "ready"} finished={state === "finished"} />}
       </div>
       <ProblemNote problem={act.problem} />
       {run.warnings?.map(w => <Alert key={w} variant="warning"><AlertDescription>{w}</AlertDescription></Alert>)}

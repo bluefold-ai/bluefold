@@ -7,11 +7,18 @@ from datetime import datetime
 
 import pytest
 
+from bluefold.engine import judge
+
 from .conftest import write
 
 
 def ended(ft, run):
     return ft("watch", run)["status"]
+
+
+def test_single_step_run_reports_completion_and_premature_exit():
+    assert judge.ended([dict(step=1, loss=1.0)], 0, 1, True, []) == ("finished", "done", "1 step done")
+    assert judge.ended([], 0, 1, True, []) == ("failed", "tool_failed", "The tool ended before completing the first step.")
 
 
 def until(ft, run, test):
