@@ -1,4 +1,4 @@
-"""Explicit local session imports. Discovery never creates a pomi project."""
+"""Explicit local session imports. Discovery never creates a Yoomi project."""
 
 from . import projects, session_discovery, traces
 from .engine import Problem

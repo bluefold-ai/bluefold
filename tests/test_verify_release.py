@@ -15,7 +15,7 @@ VERSION = "1.2.3"
 
 @pytest.fixture
 def release(monkeypatch):
-    names = [*sorted(check.installers(VERSION)), "pomi-1.2.3-py3-none-any.whl", "SHA256SUMS", "pomi-update.json"]
+    names = [*sorted(check.installers(VERSION)), "yoomi-1.2.3-py3-none-any.whl", "SHA256SUMS", "Yoomi-update.json"]
     assets = [dict(name=name, size=len(name), digest="sha256:" + hashlib.sha256(name.encode()).hexdigest(),
                    state="uploaded", browser_download_url=check.DOWNLOAD + VERSION + "/" + name) for name in names]
     result = dict(tag_name="v" + VERSION, draft=False, prerelease=False, assets=assets)

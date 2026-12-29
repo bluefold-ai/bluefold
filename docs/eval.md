@@ -12,7 +12,7 @@ Choose **Home → Import agent results**. Bring a UTF-8 JSONL file with one row 
 {"id":"R1","prompt":"Return A, receipt unavailable","expected":"unknown","response":"accepted","durationMs":320}
 ```
 
-pomi keeps the selected fields in the local project. Review the text before saving. Only include information you intend to retain. A file of answers cannot establish what tools ran. Use a [session](#connect-an-agent) or [trace](#bring-a-real-trace) for that. For open-ended tasks, use a stable outcome label and supply a separate [external check](#did-the-check-change). pomi cannot infer semantic correctness from free text.
+Yoomi keeps the selected fields in the local project. Review the text before saving. Only include information you intend to retain. A file of answers cannot establish what tools ran. Use a [session](#connect-an-agent) or [trace](#bring-a-real-trace) for that. For open-ended tasks, use a stable outcome label and supply a separate [external check](#did-the-check-change). Yoomi cannot infer semantic correctness from free text.
 
 ### Did the check change?
 
@@ -34,11 +34,11 @@ For your own agent, use **Save inputs as JSONL** to export IDs and prompts only.
 
 ## Try an investigation
 
-Choose **Open sample project** on a fresh **Home** screen. pomi creates a separate project with 16 synthetic traces and opens RF-018 from version 1.7. You can also open the sample from an empty monitor and select that trace. The process completed, both refund lookups failed and the agent reported a settled payment. Compare this with RF-016, where the retry succeeded. Select a step to see its parent, duration and safe event fields. Replay only moves through recorded steps. It cannot perform a refund, send a message or execute a shell command.
+Choose **Open sample project** on a fresh **Home** screen. Yoomi creates a separate project with 16 synthetic traces and opens RF-018 from version 1.7. You can also open the sample from an empty monitor and select that trace. The process completed, both refund lookups failed and the agent reported a settled payment. Compare this with RF-016, where the retry succeeded. Select a step to see its parent, duration and safe event fields. Replay only moves through recorded steps. It cannot perform a refund, send a message or execute a shell command.
 
 ![The RF-018 trace shows two tool failures, an OK runtime and a failed task](pictures/trace.png)
 
-Select **Plan a change** and choose **Prompt**. Enter “Report unknown when neither lookup returns a receipt.” Choose **Save change**, then **Verify change**. pomi opens **Regression** with the original version as the baseline. The sample already includes version 1.8, so this comparison uses recorded results. Two fixes and one regression move the number of passes from 6/8 to 7/8. Open RF-012 to inspect the new failure. [Try the comparison in your browser](https://bluefold-ai.github.io/bluefold/#refund-comparison). Use the project menu to open a separate project for your own data.
+Select **Plan a change** and choose **Prompt**. Enter “Report unknown when neither lookup returns a receipt.” Choose **Save change**, then **Verify change**. Yoomi opens **Regression** with the original version as the baseline. The sample already includes version 1.8, so this comparison uses recorded results. Two fixes and one regression move the number of passes from 6/8 to 7/8. Open RF-012 to inspect the new failure. [Try the comparison in your browser](https://bluefold-ai.github.io/bluefold/#refund-comparison). Use the project menu to open a separate project for your own data.
 
 ![Paired scores show a regression alongside two fixes](pictures/regression.png)
 
@@ -59,35 +59,35 @@ Open a labelled regression trace and choose **Replay & reproduce**. For a quick 
 
 [Capture a Python test run or receive OpenTelemetry traces](connect.md) to explore calls, timing and available workflow paths as the app runs.
 
-Use a saved Codex or Claude Code session to investigate a failed tool call or a retry. pomi reads files on this computer. You can do this offline without signing in to an assistant.
+Use a saved Codex or Claude Code session to investigate a failed tool call or a retry. Yoomi reads files on this computer. You can do this offline without signing in to an assistant.
 
-1. Choose **Home → Connect an agent**. Select **Codex** or **Claude Code** and click **Find sessions**. pomi looks for recent sessions only when you ask.
+1. Choose **Home → Connect an agent**. Select **Codex** or **Claude Code** and click **Find sessions**. Yoomi looks for recent sessions only when you ask.
 2. Choose a project and preview a session. Check the recorded steps, tool outcomes and available token counts. A successful retry can follow an earlier failure.
-3. Import one session or select up to 12 from the same project. For one session, you can give the case a name and set the agent version. The default version is `Local`. Use the current pomi project or create a new one.
+3. Import one session or select up to 12 from the same project. For one session, you can give the case a name and set the agent version. The default version is `Local`. Use the current Yoomi project or create a new one.
 4. Open [Monitor](#understand-your-traces) to check the imported runs. Open a trace and choose **Label task** to supply the task input, expected answer and observed answer. Until you add evidence, the task stays unverified even if the process completed successfully.
 
 For a second run, choose the **Baseline case** when importing one session into the existing project. Review the input and reference, enter the new observed answer, choose a different version and confirm it is the same task. For an already imported trace, choose **Link to baseline**. Without an observed answer, the result stays unverified. For example, a coding agent can report success while its test suite still fails. Use the actual test result as evidence.
 
-The source files stay unchanged. pomi uses the working directory recorded in a session to group results. Saved traces exclude raw chat, commands, tool names and file paths. Any text you add yourself becomes part of your local project. The [assistant you select](#ask-your-own-agent) receives nothing during discovery, preview or import.
+The source files stay unchanged. Yoomi uses the working directory recorded in a session to group results. Saved traces exclude raw chat, commands, tool names and file paths. Any text you add yourself becomes part of your local project. The [assistant you select](#ask-your-own-agent) receives nothing during discovery, preview or import.
 
-### Where pomi looks
+### Where Yoomi looks
 
 | Source | Default location | Custom configuration |
 | --- | --- | --- |
 | Codex | `~/.codex/sessions/YYYY/MM/DD/rollout-*.jsonl` | `sessions` under `CODEX_HOME` |
 | Claude Code | `~/.claude/projects/<project>/<session-id>.jsonl` | `projects` under `CLAUDE_CONFIG_DIR` |
 
-Use an absolute path for a custom configuration directory. The setting must be visible to the process running pomi. On Windows, use the environment where the agent wrote its logs. Native Windows and WSL have separate home directories.
+Use an absolute path for a custom configuration directory. The setting must be visible to the process running Yoomi. On Windows, use the environment where the agent wrote its logs. Native Windows and WSL have separate home directories.
 
-pomi lists up to 100 recent sessions per source by file modification time. It skips symbolic links and nested subagent logs. Keep each import within 64 MiB. A session can have up to 100,000 lines, 4 MiB per line and 5,000 recorded events.
+Yoomi lists up to 100 recent sessions per source by file modification time. It skips symbolic links and nested subagent logs. Keep each import within 64 MiB. A session can have up to 100,000 lines, 4 MiB per line and 5,000 recorded events.
 
-If a session changes while you review it, refresh the list after it finishes. Importing an unchanged session again into the same pomi project preserves the original trace and labels. A growing log can produce a new trace that overlaps an earlier import.
+If a session changes while you review it, refresh the list after it finishes. Importing an unchanged session again into the same Yoomi project preserves the original trace and labels. A growing log can produce a new trace that overlaps an earlier import.
 
 For command-line exports or OpenTelemetry, use **Import trace** below. To watch a file as it grows, use **Live trace**.
 
 ## Bring a real trace
 
-Choose **Import trace** and select a local UTF-8 file. Use **Live trace** to follow a path while the window is open. Either works before you create a project. Saving a first trace without a project creates one in the pomi folder in your home directory.
+Choose **Import trace** and select a local UTF-8 file. Use **Live trace** to follow a path while the window is open. Either works before you create a project. Saving a first trace without a project creates one in the Yoomi folder in your home directory.
 
 | Source | Input |
 | --- | --- |
@@ -97,7 +97,7 @@ Choose **Import trace** and select a local UTF-8 file. Use **Live trace** to fol
 
 For **Import trace** and **Live trace**, each file can have at most 2 MiB and 5,000 JSONL lines or spans. Export one session per file. Rotate long logs between runs. See the [Python API](api.md#agent-eval) for scripted imports. Third-party agents need to expose one of these formats. Signing into a review agent grants no access to the agents under test.
 
-**Import trace** also accepts one OTLP JSON envelope with up to 100 traces and 5,000 spans in total. Export nanosecond timestamps as strings. pomi groups spans locally by trace ID across all resources and scopes. Choose a trace by its position, span count and number of error spans. Review its steps and supply a case name and version before saving. Only the selected trace is imported. Live file monitoring and the Python preview and import calls still expect one trace at a time.
+**Import trace** also accepts one OTLP JSON envelope with up to 100 traces and 5,000 spans in total. Export nanosecond timestamps as strings. Yoomi groups spans locally by trace ID across all resources and scopes. Choose a trace by its position, span count and number of error spans. Review its steps and supply a case name and version before saving. Only the selected trace is imported. Live file monitoring and the Python preview and import calls still expect one trace at a time.
 
 A trace has three different signals.
 
@@ -121,7 +121,7 @@ If a task is unverified, add evidence with **Label task**. A successful runtime 
 
 ### Automatic diagnosis
 
-Open **Evaluate** and choose a failure. pomi groups up to 100 recent failures by the main symptom it can observe. Older failures remain selectable under **Other failures**. Open **Diagnose** to inspect any case locally, without connecting an agent or running a workflow.
+Open **Evaluate** and choose a failure. Yoomi groups up to 100 recent failures by the main symptom it can observe. Older failures remain selectable under **Other failures**. Open **Diagnose** to inspect any case locally, without connecting an agent or running a workflow.
 
 Try **RF-018** in version **1.7** of the sample project.
 
@@ -147,9 +147,9 @@ Try **RF-018** from version **1.7** in a new sample project. Both lookups failed
 | --- | --- |
 | Repeated after success | The same tool received the same recorded arguments again after a successful result. Check whether the data was still valid. Only consider reuse for safe, read-only operations. |
 | Retry after failure | A matching call followed an error. Check how often it failed again. A later success may be necessary for the task. |
-| Matching calls with uncertain order or result | Calls overlap, completion order is missing or the prior result is unknown. pomi offers no automatic retry experiment for these pairs. |
+| Matching calls with uncertain order or result | Calls overlap, completion order is missing or the prior result is unknown. Yoomi offers no automatic retry experiment for these pairs. |
 | Input growth | Within a branch, the peak recorded input reached at least twice the first measured input and grew by at least 1,024 tokens. This is a screening rule. Check cache reads and what the task required before trimming context. |
-| Subagent work | pomi shows explicit delegations, tokens in linked child requests when available, and time covered by timed child spans. Parallel and nested intervals count once. Child usage may already be included in run totals. |
+| Subagent work | Yoomi shows explicit delegations, tokens in linked child requests when available, and time covered by timed child spans. Parallel and nested intervals count once. Child usage may already be included in run totals. |
 
 The input rule needs a positive first measurement. A turn total or a cumulative token counter alone cannot establish growth. Missing cache counts stay unknown. A child invocation without linked usage does not imply zero cost. Separate child logs are never opened automatically.
 
@@ -172,9 +172,9 @@ Open **Diagnose → Harness diagnostics** on a labelled regression case and choo
 
 Filter the sample to **1.7** with all results selected. The eight runs used 5,828 tokens and six passed, or about 971 tokens per pass. Cost is unknown because the sample includes no prices.
 
-- **Tokens and cost per pass** divide total usage or reported cost, including failed and unverified work, by the number of passed tasks. Each metric needs at least one pass and complete measurements. Tokens require both input and output counts. pomi reads `total_cost_usd` when the final Claude Code `stream-json` result includes it.
+- **Tokens and cost per pass** divide total usage or reported cost, including failed and unverified work, by the number of passed tasks. Each metric needs at least one pass and complete measurements. Tokens require both input and output counts. Yoomi reads `total_cost_usd` when the final Claude Code `stream-json` result includes it.
 - **P95 duration** uses records with known duration. **Tool errors** count failed calls, including failures followed by a successful call.
-- **Long runtime** and **High token use** in Monitor require at least five measurements for the same source and version. pomi groups examples separately from your data and keeps answer-only records separate from executions. It flags values at least three times the group’s positive median, with a minimum of one second for duration or 1,000 tokens for usage.
+- **Long runtime** and **High token use** in Monitor require at least five measurements for the same source and version. Yoomi groups examples separately from your data and keeps answer-only records separate from executions. It flags values at least three times the group’s positive median, with a minimum of one second for duration or 1,000 tokens for usage.
 - **Long tool call** compares a step with its own run. For runs lasting at least one second, check calls that span at least half the run. Other work can overlap the call.
 
 ## Ask your own agent
@@ -183,7 +183,7 @@ Local checks run without AI. Use the picker beside the action to choose a signed
 
 ### Analyze several traces
 
-On **Home**, choose **Agent → Analyze traces**. Ask a question such as “How often did tasks fail when the runtime reported success?” Choose one version or all versions and a limit from 1 to 100. pomi selects the most recently saved executions, excluding answer-only results.
+On **Home**, choose **Agent → Analyze traces**. Ask a question such as “How often did tasks fail when the runtime reported success?” Choose one version or all versions and a limit from 1 to 100. Yoomi selects the most recently saved executions, excluding answer-only results.
 
 Choose **Preview analysis** and read the message before selecting **Send for analysis**. The agent receives your question, numbered rows, anonymous version groups, sample flags, task and runtime outcomes, tool counts, and available timing, token, and cost measurements. Names, raw events, inputs, answers, plans, and notes stay out of the summary. Avoid putting private details in your question.
 
@@ -193,13 +193,13 @@ Check the cited traces against the proposed explanation. Choose **Review proposa
 
 For a second opinion, open **Agent review**, inspect the proposed message and confirm the selected reviewer, its model and your remaining usage before choosing **Send for review**. Discovery can check program versions, sign-in status and configured model servers. The original log, case name, version and label text are excluded from the message. The adapter adds a review instruction and a response schema. A long trace contributes up to 128 steps with original numbering, prioritizing errors. Your account or provider may charge for the request.
 
-The answer contains an observation, a hypothesis, a next check and step references. References must exist in the message. Check the explanation yourself. An answer cannot update labels or start a run. Editing labels clears the old review. A custom agent is a program you trust to run on your machine. pomi cannot control everything the program itself does. See [agent setup](../README.md#your-agent-your-own-sign-in).
+The answer contains an observation, a hypothesis, a next check and step references. References must exist in the message. Check the explanation yourself. An answer cannot update labels or start a run. Editing labels clears the old review. A custom agent is a program you trust to run on your machine. Yoomi cannot control everything the program itself does. See [agent setup](../README.md#your-agent-your-own-sign-in).
 
 ## Plan and verify a change
 
 1. Open a trace and select **Plan a change**. Under **What to change**, choose **Prompt**, **Tools**, **Context**, **Memory**, **Workflow**, **Model**, **Model routing**, **Data**, **Fine-tuning**, **Reinforcement learning**, or **Other**.
 2. Pick **Correctness**, **Latency**, **Cost**, **Tokens**, or **Reliability** as the metric. Choose **Use starter** for an editable experiment and target, use the review’s next check, or write your own. A good target names what must improve and what must keep working. You can also [set a measurable suite goal](#check-a-suite-goal).
-3. Optionally choose **Attach a saved paper**. pomi copies the title and ID from the local library. Your notes and article text stay in the library. Choose **Save change**. Use **Edit change** to revise or remove the plan.
+3. Optionally choose **Attach a saved paper**. Yoomi copies the title and ID from the local library. Your notes and article text stay in the library. Choose **Save change**. Use **Edit change** to revise or remove the plan.
 4. For an investigation-only trace, choose **Label for regression** and save the input and expected answer. For a training example, verify on a separate case.
 5. For a prompt, [compare two instructions](#compare-two-prompts) on the same tasks. To check end-to-end behavior, apply the change in your own agent or [train a model](#send-corrections-to-train) on separate examples. Run reinforcement learning externally. Choose **Verify change** on the original regression case and select a candidate or [score a new version](#keep-a-regression-suite).
 
@@ -209,7 +209,7 @@ Saving the plan leaves your agent, labels, reviews, and scores unchanged. Plans 
 
 ### Check a suite goal
 
-In a manual plan or a proposal from your agent, choose **Set a suite goal**. The percentage applies to the whole comparison. pomi leaves the text in **Target** for you to interpret.
+In a manual plan or a proposal from your agent, choose **Set a suite goal**. The percentage applies to the whole comparison. Yoomi leaves the text in **Target** for you to interpret.
 
 | Metric | What the percentage means |
 | --- | --- |
@@ -230,10 +230,10 @@ In **Improve**, select a case saved for **Regression** and choose **Prompt exper
 
 Test the two instructions on one task or the whole baseline of up to 12 cases. Keep sample and real cases in separate baselines. On Windows, [use WSL 2](desktop.md#train-with-wsl-2) for agent requests.
 
-1. Enter the **Current instruction** you want to test. Leave it blank to run the control with just the task. pomi cannot recover an original system prompt from an imported trace.
-2. Write the **Candidate instruction** yourself or choose **Draft with agent**. For a draft, describe your goal, choose a finding if available and review the message. Your agent receives your goal, the optional current instruction, task and runtime status, local findings and any cited step metadata. pomi leaves out task inputs, reference answers, previous responses and raw logs. Check the proposed instruction and target against the evidence before saving.
+1. Enter the **Current instruction** you want to test. Leave it blank to run the control with just the task. Yoomi cannot recover an original system prompt from an imported trace.
+2. Write the **Candidate instruction** yourself or choose **Draft with agent**. For a draft, describe your goal, choose a finding if available and review the message. Your agent receives your goal, the optional current instruction, task and runtime status, local findings and any cited step metadata. Yoomi leaves out task inputs, reference answers, previous responses and raw logs. Check the proposed instruction and target against the evidence before saving.
 3. Choose **Save and review** to save the prompt plan locally. Choose the scope, name the candidate and check the selected agent, model and effort. A name like `refund-rule` creates two versions, `refund-rule` and `refund-rule (control)`. Both names must be unused.
-4. Review both messages. The same agent, model and effort receive the same numbered tasks with one instruction per request. pomi leaves out expected answers and prior responses. Approve both requests, then choose **Run experiment**. pomi saves the answers only when both requests succeed and the inputs still match. Your provider may charge for each request, including any earlier draft.
+4. Review both messages. The same agent, model and effort receive the same numbered tasks with one instruction per request. Yoomi leaves out expected answers and prior responses. Approve both requests, then choose **Run experiment**. Yoomi saves the answers only when both requests succeed and the inputs still match. Your provider may charge for each request, including any earlier draft.
 
 For a sample experiment, select **RF-018** in version **1.7** and try these instructions.
 
@@ -250,7 +250,7 @@ On **Experiment results**, review how the **Control** and **Candidate** answers 
 
 Reopen a saved experiment from **Improve** on the same case. Choose **Verify against original** to compare the candidate with the recorded baseline before [saving a decision](#record-a-decision). If the original suite or plan has changed, you can still read the paired results, but you need a fresh experiment to verify the change. Editing or deleting an answer from either test prevents the saved comparison from opening.
 
-A single pair of text responses cannot establish reliability or show whether tools, cost or latency improved. pomi leaves the production agent unchanged. To test the full workflow, rerun the agent in a test environment and [import fresh traces](#bring-a-real-trace).
+A single pair of text responses cannot establish reliability or show whether tools, cost or latency improved. Yoomi leaves the production agent unchanged. To test the full workflow, rerun the agent in a test environment and [import fresh traces](#bring-a-real-trace).
 
 ### Try a fix offline
 
@@ -260,11 +260,11 @@ On a fresh **Home** screen, open the sample project. On **RF-018** choose **Try 
 
 ### Run a workflow
 
-Use **Verify → Run workflow** on a regression case with a saved plan. This tests your own program on up to 12 labelled cases in one version. The program receives each task and the proposed change. It must implement the change for the comparison to be meaningful. pomi does not replay commands from a log or modify production code.
+Use **Verify → Run workflow** on a regression case with a saved plan. This tests your own program on up to 12 labelled cases in one version. The program receives each task and the proposed change. It must implement the change for the comparison to be meaningful. Yoomi does not replay commands from a log or modify production code.
 
 For structured optimizations use the [harness workflow protocol](harness-workflows.md). The following instructions cover regular text plans.
 
-Add a trusted test program to `~/.bluefold/workflows.json` (or `$POMI_HOME/workflows.json`). Use absolute paths on the computer running pomi. On Windows, run this in WSL 2. For example, try the [offline refund program](../examples/agent-eval/refund_workflow.py) with sample version **1.7** and the instruction “Return unknown when the lookup is unavailable.”
+Add a trusted test program to `~/.bluefold/workflows.json` (or `$YOOMI_HOME/workflows.json`). Use absolute paths on the computer running Yoomi. On Windows, run this in WSL 2. For example, try the [offline refund program](../examples/agent-eval/refund_workflow.py) with sample version **1.7** and the instruction “Return unknown when the lookup is unavailable.”
 
 ```json
 {
@@ -275,15 +275,15 @@ Add a trusted test program to `~/.bluefold/workflows.json` (or `$POMI_HOME/workf
 }
 ```
 
-Each process reads one JSON object from standard input with strings `task` and `instruction`. It writes one JSON object to standard output with a nonempty `response` string and optionally `inputTokens`, `outputTokens`, `costUsd`, `toolCalls`, `toolErrors` and `verdict` (pass, fail or unknown). For comparable external verdicts, return [the check identity and any state evidence](api.md#external-checks-and-state-evidence) on every attempt. To compare individual calls in **Replay & reproduce**, return [recorded steps](api.md#workflow-steps) alongside the response. pomi measures elapsed time including process startup. The expected answer and previous response stay local. Only enter text you are willing to send.
+Each process reads one JSON object from standard input with strings `task` and `instruction`. It writes one JSON object to standard output with a nonempty `response` string and optionally `inputTokens`, `outputTokens`, `costUsd`, `toolCalls`, `toolErrors` and `verdict` (pass, fail or unknown). For comparable external verdicts, return [the check identity and any state evidence](api.md#external-checks-and-state-evidence) on every attempt. To compare individual calls in **Replay & reproduce**, return [recorded steps](api.md#workflow-steps) alongside the response. Yoomi measures elapsed time including process startup. The expected answer and previous response stay local. Only enter text you are willing to send.
 
 The program runs without a shell in a temporary working directory with a temporary home, a minimal environment, a 60-second limit per case and a 128 KiB output limit. **Use a trusted test environment.** The process still runs as you. It can access files, call services, incur charges and change data. Keep credentials out of arguments. Use test accounts and make operations safe to repeat. Stopping a run cannot undo external actions.
 
-Review all inputs before approving. pomi saves the answers together only after every call succeeds and the settings and baseline still match. Choose **Compare with baseline** to review correctness, time and available measurements. Workflow labels are read-only. Edit the original case and run again to correct a label.
+Review all inputs before approving. Yoomi saves the answers together only after every call succeeds and the settings and baseline still match. Choose **Compare with baseline** to review correctness, time and available measurements. Workflow labels are read-only. Edit the original case and run again to correct a label.
 
 ### Inspect resource use
 
-In **Evaluate**, select a case and open **Highest usage**. pomi shows up to five tasks with the highest recorded cost, token usage, duration or tool calls for the selected version. It keeps sample and real runs separate. Failed tasks can consume resources even when the final runtime status is OK. A failure’s share of total tokens requires complete token counts and a positive total.
+In **Evaluate**, select a case and open **Highest usage**. Yoomi shows up to five tasks with the highest recorded cost, token usage, duration or tool calls for the selected version. It keeps sample and real runs separate. Failed tasks can consume resources even when the final runtime status is OK. A failure’s share of total tokens requires complete token counts and a positive total.
 
 Open a task to inspect its trace. A tool error alone cannot establish why the answer was wrong. When **Review experiment** is available, inspect the suggested change and target, edit them, and optionally set a numerical suite goal. Only **Save change** writes a plan. Keep the other settings fixed and use **Verify** to compare the results on the same cases.
 
@@ -299,7 +299,7 @@ The average pass rate, fraction passing at least once and fraction passing every
 
 ### Share a change review
 
-In **Regression**, choose a baseline and candidate. Apply any scoring rules and select **Review report**. Preview the Markdown, then copy it or choose **Save Markdown**. pomi does not send it anywhere. The export includes aggregate counts, coverage, limits, comparable measurements and reasons. It omits project and version identifiers, case names, user text, answers and notes. Check the figures for sensitivity before sharing.
+In **Regression**, choose a baseline and candidate. Apply any scoring rules and select **Review report**. Preview the Markdown, then copy it or choose **Save Markdown**. Yoomi does not send it anywhere. The export includes aggregate counts, coverage, limits, comparable measurements and reasons. It omits project and version identifiers, case names, user text, answers and notes. Check the figures for sensitivity before sharing.
 
 **Blocked** flags confirmed failures such as a regression, a remaining candidate error, a missed goal or a limit overrun. **Incomplete evidence** means a claim cannot be established, for example when references differ, checks are missing or data is simulated. **Ready for human review** still requires a decision. For repeated workflows the table compares one attempt, and the summary also checks all candidate executions against the applied limits. Missing usage stays unknown.
 
@@ -307,7 +307,7 @@ In **Regression**, choose a baseline and candidate. Apply any scoring rules and 
 
 To compare a candidate directly with recorded answers in a single request, open a saved **Prompt** plan on a regression case and choose **Verify change → Test prompt**. Choose **This case only** or **Full baseline (up to 12)**. The baseline must contain either all sample cases or all real cases. Enter a new **Candidate version**. Review the message and selected agent, check the consent box, and choose **Run prompt trial**. All selected inputs share one request.
 
-The request includes the proposed instruction and task inputs. Reference answers, previous responses, and runtime logs stay out. pomi scores the replies locally and records a new answer-only version. This tests text responses. It cannot verify tool use, production side effects, or execution costs. For that evidence, rerun the full agent in a test environment and [import its traces](#bring-a-real-trace).
+The request includes the proposed instruction and task inputs. Reference answers, previous responses, and runtime logs stay out. Yoomi scores the replies locally and records a new answer-only version. This tests text responses. It cannot verify tool use, production side effects, or execution costs. For that evidence, rerun the full agent in a test environment and [import its traces](#bring-a-real-trace).
 
 ### Record a decision
 
@@ -341,13 +341,13 @@ Store request totals including retries and failed work. Cost and tokens per pass
 
 Use **Check repeatability** with independent trials of one configuration against the selected baseline. Repeated responses are processed locally without creating traces. Include every trial, even if the response was empty. Run each case from a clean state, keep tools and permissions fixed, and check the exclusion counts before comparing rates. [Try the sample files](../examples/agent-eval/README.md).
 
-Include the [same check and fresh observations](#did-the-check-change) on every attempt. If a rule changes or a live run is mixed with replays, pomi excludes that case from the rates. Older files with verdicts alone can still show how often one configuration passed. The results flag these cases because the rule identity is unknown.
+Include the [same check and fresh observations](#did-the-check-change) on every attempt. If a rule changes or a live run is mixed with replays, Yoomi excludes that case from the rates. Older files with verdicts alone can still show how often one configuration passed. The results flag these cases because the rule identity is unknown.
 
 ## Send corrections to Train
 
 1. Select **Training examples** in the label editor for a reviewed input and its corrected answer. Only enter material suitable for training. Raw log content is never turned into a training example automatically.
 2. In **Post-training → Training examples**, choose SFT or DPO and select individual examples. DPO also needs an observed answer different from the preferred answer. Verify that preference yourself.
-3. Choose **Continue to Train**. pomi writes a separate training file and fills in the method and file on the new run. Choose an independent practice file and, optionally, a reserved test file. Check the model, compute target and settings before starting.
+3. Choose **Continue to Train**. Yoomi writes a separate training file and fills in the method and file on the new run. Choose an independent practice file and, optionally, a reserved test file. Check the model, compute target and settings before starting.
 4. After training, use **Open regression** to compare answers on the same labelled inputs.
 
 The handoff checks overlapping case names and normalized inputs across active training and regression labels. A fingerprint of an exported training input keeps it out of subsequent regression sets in the same project, even if you delete its trace. Project test questions are excluded from export. These checks cannot recognize paraphrases, related events or a file you take outside the workflow. Keep separate task families for training, iteration and final acceptance.

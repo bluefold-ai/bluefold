@@ -1,4 +1,4 @@
-"""Share one pomi project with coding assistants through a read-only MCP server."""
+"""Share one Yoomi project with coding assistants through a read-only MCP server."""
 
 import argparse
 import math
@@ -45,7 +45,7 @@ def create_server(project):
     from mcp.server.fastmcp import FastMCP
     from mcp.types import ToolAnnotations
 
-    server = FastMCP("pomi")
+    server = FastMCP("Yoomi")
     readonly = ToolAnnotations(readOnlyHint=True, destructiveHint=False, openWorldHint=False)
 
     def read(reference=None):
@@ -74,11 +74,11 @@ def main():
     options = parser.parse_args()
     root = options.project.expanduser().resolve()
     if not root.is_dir() or root == root.parent:
-        parser.error("Choose one existing pomi project folder.")
+        parser.error("Choose one existing Yoomi project folder.")
     try:
         server = create_server(str(root))
     except ImportError:
-        parser.error("Install the optional pomi[mcp] extra in this Python environment.")
+        parser.error("Install the optional yoomi[mcp] extra in this Python environment.")
     server.run(transport="stdio")
 
 

@@ -3,14 +3,14 @@ requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [project]
-name = "pomi"
-version = "0.2.4"
+name = "yoomi"
+version = "0.2.5"
 description = "An open-source agent for inference optimization, model improvement, and agent evaluation."
 readme = "README.md"
 license = "Apache-2.0"
 license-files = ["LICENSE", "NOTICE", "THIRD_PARTY_NOTICES.md"]
 requires-python = ">=3.11"
-authors = [{ name = "The pomi authors" }]
+authors = [{ name = "The Yoomi authors" }]
 keywords = ["ai-research", "machine-learning", "experiments", "agent-evaluation", "observability", "post-training", "fine-tuning", "lora", "evaluation", "agents"]
 classifiers = [
   "Development Status :: 3 - Alpha",
@@ -37,11 +37,11 @@ search = ["optuna>=4,<6"]
 mcp = ["mcp>=1.20,<2"]
 
 [project.scripts]
-pomi = "bluefold.cli:main"
+yoomi = "bluefold.cli:main"
 bluefold = "bluefold.cli:main"
 
 [tool.hatch.build.targets.wheel]
-packages = ["pomi", "bluefold"]
+packages = ["yoomi", "bluefold"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

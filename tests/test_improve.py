@@ -196,7 +196,7 @@ def test_cancel_stops_the_run_as_well(planner, new):
 
 
 def test_it_waits_for_a_run_that_is_still_going_on(planner, new):
-    """`pomi sample --start` and then `pomi improve run-0001`, one right after the other."""
+    """`yoomi sample --start` and then `yoomi improve run-0001`, one right after the other."""
     new("--max-steps", 100)
     planner.plan(propose(maxSteps=3))
     api.start(".", "run-0001")

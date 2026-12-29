@@ -49,13 +49,13 @@ def repo(tmp_path, monkeypatch):
 
 
 def wheel():
-    path = Path(f"pomi-{PATCH}-py3-none-any.whl")
-    dist = f"pomi-{PATCH}.dist-info"
+    path = Path(f"yoomi-{PATCH}-py3-none-any.whl")
+    dist = f"yoomi-{PATCH}.dist-info"
     with ZipFile(path, "w") as z:
         for src in Path("bluefold").rglob("*"):
             if src.is_file():
                 z.write(src)
-        z.writestr(dist + "/METADATA", f"Name: pomi\nVersion: {PATCH}\n")
+        z.writestr(dist + "/METADATA", f"Name: yoomi\nVersion: {PATCH}\n")
         z.writestr(dist + "/WHEEL", "Root-Is-Purelib: true\nTag: py3-none-any\n")
     return path
 

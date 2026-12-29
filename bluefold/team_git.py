@@ -28,7 +28,7 @@ def _checked(fn):
     @functools.wraps(fn)
     def wrapped(*args, **kwargs):
         if os.name != "posix":
-            raise Problem("Open pomi in WSL 2 to use team worktrees.", "not_supported")
+            raise Problem("Open Yoomi in WSL 2 to use team worktrees.", "not_supported")
         try:
             return fn(*args, **kwargs)
         except UnicodeDecodeError:
@@ -52,7 +52,7 @@ class _Repo:
         self.root = _canonical(path)
         executable = shutil.which("git")
         if not executable:
-            raise Problem("Install Git and restart pomi.", "not_found")
+            raise Problem("Install Git and restart Yoomi.", "not_found")
         self.git = os.path.abspath(executable)
         dot = self.root / ".git"
         if dot.is_symlink() or not (dot.is_file() or dot.is_dir()):

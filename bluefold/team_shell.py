@@ -1,6 +1,6 @@
 """Supervise an approved local command even if the detached job is killed.
 
-The command shares this helper's process group. Only the pomi worker holds
+The command shares this helper's process group. Only the Yoomi worker holds
 the write end of stdin, so EOF means nobody is supervising the command anymore.
 Run as an isolated Python script, with no project imports.
 """

@@ -26,7 +26,7 @@ print(json.dumps({"response": "accepted" if "receipt verified" in row["task"] el
 writeFileSync(join(env.BLUEFOLD_HOME, "workflows.json"), JSON.stringify({
   local: { name: "Returns test", command: [join(root, ".venv/bin/python"), "-I", program, calls] }
 }))
-const backend = spawn(join(root, ".venv/bin/pomi"), ["open", "--no-browser", "--port", "0"], { cwd: place, env })
+const backend = spawn(join(root, ".venv/bin/yoomi"), ["open", "--no-browser", "--port", "0"], { cwd: place, env })
 let browser, page
 try {
   const address = await new Promise((resolve, reject) => {

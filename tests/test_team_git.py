@@ -91,7 +91,7 @@ def test_stale_patch_checkout_and_modified_undo(repo):
     assert (root / "main.py").read_text() == "before\n"
     (root / "main.py").write_text("changed")
     with pytest.raises(Problem):
-        team.undo(root, tree, head, stamp)  # Identical contents do not prove pomi applied this.
+        team.undo(root, tree, head, stamp)  # Identical contents do not prove Yoomi applied this.
     (root / "main.py").write_text("before\n")
     (root / "new.py").unlink()
     team.apply(root, tree, head, stamp)

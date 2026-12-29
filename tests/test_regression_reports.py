@@ -46,7 +46,7 @@ def test_bad_policy(files, capsys, policy):
     run(capsys, 2, files + ["--policy", "PRIVATE.toml"])
 
 
-@pytest.mark.parametrize("previous", [b"pomi", b"Bluefold", b"Loopomi"])
+@pytest.mark.parametrize("previous", [b"Yoomi", b"Bluefold", b"pomi", b"Loopomi"])
 def test_invalid_input_replaces_green_reports(files, capsys, previous):
     args = [*files, "--markdown", "out/review.md", "--junit", "out/ci.xml"]
     run(capsys, 0, args)
@@ -54,10 +54,14 @@ def test_invalid_input_replaces_green_reports(files, capsys, previous):
     assert "PASSED" in md.read_text() and ET.parse(xml).getroot().get("errors") == "0"
     # A workflow can reuse the output files it generated before the rename.
     for path in (md, xml):
-        path.write_bytes(path.read_bytes().replace(b"pomi regression", previous + b" regression"))
+        data = path.read_bytes()
+        assert b"Yoomi regression" in data
+        path.write_bytes(data.replace(b"Yoomi regression", previous + b" regression"))
     Path("next").write_text("PRIVATE-invalid")
     run(capsys, 2, args)
     assert "INVALID" in md.read_text() and "PASSED" not in md.read_text()
+    assert md.read_text().startswith("# Yoomi regression\n")
+    assert ET.parse(xml).getroot().get("name") == "Yoomi regression"
     assert ET.parse(xml).getroot().get("errors") == "1"
     assert "PRIVATE" not in md.read_text() + xml.read_text()
     Path("next").write_text(json.dumps(ROW))
@@ -68,9 +72,9 @@ def test_reports_do_not_overwrite_inputs_or_each_other(files, capsys):
     known = Path("ref").read_bytes()
     run(capsys, 2, files + ["--markdown", "ref"])
     run(capsys, 2, files + ["--markdown", "review", "--junit", "./review"])
-    Path("review.md").write_text("# pomi regression guide\n", encoding="utf-8")
+    Path("review.md").write_text("# Yoomi regression guide\n", encoding="utf-8")
     run(capsys, 2, files + ["--markdown", "review.md"])
-    assert Path("review.md").read_text() == "# pomi regression guide\n"
+    assert Path("review.md").read_text() == "# Yoomi regression guide\n"
     run(capsys, 2, files + ["--markdown", "review", "--junit", "ref/bad"])
     assert not Path("review").exists() and Path("ref").read_bytes() == known
     assert {p.name for p in Path().glob(".tmp*")} == set()

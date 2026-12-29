@@ -19,7 +19,7 @@ from bluefold.engine import Problem
 from bluefold.engine.files import write_json
 
 TOKEN = "never-display-this-token"
-KEY_ENV = "POMI_GPU_BENCH"
+KEY_ENV = "YOOMI_GPU_BENCH"
 PROMPT = "private prompt"
 MESSAGES = [{"role": "user", "content": PROMPT}]
 
@@ -117,9 +117,9 @@ def test_invalid_targets_stay_offline(place, target):
         transport.describe(target)
 
 
-def test_previous_gpu_variable_keeps_saved_servers_usable(server, monkeypatch):
+@pytest.mark.parametrize("previous", ["BLUEFOLD_GPU_BENCH", "POMI_GPU_BENCH", "LOOPOMI_GPU_BENCH"])
+def test_previous_gpu_variable_keeps_saved_servers_usable(server, monkeypatch, previous):
     # One profile with an unrecognized variable would hide all the saved servers.
-    previous = "LOOPOMI_GPU_BENCH"
     key = model_servers.add("Previous", server.address, "lab/model", previous, {})
     monkeypatch.setenv(previous, TOKEN)
     assert {row["server"] for row in transport.options() if row["ready"]} == {key, server.key}
@@ -180,8 +180,9 @@ def test_response_limit_and_whole_request_deadline(server, monkeypatch):
 @pytest.mark.skipif(platforms.WINDOWS, reason="OpenSSH forwarding uses a private Unix socket")
 def test_private_ssh_forward_revalidated_and_closed_on_error(place, monkeypatch):
     write_json(computers.file(), dict(box=dict(host="user@lab")))
-    monkeypatch.setenv(KEY_ENV, TOKEN)
-    monkeypatch.setenv("LOOPOMI_GPU_BENCH", TOKEN)
+    keys = [KEY_ENV, "BLUEFOLD_GPU_BENCH", "POMI_GPU_BENCH", "LOOPOMI_GPU_BENCH"]
+    for key in keys:
+        monkeypatch.setenv(key, TOKEN)
     target = transport.describe(dict(computer="box", model="my-model", port=8123, keyEnv=KEY_ENV))
     assert target["host"] == "user@lab" and target["transport"] == "ssh"
     assert TOKEN not in json.dumps(target)
@@ -190,7 +191,7 @@ def test_private_ssh_forward_revalidated_and_closed_on_error(place, monkeypatch)
     stub.write_text(f"""#!{sys.executable}
 import http.client, json, os, sys, socket
 from pathlib import Path
-assert "{KEY_ENV}" not in os.environ and "LOOPOMI_GPU_BENCH" not in os.environ
+assert not set({keys!r}).intersection(os.environ)
 path, destination, port = sys.argv[sys.argv.index('-L') + 1].split(':')
 Path('forward.json').write_text(json.dumps(sys.argv[1:]))
 listener = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)

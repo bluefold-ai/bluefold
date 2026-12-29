@@ -1,5 +1,5 @@
 name: Offer a review
-description: Check one change, reproduce a result, or help maintain a specific part of pomi.
+description: Check one change, reproduce a result, or help maintain a specific part of Yoomi.
 title: "[Review] "
 body:
   - type: markdown

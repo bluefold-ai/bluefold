@@ -102,7 +102,7 @@ with os.fdopen(pipe, 'wb') as stream:
 
 
 def run(root: str, entry: str, function: str, task: str, *, check=None) -> dict:
-    """Invoke a selected function on disk. Only pomi judges the returned answer."""
+    """Invoke a selected function on disk. Only Yoomi judges the returned answer."""
     platforms.require_training()
     if check is not None:
         check()

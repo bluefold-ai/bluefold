@@ -30,7 +30,7 @@ def _credential(variable):
         return None
     value = os.environ.get(variable, "").strip()
     if not value or not value.isascii() or not value.isprintable() or " " in value:
-        raise Problem(f"Set a valid {variable} before starting pomi.", "agent_signed_out")
+        raise Problem(f"Set a valid {variable} before starting Yoomi.", "agent_signed_out")
     return value
 
 
@@ -97,7 +97,7 @@ def _forward(target):
                    "-o", "ForkAfterAuthentication=no", "-o", "PermitLocalCommand=no", "-o", "ForwardAgent=no",
                    "-o", "ExitOnForwardFailure=yes", "-o", "StrictHostKeyChecking=yes", "-o", "UpdateHostKeys=no",
                    "-L", f"{path}:127.0.0.1:{target['port']}", "--", target["host"]]
-        env = {k: v for k, v in os.environ.items() if not k.startswith(("BLUEFOLD_GPU_", "POMI_GPU_", "LOOPOMI_GPU_"))}
+        env = {k: v for k, v in os.environ.items() if not k.startswith(model_servers.GPU_ENV_PREFIXES)}
         try:
             child = subprocess.Popen(command, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
                                      stderr=subprocess.DEVNULL, env=env, **programs.SESSION)

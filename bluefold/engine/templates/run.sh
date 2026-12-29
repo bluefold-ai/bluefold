@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# This folder is one training run. It needs bash and uv (https://docs.astral.sh/uv/), not pomi.
+# This folder is one training run. It needs bash and uv (https://docs.astral.sh/uv/), not Yoomi.
 #
 #   bash run.sh                  train, then answer the practice questions
 #   bash run.sh train            train only

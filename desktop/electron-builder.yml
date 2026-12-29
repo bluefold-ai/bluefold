@@ -1,7 +1,7 @@
-# pomi Dev, which can be installed and open next to the published app.
+# Yoomi Dev, which can be installed and open next to the published app.
 # `npm run build:release` uses electron-builder.release.yml on top of this file.
 appId: org.bluefold.desktop.dev
-productName: pomi Dev
+productName: Yoomi Dev
 extraMetadata:
   name: bluefold-desktop-dev
 directories:
@@ -33,7 +33,7 @@ afterPack: ./include-runtime.cjs
 npmRebuild: false
 asar: true
 icon: build/icon.png
-artifactName: pomi-Dev-${version}-${os}-${arch}.${ext}
+artifactName: Yoomi-Dev-${version}-${os}-${arch}.${ext}
 publish: null
 mac:
   category: public.app-category.developer-tools

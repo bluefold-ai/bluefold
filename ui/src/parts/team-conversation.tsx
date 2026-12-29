@@ -154,7 +154,7 @@ export function Conversation({ project, team, worker, refresh }: TaskProps) {
       {!!turn.preview.history?.length && <details>
         <summary className="cursor-pointer font-medium focus-ring">Recent messages · {turn.preview.history.length}</summary>
         {turn.preview.history.map((item, index) => <p key={index} className="mt-2 whitespace-pre-wrap">
-          <strong>{item.type === "agent" ? provider[worker.agent] : item.type === "experiment" ? "pomi" : "You"}</strong> · {item.text}
+          <strong>{item.type === "agent" ? provider[worker.agent] : item.type === "experiment" ? "Yoomi" : "You"}</strong> · {item.text}
         </p>)}
       </details>}
       {turn.preview.handoff && <div>

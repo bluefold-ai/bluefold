@@ -231,7 +231,7 @@ export function TracePage({ project, id, comparison, onChange, research }: { res
       {trace.changeReportId && <ReportLink id={trace.changeReportId} />}
       {trace.changeReading && <ReadingMethod source={trace.changeReading} />}
       {trace.changePaper && <p className="text-xm text-muted-foreground [overflow-wrap:anywhere]">arXiv {trace.changePaper.id} · <span>{trace.changePaper.title}</span></p>}
-      {trace.changeKind === "rl" && <p className="text-xm text-muted-foreground">Run reinforcement learning outside pomi and import the results.</p>}
+      {trace.changeKind === "rl" && <p className="text-xm text-muted-foreground">Run reinforcement learning outside Yoomi and import the results.</p>}
       {training && windows && <p className="text-xm text-muted-foreground">Use WSL 2 for training.</p>}
       <p className="text-xm text-muted-foreground">{trace.use === "regression" ? "Apply the change in your agent, then compare the same case across versions."
         : trace.use === "train" ? "Keep training inputs out of regression. Verify your change on a separate case."

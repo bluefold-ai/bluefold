@@ -7,7 +7,7 @@ function bindUpdateSettings(web, origin, updates, checkbox) {
   }
   function handle(channel, action) {
     web.ipc.handle(channel, (event, ...args) => {
-      if (event.sender !== web || !trusted(event.senderFrame)) throw Error("Unavailable outside pomi")
+      if (event.sender !== web || !trusted(event.senderFrame)) throw Error("Unavailable outside Yoomi")
       return action(...args)
     })
   }

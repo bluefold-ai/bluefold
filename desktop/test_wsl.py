@@ -18,8 +18,8 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 HERE = Path(__file__).resolve().parent
-WINDOWS_WHEEL = r"C:\Users\someone\pomi app\update.whl"
-WINDOWS_PATH = r"C:\Program Files\pomi\resources\linux-runtime.tar.gz"
+WINDOWS_WHEEL = r"C:\Users\someone\Yoomi app\update.whl"
+WINDOWS_PATH = r"C:\Program Files\Yoomi\resources\linux-runtime.tar.gz"
 
 
 def mock(path, body):
@@ -50,7 +50,7 @@ def launch(command, env, home, version=None):
                 client.request("GET", "/", headers={"Cookie": cookie})
                 page = client.getresponse()
                 body = page.read()
-                assert page.status == 200 and b"<title>pomi</title>" in body
+                assert page.status == 200 and b"<title>Yoomi</title>" in body
                 assert (b"updated WSL page" in body) == bool(version)
             finally:
                 client.close()
@@ -95,7 +95,7 @@ esac""")
     # the authenticated package should supply the new UI and handshake.
     version = "9.8.7"
     package = base / f"runtime-{digest}/lib/python3.12/site-packages/bluefold"
-    wheel = home / "pomi app.whl"
+    wheel = home / "Yoomi app.whl"
     with zipfile.ZipFile(wheel, "w", zipfile.ZIP_DEFLATED) as archive:
         for source in package.rglob("*"):
             if source.is_file() and "__pycache__" not in source.parts:
@@ -106,7 +106,7 @@ esac""")
                 if name == "bluefold/web/index.html":
                     data += b"<!-- updated WSL page -->"
                 archive.writestr(name, data)
-        archive.writestr(f"pomi-{version}.dist-info/METADATA", f"Name: pomi\nVersion: {version}\n")
+        archive.writestr(f"yoomi-{version}.dist-info/METADATA", f"Name: yoomi\nVersion: {version}\n")
     env.update(WHEEL=str(wheel), WINDOWS_WHEEL=WINDOWS_WHEEL)
     update = [*command, digest, (HERE / "launch-update.py").read_text(encoding="utf-8"), WINDOWS_WHEEL]
     wheel_hash = hashlib.sha256(wheel.read_bytes()).hexdigest()
@@ -123,6 +123,6 @@ if __name__ == "__main__":
     args = parser.parse_args()
     if sys.platform != "linux":
         parser.error("Run on Linux with an archive built for this CPU")
-    with tempfile.TemporaryDirectory(prefix="pomi WSL ") as folder:
+    with tempfile.TemporaryDirectory(prefix="Yoomi WSL ") as folder:
         exercise(args.archive.resolve(strict=True), Path(folder))
     print("Verified checksum rejection, cold and cached starts, wheel update, rollback, handshake, UI and shutdown.")

@@ -121,7 +121,7 @@ window.bluefoldExperiment = (() => {
     const { k, rows, before, after, fixed, regressed, recovered, met } = result
     const example = recording === window.bluefoldRecording
     return [
-      "# pomi · From paper to experiment",
+      "# Yoomi · From paper to experiment",
       "",
       "Inspired by [Wang et al., Self-Consistency Improves Chain of Thought Reasoning in Language Models](https://arxiv.org/abs/2203.11171v4), ICLR 2023.",
       "",

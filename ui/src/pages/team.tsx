@@ -201,7 +201,7 @@ export default function TeamPage({ project, workspace = "agent", intent }: { pro
   const windows = useNativeWindows()
   if (!project || windows) return <div className="mx-auto max-w-xl px-6 pt-[20vh]">
     <h1 className="text-lg font-semibold">Team</h1>
-    <p className="mt-2 text-sm text-muted-foreground">{windows ? "Restart pomi with WSL to run project agents."
+    <p className="mt-2 text-sm text-muted-foreground">{windows ? "Restart Yoomi with WSL to run project agents."
       : "Choose or create a project in the title bar to start a team."}</p>
   </div>
   return <Sessions key={project} project={project} workspace={workspace} intent={intent} />

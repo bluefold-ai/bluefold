@@ -134,7 +134,7 @@ function Finder({ context, recent, open }: { context: Context; recent: Entry[]; 
     <DialogDescription className="sr-only">Search pages, project records and saved research questions on this computer.</DialogDescription>
     <div className="flex items-center gap-3 px-4 py-3">
       <Search className="size-4 shrink-0 text-muted-foreground" />
-      <input ref={input} autoFocus autoComplete="off" spellCheck={false} aria-label="Search pomi" role="combobox"
+      <input ref={input} autoFocus autoComplete="off" spellCheck={false} aria-label="Search Yoomi" role="combobox"
         aria-autocomplete="list" aria-controls={list} aria-expanded aria-activedescendant={active ? list + index : undefined}
         className="h-7 min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-muted-foreground"
         placeholder="Search pages, cases, experiments…" value={query} onChange={e => { setHighlight(""); setQuery(e.target.value) }}

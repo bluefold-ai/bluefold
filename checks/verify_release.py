@@ -31,7 +31,7 @@ class ReleaseRedirect(HTTPRedirectHandler):
 
 
 def fetch(url):
-    request = Request(url, headers={"User-Agent": "pomi-release-check", "Cache-Control": "no-cache"})
+    request = Request(url, headers={"User-Agent": "Yoomi-release-check", "Cache-Control": "no-cache"})
     return build_opener(ReleaseRedirect()).open(request, timeout=60)
 
 
@@ -50,7 +50,7 @@ def retry(label, operation, delays=(2, 5, 10)):
 
 def release_brand(version):
     # The public installer and its signed patch predate the rename.
-    return "Bluefold" if version in ("0.2.3", "0.2.4") else "pomi"
+    return "Bluefold" if version in ("0.2.3", "0.2.4") else "Yoomi"
 
 
 def installers(version):
