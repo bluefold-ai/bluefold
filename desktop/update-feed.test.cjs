@@ -10,9 +10,9 @@ const { runtime } = require("./update-runtime.json")
 const { publicKey, privateKey } = crypto.generateKeyPairSync("ed25519")
 const version = "0.10.0"
 const stable = { tag_name: "v" + version, draft: false, prerelease: false }
-const latest = "https://api.github.com/repos/bluefold-ai/bluefold/releases/latest"
-const updates = "https://bluefold-ai.github.io/bluefold/updates.json"
-const base = "https://github.com/bluefold-ai/bluefold/releases/download/v0.10.0/"
+const latest = "https://api.github.com/repos/bluefold-ai/yoomi/releases/latest"
+const updates = "https://bluefold-ai.github.io/yoomi/updates.json"
+const base = "https://github.com/bluefold-ai/yoomi/releases/download/v0.10.0/"
 const bytes = Buffer.from("Yoomi")
 const sha256 = crypto.createHash("sha256").update(bytes).digest("hex")
 const files = names(version).map(name => ({ name, sha256, size: bytes.length }))
@@ -140,7 +140,7 @@ test("a patch requires the pinned signature, exact tag, patch schema and install
     fetch: async url => {
       if (url === latest) return Response.json({ ...stable, tag_name: "v" + hint.desktop })
       if (url === updates) return Response.json(hint)
-      assert.equal(url, "https://github.com/bluefold-ai/bluefold/releases/download/v0.2.123/Yoomi-update.json")
+      assert.equal(url, "https://github.com/bluefold-ai/yoomi/releases/download/v0.2.123/Yoomi-update.json")
       return new Response(raw)
     }
   })

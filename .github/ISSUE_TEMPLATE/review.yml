@@ -6,7 +6,7 @@ body:
     attributes:
       value: |
         If you already have a specific issue or PR in mind, you can comment there instead.
-        [Browse the six areas](https://github.com/bluefold-ai/bluefold/blob/main/MAINTAINERS.md#areas) and pick a scope that works for you.
+        [Browse the six areas](https://github.com/bluefold-ai/yoomi/blob/main/MAINTAINERS.md#areas) and pick a scope that works for you.
         This form is public. Leave out contact information, raw traces, account details, private prompts and credentials.
   - type: dropdown
     id: area

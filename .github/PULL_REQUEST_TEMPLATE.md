@@ -12,4 +12,4 @@
 
 <!-- If you compared two versions, include one case that improved or regressed and what stayed fixed. -->
 
-<!-- See https://github.com/bluefold-ai/bluefold/blob/main/CONTRIBUTING.md for tests and rules on data, network access and trace readers. -->
+<!-- See https://github.com/bluefold-ai/yoomi/blob/main/CONTRIBUTING.md for tests and rules on data, network access and trace readers. -->

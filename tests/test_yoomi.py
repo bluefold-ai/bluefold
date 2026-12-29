@@ -52,6 +52,6 @@ def test_installed_commands_and_modules(tmp_path):
 def test_website_and_packaged_update_paths_are_stable():
     root = Path(__file__).resolve().parents[1]
     feed = (root / "desktop/update-feed.cjs").read_text()
-    assert "https://bluefold-ai.github.io/bluefold/updates.json" in feed
-    assert "https://api.github.com/repos/bluefold-ai/bluefold/releases/latest" in feed
-    assert "https://github.com/bluefold-ai/bluefold/releases/download/" in feed
+    assert "https://bluefold-ai.github.io/yoomi/updates.json" in feed
+    assert "https://api.github.com/repos/bluefold-ai/yoomi/releases/latest" in feed
+    assert "https://github.com/bluefold-ai/yoomi/releases/download/" in feed

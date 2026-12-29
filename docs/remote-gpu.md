@@ -206,7 +206,7 @@ Use `http://127.0.0.1:18000/v1` in Yoomi. The SSH tunnel carries requests to the
 
 ## Connect the desktop assistant
 
-The **Remote GPU** form is available in [Bluefold 0.1.3](https://github.com/bluefold-ai/bluefold/releases/tag/v0.1.3) and later. On 0.0.1–0.1.2, choose **Bluefold → Check for Updates… → Update**.
+The **Remote GPU** form is available in [Bluefold 0.1.3](https://github.com/bluefold-ai/yoomi/releases/tag/v0.1.3) and later. On 0.0.1–0.1.2, choose **Bluefold → Check for Updates… → Update**.
 
 1. If the endpoint needs a bearer token, set it in the environment that starts Yoomi. Use a dedicated variable such as `YOOMI_GPU_KEY`. If using a shell, start Yoomi from that same shell. An app launched from a desktop icon might have a different environment.
 2. Open **Agents → Remote GPU → Add model server**. Enter a unique name, base URL and exact model ID. Enter the variable **name** in **Key environment variable**, or leave it blank for a server without authentication.

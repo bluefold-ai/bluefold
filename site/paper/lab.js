@@ -218,7 +218,7 @@
     if (recording !== example) return
     const label = button.id === "share" ? "Copy link" : "Copy comparison link"
     const query = new URLSearchParams({ k: study.k, q: study.rows[index].id })
-    const url = "https://bluefold-ai.github.io/bluefold/paper/?" + query + hash
+    const url = "https://bluefold-ai.github.io/yoomi/paper/?" + query + hash
     try {
       await navigator.clipboard.writeText(url)
       get("order-share").textContent = "Copy comparison link"

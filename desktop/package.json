@@ -6,7 +6,7 @@
   "main": "main.cjs",
   "author": "Yoomi",
   "license": "Apache-2.0",
-  "homepage": "https://github.com/bluefold-ai/bluefold",
+  "homepage": "https://github.com/bluefold-ai/yoomi",
   "scripts": {
     "icons": "node icons.cjs",
     "build": "npm run icons && electron-builder --publish never",

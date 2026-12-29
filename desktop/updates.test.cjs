@@ -76,12 +76,12 @@ test("0.0.1 can install the next signed patch in its release series", async t =>
 
 test("a patch only downloads the signed wheel after approval and restarts offline", async t => {
   const f = fixture(t, { bundled: "0.2.1", version: "0.2.123", schema: 2 })
-  const root = "https://github.com/bluefold-ai/bluefold/releases/download/v0.2.123/"
+  const root = "https://github.com/bluefold-ai/yoomi/releases/download/v0.2.123/"
   await f.controller.check()
   assert.equal(f.controller.snapshot().kind, "restart")
   assert.deepEqual(f.requests, [
-    "https://api.github.com/repos/bluefold-ai/bluefold/releases/latest",
-    "https://bluefold-ai.github.io/bluefold/updates.json",
+    "https://api.github.com/repos/bluefold-ai/yoomi/releases/latest",
+    "https://bluefold-ai.github.io/yoomi/updates.json",
     root + "Yoomi-update.json"
   ])
   await f.controller.download()

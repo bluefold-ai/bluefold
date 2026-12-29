@@ -1,6 +1,6 @@
 # How many test prompts reuse a training template?
 
-[Explore the 40 test messages in Yoomi Labs](https://bluefold-ai.github.io/bluefold/labs/template-overlap/) or reproduce the counts locally. Run this from the repository root with Python 3.11 or later. The audit uses the standard library and needs no network, model, or GPU.
+[Explore the 40 test messages in Yoomi Labs](https://bluefold-ai.github.io/yoomi/labs/template-overlap/) or reproduce the counts locally. Run this from the repository root with Python 3.11 or later. The audit uses the standard library and needs no network, model, or GPU.
 
 ```sh
 python3 examples/template-overlap/audit.py
