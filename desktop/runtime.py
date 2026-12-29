@@ -3,7 +3,7 @@
     uv run --no-project python desktop/runtime.py desktop/runtime
 
 Use an empty output directory. Launch bin/python3 (python.exe on Windows)
-with -I -B -m bluefold.desktop, or -I -B -m bluefold for the command line.
+with -I -B -m bluefold.desktop, or -I -B -m loopomi for the command line.
 No virtual environment or system Python is needed.
 """
 
@@ -69,7 +69,7 @@ def python_archive(work, url, digest):
         shutil.copyfile(cached, archive)
         if matches():
             return archive
-    request = urllib.request.Request(url, headers={"User-Agent": "Bluefold-desktop"})
+    request = urllib.request.Request(url, headers={"User-Agent": "Loopomi-desktop"})
     with urllib.request.urlopen(request, timeout=120) as response, archive.open("wb") as out:
         shutil.copyfileobj(response, out)
     if not matches():
@@ -101,11 +101,16 @@ def unpack(work):
 def prepare(runtime, manifest):
     # Console launchers embed the absolute build path, including the Windows exe.
     scripts = runtime / BIN
-    if WINDOWS:
-        (scripts / "bluefold.exe").unlink()
-        (scripts / "bluefold.cmd").write_text('@"%~dp0..\\python.exe" -I -B -m bluefold %*\n', encoding="ascii")
-    else:
-        (scripts / "bluefold").write_text('#!/bin/sh\nexec "$(dirname "$0")/python3" -I -B -m bluefold "$@"\n', encoding="ascii")
+    # Keep the legacy command available to existing jobs after an upgrade.
+    launchers = {}
+    for command in ("loopomi", "bluefold"):
+        if WINDOWS:
+            (scripts / f"{command}.exe").unlink()
+            (scripts / f"{command}.cmd").write_text(f'@"%~dp0..\\python.exe" -I -B -m {command} %*\n', encoding="ascii")
+            launchers[f"{command}.exe"] = f"{command}.cmd"
+        else:
+            (scripts / command).write_text(f'#!/bin/sh\nexec "$(dirname "$0")/python3" -I -B -m {command} "$@"\n', encoding="ascii")
+            launchers[command] = command
 
     # Keep all bundled licence files. Drop local wheel locations and timestamps.
     site = runtime / SITE
@@ -117,8 +122,8 @@ def prepare(runtime, manifest):
             if path.name in {"uv_cache.json", "direct_url.json"}:
                 (info / path.name).unlink(missing_ok=True)
                 continue
-            if path.name in {"bluefold", "bluefold.exe"}:
-                row = [path.with_name("bluefold.cmd" if WINDOWS else "bluefold").as_posix(), "", ""]
+            if path.name in launchers:
+                row = [path.with_name(launchers[path.name]).as_posix(), "", ""]
             rows.append(row)
         with record.open("w", encoding="utf-8", newline="") as f:
             csv.writer(f).writerows(rows)
@@ -155,7 +160,7 @@ def build(output):
         constraints = work / "constraints.txt"
         constraints.write_text(CONSTRAINTS, encoding="ascii")
         subprocess.run([*uv, "build", "--wheel", "--python", python, "-o", wheels, ROOT], cwd=work, check=True)
-        (wheel,) = wheels.glob("bluefold-*.whl")
+        (wheel,) = wheels.glob("loopomi-*.whl")
         # Older uv versions split absolute constraint filenames at spaces.
         subprocess.run([*uv, "pip", "install", "--python", python, "--link-mode", "copy",
                         "--only-binary", ":all:", "-c", constraints.name, wheel.relative_to(work)], cwd=work, check=True)
@@ -163,24 +168,25 @@ def build(output):
         prepare(runtime, manifest)
 
         # Exercise a path containing spaces, away from the checkout and user packages.
-        moved = runtime.rename(work / "Bluefold Runtime")
+        moved = runtime.rename(work / "Loopomi Runtime")
         env = {**os.environ, "BLUEFOLD_HOME": str(work / "home"), "UV_OFFLINE": "1"}
         run = [moved / PYTHON, "-I", "-B"]
-        check = """import sys, pathlib, ssl, sqlite3, backports.zstd, bluefold.desktop
+        check = """import sys, pathlib, ssl, sqlite3, backports.zstd, bluefold.desktop, loopomi
 from importlib.metadata import version
 from bluefold.engine.tools import uv
 from bluefold.agent_ingest import binary_supported
 assert binary_supported()
 root = pathlib.Path(sys.argv[1])
 assert pathlib.Path(sys.prefix).samefile(root)
-assert version("bluefold") == bluefold.__version__
+assert version("loopomi") == loopomi.__version__ == bluefold.__version__
 assert pathlib.Path(bluefold.__file__).resolve().is_relative_to(root)
 assert pathlib.Path(uv()).samefile(sys.argv[2])
 assert (pathlib.Path(bluefold.__file__).parent / "web/index.html").is_file()
 """
         binary = moved / BIN / ("uv.exe" if WINDOWS else "uv")
         subprocess.run([*run, "-c", check, moved, binary], cwd=work, env=env, check=True)
-        subprocess.run([*run, "-m", "bluefold", "--version"], cwd=work, env=env, check=True)
+        for command in ("loopomi", "bluefold"):
+            subprocess.run([*run, "-m", command, "--version"], cwd=work, env=env, check=True)
         subprocess.run([binary, "--version"], cwd=work, env=env, check=True)
         if output.exists():
             output.rmdir()

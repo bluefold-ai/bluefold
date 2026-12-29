@@ -345,7 +345,7 @@ export default function TrainingComparisonPage({ project, runs, candidate, basel
       : <section className="grid gap-3 border-t border-border pt-4">
         <SectionHeader title={options.length ? "Choose a different comparison" : "Start with a finished run"}
           description={options.length ? "This pair is unavailable. Select a finished run and a different baseline." :
-            "Finish a run in Bluefold and ask the practice questions before and after training."} />
+            "Finish a run in Loopomi and ask the practice questions before and after training."} />
         <div className="flex flex-wrap items-center gap-2">
           {options.length > 0 && <Button variant="outline" asChild><a href={at("training-compare", options[0].run)}>Choose runs</a></Button>}
           <Button variant="outline" asChild><a href={at("runs")}>View runs</a></Button>

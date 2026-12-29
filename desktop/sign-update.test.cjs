@@ -35,7 +35,7 @@ function fixture(t, { assetVersion = version, schema = 1, runtime = 1 } = {}) {
   })
   const sums = path.join(dir, "SHA256SUMS")
   fs.writeFileSync(sums, files.map(f => f.sha256 + "  " + f.name + "\n").join(""))
-  const output = path.join(dir, "Bluefold-update.json")
+  const output = path.join(dir, "Loopomi-update.json")
   const run = (...args) => spawnSync(process.execPath, ["sign-update.cjs", "--dir", dir, ...args], { cwd: repo, encoding: "utf8" })
   const sign = (...args) => run("--key", key, ...args)
   function rejected(result) {
@@ -59,6 +59,20 @@ test("offline signing creates a pinned, verifiable release and never overwrites 
   envelope.payload = Buffer.from("{}").toString("base64")
   fs.writeFileSync(f.output, JSON.stringify(envelope))
   assert.equal(f.run("--verify").status, 1)
+})
+
+test("historical signed releases verify with their original runtime and filenames", t => {
+  for (const [assetVersion, schema] of [["0.2.3", 1], ["0.2.4", 2]]) {
+    const f = fixture(t, { assetVersion, schema, runtime: 6 })
+    const args = ["--version", assetVersion, ...(schema === 2 ? ["--patch"] : [])]
+    const signed = f.sign(...args)
+    assert.equal(signed.status, 0, signed.stderr)
+    const raw = fs.readFileSync(path.join(f.dir, "Bluefold-update.json"))
+    assert.deepEqual(verifyManifest(raw, f.publicKey, assetVersion), { schema, version: assetVersion, runtime: 5, files: f.files })
+    assert.equal(f.run("--verify", ...args).status, 0)
+    assert.equal(f.run("--verify", ...args, "--runtime", "6").status, 1)
+    assert.equal(fs.existsSync(f.output), false)
+  }
 })
 
 test("patch signing uses the explicit patch version and only the matching wheel", t => {

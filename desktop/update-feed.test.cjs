@@ -4,7 +4,7 @@ const fs = require("node:fs")
 const os = require("node:os")
 const path = require("node:path")
 const crypto = require("node:crypto")
-const { check, download, newer, names, verifyManifest } = require("./update-feed.cjs")
+const { check, download, newer, names, manifestName, releaseRuntime, verifyManifest } = require("./update-feed.cjs")
 const { runtime } = require("./update-runtime.json")
 
 const { publicKey, privateKey } = crypto.generateKeyPairSync("ed25519")
@@ -13,7 +13,7 @@ const stable = { tag_name: "v" + version, draft: false, prerelease: false }
 const latest = "https://api.github.com/repos/bluefold-ai/bluefold/releases/latest"
 const updates = "https://bluefold-ai.github.io/bluefold/updates.json"
 const base = "https://github.com/bluefold-ai/bluefold/releases/download/v0.10.0/"
-const bytes = Buffer.from("Bluefold")
+const bytes = Buffer.from("Loopomi")
 const sha256 = crypto.createHash("sha256").update(bytes).digest("hex")
 const files = names(version).map(name => ({ name, sha256, size: bytes.length }))
 const wheel = files.find(f => f.name.endsWith(".whl"))
@@ -28,7 +28,7 @@ function sign(data) {
 }
 
 function target(t) {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "Bluefold updates "))
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "Loopomi updates "))
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }))
   return path.join(dir, wheel.name)
 }
@@ -41,6 +41,19 @@ test("compare stable versions numerically, refusing ambiguous tags", () => {
   for (const invalid of [null, 2, "v0.1.2", "01.2.3", "1.2", "1.2.3.4", "1.2.3\n", "1.0.0-beta", "1.0.0+meta", "9007199254740992.0.0"]) {
     assert.throws(() => newer(invalid, version))
     assert.throws(() => newer(version, invalid))
+  }
+})
+
+test("only the two existing releases retain Bluefold asset names and runtime", () => {
+  for (const [tag, product] of [["0.2.3", "Bluefold"], ["0.2.4", "Bluefold"], ["0.2.5", "Loopomi"], ["0.3.0", "Loopomi"]]) {
+    const legacy = product === "Bluefold"
+    assert.equal(manifestName(tag), product + "-update.json")
+    assert.equal(releaseRuntime(tag), legacy ? 5 : runtime)
+    assert.deepEqual(names(tag, 2), [product.toLowerCase() + "-" + tag + "-py3-none-any.whl"])
+    assert.equal(names(tag)[1], product + "-" + tag + "-mac-arm64.dmg")
+    const other = (legacy ? "loopomi" : "bluefold") + "-" + tag + "-py3-none-any.whl"
+    const patch = { schema: 2, version: tag, runtime: releaseRuntime(tag), files: [{ ...wheel, name: other }] }
+    assert.throws(() => verifyManifest(sign(patch), publicKey, tag), /invalid file/)
   }
 })
 
@@ -127,7 +140,7 @@ test("a patch requires the pinned signature, exact tag, patch schema and install
     fetch: async url => {
       if (url === latest) return Response.json({ ...stable, tag_name: "v" + hint.desktop })
       if (url === updates) return Response.json(hint)
-      assert.equal(url, "https://github.com/bluefold-ai/bluefold/releases/download/v0.2.123/Bluefold-update.json")
+      assert.equal(url, "https://github.com/bluefold-ai/bluefold/releases/download/v0.2.123/Loopomi-update.json")
       return new Response(raw)
     }
   })
@@ -159,7 +172,7 @@ test("requests are anonymous, confined to GitHub and bound to the release versio
     return Response.redirect(cdn)
   }
   assert.deepEqual(await check("0.1.0", publicKey, { fetch }), { raw, manifest: payload })
-  assert.deepEqual(seen, [latest, base + "Bluefold-update.json", cdn])
+  assert.deepEqual(seen, [latest, base + "Loopomi-update.json", cdn])
   const mismatch = async address => address === latest ? Response.json({ ...stable, tag_name: "v0.10.1" }) : new Response(raw)
   await assert.rejects(check("0.1.0", publicKey, { fetch: mismatch }), /does not match/)
 })
@@ -199,7 +212,7 @@ test("download verified bytes, report progress and never overwrite a file", asyn
 
 test("reject and remove incomplete, oversized, modified and cancelled files", async t => {
   const destination = target(t)
-  for (const data of ["short", "Bluefold!", "bluefold"]) {
+  for (const data of ["short", "Loopomi!", "loopomi"]) {
     await assert.rejects(download(version, wheel, destination, { fetch: async () => new Response(data) }))
     assert.equal(fs.existsSync(destination), false)
   }

@@ -28,7 +28,7 @@ def test_rows_are_read_from_json_lines_and_csv(place):
 @pytest.mark.parametrize("row, message", [
     ({"prompt": "a"}, "missing response"),
     ({"prompt": " ", "response": "b"}, "row 1"),
-    ({"prompt": "a", "answr": "c"}, "missing response. Columns Bluefold does not know: answr"),
+    ({"prompt": "a", "answr": "c"}, "missing response. Columns Loopomi does not know: answr"),
     ({"messages": [{"role": "assistant", "content": "a"}]}, "row 1"),
     ({"prompt": "a", "messages": [], "response": "b"}, "either prompt or messages"),
     ([1], "row 1"),

@@ -28,7 +28,7 @@ class _Login:
         self.cancelled = threading.Event()
         self.worker = threading.Thread(target=self.run, name="claude-login", daemon=True)
         self.state = "waiting"
-        self.message = "Finish signing in to Claude Code in your browser. Bluefold will check automatically."
+        self.message = "Finish signing in to Claude Code in your browser. Loopomi will check automatically."
 
     def view(self):
         return dict(id=self.id, account=self.profile.id, state=self.state, message=self.message)
@@ -54,7 +54,7 @@ class _Login:
         if self.cancelled.is_set():
             return
         with tempfile.TemporaryDirectory(prefix="bluefold-login-") as folder:
-            # Keep stdin open for the browser callback. Never accept an authorization code in Bluefold.
+            # Keep stdin open for the browser callback. Never accept an authorization code in Loopomi.
             with subprocess.Popen(
                 [self.path, "auth", "login"], env=agents.environment(), cwd=folder,
                 stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, **programs.SESSION,

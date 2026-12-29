@@ -26,7 +26,7 @@ function Row({ c, onChange }: { c: Computer; onChange: () => void }) {
       <div className="flex items-start gap-2">
         <Button size="sm" variant="ghost" loading={act.going} onClick={() => act.run(async () => { await call("look_at_computer", { name: c.name }); onChange() })}><RotateCw aria-hidden="true" />Refresh</Button>
         <ForgetResource name={c.name} disabled={act.going} loading={false}
-          description="Remove the saved SSH connection from Bluefold. Files on the remote computer will stay in place."
+          description="Remove the saved SSH connection from Loopomi. Files on the remote computer will stay in place."
           forget={() => void act.run(async () => { await call("forget_computer", { name: c.name }); onChange() })} />
       </div>
     </li>
@@ -59,7 +59,7 @@ export function ComputersPage() {
           : <NoResources reset={reset} />}
       </div>}
       <section className="grid min-w-0 gap-4">
-        <SectionHeader title="Connect a computer" description="Bluefold uses your SSH keys and settings. Make sure you can connect without a password." />
+        <SectionHeader title="Connect a computer" description="Loopomi uses your SSH keys and settings. Make sure you can connect without a password." />
         <form className="grid gap-4" onSubmit={e => { e.preventDefault(); void act.run(async () => { await call("add_computer", { name: name.trim(), host: host.trim() }); setName(""); setHost(""); reset(); reload() }) }}>
           <div className="grid gap-4 sm:grid-cols-2">
             <Field><FieldLabel htmlFor="host">Address</FieldLabel><Input id="host" disabled={act.going} aria-describedby="host-help" autoComplete="off" spellCheck={false} autoCapitalize="none" value={host} onChange={e => setHost(e.target.value)} placeholder="user@192.168.1.20" /><FieldDescription id="host-help">Or an SSH alias</FieldDescription></Field>

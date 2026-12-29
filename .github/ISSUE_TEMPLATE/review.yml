@@ -1,5 +1,5 @@
 name: Offer a review
-description: Check one change, reproduce a result, or help maintain a specific part of Bluefold.
+description: Check one change, reproduce a result, or help maintain a specific part of Loopomi.
 title: "[Review] "
 body:
   - type: markdown

@@ -48,7 +48,7 @@ class Window(ThreadingHTTPServer):
 
 class Handler(BaseHTTPRequestHandler):
     protocol_version = "HTTP/1.1"
-    server_version, sys_version = "Bluefold", ""
+    server_version, sys_version = "Loopomi", ""
 
     def log_message(self, *args):
         pass
@@ -80,15 +80,15 @@ class Handler(BaseHTTPRequestHandler):
         if self.headers.get("Host") not in (f"127.0.0.1:{self.server.server_port}", f"localhost:{self.server.server_port}") or self.headers.get("Origin"):
             return self.wrong("Only programs on this computer can ask here", "refused", 403)
         if not secrets.compare_digest((self.headers.get("Authorization") or "").encode(), f"Bearer {endpoint.key()}".encode()):
-            return self.wrong("The key is missing or wrong. Print it with: bluefold serve", "wrong_key", 401)
+            return self.wrong("The key is missing or wrong. Print it with: loopomi serve", "wrong_key", 401)
         try:
             return work()
         except Problem as e:
             return self.wrong(str(e), e.code, {"not_found": 404, "busy": 503}.get(e.code, 400))
         except (TypeError, ValueError, KeyError, AttributeError) as e:
-            return self.wrong(f"Bluefold did not understand this request ({type(e).__name__}: {e})", "bad_input", 400)
+            return self.wrong(f"Loopomi did not understand this request ({type(e).__name__}: {e})", "bad_input", 400)
         except Exception as e:  # noqa: BLE001
-            return self.wrong(f"Something in Bluefold went wrong ({type(e).__name__}: {e})"[:1500], "tool_failed", 500)
+            return self.wrong(f"Something in Loopomi went wrong ({type(e).__name__}: {e})"[:1500], "tool_failed", 500)
 
     def wrong(self, text, code, status):
         self.json(dict(error=dict(message=text, type="invalid_request_error" if status < 500 else "server_error", param=None, code=code)), status)
@@ -108,10 +108,10 @@ class Handler(BaseHTTPRequestHandler):
             return self.reply(403, b"Refused", "text/plain")
         if key := parse_qs(at.query).get("key"):
             if not secrets.compare_digest(key[0], self.server.key):
-                return self.reply(403, b"This address is no longer valid. Open the window again with: bluefold", "text/plain")
+                return self.reply(403, b"This address is no longer valid. Open the window again with: loopomi", "text/plain")
             return self.reply(303, Location="/", Set_Cookie=f"bluefold_{self.server.server_port}={self.server.key}; Path=/; HttpOnly; SameSite=Strict")
         if not self.known():
-            return self.reply(403, b"Open the window from a terminal with: bluefold", "text/plain")
+            return self.reply(403, b"Open the window from a terminal with: loopomi", "text/plain")
         if at.path.startswith("/papers/"):
             return self.paper(at.path.removeprefix("/papers/").removesuffix(".pdf"))
         if at.path.startswith("/paper-figures/"):
@@ -160,7 +160,7 @@ class Handler(BaseHTTPRequestHandler):
         if (path := urlsplit(self.path).path).startswith("/v1/"):
             return self.other_tool(self.complete if path == "/v1/chat/completions" else lambda: self.wrong(f"Nothing at {path}", "not_found", 404))
         if not self.ours() or not self.known():
-            return self.json(dict(error="Open the window again with: bluefold", code="refused", detail=None, link=None), 403)
+            return self.json(dict(error="Open the window again with: loopomi", code="refused", detail=None, link=None), 403)
         at = urlsplit(self.path)
         try:
             if at.path == "/upload":
@@ -177,9 +177,9 @@ class Handler(BaseHTTPRequestHandler):
         except Problem as e:
             self.json(e.as_dict(), 400)
         except (TypeError, ValueError, KeyError) as e:
-            self.json(dict(error="Bluefold did not understand this request", code="bad_input", detail=f"{type(e).__name__}: {e}", link=None), 400)
+            self.json(dict(error="Loopomi did not understand this request", code="bad_input", detail=f"{type(e).__name__}: {e}", link=None), 400)
         except Exception as e:  # noqa: BLE001 - the person in front of the window has to see something
-            self.json(dict(error=f"Something in Bluefold went wrong ({type(e).__name__})", code="tool_failed", detail=str(e)[:1500], link=None), 500)
+            self.json(dict(error=f"Something in Loopomi went wrong ({type(e).__name__})", code="tool_failed", detail=str(e)[:1500], link=None), 500)
 
     def length(self, most):
         size = int(self.headers.get("Content-Length") or 0)
@@ -238,7 +238,7 @@ def serve(project=None, port=None, browser=True, tools=False, *, desktop=None):
         print("The window is already open. " + ("Opening it again" if browser else f"Its address: {found}"), flush=True)
         return webbrowser.open(found) if browser else None
     if not (WEB / "index.html").is_file():
-        raise Problem("The window's files are missing. Install Bluefold again", "tool_failed")
+        raise Problem("The window's files are missing. Install Loopomi again", "tool_failed")
     try:
         window = Window(PORT if port is None else port)
     except OSError:
@@ -257,7 +257,7 @@ def serve(project=None, port=None, browser=True, tools=False, *, desktop=None):
         help()
         print("\nAnswering until Ctrl+C.", flush=True)
     else:
-        print(f"Bluefold is open at {address}\nClose it with Ctrl+C. Runs go on without it.", flush=True)
+        print(f"Loopomi is open at {address}\nClose it with Ctrl+C. Runs go on without it.", flush=True)
     if browser:
         threading.Timer(0.3, webbrowser.open, [address]).start()
     try:

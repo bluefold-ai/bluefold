@@ -36,7 +36,7 @@ pairs = [dict(prompt=f"Refund request {i}", chosen=f"Review receipt {i}", reject
 write(Path("pairs.jsonl"), lines(pairs))
 write(Path("mixed.jsonl"), lines(pairs + [dict(prompt="Why?", response="Because.")]))
 `], { cwd: place, env })
-const backend = spawn(join(root, ".venv/bin/bluefold"), ["open", "--no-browser", "--port", "0"], { cwd: place, env })
+const backend = spawn(join(root, ".venv/bin/loopomi"), ["open", "--no-browser", "--port", "0"], { cwd: place, env })
 let browser, page
 try {
   const address = await new Promise((resolve, reject) => {

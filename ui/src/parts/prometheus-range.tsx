@@ -116,7 +116,7 @@ export function PrometheusRange({ initial }: { initial?: RangeReport }) {
       <Dropzone inputLabel="Prometheus range JSON" accept=".json" disabled={action.going} onFiles={([file]) => read(file)}
         onReject={() => void action.run(async () => { throw new Error("Choose one JSON report.") })}
         className="min-h-0 flex-row flex-wrap justify-between gap-2 rounded-lg border-border bg-transparent p-3 text-left">
-        <span className="min-w-0 flex-1 basis-56 text-xs leading-5 text-muted-foreground">Prometheus query_range JSON · 4 MiB max · Parsed by Bluefold’s local service. Only the model filter applies.</span>
+        <span className="min-w-0 flex-1 basis-56 text-xs leading-5 text-muted-foreground">Prometheus query_range JSON · 4 MiB max · Parsed by Loopomi’s local service. Only the model filter applies.</span>
         <DropzoneTrigger size="sm">Open range JSON</DropzoneTrigger>
       </Dropzone>
     </>}

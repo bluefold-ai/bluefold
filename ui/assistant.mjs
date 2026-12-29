@@ -34,7 +34,7 @@ elif "Simulate each case" in text:
 else:
     raise ValueError("Unexpected agent request")
 `)
-const backend = spawn(join(root, ".venv/bin/bluefold"), ["open", "--no-browser", "--port", "0"], { cwd: place, env })
+const backend = spawn(join(root, ".venv/bin/loopomi"), ["open", "--no-browser", "--port", "0"], { cwd: place, env })
 let browser, page
 try {
   const address = await new Promise((resolve, reject) => {

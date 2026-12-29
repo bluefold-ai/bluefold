@@ -167,7 +167,7 @@ def unpack(z, name):
         try:
             from backports import zstd
         except ImportError:
-            raise Problem("The package backports.zstd is missing, which opens Inspect's .eval files. Install Bluefold again, or convert the log: inspect log convert --to json", "tool_failed") from None
+            raise Problem("The package backports.zstd is missing, which opens Inspect's .eval files. Install Loopomi again, or convert the log: inspect log convert --to json", "tool_failed") from None
     z.fp.seek(info.header_offset)
     head = z.fp.read(30)  # https://pkware.cachefly.net/webdocs/casestudies/APPNOTE.TXT 4.3.7
     z.fp.seek(info.header_offset + 30 + int.from_bytes(head[26:28], "little") + int.from_bytes(head[28:30], "little"))
@@ -423,7 +423,7 @@ def recognise(path, given):
             return inspect(path, given, given.get("samples") or [])
         if "higher_is_better" in given or "lm_eval_version" in given:
             raise Problem(f"{path.name} holds only the averages. Run lm-eval with --log_samples and give the samples_ file")
-        raise Problem(f"{path.name}: no results that Bluefold knows. It reads lm-eval, Inspect, promptfoo, and tables")
+        raise Problem(f"{path.name}: no results that Loopomi knows. It reads lm-eval, Inspect, promptfoo, and tables")
     if not isinstance(given, list) or not given or not all(isinstance(r, dict) for r in given):
         raise Problem(f"{path.name} holds no rows")
     if all("doc_id" in r and ("doc" in r or "doc_hash" in r) for r in given):

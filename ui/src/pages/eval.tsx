@@ -52,7 +52,7 @@ function ImportPage({ project, ensureProject, onSaved }: Connection) {
     })
   }
   return <div className="mx-auto grid min-w-0 w-full max-w-3xl gap-5">
-    <PageHeader title="Import a trace" actions={<Button size="sm" variant="ghost" asChild><a href={at("eval")}><ArrowLeft />Back to monitor</a></Button>} description="Bluefold saves steps, timing, status, usage and links between matching calls. Messages, tool names, arguments and original IDs stay out." />
+    <PageHeader title="Import a trace" actions={<Button size="sm" variant="ghost" asChild><a href={at("eval")}><ArrowLeft />Back to monitor</a></Button>} description="Loopomi saves steps, timing, status, usage and links between matching calls. Messages, tool names, arguments and original IDs stay out." />
     <Dropzone inputLabel="Runtime log" disabled={action.going} onFiles={([file]) => open(file)}
       className="min-h-0 items-start gap-3 rounded-lg border border-border bg-transparent p-4 text-left sm:flex-row sm:items-center sm:justify-between">
       <DropzoneHeader className="items-start">
@@ -96,7 +96,7 @@ function ImportPage({ project, ensureProject, onSaved }: Connection) {
           <label className="grid min-w-0 gap-1.5 text-xm font-medium">Version<Input required maxLength={40} value={version} onChange={e => setVersion(e.target.value)} placeholder="v1" /></label>
           <Button className="h-field" type="submit" loading={action.going} disabled={!name.trim() || !version.trim()}>Save trace</Button>
         </div>
-        <p className="text-xm text-muted-foreground">Use the same case name across versions to compare them. {!project && "Saving creates a new project in your Bluefold folder."}</p>
+        <p className="text-xm text-muted-foreground">Use the same case name across versions to compare them. {!project && "Saving creates a new project in your Loopomi folder."}</p>
       </form>
       {log.snapshot.notes.map(n => <p key={n} className="text-sm text-muted-foreground">{n}</p>)}
     </div>}

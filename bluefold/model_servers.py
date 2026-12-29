@@ -13,8 +13,8 @@ def _profile(name, address, model, key_env=None):
         raise Problem("Give the model server a name of up to 80 characters")
     if not isinstance(model, str) or not model.strip() or model.strip().startswith("-") or len(model) > 256 or not model.isprintable():
         raise Problem("Enter the model ID served by this endpoint")
-    if key_env is not None and (not isinstance(key_env, str) or not re.fullmatch(r"BLUEFOLD_GPU_[A-Z0-9_]{1,115}", key_env)):
-        raise Problem("Use an environment variable name such as BLUEFOLD_GPU_KEY or leave it blank")
+    if key_env is not None and (not isinstance(key_env, str) or not re.fullmatch(r"(?:LOOPOMI|BLUEFOLD)_GPU_[A-Z0-9_]{1,115}", key_env)):
+        raise Problem("Use an environment variable name such as LOOPOMI_GPU_KEY or leave it blank")
     if not isinstance(address, str) or len(address) > 2048 or not address.isascii() or re.search(r"[\s\x00-\x1f\x7f?#\\]", address):
         raise Problem("Enter a base URL without credentials, a query or a fragment")
     try:

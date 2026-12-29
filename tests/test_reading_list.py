@@ -117,7 +117,7 @@ def test_a_feed_is_read_within_bounds(monkeypatch, data, packed, fails):
     else:
         assert blogs._read("https://lab.example/feed") == b"<rss/>"
     (request,) = asked
-    assert not request.has_header("Cookie") and not request.has_header("Authorization") and request.get_header("User-agent").startswith("Bluefold/")
+    assert not request.has_header("Cookie") and not request.has_header("Authorization") and request.get_header("User-agent").startswith("Loopomi/")
 
 
 def test_one_silent_source_does_not_stop_the_others(monkeypatch):

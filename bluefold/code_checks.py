@@ -21,7 +21,7 @@ _SOCKET = "/var/run/docker.sock"
 _DOCKER_PATHS = ("/usr/bin/docker", "/usr/local/bin/docker", "/opt/homebrew/bin/docker",
                  "/Applications/Docker.app/Contents/Resources/bin/docker")
 _ENV = {"PATH": os.defpath}
-_UNAVAILABLE = "Paired tests require local Docker and the pinned Python 3.11.14 slim image. Bluefold never downloads it."
+_UNAVAILABLE = "Paired tests require local Docker and the pinned Python 3.11.14 slim image. Loopomi never downloads it."
 _FAILED = "Could not run the same unittest cases. Select self-contained Python tests and all their local imports."
 _TIMEOUT = "A test run exceeded the time or resource limit. Try a smaller set of cases."
 

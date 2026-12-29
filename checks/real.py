@@ -2,7 +2,7 @@
 
 python checks/real.py --model-dir FOLDER [--tool TOOL] [name ...]     names: basic kill close pause nan zero elsewhere offline same axolotl dpo
 
-Needs: bluefold tools install trl (or the tool you name, and axolotl for that check). Results go to a new folder under $BLUEFOLD_HOME/checks.
+Needs: loopomi tools install trl (or the tool you name, and axolotl for that check). Results go to a new folder under $BLUEFOLD_HOME/checks.
 """
 
 import argparse
@@ -22,12 +22,12 @@ HERE = Path(__file__).resolve().parent.parent
 SAMPLE = HERE / "bluefold/engine/samples"
 HOME = Path(os.environ.get("BLUEFOLD_HOME") or Path.home() / ".bluefold").absolute()
 WORK = HOME / "checks" / time.strftime("%Y%m%d-%H%M%S")
-Bluefold = Path(sys.executable).parent / "bluefold"
+Loopomi = Path(sys.executable).parent / "loopomi"
 SYSTEM = "Reply with one word, the team for this message: BILLING, SHIPPING, ACCOUNT, PRODUCT or SALES."
 
 
-def bluefold(*args, fails=False):
-    done = subprocess.run([str(Bluefold), *map(str, args), "--project", str(WORK), "--json"], capture_output=True, text=True, env={**os.environ, "BLUEFOLD_HOME": str(HOME)})
+def loopomi(*args, fails=False):
+    done = subprocess.run([str(Loopomi), *map(str, args), "--project", str(WORK), "--json"], capture_output=True, text=True, env={**os.environ, "BLUEFOLD_HOME": str(HOME)})
     lines = [json.loads(x) for x in done.stdout.splitlines()]
     if fails:
         assert done.returncode and "error" in lines[-1], done.stdout + done.stderr
@@ -38,13 +38,13 @@ def bluefold(*args, fails=False):
 
 def new(*args, files=("train", "practice", "test"), folder=SAMPLE):
     given = [x for part, f in zip(("train", "practice", "test"), files, strict=True) for x in ("--" + part, folder / f"{f}.jsonl")]
-    return bluefold("new", *given, "--model-dir", MODEL, "--system", SYSTEM, "--max-new-tokens", 8, "--max-length", 256, *(() if "--tool" in args else ("--tool", TOOL)), *args)
+    return loopomi("new", *given, "--model-dir", MODEL, "--system", SYSTEM, "--max-new-tokens", 8, "--max-length", 256, *(() if "--tool" in args else ("--tool", TOOL)), *args)
 
 
 def until(run, test, seconds=90):
     end = time.monotonic() + seconds
     while time.monotonic() < end:
-        found = bluefold("watch", run, "--once")
+        found = loopomi("watch", run, "--once")
         if test(found["status"]):
             return found["status"]
         time.sleep(0.5)
@@ -68,7 +68,7 @@ def basic():
     secret = [json.loads(x)["prompt"] for x in (SAMPLE / "test.jsonl").read_text().splitlines()]
     assert not any(q in f.read_text() for q in secret for f in folder.rglob("*") if f.is_file()), "a test question is in the job folder"
     assert all(set(json.loads(x)) == {"id", "input"} for x in (folder / "questions/practice.jsonl").read_text().splitlines())
-    bluefold("run", run, "--detach")
+    loopomi("run", run, "--detach")
     live = until(run, lambda s: s["step"] >= 5)
     # Memory is measured every ten seconds, and on the chip this run can be over before that.
     assert live["state"] == "running", "the loss could only be read after the run"
@@ -77,12 +77,12 @@ def basic():
     assert status["practiceLossAfter"] < status["practiceLossBefore"]
     fields = {"step", "loss", "learningRate", "tokens", "seconds"} | ({"gradNorm"} if TOOL != "mlx-lm" else set())
     assert set([r for r in metrics(run) if "loss" in r][-1]) - {"memory"} == fields, metrics(run)[-2]
-    assert "answers first" in bluefold("release", run, fails=True)
-    before, after = bluefold("answer", run, "--base"), bluefold("answer", run)
-    assert "not been released" in bluefold("answer", run, "--test", fails=True)
-    bluefold("release", run)
-    test = bluefold("answer", run, "--test")
-    assert "already used" in bluefold("release", run, fails=True)
+    assert "answers first" in loopomi("release", run, fails=True)
+    before, after = loopomi("answer", run, "--base"), loopomi("answer", run)
+    assert "not been released" in loopomi("answer", run, "--test", fails=True)
+    loopomi("release", run)
+    test = loopomi("answer", run, "--test")
+    assert "already used" in loopomi("release", run, fails=True)
     other = new("--max-steps", 2)
     assert other["testQuestionsUsed"]
     return f"practice loss {status['practiceLossBefore']:.3g} to {status['practiceLossAfter']:.3g}; right answers on practice {before['matches']} to {after['matches']} of {after['rows']}, on test {test['matches']} of {test['rows']}"
@@ -91,23 +91,23 @@ def basic():
 def kill():
     """2: kill -9 halfway."""
     run = new("--max-steps", 4000 if TOOL != "mlx-lm" else 400)["run"]
-    bluefold("run", run, "--detach")
+    loopomi("run", run, "--detach")
     status = until(run, lambda s: s["step"] >= 4 and "trainingPid" in s)
     os.kill(status["trainingPid"], signal.SIGKILL)
     status = until(run, lambda s: s["state"] != "running", 20)
-    row = next(r for r in bluefold("runs") if r["run"] == run)
+    row = next(r for r in loopomi("runs") if r["run"] == run)
     assert status["state"] == "failed" and "killed" in status["reason"] and row["state"] == "failed" and "testQuestions" not in row, row
     assert not left_over()
     shutil.rmtree(WORK / "runs" / run)
-    row = next(r for r in bluefold("runs") if r["run"] == run)
+    row = next(r for r in loopomi("runs") if r["run"] == run)
     assert row["state"] == "failed" and "killed" in row["reason"]
     return row["reason"]
 
 
 def pause():
-    """3: kill -STOP and -CONT, then bluefold stop. Shorter limits than the default two minutes."""
+    """3: kill -STOP and -CONT, then loopomi stop. Shorter limits than the default two minutes."""
     run = new("--max-steps", 4000 if TOOL != "mlx-lm" else 400, "--stall-seconds", 5, "--stall-factor", 3)["run"]
-    bluefold("run", run, "--detach")
+    loopomi("run", run, "--detach")
     status = until(run, lambda s: s["step"] >= 4 and "trainingPid" in s)
     os.kill(status["trainingPid"], signal.SIGSTOP)
     stalled = until(run, lambda s: s["state"] == "stalled", 60)
@@ -115,7 +115,7 @@ def pause():
     until(run, lambda s: s["state"] == "running" and s["step"] > stalled["step"], 30)
     status = until(run, lambda s: "trainingPid" in s)
     os.kill(status["trainingPid"], signal.SIGSTOP)  # stopping must also work on a paused run
-    ended = bluefold("stop", run)["status"]
+    ended = loopomi("stop", run)["status"]
     assert ended["state"] == "stopped" and not left_over(), ended
     return f"{stalled['reason']}, then running again, then stopped"
 
@@ -125,26 +125,26 @@ def close():
     env = {**os.environ, "BLUEFOLD_HOME": str(HOME)}
     group = lambda s: s.get("group")  # noqa: E731
     run = new("--max-steps", 4000 if TOOL != "mlx-lm" else 400)["run"]
-    first = subprocess.Popen([str(Bluefold), "run", run, "--project", str(WORK)], stdout=subprocess.DEVNULL, env=env, start_new_session=True)
+    first = subprocess.Popen([str(Loopomi), "run", run, "--project", str(WORK)], stdout=subprocess.DEVNULL, env=env, start_new_session=True)
     status = until(run, lambda s: s["step"] >= 3 and "trainingPid" in s)
     os.killpg(first.pid, signal.SIGKILL)
     status = until(run, lambda s: s["step"] >= status["step"] + 3, 30)
-    second = subprocess.Popen([str(Bluefold), "watch", run, "--json", "--project", str(WORK)], stdout=subprocess.PIPE, text=True, env=env)
+    second = subprocess.Popen([str(Loopomi), "watch", run, "--json", "--project", str(WORK)], stdout=subprocess.PIPE, text=True, env=env)
     assert [r["step"] for r in json.loads(second.stdout.readline())["metrics"]][:3] == [0, 1, 2]
     os.kill(status["watcher"], signal.SIGKILL)  # now even the watcher
     # The last look of the old one may already show more steps, so wait for a new watcher as well.
     picked = until(run, lambda s: s["step"] >= status["step"] + 3 and s.get("watcher") not in (None, status["watcher"]), 30)
     assert group(picked) == group(status)
-    assert bluefold("stop", run)["status"]["state"] == "stopped"
+    assert loopomi("stop", run)["status"]["state"] == "stopped"
     steps = [r["step"] for line in second.stdout for r in json.loads(line)["metrics"]]
     assert second.wait() == 0 and steps == sorted(steps) and not left_over()
 
     run = new("--max-steps", 4000 if TOOL != "mlx-lm" else 400)["run"]
-    bluefold("run", run, "--detach")
+    loopomi("run", run, "--detach")
     status = until(run, lambda s: s["step"] >= 3)
     os.kill(status["watcher"], signal.SIGKILL)
     os.killpg(group(status), signal.SIGKILL)
-    row = next(r for r in bluefold("runs") if r["run"] == run)
+    row = next(r for r in loopomi("runs") if r["run"] == run)
     assert row["state"] == "failed" and "disappeared" in row["reason"], row
     return "went on, picked up again, stopped from another process; " + row["reason"]
 
@@ -152,8 +152,8 @@ def close():
 def nan():
     """4: a learning rate that breaks the run."""
     run = new("--max-steps", 40, "--learning-rate", 1e30)["run"]
-    bluefold("run", run)
-    status = bluefold("watch", run, "--once")["status"]
+    loopomi("run", run)
+    status = loopomi("watch", run, "--once")["status"]
     assert status["state"] == "failed" and "not a number" in status["reason"] and not left_over(), status
     return status["reason"]
 
@@ -161,14 +161,14 @@ def nan():
 def zero():
     """5: a learning rate of zero."""
     run = new("--max-steps", 6, "--learning-rate", 0)["run"]
-    bluefold("run", run)
-    status = bluefold("watch", run, "--once")["status"]
+    loopomi("run", run)
+    status = loopomi("watch", run, "--once")["status"]
     assert status["state"] == "finished" and status["practiceLoss"] == "not_down", status
     return f"{status['practiceLossBefore']} and {status['practiceLossAfter']}"
 
 
 def elsewhere():
-    """6: the copied folder runs without Bluefold, comes back the same, and is refused after one change."""
+    """6: the copied folder runs without Loopomi, comes back the same, and is refused after one change."""
     run = new("--max-steps", 10, "--learning-rate", 0.001)["run"]
     away = WORK / "other-computer"
     shutil.copytree(WORK / "runs" / run, away)
@@ -176,26 +176,26 @@ def elsewhere():
     tools.mkdir()
     (tools / "uv").symlink_to(shutil.which("uv"))
     env = {"PATH": f"{tools}:/usr/bin:/bin", "HOME": os.environ["HOME"], "HF_HUB_CACHE": str(HOME / "models")}
-    assert not shutil.which("bluefold", path=env["PATH"])
+    assert not shutil.which("loopomi", path=env["PATH"])
     done = subprocess.run(["bash", str(away / "run.sh")], env=env, cwd="/", capture_output=True, text=True)
     assert not done.returncode, done.stdout[-2000:]
-    bluefold("run", run)
-    bluefold("answer", run)
+    loopomi("run", run)
+    loopomi("answer", run)
 
     row = json.loads((text := (away / "data/train.jsonl").read_text()).splitlines()[0])
     last = row["completion"][0] if "completion" in row else row["messages"][-1]
     last["content"] = "SALES" if last["content"] != "SALES" else "BILLING"
     (away / "data/train.jsonl").write_text(json.dumps(row) + "\n" + text.split("\n", 1)[1])
-    refused = bluefold("import", "--job", away, fails=True)
+    refused = loopomi("import", "--job", away, fails=True)
     assert "data/train.jsonl" in refused
     (away / "data/train.jsonl").write_text(text)
     for name in ("config.yaml", "questions/practice.jsonl"):
         old = (away / name).read_text()
         (away / name).write_text(old + "\n")
-        assert name in bluefold("import", "--job", away, fails=True)
+        assert name in loopomi("import", "--job", away, fails=True)
         (away / name).write_text(old)
 
-    back = bluefold("import", "--job", away)
+    back = loopomi("import", "--job", away)
     assert back["state"] == "finished" and back["run"] != run and back["answers"]["practice"]["rows"] == 40, back
     plain = lambda name: [{k: v if TOOL != "mlx-lm" or not isinstance(v, float) else float(f"{v:.2g}") for k, v in r.items() if k not in ("seconds", "memory")} for r in metrics(name)]  # noqa: E731
     said = lambda name: [(a["id"], a["response"]) for a in map(json.loads, (WORK / "runs" / name / "answers/practice.jsonl").read_text().splitlines())]  # noqa: E731
@@ -223,7 +223,7 @@ def axolotl():
 
     made = new("--tool", "axolotl")
     assert made["configCheck"] == "config accepted by Axolotl, not run", made
-    assert "only exported" in bluefold("run", made["run"], fails=True)
+    assert "only exported" in loopomi("run", made["run"], fails=True)
     folder = Path(made["folder"])
     good = (folder / "config.yaml").read_text()
     for wrong in (good + "learning_rte: 1\n", good.replace("micro_batch_size: 4", "micro_batch_size: four")):
@@ -279,7 +279,7 @@ def same_mlx():
     text = own.read_text() if own else json.loads((MODEL / "tokenizer_config.json").read_text())["chat_template"]
     given.write_text("{{ '#' }}" + text)
     run = new("--max-steps", 6, "--batch", 32, "--learning-rate", 0.001, "--chat-template", given)
-    bluefold("run", run["run"])
+    loopomi("run", run["run"])
     code = """
 import json, types, answer, mlx.core as mx, mlx.nn as nn
 from pathlib import Path
@@ -313,7 +313,7 @@ print(json.dumps([len(rows), total / count]))
     command = [str(tools.find(TOOL) / "bin/mlx_lm.lora"), "--config", "config.yaml", "--test", "--data", str(practice), "--batch-size", "1", "--test-batches", "-1"]
     done = subprocess.run(command, cwd=folder, env=env, capture_output=True, text=True)
     theirs = float(done.stdout.split("Test loss ")[1].split(",")[0])
-    status = bluefold("watch", run["run"], "--once")["status"]
+    status = loopomi("watch", run["run"], "--once")["status"]
     ours = json.loads((folder / "out/practice-loss.json").read_text())[-1]
     assert math.isclose(mine, status["practiceLossAfter"], rel_tol=1e-3), (mine, status)
     assert abs(theirs - ours["asMlxLmCountsIt"]) < 0.001, (theirs, ours)
@@ -323,7 +323,7 @@ print(json.dumps([len(rows), total / count]))
 def same_loss():
     """Training and answering show the same text: the loss the tool reports is measured again, with the tokens that answer.py makes and only their answers."""
     made = new("--max-steps", 20, "--learning-rate", 0.001)
-    bluefold("run", made["run"])
+    loopomi("run", made["run"])
     code = """
 import json, torch, answer
 from engine import Engine
@@ -350,7 +350,7 @@ print(json.dumps([loss(None), loss("out")]))
     done = subprocess.run([str(tools.find(TOOL) / "bin/python"), "-c", code], cwd=made["folder"], env=env, capture_output=True, text=True)
     assert not done.returncode, done.stderr[-2500:]
     before, after = json.loads(done.stdout.splitlines()[-1])
-    status = bluefold("watch", made["run"], "--once")["status"]
+    status = loopomi("watch", made["run"], "--once")["status"]
     theirs = status["practiceLossBefore"], status["practiceLossAfter"]
     assert math.isclose(before, theirs[0], rel_tol=2e-3) and math.isclose(after, theirs[1], rel_tol=1e-2), (before, after, theirs)
     return f"practice loss {theirs[0]:.4f} and {theirs[1]:.4f}, measured again {before:.4f} and {after:.4f}"
@@ -367,11 +367,11 @@ def dpo():
         (pairs / f"{part}.jsonl").write_text("".join(json.dumps(r) + "\n" for r in made))
     shutil.copy(SAMPLE / "test.jsonl", pairs)
     run = new("--method", "dpo", "--max-steps", 15, "--learning-rate", 0.0005, "--eval-every", 15, folder=pairs)["run"]
-    bluefold("run", run)
-    status = bluefold("watch", run, "--once")["status"]
+    loopomi("run", run)
+    status = loopomi("watch", run, "--once")["status"]
     assert status["state"] == "finished" and status["practiceLoss"] == "down", status
     assert math.isclose(status["practiceLossBefore"], math.log(2), rel_tol=0.01)  # DPO starts at ln 2
-    answers = bluefold("answer", run)
+    answers = loopomi("answer", run)
     return f"practice loss {status['practiceLossBefore']:.3g} to {status['practiceLossAfter']:.3g}, {answers['rows']} answers"
 
 

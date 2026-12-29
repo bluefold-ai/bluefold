@@ -1,4 +1,4 @@
-"""Client defaults shared by windows using the same Bluefold home."""
+"""Client defaults shared by windows using the same Loopomi home."""
 
 from .engine import Problem
 from .engine.api import call

@@ -1,4 +1,4 @@
-"""The training tools that Bluefold adds: their jobs, and the steps in train.py that need no model. Real training is in checks/real.py."""
+"""The training tools that Loopomi adds: their jobs, and the steps in train.py that need no model. Real training is in checks/real.py."""
 
 import importlib.util
 import json

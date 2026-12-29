@@ -24,7 +24,7 @@ def _baselines(p):
 
 @call
 def reading_training_options(project):
-    """Only propose jobs Bluefold made locally, newest first."""
+    """Only propose jobs Loopomi made locally, newest first."""
     return [dict(run=row["run"], model=row["model"], steps=source["values"]["maxSteps"])
             for row, source in _baselines(Project(project))]
 

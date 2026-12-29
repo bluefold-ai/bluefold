@@ -288,7 +288,7 @@ export function AgentConnection({ project, onSaved, onCreated }: Props & { onCre
         <SegmentedControlItem value="receiver"><Radio />Receive traces</SegmentedControlItem>
       </SegmentedControl>
       <div className="flex flex-wrap items-center justify-between gap-2 text-muted-foreground">
-        <p className="min-w-0 [overflow-wrap:anywhere]">{project ? "Save to " + project.name : created ? "Save to " + created.split(/[\\/]/).pop() : "A new Bluefold project will hold the first capture."}</p>
+        <p className="min-w-0 [overflow-wrap:anywhere]">{project ? "Save to " + project.name : created ? "Save to " + created.split(/[\\/]/).pop() : "A new Loopomi project will hold the first capture."}</p>
         <label className="flex items-center gap-2">Capture version<Input className="w-32 text-foreground" value={version} maxLength={40} onChange={e=>setVersion(e.target.value)} /></label>
       </div>
       {source === "app" ? <Source initial={selection} destination={destination} started={started} improve={improve} receive={() => setSource("receiver")} /> :

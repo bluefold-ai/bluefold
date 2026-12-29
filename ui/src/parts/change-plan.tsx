@@ -203,7 +203,7 @@ export function ChangePlan({ project, trace, initialKind, suggestion, reload, cl
               </Select>
             </div>
           </div>
-          {kind === "rl" && <p className="text-xm text-muted-foreground">Run reinforcement learning outside Bluefold, then import the results for comparison.</p>}
+          {kind === "rl" && <p className="text-xm text-muted-foreground">Run reinforcement learning outside Loopomi, then import the results for comparison.</p>}
           {(kind === "finetune" || kind === "data") && <p className="text-xm text-muted-foreground">
             {windows ? "Use WSL 2 for training." : "Start a separate run in Train after saving."} Keep regression cases out of training data.
           </p>}

@@ -24,14 +24,14 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
-      - name: Install Bluefold from the reviewed base
+      - name: Install Loopomi from the reviewed base
         run: python -I -m pip install ./trusted
       - name: Compare submitted results with the base branch
         working-directory: ${{ runner.temp }}
         run: |
           # Read the submitted file as data. Never run the proposed router here.
           git -C "$GITHUB_WORKSPACE/proposed" show HEAD:examples/regression-ci/fixed.jsonl > proposed.jsonl
-          bluefold regression \
+          loopomi regression \
             --baseline "$GITHUB_WORKSPACE/trusted/examples/regression-ci/baseline.jsonl" \
             --candidate proposed.jsonl --policy "$GITHUB_WORKSPACE/trusted/examples/regression-ci/policy.toml" \
             --markdown review.md --junit junit.xml --json > report.json

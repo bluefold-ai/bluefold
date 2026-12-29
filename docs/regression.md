@@ -1,15 +1,15 @@
 # Regression checks for pull requests
 
-Run `bluefold regression` after your evaluation job. It reads recorded answers, compares them under the same evidence rules as Verify and exits without starting a model, agent or training job. Only **exit code 0** passes.
+Run `loopomi regression` after your evaluation job. It reads recorded answers, compares them under the same evidence rules as Verify and exits without starting a model, agent or training job. Only **exit code 0** passes.
 
-Install the CLI separately from the desktop app. In a Python 3.11+ virtual environment, run `python -m pip install .` from a trusted checkout containing the command, or install its wheel.
+Install the CLI separately from the desktop app. In a Python 3.11+ virtual environment, run `python -m pip install .` from a trusted checkout containing the command. The Bluefold 0.2.4 wheel uses `bluefold regression`.
 
 ## Try a failing check
 
 From [examples/regression-ci](../examples/regression-ci/), compare two executions of a support router.
 
 ```sh
-bluefold regression --baseline baseline.jsonl --candidate candidate.jsonl \
+loopomi regression --baseline baseline.jsonl --candidate candidate.jsonl \
   --policy policy.toml --show-case-ids
 ```
 
@@ -17,7 +17,7 @@ The router fixes two tasks and breaks T-03. It now routes “renew my membership
 
 ```sh
 python run.py fixed > measured.jsonl
-bluefold regression --baseline baseline.jsonl --candidate measured.jsonl \
+loopomi regression --baseline baseline.jsonl --candidate measured.jsonl \
   --policy policy.toml --markdown review.md --junit junit.xml --json > report.json
 ```
 
@@ -74,7 +74,7 @@ Choose **Show local command** to copy the exact snapshot check. Run it from the 
 For a new comparison, point to an existing project and two version names.
 
 ```sh
-bluefold regression --project ./my-project --baseline v1 --candidate v2 --json
+loopomi regression --project ./my-project --baseline v1 --candidate v2 --json
 ```
 
 Project mode reads the saved versions without editing the project. Eligible repeated workflows pool executions for efficiency and pass rate. A regression on another attempt can block the selected version. A successful check never deploys code or saves a decision.

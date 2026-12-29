@@ -1,6 +1,6 @@
 """Start each packaged desktop client with a clean profile and check the rendered UI.
 
-Checks Bluefold Dev from `npm run build`. Add --release after `npm run build:release`.
+Checks Loopomi Dev from `npm run build`. Add --release after `npm run build:release`.
 """
 
 import argparse
@@ -20,7 +20,7 @@ ARCH = "arm64" if platform.machine().lower() in ("arm64", "aarch64") else "x64"
 
 
 def asset(extension, system, release):
-    prefix = "Bluefold" if release else "Bluefold-Dev"
+    prefix = "Loopomi" if release else "Loopomi-Dev"
     # Both kinds of build may be in this folder.
     matches = list(OUT.glob(f"{prefix}-{VERSION}-*.{extension}"))
     if len(matches) != 1:
@@ -36,7 +36,7 @@ def launch(exe, work, release):
         env = dict(os.environ, HOME=tmp, USERPROFILE=tmp, BLUEFOLD_HOME=str(home / ".bluefold"),
                    TEMP=tmp, TMP=tmp, TMPDIR=tmp, UV_OFFLINE="1")
         if exe.name == "AppRun":
-            env.update(APPIMAGE=str(work / "Bluefold.AppImage"), APPDIR=str(exe.parent), XDG_DATA_HOME=str(home / "data"))
+            env.update(APPIMAGE=str(work / "Loopomi.AppImage"), APPDIR=str(exe.parent), XDG_DATA_HOME=str(home / "data"))
         print("Launching", exe.name, flush=True)
         try:
             subprocess.run([exe, "--bluefold-smoke"], cwd=home, env=env, timeout=150, check=True)
@@ -58,7 +58,7 @@ def launch(exe, work, release):
 
 
 def check(work, release):
-    name = "Bluefold" if release else "Bluefold Dev"
+    name = "Loopomi" if release else "Loopomi Dev"
     if platform.system() == "Darwin":
         dmg = asset("dmg", "mac", release)
         mount = work / "image"
@@ -79,11 +79,11 @@ def check(work, release):
         installer = asset("exe", "win", release)
         if os.environ.get("GITHUB_ACTIONS") == "true":
             # Exercise NSIS only on the disposable build machine.
-            dest = work / "Bluefold"
+            dest = work / "Loopomi"
             subprocess.run([installer, "/S", f"/D={dest}"], check=True, timeout=180)
             # Check that the files survived NSIS compression and extraction.
             python = dest / "resources/runtime/python.exe"
-            subprocess.run([python, "-I", "-B", "-m", "bluefold", "--version"], cwd=work, timeout=90, check=True)
+            subprocess.run([python, "-I", "-B", "-m", "loopomi", "--version"], cwd=work, timeout=90, check=True)
             launch(dest / f"{name}.exe", work, release)
         else:
             launch(OUT / "win-unpacked" / f"{name}.exe", work, release)
@@ -98,7 +98,7 @@ def check(work, release):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--release", action="store_true", help="check the published app instead of Bluefold Dev")
+    parser.add_argument("--release", action="store_true", help="check the published app instead of Loopomi Dev")
     args = parser.parse_args()
     with tempfile.TemporaryDirectory(prefix="bluefold-check-", ignore_cleanup_errors=True) as root:
         check(Path(root), args.release)

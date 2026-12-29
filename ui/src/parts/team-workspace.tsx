@@ -172,10 +172,10 @@ export function Terminal(props: TaskProps) {
       <Button type="submit" disabled={locked || !command.trim()}><Play />Run</Button>
     </form>
     <p className="text-xs text-muted-foreground">{locked && !terminal?.running ? "Commands are disabled while the task is active or applied." :
-      "Local shell · Non-interactive · 3 min limit. Bluefold keeps output locally and excludes it from agent requests."}</p>
+      "Local shell · Non-interactive · 3 min limit. Loopomi keeps output locally and excludes it from agent requests."}</p>
     <div className="min-w-0 shrink-0"><TeamCheck {...props} /></div>
     {review && <Review title="Run a local command?" confirm="Run command" cancel={() => setReview(false)}
-      description="This shell is unsandboxed. It runs with your permissions and can change files outside this worktree. Bluefold keeps output locally and excludes it from agent requests."
+      description="This shell is unsandboxed. It runs with your permissions and can change files outside this worktree. Loopomi keeps output locally and excludes it from agent requests."
       submit={async () => {
         await call("team_terminal", { ...args(props), command, approved: true })
         setReview(false)

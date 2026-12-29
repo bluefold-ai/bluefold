@@ -4,7 +4,7 @@ Open **Computers → Remote jobs** or **Tools → More tools → Slurm and Ray**
 
 ## Over SSH
 
-Select the saved name and check the host. Select the source before choosing **Read over SSH**. On macOS, Linux or WSL 2, Bluefold connects using your existing SSH settings and sends a fixed helper to Python 3 in isolated mode. It checks the saved destination again before each read. The helper needs a Unix host with Python 3 and access to the selected scheduler.
+Select the saved name and check the host. Select the source before choosing **Read over SSH**. On macOS, Linux or WSL 2, Loopomi connects using your existing SSH settings and sends a fixed helper to Python 3 in isolated mode. It checks the saved destination again before each read. The helper needs a Unix host with Python 3 and access to the selected scheduler.
 
 | Source | Snapshot | Log access |
 | --- | --- | --- |
@@ -14,7 +14,7 @@ Select the saved name and check the host. Select the source before choosing **Re
 
 Check that you are allowed to access the selected dashboard and logs. Slurm reads accept a regular file owned by the SSH user at `~/slurm-42.out` or `~/slurm-42_7.out` for an array task. The [Slurm default output name](https://slurm.schedmd.com/sbatch.html) can be in a different working directory. Use the local file option for other locations, custom filenames or linked files. The Ray reader uses only the loopback API on the selected host. Use a local export for another dashboard, authentication or a proxy.
 
-**Read log** is a separate SSH request. Logs can contain private data. The reader analyzes up to the last 64 KiB and shows recognized diagnostics and measurements. Ray's JSON response must fit within 2 MiB before extracting the excerpt. No agent receives log text. Bluefold does not save these snapshots to a project.
+**Read log** is a separate SSH request. Logs can contain private data. The reader analyzes up to the last 64 KiB and shows recognized diagnostics and measurements. Ray's JSON response must fit within 2 MiB before extracting the excerpt. No agent receives log text. Loopomi does not save these snapshots to a project.
 
 ## Local exports
 

@@ -215,7 +215,7 @@ def _replace(root, relative, expected, text):
 def apply(root: str, before: dict[str, str], after: dict[str, str]) -> None:
     """Require all reviewed context to match, even files omitted from the edits."""
     if os.name != "posix":
-        raise Problem("Open Bluefold in WSL 2 to apply code edits.", "not_supported")
+        raise Problem("Open Loopomi in WSL 2 to apply code edits.", "not_supported")
     if (not isinstance(before, dict) or not isinstance(after, dict) or not after.keys() <= before.keys()
             or not 1 <= len(before) <= _MAX_FILES):
         raise Problem(_INVALID)

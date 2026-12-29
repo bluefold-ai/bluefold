@@ -1,8 +1,8 @@
 {
-  "name": "bluefold-window",
+  "name": "loopomi-window",
   "private": true,
   "type": "module",
-  "description": "The window of Bluefold. `npm run build` writes it to ../bluefold/web.",
+  "description": "The window of Loopomi. `npm run build` writes it to ../bluefold/web.",
   "scripts": {
     "build": "tsc --noEmit && vite build",
     "watch": "vite build --watch",

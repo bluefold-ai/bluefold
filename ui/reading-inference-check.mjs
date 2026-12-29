@@ -68,7 +68,7 @@ export async function checkReadingInference(page, shot, reviews) {
   const metrics = page.getByRole("table", {name: "Benchmark measurements"})
   await metrics.getByText("Concurrency 1", {exact:true}).waitFor()
   await metrics.getByText("Concurrency 4", {exact:true}).waitFor()
-  const assessment = page.getByRole("region", { name: "Bluefold assessment" })
+  const assessment = page.getByRole("region", { name: "Loopomi assessment" })
   await button("Explain results", assessment).click()
   const send = button("Send for review", assessment)
   await send.waitFor()

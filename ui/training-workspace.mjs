@@ -59,7 +59,7 @@ for n in (1, 2):
         answers.keep(p,run,"practice",path,base)
 print(path)
 `], { cwd: place, env, encoding:"utf8" }).trim()
-const backend = spawn(join(root, ".venv/bin/bluefold"), ["open", "--no-browser", "--port", "0"], { cwd: place, env })
+const backend = spawn(join(root, ".venv/bin/loopomi"), ["open", "--no-browser", "--port", "0"], { cwd: place, env })
 let browser, page
 try {
   const address = await new Promise((resolve, reject) => {

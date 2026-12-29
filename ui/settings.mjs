@@ -12,7 +12,7 @@ const place = realpathSync(mkdtempSync(join(tmpdir(), "bluefold-settings-")))
 const screens = process.argv[2]
 if (screens) mkdirSync(screens, { recursive: true })
 const env = { PATH: "/usr/bin:/bin", HOME: place, BLUEFOLD_HOME: join(place, ".bluefold"), UV_OFFLINE: "1" }
-const backend = spawn(join(root, ".venv/bin/bluefold"), ["open", "--no-browser", "--port", "0"], { cwd: place, env })
+const backend = spawn(join(root, ".venv/bin/loopomi"), ["open", "--no-browser", "--port", "0"], { cwd: place, env })
 let browser, page
 try {
   const address = await new Promise((resolve, reject) => {
@@ -67,6 +67,8 @@ try {
   }
   await page.goto(address)
   await button("Open sample project").waitFor()
+  await page.getByRole("complementary", { name: "Loopomi", exact: true }).waitFor()
+  assert.equal(await page.title(), "Home · Loopomi")
   await page.keyboard.press("Meta+Comma")
   await panel.waitFor()
   await checkWidth("appearance")
@@ -93,7 +95,7 @@ try {
   await find.press("Escape")
   await toggle("Remember log paths").waitFor()
   await tab("Appearance").click()
-  assert.equal(await palette("Bluefold").getAttribute("aria-checked"), "true")
+  assert.equal(await palette("Loopomi").getAttribute("aria-checked"), "true")
   const original = await sidebarColor()
   await page.emulateMedia({ colorScheme: "dark" })
   await page.waitForSelector("html.dark[data-color-theme=bluefold]")
@@ -144,7 +146,7 @@ try {
   await page.waitForSelector("html.dark[data-color-theme=github]")
   assert.notEqual(await sidebarColor(), githubLight)
   await checkWidth("github-dark")
-  assert.equal(await palette("Bluefold").locator(".theme-swatch").evaluate(el => getComputedStyle(el).backgroundColor), colors.page)
+  assert.equal(await palette("Loopomi").locator(".theme-swatch").evaluate(el => getComputedStyle(el).backgroundColor), colors.page)
   await page.emulateMedia({ colorScheme: "light" })
   await page.waitForSelector("html:not(.dark)[data-color-theme=github]")
   assert.equal(await sidebarColor(), githubLight)
@@ -188,7 +190,7 @@ try {
   assert.equal(await page.evaluate(() => localStorage.getItem("bluefold-logs")), null)
   await checkWidth("privacy")
   await tab("Updates").click()
-  await panel.getByText(/Bluefold → Check for Updates/).waitFor()
+  await panel.getByText(/Loopomi → Check for Updates/).waitFor()
   const stored = await saved()
   assert.deepEqual(stored, {theme:"dark", colorTheme:"vscode", font:"inter", codeFont:"courier", fontSize:16, readingWidth:"compact", reduceMotion:true,
     readingSpacing:"relaxed", openReadingAssistant:false, startPage:"research", researchTab:"library", homeMode:"agent", sidebarCollapsed:true,
@@ -304,7 +306,7 @@ try {
   await page.reload()
   const draft = page.getByLabel("Log file path")
   await draft.fill("/draft/keep-editing")
-  const card = page.getByRole("dialog", { name: "Bluefold update", exact: true })
+  const card = page.getByRole("dialog", { name: "Loopomi update", exact: true })
   await page.evaluate(() => window.updatePhase("available", { version: "0.1.6", kind: "dmg", size: 173330000 }))
   await button("Update available").waitFor()
   assert.equal(await card.count(), 0)

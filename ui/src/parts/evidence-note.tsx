@@ -89,7 +89,7 @@ function Preview(props: Props) {
     const url = URL.createObjectURL(new Blob([text], { type: "application/json;charset=utf-8" }))
     const a = document.createElement("a")
     a.href = url
-    a.download = "bluefold-" + props.kind + "-evidence.json"
+    a.download = "loopomi-" + props.kind + "-evidence.json"
     a.click()
     setTimeout(() => URL.revokeObjectURL(url), 30000)
   }

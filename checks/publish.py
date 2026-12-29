@@ -15,7 +15,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 REPO = "bluefold-ai/bluefold"
-MANIFEST = "Bluefold-update.json"
+MANIFEST = "Loopomi-update.json"
 KEY = Path.home() / ".config/bluefold-release/updates-v1.pem"
 GH = os.environ.get("BLUEFOLD_GH", "gh")
 

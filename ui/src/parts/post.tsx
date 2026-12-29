@@ -17,7 +17,7 @@ const INSIDE = "https://inside.invalid/?"
 /** A document that runs nothing and loads nothing. */
 const inert = (html: string) => new DOMParser().parseFromString(html, "text/html")
 
-/** The article in a downloaded page. Defuddle finds it, DOMPurify leaves nothing active in it, and its pictures come through Bluefold. */
+/** The article in a downloaded page. Defuddle finds it, DOMPurify leaves nothing active in it, and its pictures come through Loopomi. */
 function article(html: string, id: string, url: string, offline: boolean) {
   const page = inert(html)
   // Defuddle reads one way of writing formulas per page, and leaves $x$ alone, as a dollar can be money. A page that says how it writes them is taken at its word.

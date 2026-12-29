@@ -1,6 +1,6 @@
 """The whole way with the network switched off, on a Mac: install from a kit, train, plan, compare, ask, make one model, open the window and question a run from outside.
 
-    bluefold pack KIT --tool mlx-lm --model HuggingFaceTB/SmolLM2-135M-Instruct
+    loopomi pack KIT --tool mlx-lm --model HuggingFaceTB/SmolLM2-135M-Instruct
     python checks/offline.py KIT [TOOL]     MLX-LM, or another tool that is in the kit
 
 Every command runs in a sandbox that only lets it reach this computer, with a new home folder, so nothing that is already
@@ -62,7 +62,7 @@ def main(kit, tool_id="mlx-lm"):
     for address in ("https://pypi.org/", "https://huggingface.co/", "http://1.1.1.1/"):
         run(f"{address} cannot be reached", "/usr/bin/curl", "-sS", "--max-time", 5, address, fails=True)
     run("install", "/bin/sh", Path(kit).absolute() / "install.sh")
-    tool = home / ".local/bin/bluefold"
+    tool = home / ".local/bin/loopomi"
 
     def ft(name, *command):
         return json.loads(run(name, tool, *command, "--json").strip().splitlines()[-1])
@@ -94,7 +94,7 @@ def main(kit, tool_id="mlx-lm"):
             return json.loads(opener.open(asked, timeout=30).read())
 
         shown = call("runs", project=str(place))
-        assert "<title>Bluefold" in page and [r["run"] for r in shown] == [first, *done["runs"]]
+        assert "<title>Loopomi" in page and [r["run"] for r in shown] == [first, *done["runs"]]
         print("window: answers")
         asked = call("endpoint", project=str(place), run=done["best"])
         body = json.dumps(dict(model=asked["model"], messages=[dict(role="user", content="My parcel has not arrived yet")])).encode()

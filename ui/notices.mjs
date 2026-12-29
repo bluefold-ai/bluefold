@@ -28,11 +28,11 @@ for (const [file, licence, name] of [
 add("MIT", "shadcn/ui, from which the basic controls in ui/src/components/ui are adapted (https://github.com/shadcn-ui/ui)", readFileSync(here("licenses/shadcn.txt"), "utf8"))
 
 const parts = [...groups].map(([text, g]) => ({ ...g, text, names: g.names.sort() })).sort((a, b) => b.names.length - a.names.length || a.names[0].localeCompare(b.names[0]))
-writeFileSync(here("../THIRD_PARTY_NOTICES.md"), `# Work of others in Bluefold
+writeFileSync(here("../THIRD_PARTY_NOTICES.md"), `# Work of others in Loopomi
 
-Bluefold's own code is under the Apache License 2.0, see LICENSE. The window in \`bluefold/web\` also contains the work below, each under its own licence. This page is written by \`npm run notices\` in \`ui/\`.
+Loopomi's own code is under the Apache License 2.0, see LICENSE. The window in \`bluefold/web\` also contains the work below, each under its own licence. This page is written by \`npm run notices\` in \`ui/\`.
 
-The training, evaluation and other tools that Bluefold connects are not part of it. It installs them from their makers when you ask for them, under their own licences. The same goes for the Python packages named in \`pyproject.toml\`, and for models.
+The training, evaluation and other tools that Loopomi connects are not part of it. It installs them from their makers when you ask for them, under their own licences. The same goes for the Python packages named in \`pyproject.toml\`, and for models.
 
 ${parts.map(g => `## ${g.names.length > 1 ? `${g.names.length} packages` : g.names[0].split(/ \d|, /)[0]}, ${g.licence}\n\n${g.names.map(n => `- ${n}`).join("\n")}\n\n\`\`\`text\n${g.text}\n\`\`\``).join("\n\n")}
 `)

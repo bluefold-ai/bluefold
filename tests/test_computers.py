@@ -149,7 +149,7 @@ def test_an_older_card_there(box, place):
     api.start(".", run, on="box")
     row = until(run, ended)
     assert (row["state"], row["reason"]) == ("finished", "All 10 steps done"), row
-    assert row["note"] == "This NVIDIA card is older than bfloat16, so Bluefold trained in float16."
+    assert row["note"] == "This NVIDIA card is older than bfloat16, so Loopomi trained in float16."
 
 
 def test_stop(box, place):

@@ -59,7 +59,7 @@ def _store(*, writing=False):
                 db.execute("BEGIN")
             yield db
     except (sqlite3.Error, json.JSONDecodeError) as error:
-        raise Problem("Could not read or update project memory. Check the Bluefold data folder.", "not_ready") from error
+        raise Problem("Could not read or update project memory. Check the Loopomi data folder.", "not_ready") from error
 
 
 def _number(value):

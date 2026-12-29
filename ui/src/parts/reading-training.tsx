@@ -57,7 +57,7 @@ export function ReadingTraining({ project, excerpt, preset, initialBaseline, clo
       <a href={at("runs", result.run)} onClick={close}>Open {result.run}<ArrowRight /></a>
     </Button>
   </div>
-  if (windows) return <p className={small}>Open Bluefold in WSL 2 to prepare a local training run on Windows.</p>
+  if (windows) return <p className={small}>Open Loopomi in WSL 2 to prepare a local training run on Windows.</p>
   if (options.problem) return <ProblemNote problem={options.problem}><Button variant="outline" size="sm" onClick={options.reload}>Refresh</Button></ProblemNote>
   if (!options.data) return <p role="status" className={small}>Finding finished training runs…</p>
   if (!base && options.data.length) return <MissingBaseline

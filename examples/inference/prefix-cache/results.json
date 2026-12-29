@@ -1,0 +1,652 @@
+{
+  "model": "mlx-community/Qwen2.5-0.5B-Instruct-4bit",
+  "revision": "a5339a4131f135d0fdc6a5c8b5bbed2753bbe0f3",
+  "weights_sha256": "ddffab9cbc7bf6dde941c6724841eeca8981fcfa81ca20ff8efff1396326d153",
+  "utc": "2026-12-29T20:14:35+00:00",
+  "chip": "Apple M4 Pro",
+  "device": "Metal GPU",
+  "macos": "15.5",
+  "python": "3.12.12",
+  "packages": {
+    "mlx": "0.33.0",
+    "mlx-lm": "0.32.2",
+    "transformers": "5.27.1",
+    "tokenizers": "0.23.3",
+    "huggingface-hub": "2.8.0"
+  },
+  "batch_size": 1,
+  "greedy": true,
+  "max_new_tokens": 8,
+  "warmup_pairs": 4,
+  "rounds": 3,
+  "cases": 24,
+  "order": "full first when (zero-based row + zero-based round) is even, otherwise reuse first",
+  "prefix_tokens": 1093,
+  "prefix_build_ms": 141.918,
+  "summary": {
+    "full_median_ms": 142.135,
+    "reuse_median_ms": 13.008,
+    "full_correct": 24,
+    "reuse_correct": 24,
+    "same_ids": 24,
+    "same_answers": 24
+  },
+  "rows": [
+    {
+      "question": "Refund RF-1000 | region=NA | status=unknown\nAnswer:",
+      "expected": "unknown",
+      "suffix_tokens": 27,
+      "full_ms": [
+        142.623,
+        140.02,
+        141.127
+      ],
+      "reuse_ms": [
+        12.671,
+        13.183,
+        13.404
+      ],
+      "full_ids": [
+        16088,
+        151645
+      ],
+      "reuse_ids": [
+        16088,
+        151645
+      ],
+      "full_answer": "unknown",
+      "reuse_answer": "unknown"
+    },
+    {
+      "question": "Refund RF-1001 | region=EU | status=settled\nAnswer:",
+      "expected": "settled",
+      "suffix_tokens": 28,
+      "full_ms": [
+        141.982,
+        142.89,
+        146.787
+      ],
+      "reuse_ms": [
+        12.644,
+        12.367,
+        13.126
+      ],
+      "reuse_ids": [
+        66514,
+        832,
+        151645
+      ],
+      "full_ids": [
+        66514,
+        832,
+        151645
+      ],
+      "full_answer": "settled",
+      "reuse_answer": "settled"
+    },
+    {
+      "question": "Refund RF-1002 | region=APAC | status=pending\nAnswer:",
+      "expected": "pending",
+      "suffix_tokens": 28,
+      "full_ms": [
+        140.269,
+        140.573,
+        140.777
+      ],
+      "reuse_ms": [
+        12.676,
+        13.041,
+        12.2
+      ],
+      "full_ids": [
+        28210,
+        151645
+      ],
+      "reuse_ids": [
+        28210,
+        151645
+      ],
+      "full_answer": "pending",
+      "reuse_answer": "pending"
+    },
+    {
+      "question": "Refund RF-1003 | region=UK | status=unknown\nAnswer:",
+      "expected": "unknown",
+      "suffix_tokens": 27,
+      "full_ms": [
+        140.129,
+        141.588,
+        139.964
+      ],
+      "reuse_ms": [
+        12.375,
+        12.345,
+        12.269
+      ],
+      "reuse_ids": [
+        16088,
+        151645
+      ],
+      "full_ids": [
+        16088,
+        151645
+      ],
+      "full_answer": "unknown",
+      "reuse_answer": "unknown"
+    },
+    {
+      "question": "Refund RF-1004 | region=NA | status=pending\nAnswer:",
+      "expected": "pending",
+      "suffix_tokens": 27,
+      "full_ms": [
+        152.602,
+        143.36,
+        140.731
+      ],
+      "reuse_ms": [
+        18.811,
+        12.586,
+        13.684
+      ],
+      "full_ids": [
+        28210,
+        151645
+      ],
+      "reuse_ids": [
+        28210,
+        151645
+      ],
+      "full_answer": "pending",
+      "reuse_answer": "pending"
+    },
+    {
+      "question": "Refund RF-1005 | region=EU | status=unknown\nAnswer:",
+      "expected": "unknown",
+      "suffix_tokens": 27,
+      "full_ms": [
+        151.345,
+        142.415,
+        142.57
+      ],
+      "reuse_ms": [
+        16.56,
+        15.185,
+        13.194
+      ],
+      "reuse_ids": [
+        16088,
+        151645
+      ],
+      "full_ids": [
+        16088,
+        151645
+      ],
+      "full_answer": "unknown",
+      "reuse_answer": "unknown"
+    },
+    {
+      "question": "Refund RF-1006 | region=APAC | status=settled\nAnswer:",
+      "expected": "settled",
+      "suffix_tokens": 29,
+      "full_ms": [
+        156.207,
+        186.214,
+        156.567
+      ],
+      "reuse_ms": [
+        19.102,
+        53.943,
+        46.046
+      ],
+      "full_ids": [
+        66514,
+        832,
+        151645
+      ],
+      "reuse_ids": [
+        66514,
+        832,
+        151645
+      ],
+      "full_answer": "settled",
+      "reuse_answer": "settled"
+    },
+    {
+      "question": "Refund RF-1007 | region=UK | status=pending\nAnswer:",
+      "expected": "pending",
+      "suffix_tokens": 27,
+      "full_ms": [
+        150.003,
+        143.305,
+        140.742
+      ],
+      "reuse_ms": [
+        13.594,
+        14.166,
+        13.47
+      ],
+      "reuse_ids": [
+        28210,
+        151645
+      ],
+      "full_ids": [
+        28210,
+        151645
+      ],
+      "full_answer": "pending",
+      "reuse_answer": "pending"
+    },
+    {
+      "question": "Refund RF-1008 | region=NA | status=settled\nAnswer:",
+      "expected": "settled",
+      "suffix_tokens": 28,
+      "full_ms": [
+        145.744,
+        150.659,
+        139.094
+      ],
+      "reuse_ms": [
+        12.598,
+        15.462,
+        12.718
+      ],
+      "full_ids": [
+        66514,
+        832,
+        151645
+      ],
+      "reuse_ids": [
+        66514,
+        832,
+        151645
+      ],
+      "full_answer": "settled",
+      "reuse_answer": "settled"
+    },
+    {
+      "question": "Refund RF-1009 | region=EU | status=pending\nAnswer:",
+      "expected": "pending",
+      "suffix_tokens": 27,
+      "full_ms": [
+        144.271,
+        147.019,
+        140.67
+      ],
+      "reuse_ms": [
+        12.919,
+        14.537,
+        12.231
+      ],
+      "reuse_ids": [
+        28210,
+        151645
+      ],
+      "full_ids": [
+        28210,
+        151645
+      ],
+      "full_answer": "pending",
+      "reuse_answer": "pending"
+    },
+    {
+      "question": "Refund RF-1010 | region=APAC | status=unknown\nAnswer:",
+      "expected": "unknown",
+      "suffix_tokens": 28,
+      "full_ms": [
+        145.826,
+        144.894,
+        139.148
+      ],
+      "reuse_ms": [
+        12.824,
+        13.681,
+        12.027
+      ],
+      "full_ids": [
+        16088,
+        151645
+      ],
+      "reuse_ids": [
+        16088,
+        151645
+      ],
+      "full_answer": "unknown",
+      "reuse_answer": "unknown"
+    },
+    {
+      "question": "Refund RF-1011 | region=UK | status=settled\nAnswer:",
+      "expected": "settled",
+      "suffix_tokens": 28,
+      "full_ms": [
+        142.943,
+        138.949,
+        139.096
+      ],
+      "reuse_ms": [
+        13.092,
+        13.285,
+        12.615
+      ],
+      "reuse_ids": [
+        66514,
+        832,
+        151645
+      ],
+      "full_ids": [
+        66514,
+        832,
+        151645
+      ],
+      "full_answer": "settled",
+      "reuse_answer": "settled"
+    },
+    {
+      "question": "Refund RF-1012 | region=NA | status=unknown\nAnswer:",
+      "expected": "unknown",
+      "suffix_tokens": 27,
+      "full_ms": [
+        141.438,
+        152.297,
+        141.682
+      ],
+      "reuse_ms": [
+        13.526,
+        13.604,
+        12.234
+      ],
+      "full_ids": [
+        16088,
+        151645
+      ],
+      "reuse_ids": [
+        16088,
+        151645
+      ],
+      "full_answer": "unknown",
+      "reuse_answer": "unknown"
+    },
+    {
+      "question": "Refund RF-1013 | region=EU | status=settled\nAnswer:",
+      "expected": "settled",
+      "suffix_tokens": 28,
+      "full_ms": [
+        140.545,
+        152.13,
+        140.478
+      ],
+      "reuse_ms": [
+        12.928,
+        13.213,
+        13.063
+      ],
+      "reuse_ids": [
+        66514,
+        832,
+        151645
+      ],
+      "full_ids": [
+        66514,
+        832,
+        151645
+      ],
+      "full_answer": "settled",
+      "reuse_answer": "settled"
+    },
+    {
+      "question": "Refund RF-1014 | region=APAC | status=pending\nAnswer:",
+      "expected": "pending",
+      "suffix_tokens": 28,
+      "full_ms": [
+        139.837,
+        152.316,
+        139.185
+      ],
+      "reuse_ms": [
+        12.276,
+        13.552,
+        12.303
+      ],
+      "full_ids": [
+        28210,
+        151645
+      ],
+      "reuse_ids": [
+        28210,
+        151645
+      ],
+      "full_answer": "pending",
+      "reuse_answer": "pending"
+    },
+    {
+      "question": "Refund RF-1015 | region=UK | status=unknown\nAnswer:",
+      "expected": "unknown",
+      "suffix_tokens": 27,
+      "full_ms": [
+        142.425,
+        152.335,
+        139.528
+      ],
+      "reuse_ms": [
+        12.753,
+        13.591,
+        12.524
+      ],
+      "reuse_ids": [
+        16088,
+        151645
+      ],
+      "full_ids": [
+        16088,
+        151645
+      ],
+      "full_answer": "unknown",
+      "reuse_answer": "unknown"
+    },
+    {
+      "question": "Refund RF-1016 | region=NA | status=pending\nAnswer:",
+      "expected": "pending",
+      "suffix_tokens": 27,
+      "full_ms": [
+        142.688,
+        146.021,
+        140.541
+      ],
+      "reuse_ms": [
+        14.725,
+        12.975,
+        12.364
+      ],
+      "full_ids": [
+        28210,
+        151645
+      ],
+      "reuse_ids": [
+        28210,
+        151645
+      ],
+      "full_answer": "pending",
+      "reuse_answer": "pending"
+    },
+    {
+      "question": "Refund RF-1017 | region=EU | status=unknown\nAnswer:",
+      "expected": "unknown",
+      "suffix_tokens": 27,
+      "full_ms": [
+        142.014,
+        147.68,
+        141.0
+      ],
+      "reuse_ms": [
+        16.522,
+        13.907,
+        12.351
+      ],
+      "reuse_ids": [
+        16088,
+        151645
+      ],
+      "full_ids": [
+        16088,
+        151645
+      ],
+      "full_answer": "unknown",
+      "reuse_answer": "unknown"
+    },
+    {
+      "question": "Refund RF-1018 | region=APAC | status=settled\nAnswer:",
+      "expected": "settled",
+      "suffix_tokens": 29,
+      "full_ms": [
+        150.722,
+        153.225,
+        145.624
+      ],
+      "reuse_ms": [
+        22.645,
+        53.151,
+        12.923
+      ],
+      "full_ids": [
+        66514,
+        832,
+        151645
+      ],
+      "reuse_ids": [
+        66514,
+        832,
+        151645
+      ],
+      "full_answer": "settled",
+      "reuse_answer": "settled"
+    },
+    {
+      "question": "Refund RF-1019 | region=UK | status=pending\nAnswer:",
+      "expected": "pending",
+      "suffix_tokens": 27,
+      "full_ms": [
+        140.871,
+        143.131,
+        140.174
+      ],
+      "reuse_ms": [
+        12.937,
+        12.532,
+        13.753
+      ],
+      "reuse_ids": [
+        28210,
+        151645
+      ],
+      "full_ids": [
+        28210,
+        151645
+      ],
+      "full_answer": "pending",
+      "reuse_answer": "pending"
+    },
+    {
+      "question": "Refund RF-1020 | region=NA | status=settled\nAnswer:",
+      "expected": "settled",
+      "suffix_tokens": 28,
+      "full_ms": [
+        139.73,
+        140.077,
+        140.099
+      ],
+      "reuse_ms": [
+        12.59,
+        12.308,
+        12.29
+      ],
+      "full_ids": [
+        66514,
+        832,
+        151645
+      ],
+      "reuse_ids": [
+        66514,
+        832,
+        151645
+      ],
+      "full_answer": "settled",
+      "reuse_answer": "settled"
+    },
+    {
+      "question": "Refund RF-1021 | region=EU | status=pending\nAnswer:",
+      "expected": "pending",
+      "suffix_tokens": 27,
+      "full_ms": [
+        142.256,
+        146.25,
+        141.175
+      ],
+      "reuse_ms": [
+        12.813,
+        14.046,
+        12.331
+      ],
+      "reuse_ids": [
+        28210,
+        151645
+      ],
+      "full_ids": [
+        28210,
+        151645
+      ],
+      "full_answer": "pending",
+      "reuse_answer": "pending"
+    },
+    {
+      "question": "Refund RF-1022 | region=APAC | status=unknown\nAnswer:",
+      "expected": "unknown",
+      "suffix_tokens": 28,
+      "full_ms": [
+        140.533,
+        149.479,
+        138.651
+      ],
+      "reuse_ms": [
+        13.129,
+        14.009,
+        12.161
+      ],
+      "full_ids": [
+        16088,
+        151645
+      ],
+      "reuse_ids": [
+        16088,
+        151645
+      ],
+      "full_answer": "unknown",
+      "reuse_answer": "unknown"
+    },
+    {
+      "question": "Refund RF-1023 | region=UK | status=settled\nAnswer:",
+      "expected": "settled",
+      "suffix_tokens": 28,
+      "full_ms": [
+        140.447,
+        147.081,
+        139.769
+      ],
+      "reuse_ms": [
+        12.799,
+        13.615,
+        12.726
+      ],
+      "reuse_ids": [
+        66514,
+        832,
+        151645
+      ],
+      "full_ids": [
+        66514,
+        832,
+        151645
+      ],
+      "full_answer": "settled",
+      "reuse_answer": "settled"
+    }
+  ]
+}

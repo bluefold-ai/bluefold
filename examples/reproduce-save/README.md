@@ -4,13 +4,13 @@ The agent says `saved` even when the database still contains `old`. Reproduce th
 
 ## Register the test workflow
 
-Review [workflow.py](workflow.py). On macOS, Linux or WSL 2, add this entry to `~/.bluefold/workflows.json` or `$BLUEFOLD_HOME/workflows.json`. Keep any existing entries. Replace both paths with absolute paths on the computer running Bluefold.
+Review [workflow.py](workflow.py). On macOS, Linux or WSL 2, add this entry to `~/.bluefold/workflows.json` or `$BLUEFOLD_HOME/workflows.json`. Keep any existing entries. Replace both paths with absolute paths on the computer running Loopomi.
 
 ```json
 {
   "save-item": {
     "name": "SQLite save",
-    "command": ["/absolute/path/to/python3", "-I", "/absolute/path/to/bluefold/examples/reproduce-save/workflow.py"]
+    "command": ["/absolute/path/to/python3", "-I", "/absolute/path/to/loopomi/examples/reproduce-save/workflow.py"]
   }
 }
 ```

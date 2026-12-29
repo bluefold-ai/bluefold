@@ -46,7 +46,7 @@ function Result({ batch, trace, project, reload }: { batch: Batch; trace: Trace;
         onClick={() => void stop.run(async () => { await call("stop_research_trials", { project, id: batch.id }); reload() })}>Stop trials</Button>}
     </div>
     <ProblemNote problem={stop.problem} />
-    {batch.status === "stopping" && <p className={hint}>Waiting for the current request. Bluefold will discard the unfinished pair.</p>}
+    {batch.status === "stopping" && <p className={hint}>Waiting for the current request. Loopomi will discard the unfinished pair.</p>}
     {batch.status === "unknown" && <p className={hint}>Open the results to review missing checks before running another trial.</p>}
     {batch.status === "interrupted" && <p className={hint}>Only complete pairs were saved. A new run needs your approval.</p>}
     {batch.error && <p className={hint}>{batch.error}</p>}
@@ -105,7 +105,7 @@ function Trials({ project, trace }: Props) {
         </div>
       </details>}
     </section>}
-    {windows ? <p className={hint}>Open Bluefold in WSL 2 to run prompt trials.</p>
+    {windows ? <p className={hint}>Open Loopomi in WSL 2 to run prompt trials.</p>
       : busy ? <p className={hint} role="status">{activeRun(latest) ? "Stopping lets the current request finish. Only complete pairs are saved." : "Starting trials…"}</p>
       : !review ? <>
         <fieldset className="grid min-w-0 gap-3" disabled={prepare.going}>

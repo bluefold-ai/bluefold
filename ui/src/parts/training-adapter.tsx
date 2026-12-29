@@ -49,7 +49,7 @@ export function TrainingAdapter() {
   const [report, setReport] = useState<Adapter>()
   const action = useAction()
   return <div className="grid min-w-0 gap-3 text-xs leading-5">
-    <p>Check a local adapter_config.json and adapter_model.safetensors together. Bluefold reads the configuration and tensor header without loading weights, executing code or downloading the base model.</p>
+    <p>Check a local adapter_config.json and adapter_model.safetensors together. Loopomi reads the configuration and tensor header without loading weights, executing code or downloading the base model.</p>
     <form className="grid min-w-0 gap-2" onSubmit={e => {
       e.preventDefault()
       if (!path.trim() || action.going) return

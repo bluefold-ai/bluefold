@@ -143,7 +143,7 @@ def _diff(path, before, after):
 
 @call
 def draft_code(id, agent, model=None, effort=None, approved=False, request_id=None):
-    """Send one approved preview. Only Bluefold computes the diff."""
+    """Send one approved preview. Only Loopomi computes the diff."""
     platforms.require_training()
     if approved is not True:
         raise Problem("Review and approve the selected files before sending them.")

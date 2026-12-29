@@ -18,7 +18,7 @@ function download(markdown: string) {
   const url = URL.createObjectURL(new Blob([markdown], { type: "text/markdown;charset=utf-8" }))
   const link = document.createElement("a")
   link.href = url
-  link.download = "bluefold-review.md"
+  link.download = "loopomi-review.md"
   link.click()
   setTimeout(() => URL.revokeObjectURL(url), 30000)
 }
@@ -34,10 +34,10 @@ function RegressionCommands({ args }: { args: Props }) {
   // one literal POSIX shell word, including version names starting with '-'.
   const quote = (value: string) => "'" + value.replaceAll("'", "'\\''") + "'"
   const command = (local ? [
-    "bluefold regression --project .", "--baseline=" + quote(args.before), "--candidate=" + quote(args.after),
+    "loopomi regression --project .", "--baseline=" + quote(args.before), "--candidate=" + quote(args.after),
     args.plan_id && "--plan-id=" + quote(args.plan_id), "--stamp=" + quote(args.stamp), ...limits,
   ] : [
-    "bluefold regression --baseline baseline.jsonl --candidate candidate.jsonl",
+    "loopomi regression --baseline baseline.jsonl --candidate candidate.jsonl",
     ...limits, "--markdown review.md --junit junit.xml --json > report.json",
   ]).filter(Boolean).join(" ")
   return <details className="min-w-0" onToggle={e => { if (!e.currentTarget.open) setLocal(false) }}>
@@ -51,7 +51,7 @@ function RegressionCommands({ args }: { args: Props }) {
         <Button variant="outline" size="sm" onClick={() => setLocal(!local)}>{local ? "Show CI template" : "Show local command"}</Button>
         <CopyButton value={command} label="Copy regression command" />
       </div>
-      <p className="text-xs text-muted-foreground">Install the Bluefold CLI separately. Only exit code 0 passes. This command never runs the agent.</p>
+      <p className="text-xs text-muted-foreground">Install the Loopomi CLI separately. Only exit code 0 passes. This command never runs the agent.</p>
     </div>
   </details>
 }

@@ -78,7 +78,7 @@ def _store(*, writing=False):
                 db.execute("BEGIN")
             yield db
     except (sqlite3.Error, json.JSONDecodeError) as e:
-        raise Problem("Could not open the research library. Check the Bluefold data folder.", "not_ready") from e
+        raise Problem("Could not open the research library. Check the Loopomi data folder.", "not_ready") from e
 
 
 def _has(db, table):

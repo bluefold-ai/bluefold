@@ -6,7 +6,7 @@ In Inference or Post-training, open **Tools → NCCL Tests**. **Explore NCCL exa
 
 Save standard text output from [NVIDIA NCCL Tests](https://github.com/NVIDIA/nccl-tests) on the GPU host. Copy the report to this computer and select **Choose report**. The importer reads one UTF-8 `.txt` or `.log` file locally, up to 2 MiB and 4,096 rows. It never connects to a host or launches a benchmark.
 
-Include the standard column header. Bluefold supports [the paired output format](https://github.com/NVIDIA/nccl-tests/blob/master/src/util.cu) with time in microseconds and bandwidth in GB/s. Use the default table without timestamps, CPU timing, tuning columns, per-iteration statistics or interleaved debug output. Each line can contain up to 16,384 characters.
+Include the standard column header. Loopomi supports [the paired output format](https://github.com/NVIDIA/nccl-tests/blob/master/src/util.cu) with time in microseconds and bandwidth in GB/s. Use the default table without timestamps, CPU timing, tuning columns, per-iteration statistics or interleaved debug output. Each line can contain up to 16,384 characters.
 
 ```text
 # out-of-place in-place

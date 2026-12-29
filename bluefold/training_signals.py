@@ -25,7 +25,7 @@ _METRICS = {
 }
 _QUALITY = ("loss", "rewardMargin", "rewardAccuracy", "reward")
 
-# Bluefold review heuristics for the last three logged steps of each series.
+# Loopomi review heuristics for the last three logged steps of each series.
 # TRL's zero-spread statistic depends on reward normalization. Its completion
 # metric checks termination, while verl measures equality to the length cap.
 _ROLLOUT = {

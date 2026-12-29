@@ -128,7 +128,7 @@ def detach(module, log, ready):
     while time.monotonic() < end and not ready() and child.poll() is None:
         time.sleep(0.03)
     if not ready():
-        raise Problem("Bluefold could not start its helper process", "tool_failed", detail="\n".join(Path(log).read_text(errors="replace").splitlines()[-6:]))
+        raise Problem("Loopomi could not start its helper process", "tool_failed", detail="\n".join(Path(log).read_text(errors="replace").splitlines()[-6:]))
 
 
 def wait_for(id, seconds=0):
@@ -182,7 +182,7 @@ def failure(e):
         e = os_problem(e)
     if isinstance(e, Problem):
         return dict(reason=str(e), code=e.code, detail=e.detail, link=e.link)
-    return dict(reason=f"Something in Bluefold went wrong ({type(e).__name__})", code="tool_failed", detail=traceback.format_exc()[-1500:])
+    return dict(reason=f"Something in Loopomi went wrong ({type(e).__name__})", code="tool_failed", detail=traceback.format_exc()[-1500:])
 
 
 def os_problem(e):

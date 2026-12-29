@@ -45,7 +45,7 @@ def able(run):
 
 
 def models():
-    """Every finished run in the projects Bluefold knows, after and before training."""
+    """Every finished run in the projects Loopomi knows, after and before training."""
     names = [f"{place}/{r['run']}{end}" for place, folder in places().items() for r in api.runs(folder) if able(r) for end in ("", "/before")]
     return dict(object="list", data=[dict(id=n, object="model", created=0, owned_by="you") for n in names])
 
@@ -117,7 +117,7 @@ def told(project, run=None):
     platforms.require_training()
     if not run:
         names = [m["id"] for m in models()["data"]]
-        return f"Address: {address()}\nKey: {key()}\nModels:\n" + ("".join(f"  {n}\n" for n in names) or "  none yet. A run has to finish first\n") + "Commands for one of them: bluefold serve RUN"
+        return f"Address: {address()}\nKey: {key()}\nModels:\n" + ("".join(f"  {n}\n" for n in names) or "  none yet. A run has to finish first\n") + "Commands for one of them: loopomi serve RUN"
     found = info(project, run)
     return f"{run} answers as {found['model']}, and as {found['before']} without its training.\n\n" + "\n\n".join(f"{c['tool']}\n{c['command']}" for c in found["commands"])
 

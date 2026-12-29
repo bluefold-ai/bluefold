@@ -19,7 +19,7 @@ from bluefold.engine import Problem
 from bluefold.engine.files import write_json
 
 TOKEN = "never-display-this-token"
-KEY_ENV = "BLUEFOLD_GPU_BENCH"
+KEY_ENV = "LOOPOMI_GPU_BENCH"
 PROMPT = "private prompt"
 MESSAGES = [{"role": "user", "content": PROMPT}]
 

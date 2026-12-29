@@ -301,7 +301,7 @@ def _download(id, kind, mime, limit, seconds, missing, too_big):
 def _receive(path, mime, limit, seconds, missing, too_big):
     request = urllib.request.Request(
         f"https://arxiv.org/{path}",
-        headers={"User-Agent": f"Bluefold/{__version__} (https://github.com/bluefold-ai/bluefold)", "Accept": mime},
+        headers={"User-Agent": f"Loopomi/{__version__} (https://github.com/bluefold-ai/bluefold)", "Accept": mime},
     )
     deadline = time.monotonic() + seconds
     body = bytearray()

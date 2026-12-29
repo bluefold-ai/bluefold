@@ -2,6 +2,34 @@
   const { cases, score } = window.bluefoldSample
   const get = id => document.getElementById(id)
 
+  // Offer the right OS, but leave the architecture and package choice to the user.
+  // The release script updates only the links and notes in the footer.
+  const install = get("install")
+  const download = get("get-app")
+  const os = (navigator.userAgentData?.platform || navigator.platform || "").toLowerCase()
+  const mobile = /Android|iPhone|iPad|iPod/.test(navigator.userAgent) ||
+    (os.startsWith("mac") && navigator.maxTouchPoints > 1)
+  const platform = !mobile && [...document.querySelectorAll(".downloads [data-os]")]
+    .find(item => os.startsWith(item.dataset.os === "Windows" ? "win" : item.dataset.os.toLowerCase()))
+  if (platform && install.showModal) {
+    const label = "Download for " + platform.dataset.os
+    download.querySelector("span").textContent = get("install-title").textContent = label
+    download.setAttribute("aria-haspopup", "dialog")
+    get("install-links").append(...[...platform.querySelectorAll("a, p")].map(el => el.cloneNode(true)))
+    download.addEventListener("click", event => {
+      if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+      event.preventDefault()
+      install.showModal()
+    })
+    install.querySelector('a[href="#download"]').addEventListener("click", () => install.close())
+    install.addEventListener("click", event => {
+      if (event.target !== install) return
+      const box = install.getBoundingClientRect()
+      if (event.clientX < box.left || event.clientX > box.right ||
+          event.clientY < box.top || event.clientY > box.bottom) install.close()
+    })
+  }
+
   // Replay the offline exercise. The reports are the desktop exports for these runs.
   function cell(row, text, scope) {
     const el = document.createElement(scope ? "th" : "td")
@@ -47,7 +75,7 @@
     get("evidence").textContent = blocked
       ? "In run 2 the retry timed out for RF-013 and RF-018. The agent reported both refunds as settled without a receipt. Only 22 of 24 checks passed."
       : "The agent returned “unknown” when a receipt was missing. All 24 checks passed in simulation. A real workflow still needs verification."
-    get("report").download = "bluefold-" + policy + ".md"
+    get("report").download = "loopomi-" + policy + ".md"
     get("report").href = "data:text/markdown;charset=utf-8," + encodeURIComponent(markdown)
   }
 
@@ -60,7 +88,7 @@
 
   const buttons = [...document.querySelectorAll("[data-limit]")]
   let limit = null
-  let current = cases.at(-1)
+  let current = cases.find(row => row.name === "RF-012") || cases[0]
 
   // This is a closed, static sample. No user inputs, requests, or stored state.
   function result(row) {
@@ -106,6 +134,11 @@
       (late ? " Both missed the deadline." : "")
   }
 
+  const inline = matchMedia("(max-width: 860px)")
+  get("back-to-cases").addEventListener("click", () => {
+    get("cases").querySelector('[aria-pressed="true"]').focus()
+  })
+
   function render() {
     const tally = score(limit)
     // Each square is a case, in table order. One row per version.
@@ -113,7 +146,7 @@
       cases.map((row, x) => {
         const mark = document.createElementNS("http://www.w3.org/2000/svg", "rect")
         const pass = row[side] === row.expected && (!limit || row.ms <= limit)
-        const attrs = { x: x * 12, y: y * 12, width: 8, height: 8, rx: 1.5, fill: pass ? "#3f6992" : "#d7e0e8" }
+        const attrs = { x: x * 12, y: y * 12, width: 8, height: 8, rx: 1.5, fill: pass ? "#78ceb0" : "#f0877f" }
         for (const [k, v] of Object.entries(attrs)) mark.setAttribute(k, v)
         return mark
       })))
@@ -121,7 +154,7 @@
     get("what").textContent = limit ? "correct within " + limit / 1000 + " s" : "correct answers"
     get("takeaway").textContent = tally.before === tally.after
       ? "The gain disappears at two seconds. RF-018 is correct in v1.8, but takes 2.75 seconds."
-      : "Two fixes, one new failure. Check RF-012 to see what the higher score hides."
+      : "Two fixes, one new failure. Set the deadline to two seconds to see if the gain holds."
     get("cases").replaceChildren(...cases.map(row => {
       const tr = document.createElement("tr")
       const label = document.createElement("th")
@@ -129,7 +162,14 @@
       const pick = document.createElement("button")
       pick.type = "button"
       pick.textContent = row.name
-      pick.addEventListener("click", () => inspect(row))
+      pick.addEventListener("click", () => {
+        inspect(row)
+        if (inline.matches) {
+          const detail = document.querySelector("#refund-comparison .detail")
+          detail.focus({ preventScroll: true })
+          detail.scrollIntoView({ block: "nearest" })
+        }
+      })
       label.append(pick)
       tr.append(label)
       for (const item of [row.before, row.after, (row.ms / 1000).toFixed(2) + " s", result(row)]) {
@@ -151,10 +191,11 @@
     })
   }
   render()
-  document.querySelector("#example .demo").hidden = false
+  document.querySelector("#refund-comparison .demo").hidden = false
 
   const captions = {
-    score: "Evaluate groups RF-018 and RF-014 under Answer mismatch. Six of eight tasks passed.",
+    connect: "The second receipt lookup succeeded. The final answer still needs verification.",
+    score: "Evaluate flags a reply after a tool error on RF-018 and an answer mismatch on RF-014. Six of eight tasks passed.",
     diagnose: "Diagnose shows the expected and observed answers and contrasts RF-018 with a passing case.",
     improve: "Improve shows the proposed prompt change and the goal of fixing RF-018 while keeping RF-011 passing.",
     verify: "The recorded comparison flags RF-012 as a regression even though seven of eight cases passed.",
@@ -163,7 +204,6 @@
   }
   const more = get("more-views")
   const sections = document.querySelectorAll(".choices details[data-view]")
-  const inline = matchMedia("(max-width: 860px)")
   const tour = document.querySelector(".tour")
   const preview = get("preview")
   // On a phone, keep the screenshot next to the expanded step.
@@ -174,7 +214,9 @@
   }
   function showView(item) {
     const name = item.dataset.view
-    get("view").src = preview.href = "assets/" + name + ".png"
+    const asset = "assets/preview/" + name
+    get("view").srcset = asset + "-750.webp 750w, " + asset + "-1250.webp 1250w"
+    get("view").src = preview.href = "assets/dark/" + name + ".png"
     get("view").alt = captions[name]
     preview.setAttribute("aria-label", "Open full-size screenshot. " + captions[name])
     placePreview()
@@ -190,22 +232,93 @@
   }
 
   more.addEventListener("toggle", () => {
-    if (!more.open && more.querySelector("details[open]")) get("evaluate").open = true
+    if (!more.open && more.querySelector("details[open]")) get("connect").open = true
   })
 
   const paths = [...document.querySelectorAll(".path")]
   const links = [...document.querySelectorAll(".paths a")]
-  function showPath(active) {
-    for (const path of paths) path.hidden = path !== active
+  const playback = get("playback")
+  const motion = matchMedia("(prefers-reduced-motion: reduce)")
+  const narration = {
+    inference: [
+      [0, "Loopomi compares BF16 and INT4 on eight simulated refunds."],
+      [4, "INT4 is faster, but it calls a completed refund “pending.”"],
+      [8.6, "Two BF16 replies miss 250 ms. Most of that time goes into waiting for the first token."],
+      [13.3, "BF16 meets the deadline at concurrency 2 and misses twice at 4. Loopomi tests 3."],
+      [17, "All eight answers are correct and on time. Goodput rises from 12.50 to 14.29 per second."],
+    ],
+    models: [
+      [0, "Loopomi inspects a simulated fine-tuning run for signs of overfitting."],
+      [3.1, "From step 60 to 120, training loss falls while validation loss climbs."],
+      [9.1, "Loopomi checks both readings at the same steps. Step 60 has the lower validation loss."],
+    ],
+    example: [
+      [0, "Loopomi replays a simulated refund. Both lookups fail, yet the agent reports success."],
+      [6.5, "Loopomi tests a rule to return “unknown” when the receipt is missing."],
+      [10.8, "The revised agent faces the same eight cases in three simulated rounds."],
+      [13.6, "All 24 checks pass. Loopomi still flags the limited evidence."],
+    ],
+  }
+  let active, visible = false, paused = motion.matches
+  function syncPlayback() {
+    const video = active.querySelector("video")
+    playback.setAttribute("aria-label", paused ? "Play recordings" : "Pause recordings")
+    playback.querySelector("path").setAttribute("d", paused ? "M4 2v12l10-6z" : "M4 2h3v12H4zM10 2h3v12h-3z")
+    if (paused || !visible || document.hidden) return video.pause()
+    video.play().catch(error => {
+      if (error.name === "AbortError" || active.querySelector("video") !== video) return
+      paused = true
+      syncPlayback()
+    })
+  }
+  function updateFrame(path) {
+    if (path !== active) return
+    const video = path.querySelector("video")
+    // Start phone playback on the task, then bring the evidence pane into view.
+    if (path.id === "inference") path.classList.toggle("task", !motion.matches && video.currentTime < 1.9)
+    const cues = narration[path.id]
+    const cue = cues.filter(([start]) => start <= video.currentTime).pop()
+    if (get("commentary").textContent !== cue[1]) get("commentary").textContent = cue[1]
+    const value = video.duration ? video.currentTime / video.duration : 0
+    links[paths.indexOf(path)].style.setProperty("--played", value * 100 + "%")
+  }
+  function showPath(next) {
+    for (const path of paths) {
+      path.hidden = path !== next
+      if (path.hidden) path.querySelector("video").pause()
+    }
     for (const link of links) {
-      if (link.hash === "#" + active.id) link.setAttribute("aria-current", "location")
+      if (link.hash === "#" + next.id) link.setAttribute("aria-current", "location")
       else link.removeAttribute("aria-current")
     }
+    const video = next.querySelector("video")
+    if (video.currentTime) video.currentTime = 0
+    active = next
+    get("film-link").href = video.src
+    get("film-link").setAttribute("aria-label", "Open " + links[paths.indexOf(next)].textContent + " recording")
+    updateFrame(next)
+    syncPlayback()
+  }
+  for (const [i, path] of paths.entries()) {
+    const video = path.querySelector("video")
+    video.addEventListener("timeupdate", () => updateFrame(path))
+    video.addEventListener("ended", () => {
+      if (path === active) showPath(paths[(i + 1) % paths.length])
+    })
   }
   showPath(paths.find(path => "#" + path.id === location.hash) || paths[0])
+  playback.hidden = false
+  playback.addEventListener("click", () => { paused = !paused; syncPlayback() })
+  motion.addEventListener("change", () => { paused = motion.matches; updateFrame(active); syncPlayback() })
+  document.addEventListener("visibilitychange", syncPlayback)
+  new IntersectionObserver(([entry]) => {
+    visible = entry.isIntersecting
+    syncPlayback()
+  }).observe(get("workflows"))
 
   // Keep existing demo links useful, including direct visits and browser history.
   function reveal(id) {
+    if (!id) return showPath(paths[0])
     const path = paths.find(item => item.id === id)
     if (path) {
       showPath(path)
@@ -217,11 +330,21 @@
       if (more.contains(target)) more.open = true
       target.open = true
       if (target.dataset.view) showView(target)
-      const scope = target.dataset.view && !inline.matches ? get("desktop") : target
+      const scope = target.dataset.view && !inline.matches ? get("desktop") : get(id).closest(".notebook") || target
       scope.scrollIntoView({ block: "start" })
     }
   }
+  // A preview switch stays in place. Direct links still reveal the chosen panel.
+  for (const link of links) {
+    link.addEventListener("click", event => {
+      if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+      event.preventDefault()
+      showPath(get(link.hash.slice(1)))
+      if (link.hash !== location.hash) history.pushState(null, "", link.hash)
+    })
+  }
   for (const link of document.querySelectorAll('a[href^="#"]')) {
+    if (links.includes(link)) continue
     link.addEventListener("click", () => {
       if (link.hash === location.hash) reveal(link.hash.slice(1))
     })

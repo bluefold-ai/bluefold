@@ -157,7 +157,7 @@ function RunAgain({ project, trace, start }: Props & { start: (id: string) => vo
   return <>
     <ProblemNote problem={action.problem ?? list.problem} />
     {!packet ? <>
-      <p>Send this task to your current workflow without a change. Bluefold checks the new answer against the original reference.</p>
+      <p>Send this task to your current workflow without a change. Loopomi checks the new answer against the original reference.</p>
       {trace.changeKind && <label className="flex items-start gap-2">
         <input type="checkbox" className="mt-0.5" checked={paired} onChange={e => { pair(e.target.checked); action.clear() }} />
         <span>Test saved change<span className="mt-1 block text-xs text-muted-foreground">Run the task a second time with your saved instruction{trace.changeHarness && " and harness patch"}.</span></span>
@@ -192,7 +192,7 @@ function RunAgain({ project, trace, start }: Props & { start: (id: string) => vo
           <dd className="max-h-28 overflow-auto font-mono text-xs">{JSON.stringify(packet.patch)}</dd></>}
       </dl>
       <p>The reference and earlier answers stay local. Each run starts a new process. Your program must reset external state between runs.</p>
-      <p className="text-muted-foreground">Use a trusted test environment. A workflow can access files, contact services, change data and incur charges. Bluefold saves the answers, steps and any tested instruction or patch in this project.</p>
+      <p className="text-muted-foreground">Use a trusted test environment. A workflow can access files, contact services, change data and incur charges. Loopomi saves the answers, steps and any tested instruction or patch in this project.</p>
       <label className="flex items-start gap-2"><input type="checkbox" className="mt-0.5" checked={approved} disabled={action.going} onChange={e => approve(e.target.checked)} />
         Run {packet.name} {packet.calls === 2 ? "twice" : "once"} on this task
       </label>

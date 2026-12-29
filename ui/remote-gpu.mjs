@@ -18,10 +18,10 @@ const endpoint = createServer(async (request, reply) => {
   reply.end(JSON.stringify({ choices: [{ message: { content: '{"ready":true}' } }] }))
 })
 await new Promise(resolve => endpoint.listen(0, "127.0.0.1", resolve))
-const env = { HOME: home, BLUEFOLD_HOME: home, PATH: "/usr/bin:/bin", BLUEFOLD_GPU_KEY: "test-only" }
+const env = { HOME: home, BLUEFOLD_HOME: home, PATH: "/usr/bin:/bin", LOOPOMI_GPU_KEY: "test-only" }
 const server = spawn(join(root, ".venv/bin/python"), ["-c", `
 from bluefold import agents, server
-agents.builtins_and_custom = lambda: {agents.FIXED: {"name": "Fixed plan", "maker": "Bluefold"}}
+agents.builtins_and_custom = lambda: {agents.FIXED: {"name": "Fixed plan", "maker": "Loopomi"}}
 server.serve(None, 0, False)
 `], { env, cwd: home })
 let browser
@@ -34,7 +34,7 @@ try {
       if (match) resolve(match[1])
     })
     server.on("error", reject)
-    server.once("exit", () => reject(Error("Could not start Bluefold")))
+    server.once("exit", () => reject(Error("Could not start Loopomi")))
   })
   browser = await chromium.launch()
   const page = await browser.newPage({ viewport: { width: 1280, height: 850 } })
@@ -51,7 +51,7 @@ try {
   await fill("Server name", "Research cluster")
   await fill("Base URL", `http://127.0.0.1:${endpoint.address().port}/v1`)
   await fill("Model ID", "lab/model")
-  await fill("Key environment variable", "BLUEFOLD_GPU_KEY")
+  await fill("Key environment variable", "LOOPOMI_GPU_KEY")
   for (const width of [390, 1280]) {
     await page.setViewportSize({ width, height: 850 })
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0)
@@ -60,7 +60,7 @@ try {
   await button("Save server").click()
   await gpu.getByText("Research cluster", { exact: true }).waitFor()
   assert.deepEqual(calls, [])
-  assert.ok(!readFileSync(join(home, "model-servers.json"), "utf8").includes(env.BLUEFOLD_GPU_KEY))
+  assert.ok(!readFileSync(join(home, "model-servers.json"), "utf8").includes(env.LOOPOMI_GPU_KEY))
   await button("Test it").click()
   await gpu.getByText(/Server answered/).waitFor()
   assert.deepEqual(calls, [["/v1/chat/completions", "Bearer test-only", "lab/model"]])

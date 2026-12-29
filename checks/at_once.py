@@ -32,7 +32,7 @@ device = os.environ.get("DEVICE") or A.JOB["device"]
 tok = A.tokenizer()
 model = Engine(A.JOB["base"], device, tok.chat_template, "out" if side == "trained" else None, **({} if mlx else {"dtype": os.environ.get("DTYPE") or A.JOB["dtype"]}))
 end = A.stops(tok, model.end)
-if mlx:  # Bluefold does not use this: MLX-LM answers in the model's own bfloat16, and there the answers of a trained model change
+if mlx:  # Loopomi does not use this: MLX-LM answers in the model's own bfloat16, and there the answers of a trained model change
     from mlx_lm import batch_generate
 
     # https://github.com/ml-explore/mlx-lm/blob/v0.32.2/mlx_lm/generate.py (batch_generate). It leaves out the end token.

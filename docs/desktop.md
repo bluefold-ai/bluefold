@@ -1,16 +1,28 @@
-# Bluefold desktop
+# Loopomi desktop
 
-[Bluefold](https://bluefold-ai.github.io/bluefold/) is an open-source agent to fine-tune models, optimize inference, and build better agents.
+[Loopomi](https://bluefold-ai.github.io/bluefold/) is an open-source desktop agent to optimize inference, fine-tune models, and verify agent changes.
+
+**Bluefold is now Loopomi.** The installers, app menus and recordings from earlier builds still say Bluefold. This guide covers the current source tree. Some features require the [development build](#command-line).
 
 [Download Bluefold desktop 0.2.3](https://github.com/bluefold-ai/bluefold/releases/tag/v0.2.3) for your operating system. The app includes Python, uv, and the interface. Get [Bluefold 0.2.4](https://github.com/bluefold-ai/bluefold/releases/tag/v0.2.4) through **Settings → Updates**.
 
-[macOS](#macos) · [Windows](#windows) · [Linux](#linux) · [Updates](#updating-bluefold) · [Local files](#local-files)
+[macOS](#macos) · [Windows](#windows) · [Linux](#linux) · [Updates](#updating-loopomi) · [Local files](#local-files)
 
 ## Your first investigation
 
-On **Home**, select **Manual**, then **Open sample project**. Bluefold creates a separate local project with two versions of a simulated refund agent. The sample works offline without a model download, GPU, or agent account. You can also [try the comparison online](https://bluefold-ai.github.io/bluefold/#example).
+Watch Loopomi work with simulated data before connecting any hardware or accounts.
 
-1. Bluefold opens **RF-018** in version **1.7**. The lookup and retry both failed, but the agent reported a settled payment.
+- **Inference** — [Trace two late requests and test a new load](https://bluefold-ai.github.io/bluefold/#inference), then [benchmark your server](remote-gpu.md#run-an-inference-benchmark).
+- **Models** — [Compare two checkpoints](https://bluefold-ai.github.io/bluefold/#models), then [fine-tune a classifier](workflows.md#try-fine-tuning).
+- **Agents** — [Replay two failed lookups and test a fix](https://bluefold-ai.github.io/bluefold/#example), then [connect your agent](connect.md).
+
+[Loopomi Labs](https://bluefold-ai.github.io/bluefold/#labs) also lets you [compare sampling budgets](https://bluefold-ai.github.io/bluefold/#sampling), [check for reused templates](https://bluefold-ai.github.io/bluefold/#overlap) and [inspect paired answers](https://bluefold-ai.github.io/bluefold/#refund-comparison) in the browser.
+
+### Try the sample agent
+
+On **Home**, select **Manual**, then **Open sample project**. Loopomi creates a separate local project with two versions of a simulated refund agent. The sample works offline without a model download, GPU, or agent account.
+
+1. Loopomi opens **RF-018** in version **1.7**. The lookup and retry both failed, but the agent reported a settled payment.
 2. Select **Plan a change**, choose **Prompt**, and enter “Report unknown when neither lookup returns a receipt.” Choose **Save change**, then **Verify change** to compare **1.7** with the recorded **1.8** results. Two cases improved and one got worse. Open **RF-012** to inspect the new failure.
 3. Expand **Scoring rules**, enter **2** in **Deadline (s)** and choose **Apply**. Both versions answered four of eight cases correctly within the deadline. [Try more checks](../examples/agent-eval/README.md) using cost limits and repeated runs.
 
@@ -20,7 +32,7 @@ On **Home**, select **Manual**, then **Open sample project**. Bluefold creates a
 
 **Watch your app run.** Choose **Home → Connect an agent** to [detect a Python entry point or receive OpenTelemetry traces](connect.md). Try the simulated refund lookup without a model account.
 
-**Start with an agent run.** [Try a simulated failure in your browser](https://bluefold-ai.github.io/bluefold/#stability) or inspect your own work in the app. For a recent session on this computer, choose **Home → Connect an agent**, select **Codex** or **Claude Code**, then choose **Find sessions**. Pick a project, preview the steps and import up to 12 sessions. [See where Bluefold looks and what it saves](eval.md#connect-an-agent).
+**Start with an agent run.** [Try a simulated failure in your browser](https://bluefold-ai.github.io/bluefold/#stability) or inspect your own work in the app. For a recent session on this computer, choose **Home → Connect an agent**, select **Codex** or **Claude Code**, then choose **Find sessions**. Pick a project, preview the steps and import up to 12 sessions. [See where Loopomi looks and what it saves](eval.md#connect-an-agent).
 
 Open **Monitor** and [select a finding](eval.md#understand-your-traces) to see which traces need attention. For a failed tool call, open the trace and check whether a retry succeeded. You can do this offline without asking an agent for help.
 
@@ -42,7 +54,7 @@ Choose the workspace name at the top of the sidebar. **Agent** has the four impr
 
 Start a new project for your own data. [Choose a local session](eval.md#connect-an-agent) or [import a trace](eval.md#bring-a-real-trace), select **Label task**, and keep the case for **Regression**. Investigate the recorded steps yourself or [choose an assistant](#switch-agents) and review the summary before sending it for a second opinion.
 
-- **To compare two prompts**, open [**Improve → Prompt experiment**](eval.md#compare-two-prompts). Write a candidate instruction or ask your agent for a draft. Review and approve two requests to test both instructions on the same inputs. Bluefold scores the replies locally and shows fixes and regressions.
+- **To compare two prompts**, open [**Improve → Prompt experiment**](eval.md#compare-two-prompts). Write a candidate instruction or ask your agent for a draft. Review and approve two requests to test both instructions on the same inputs. Loopomi scores the replies locally and shows fixes and regressions.
 - **To test just the proposed instruction**, save a **Prompt** plan and choose [**Verify change → Test prompt**](eval.md#test-a-prompt). This sends one request.
 - **To test an agent change**, [record a plan](eval.md#plan-and-verify-a-change) and apply it in your own agent. Choose **Verify change → Score a new version**, run the cases in your test environment, and [import the answers](eval.md#keep-a-regression-suite).
 - **To test a model change**, [prepare corrections from separate examples](eval.md#send-corrections-to-train) and fine-tune a model. In **Post-training → Plan runs**, use **Fixed plan** to work without an agent or **Use agent** for suggested settings. Check the model against the same regression cases, then test the full agent separately.
@@ -51,7 +63,9 @@ Once you have results for the same case, [record your decision](eval.md#record-a
 
 Training packages, model weights, and third-party agents are separate. In an empty project, open **Post-training → Runs → Sample dataset** to check local requirements. **Start training** installs the training tool and downloads a 272 MB base model if needed. The tool can take considerably more space than the model. For offline training, [prepare a kit](../README.md#without-internet) on a compatible machine.
 
-## Updating Bluefold
+<a name="updating-bluefold"></a>
+
+## Updating Loopomi
 
 **Updating to 0.2.4?** On desktop 0.2.3, open **Settings → Updates** and choose **Download**. Save your work, finish local training and choose **Restart to update**. On 0.2.1 or 0.2.2, update to 0.2.3 first and check again after restarting. On 0.2.0, follow the installer steps. On 0.0.1–0.1.6, choose **Bluefold → Check for Updates… → Update**. Complete the installation or replace your AppImage, then reopen Bluefold.
 
@@ -67,10 +81,10 @@ Training packages, model weights, and third-party agents are separate. In an emp
 
 The first upgrade from 0.1.6 or earlier still uses the old prompt. Install the full desktop app once to get the new controls.
 
-1. Choose **Bluefold → Check for Updates…** or open **Settings → Updates**. If you opt into automatic checks, a new version appears at the bottom of the sidebar without interrupting your work. In narrow windows, look in the top toolbar.
+1. Open **Settings → Updates** or choose **Check for Updates…** from the app menu. If you opt into automatic checks, a new version appears at the bottom of the sidebar without interrupting your work. In narrow windows, look in the top toolbar.
 2. Open **Update available** to see the version, size and release notes. Choose **Download** to start. Minimize the panel to keep working, or select **Cancel** to stop the download.
-3. Choose **Update ready** when you’re ready to install. **Later** keeps the download, even if you quit Bluefold. Save your drafts and finish local training before installing.
-4. Choose **Restart to update** for an in-place update. If the full app needs replacing, choose **Open installer**, **Quit and install** on Windows or **Show AppImage** on Linux. Complete the system steps and reopen Bluefold.
+3. Choose **Update ready** when you’re ready to install. **Later** keeps the download, even if you quit Loopomi. Save your drafts and finish local training before installing.
+4. Choose **Restart to update** for an in-place update. If the full app needs replacing, choose **Open installer**, **Quit and install** on Windows or **Show AppImage** on Linux. Complete the system steps and reopen Loopomi.
 
 ### Updating from 0.0.1 or later
 
@@ -88,31 +102,31 @@ A compatible patch downloads the interface and local Python service in a single 
 
 ### Automatic checks
 
-For notifications, turn on **Bluefold → Automatically Check for Updates**. This is off by default. When enabled, Bluefold checks about once a day while open, including shortly after launch if a check is due. Only checks run automatically. No background service runs when Bluefold is closed.
+For notifications, turn on **Automatically Check for Updates** in the app menu. This is off by default. When enabled, Loopomi checks about once a day while open, including shortly after launch if a check is due. Only checks run automatically. No background service runs when Loopomi is closed.
 
 The check contacts GitHub without a login. Patch-capable desktops also check the public version index on GitHub Pages when no newer full release is available. The request includes no project content, agent credentials or device identifier. GitHub receives ordinary connection information, including your IP address. You can disable automatic checks and keep using the installed version offline.
 
 ### Recovery and native upgrades
 
-The desktop checks the release signature with a built-in public key and verifies the download size and SHA-256. It keeps the last working version until the updated local service and interface start. If a trial fails or is interrupted, reopen Bluefold to use the previous version. A failed or cancelled download leaves your current version in place.
+The desktop checks the release signature with a built-in public key and verifies the download size and SHA-256. It keeps the last working version until the updated local service and interface start. If a trial fails or is interrupted, reopen Loopomi to use the previous version. A failed or cancelled download leaves your current version in place.
 
-Occasionally the desktop runtime itself changes, for example when upgrading Electron or bundled dependencies. Bluefold will tell you before downloading the larger package. Stop local training first. Bluefold verifies the installer or disk image before opening it. Complete the remaining steps in your operating system. For an AppImage, it shows the verified file to move into place. The operating system can require permission to finish installation. Separate CLI and Python installations have their own update process.
+Occasionally the desktop runtime itself changes, for example when upgrading Electron or bundled dependencies. Loopomi will tell you before downloading the larger package. Stop local training first. Loopomi verifies the installer or disk image before opening it. Complete the remaining steps in your operating system. For an AppImage, it shows the verified file to move into place. The operating system can require permission to finish installation. Separate CLI and Python installations have their own update process.
 
 For maintainers, see [Publishing a desktop update](publishing-updates.md).
 
 ### Check which copy is running on macOS
 
-If an old window keeps returning, save your work and press **⌘Q** to quit Bluefold completely. Open the intended copy from Finder. Bluefold allows one window per application profile, so starting a second copy can bring the first one to the front. Full Mac installers from 0.0.2 onward show the running app’s location in **Bluefold → About Bluefold**. A hot update from 0.0.1 keeps the earlier native panel and shows the active version.
+If an old window keeps returning, save your work and press **⌘Q** to quit Loopomi completely. Open the intended copy from Finder. Loopomi allows one window per application profile, so starting a second copy can bring the first one to the front. Full Mac installers from 0.0.2 onward show the running app’s location in **About Loopomi** (**About Bluefold** on older releases). A hot update from 0.0.1 keeps the earlier native panel and shows the active version.
 
 ## Workspace
 
-Bluefold opens in **Agent** by default. Switching workspaces changes the sidebar and Home page while keeping the current project. Use the project menu in the toolbar to change folders. Opening a specific result takes you to the relevant workspace. Only an explicit workspace selection changes your Home preference.
+Loopomi opens in **Agent** by default. Switching workspaces changes the sidebar and Home page while keeping the current project. Use the project menu in the toolbar to change folders. Opening a specific result takes you to the relevant workspace. Only an explicit workspace selection changes your Home preference.
 
 On **Agent → Home**, choose **Manual** to work without an agent. Choose **Agent** to ask a question with **Analyze traces** or **Find research**. Review the request before sending. On Windows, [restart with WSL 2](#train-with-wsl-2) to use an agent.
 
 The **Improvement** group follows four stages. **Evaluate** scores your agent’s tasks. **Diagnose** links failures to evidence. **Improve** lets you plan a change or compare prompts. **Verify** checks the results against the same tasks. Under **Evidence**, choose **Observe** for recorded activity and **Repeat** for decision history. **Research** stays available from any stage.
 
-The [Research library](research.md) and [reading positions](research.md#read-a-paper) are shared across projects in the same Bluefold home.
+The [Research library](research.md) and [reading positions](research.md#read-a-paper) are shared across projects in the same Loopomi home.
 
 ### Quick open
 
@@ -120,9 +134,9 @@ Press `⌘K` on macOS or `Ctrl+K` on Windows and Linux. Type a page name, case I
 
 When a search field offers a suggestion, press Tab to fill it and keep editing. If there is a list, use ↑ and ↓ to choose a suggestion first. Tab moves focus as usual when there is nothing to complete. Shift+Tab always moves back.
 
-In **Models → Download a model** and **New run → Base model**, type a family name such as `Qwen` or a few terms such as `qwen 3 0.6b`. Bluefold searches public safetensors models on Hugging Face as you type. Press Tab to fill a model ID or select a result to check its size and license. You can also paste an exact ID such as `Qwen/Qwen3-0.6B` and choose **Look it up**. Downloading is a separate action.
+In **Models → Download a model** and **New run → Base model**, type a family name such as `Qwen` or a few terms such as `qwen 3 0.6b`. Loopomi searches public safetensors models on Hugging Face as you type. Press Tab to fill a model ID or select a result to check its size and license. You can also paste an exact ID such as `Qwen/Qwen3-0.6B` and choose **Look it up**. Downloading is a separate action.
 
-Use the toolbar arrows to go back and forward. Bluefold remembers the Monitor sort order and your Runs filters when you return. Switching projects clears the navigation history and those filters.
+Use the toolbar arrows to go back and forward. Loopomi remembers the Monitor sort order and your Runs filters when you return. Switching projects clears the navigation history and those filters.
 
 In **Monitor**, choose **Preview trace** on a row to see the task, expected answer and recorded output. In **Regression**, choose **Compare answers** to view both versions together. Use ← and → to step through the filtered cases.
 
@@ -145,7 +159,7 @@ The [project API](api.md#project-experiments) exposes the same list and organiza
 
 1. Choose **Inference → New benchmark**. Pick two saved model servers or [connect to a model on a GPU host over SSH](remote-gpu.md#run-an-inference-benchmark). To compare settings on one model, select the same endpoint twice. Start with one change.
 2. Select the eight synthetic refund cases or a recorded regression suite. Set the number of repeats, concurrent requests, warmups and timeout. Add **Serving details** or **Token pricing** if available.
-3. Choose **Preview requests** and inspect the prompts, request limits and destinations. Approval sends the prompts to both endpoints. A warmup can cost money. Bluefold saves measured replies locally. You can leave the page and return through **Experiments → Inference**.
+3. Choose **Preview requests** and inspect the prompts, request limits and destinations. Approval sends the prompts to both endpoints. A warmup can cost money. Loopomi saves measured replies locally. You can leave the page and return through **Experiments → Inference**.
 4. Check how many attempts were paired. Expand a regression and compare individual replies before considering latency, throughput or cost per correct answer. Network time is included. This checks single responses with exact references. Use **Agent** for tool calls and multi-turn workflows.
 5. **Run again** copies settings into a new draft for review. **Delete benchmark** removes that run and its replies. **Archive** simply hides it from the active list.
 
@@ -153,14 +167,14 @@ The [project API](api.md#project-experiments) exposes the same list and organiza
 
 Choose **Inference → Optimize inference**. Compare two deployed model variants under several loads. Set a quality floor, choose a cost, throughput or latency goal and select the concurrency levels. Enable streaming to measure time to first token. GPU sampling is optional and requires a loopback endpoint or SSH access.
 
-Bluefold rejects settings that lose any pass from the baseline at the lowest concurrency. Open a point on the curve to inspect individual replies. Choose **Adjust limits** to rank the saved results locally under different thresholds. [Read the pricing, hardware and measurement details](remote-gpu.md#optimize-inference).
+Loopomi rejects settings that lose any pass from the baseline at the lowest concurrency. Open a point on the curve to inspect individual replies. Choose **Adjust limits** to rank the saved results locally under different thresholds. [Read the pricing, hardware and measurement details](remote-gpu.md#optimize-inference).
 
 ### Compare inference results
 
 1. Choose **Inference → Import results**. Use [one JSONL file per version](eval.md#start-with-your-own-results) with matching case IDs, inputs and expected answers. Include `durationMs` for the entire request, `generationMs` for model time alone, `inputTokens`, `outputTokens` and `costUsd` where available. Review coverage, enter a unique version name and choose **Import version**. Repeat for the second version. You can also select versions already in the project.
-2. Select **Baseline** and **Candidate**. Check regressions and exclusions first. Open a case to investigate it in **Diagnose**. Bluefold reads recorded results locally. This comparison makes no inference requests.
+2. Select **Baseline** and **Candidate**. Check regressions and exclusions first. Open a case to investigate it in **Diagnose**. Loopomi reads recorded results locally. This comparison makes no inference requests.
 3. Read pass-rate changes in percentage points and resource changes relative to the baseline. P95 duration covers the whole request. Tokens and cost per pass include resources spent on failed attempts. Missing measurements stay unavailable. For repeated workflows, check whether the table includes all attempts.
-4. Choose **Save comparison**. Bluefold keeps version names and aggregate results in the project. Find the snapshot under **Experiments → Inference**. After source edits, the old figures remain visible with an **Out of date** status and links to changed cases disappear.
+4. Choose **Save comparison**. Loopomi keeps version names and aggregate results in the project. Find the snapshot under **Experiments → Inference**. After source edits, the old figures remain visible with an **Out of date** status and links to changed cases disappear.
 
 Samples stay separate from real runs. Prompt simulations belong in **Agent**. The table hides changes for samples and comparisons with incomplete evidence. A lower cost per pass can still hide a regression.
 
@@ -170,7 +184,7 @@ Choose **Agent → Evidence → Regression**. Select the baseline and candidate,
 
 ### Switch agents
 
-1. On Windows, [restart with WSL 2](#train-with-wsl-2) first. For Claude Code, choose **Agents → Claude Code → Sign in** and approve access in your browser. Bluefold verifies the sign-in automatically. For other agents, sign in through the agent’s own program.
+1. On Windows, [restart with WSL 2](#train-with-wsl-2) first. For Claude Code, choose **Agents → Claude Code → Sign in** and approve access in your browser. Loopomi verifies the sign-in automatically. For other agents, sign in through the agent’s own program.
 2. In **Settings → Agents**, choose a default program or model server, model and reasoning effort. A program can also accept a typed model ID. Choose **No agent** to clear the saved choice.
 3. Open a task such as **Agent review**. Select the assistant beside **Send for review**. You can change the model and reasoning effort here without changing the default for other tasks.
 4. Use **Set as default** to save the current choice for new tasks. Running jobs keep their original settings. Review the message and the recipient before sending.
@@ -181,7 +195,7 @@ For example, ask Codex to review a trace, then switch to Claude Code to study a 
 
 ### Usage
 
-Click the **Usage** icon beside **Settings** at the bottom of the sidebar. The popover shows saved plan limits and reset times, including activity outside Bluefold. Switching accounts here leaves your task and default agent unchanged.
+Click the **Usage** icon beside **Settings** at the bottom of the sidebar. The popover shows saved plan limits and reset times, including activity outside Loopomi. Switching accounts here leaves your task and default agent unchanged.
 
 If the list is empty, choose **Find agents**. Refresh the selected account for a new reading. See [what each agent reports](../README.md#choose-a-model-and-check-your-usage).
 
@@ -205,11 +219,11 @@ Choose **Settings** at the bottom of the sidebar or press **⌘,** on macOS and 
 
 Choose **Training method** for each run in **Post-training → New run** or in **Prepare data** on Windows. **Auto-detect** uses the examples to recommend SFT or DPO. [Choose a data source](post-training.md#check-data-before-training) to work with mounted folders, existing runs, public Hugging Face files or a saved SSH computer. You can choose the method yourself. Data sent from Eval starts with its selected method.
 
-**Restore defaults** resets the current section. Agent choices and update consent are managed separately. Preferences apply to projects that share a Bluefold home. Bluefold Dev and the Windows and WSL backends use separate homes by default.
+**Restore defaults** resets the current section. Agent choices and update consent are managed separately. Preferences apply to projects that share a Loopomi home. Loopomi Dev and the Windows and WSL backends use separate homes by default.
 
 ### Appearance and shortcuts
 
-In **Settings → Appearance**, select **Bluefold** (default), **GitHub**, **VS Code**, or **Solarized** under **Color theme**. The previews show how each palette looks in the current mode. Choose **System** to follow your device, or select **Light** or **Dark** to keep a fixed mode.
+In **Settings → Appearance**, select **Loopomi** (the default, called **Bluefold** on earlier releases), **GitHub**, **VS Code**, or **Solarized** under **Color theme**. The previews show how each palette looks in the current mode. Choose **System** to follow your device, or select **Light** or **Dark** to keep a fixed mode.
 
 Changing the mode keeps the selected color theme.
 
@@ -225,7 +239,7 @@ Changing the mode keeps the selected color theme.
 | Open Home | `⌘4` | `Ctrl+4` |
 | Toggle the sidebar | `⌘\` | `Ctrl+\` |
 
-On macOS, use **Bluefold → Settings…** or the **View** menu for navigation. The sidebar button switches between labels and icons. In a narrow window it opens a drawer. Browser sessions support the Settings shortcut when the browser allows it.
+On macOS, use **Settings…** in the app menu or the **View** menu for navigation. The sidebar button switches between labels and icons. In a narrow window it opens a drawer. Browser sessions support the Settings shortcut when the browser allows it.
 
 ## Check your download
 
@@ -265,7 +279,7 @@ Run the [Windows x64 installer](https://github.com/bluefold-ai/bluefold/releases
 
 Training and agent calls require the Linux backend on Windows. Install and sign in to your agent inside the WSL distribution to use it there.
 
-The desktop app can start its bundled Linux backend in your **default x86-64 WSL 2 distribution**. You need an existing distribution with localhost forwarding enabled. Bluefold does not install WSL or change the default distribution.
+The desktop app can start its bundled Linux backend in your **default x86-64 WSL 2 distribution**. You need an existing distribution with localhost forwarding enabled. Loopomi does not install WSL or change the default distribution.
 
 1. In PowerShell, run `wsl --list --verbose`. Check that the default distribution, marked with an asterisk, uses version 2. Run `wsl --exec uname -m` and check for `x86_64`.
 2. Choose **Bluefold → Restart with WSL 2**. On first use, Bluefold copies the bundled Linux runtime into your Linux home directory. The window title shows **(WSL 2)** once connected.
@@ -274,7 +288,7 @@ The desktop app can start its bundled Linux backend in your **default x86-64 WSL
 
 Windows and Linux use separate home directories, project lists, agent preferences and research libraries by default. Use paths that the active backend can read. For example, if Windows drive C is mounted at `/mnt/c`, the Linux path for `C:\Training\scores.csv` is `/mnt/c/Training/scores.csv`. Switching modes leaves your original project in place.
 
-If the app cannot connect, reopen Bluefold in Windows mode. Check that your default WSL 2 distribution starts, can read the installation folder and forwards local ports to Windows. You can also install the CLI inside your distribution and use `bluefold open --no-browser` to print the local address.
+If the app cannot connect, reopen Bluefold in Windows mode. Check that your default WSL 2 distribution starts, can read the installation folder and forwards local ports to Windows. You can also install the CLI inside your distribution and use `loopomi open --no-browser` (`bluefold open --no-browser` on 0.2.4) to print the local address.
 
 ## Linux
 
@@ -291,28 +305,38 @@ sudo apt install --allow-downgrades ./Bluefold-0.2.3-linux-x64.deb
 
 The AppImage keeps a copy of its Python runtime under `$XDG_DATA_HOME/bluefold` (normally `~/.local/share/bluefold`) so training environments still work after the image unmounts.
 
-For a machine without a graphical desktop, use the CLI or [connect to it over SSH](../README.md#a-graphics-card-of-your-own) from a training-capable Bluefold client.
+For a machine without a graphical desktop, use the CLI or [connect to it over SSH](../README.md#a-graphics-card-of-your-own) from a training-capable Loopomi client.
 
 ## Command line
 
-To install the standalone CLI, use [uv](https://docs.astral.sh/uv/getting-started/installation/) with the [Python wheel](https://github.com/bluefold-ai/bluefold/releases/download/v0.2.4/bluefold-0.2.4-py3-none-any.whl) or install the tagged source with Git as shown below. For training on Windows, run these commands inside WSL 2.
+The desktop app works without a separate CLI. To run the local interface in your browser, choose one of the installations below. Both use [uv](https://docs.astral.sh/uv/getting-started/installation/). For training on Windows, run these commands in WSL 2.
+
+**Loopomi from source.** From the root of this checkout, install the CLI and open the interface.
 
 ```sh
-uv tool install git+https://github.com/bluefold-ai/bluefold.git@v0.2.4
+uv tool install .
+loopomi --version
+loopomi
+```
+
+You can also run `uv run loopomi` or `uv run python -m loopomi` directly in the checkout. The [terminal walkthrough](reference.md#command-line) uses the Loopomi command.
+
+**Bluefold 0.2.4.** This published wheel and the corresponding Git tag still use the `bluefold` command.
+
+```sh
+uv tool install https://github.com/bluefold-ai/bluefold/releases/download/v0.2.4/bluefold-0.2.4-py3-none-any.whl
 bluefold --version
 bluefold
 ```
 
-To replace an existing uv installation, use `uv tool install --reinstall git+https://github.com/bluefold-ai/bluefold.git@v0.2.4`. Check that `bluefold --version` prints `0.2.4`.
-
-Running `bluefold` opens the interface in your default browser. See the [terminal walkthrough](../README.md#command-line) for a complete sample run. You can use the desktop app without installing this separate CLI.
+Check that `bluefold --version` prints `0.2.4`. To reinstall from the matching source tag with Git, use `uv tool install --reinstall git+https://github.com/bluefold-ai/bluefold.git@v0.2.4`.
 
 ## Local files
 
-- Bluefold creates new projects under `~/Bluefold`, or `%USERPROFILE%\Bluefold` in native Windows mode. **Open a folder** lets you choose a different location.
+- Loopomi creates new projects under `~/Loopomi`, or `%USERPROFILE%\Loopomi` in native Windows mode. Existing projects stay in place. Use **Open a folder** to reopen a project from `~/Bluefold` or another location.
 - The project’s `eval/traces.sqlite3` contains saved traces, labels, plans and prompt experiments. Treat instructions and answers as private.
-- The local backend keeps the agent preference, research library, tool environments and downloaded models under `~/.bluefold` by default. The `BLUEFOLD_HOME` environment variable changes this location.
-- The local preference in `agent-preference.json` contains only agent IDs, model names and effort levels. `agent-choices.json` holds what each agent last reported about its models and your plan, and `agent-questions.jsonl` counts Bluefold’s own requests and tokens. Neither contains a sign-in, an email address or the text of a request. The shared reading library in `research.sqlite3` holds private notes, `papers/` holds the PDFs and `posts/` the pages of blog posts. All of them live in the Bluefold data folder.
+- The local backend keeps the agent preference, research library, tool environments and downloaded models under `~/.bluefold` by default. Set `LOOPOMI_HOME` to choose another directory. If both variables are set, the original `BLUEFOLD_HOME` takes precedence over `LOOPOMI_HOME` so existing installations keep using the same data.
+- The local preference in `agent-preference.json` contains only agent IDs, model names and effort levels. `agent-choices.json` holds what each agent last reported about its models and your plan, and `agent-questions.jsonl` counts Loopomi’s own requests and tokens. Neither contains a sign-in, an email address or the text of a request. The shared reading library in `research.sqlite3` holds private notes, `papers/` holds the PDFs and `posts/` the pages of blog posts. All of them live in the Loopomi data folder.
 - WSL 2 stores the bundled Linux runtime under `~/.local/share/bluefold` inside the distribution.
 
 The desktop window connects to a local service on `127.0.0.1`. The app keeps its session cookie in memory. Closing the window ends the service it started. A service already running from the terminal remains under the terminal’s control. Detached training jobs can continue after the window closes. To stop training, use **Stop** on the run page.

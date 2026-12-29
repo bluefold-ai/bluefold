@@ -4,7 +4,7 @@ import { MetricExplorer } from "./metric-explorer"
 
 const catalog = [
   ["latencyMs", "Total latency", "Client timing", "Time from sending the request to receiving the complete reply, including transport."],
-  ["ttftMs", "First token (TTFT)", "Client timing", "Client wait for the start of the response. Bluefold times the first visible text. Imported reports use the benchmark client’s own clock."],
+  ["ttftMs", "First token (TTFT)", "Client timing", "Client wait for the start of the response. Loopomi times the first visible text. Imported reports use the benchmark client’s own clock."],
   ["tpotMs", "Time per output token", "Client timing", "TPOT divides the time after the first token by the remaining token count. It includes trailing overhead and requires first-token timing and at least two output tokens."],
   ["maxTextGapMs", "Longest text pause", "Client timing", "Longest interval between consecutive visible text chunks per reply. One chunk may contain multiple tokens."],
   ["clientQueueMs", "Client queue", "Client timing", "Time waiting at the load generator before dispatch. This delay is separate from total request latency."],

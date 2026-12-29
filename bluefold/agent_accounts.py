@@ -81,7 +81,7 @@ def _path(agent):
 
 
 def _root():
-    # Bluefold's own data folder is fenced off from CLI requests on macOS.
+    # Loopomi's own data folder is fenced off from CLI requests on macOS.
     return home().parent / (home().name + "-accounts")
 
 
@@ -162,7 +162,7 @@ def _existing(directory):
     if not valid:
         raise Problem("Choose an existing CLI directory using its absolute or ~/ path")
     if path.resolve().is_relative_to(home().resolve()):
-        raise Problem("Choose a CLI directory outside Bluefold’s private data folder")
+        raise Problem("Choose a CLI directory outside Loopomi’s private data folder")
     return path
 
 

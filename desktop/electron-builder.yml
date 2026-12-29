@@ -1,7 +1,7 @@
-# Bluefold Dev, which can be installed and open next to the published app.
+# Loopomi Dev, which can be installed and open next to the published app.
 # `npm run build:release` uses electron-builder.release.yml on top of this file.
 appId: org.bluefold.desktop.dev
-productName: Bluefold Dev
+productName: Loopomi Dev
 extraMetadata:
   name: bluefold-desktop-dev
 directories:
@@ -33,7 +33,7 @@ afterPack: ./include-runtime.cjs
 npmRebuild: false
 asar: true
 icon: build/icon.png
-artifactName: Bluefold-Dev-${version}-${os}-${arch}.${ext}
+artifactName: Loopomi-Dev-${version}-${os}-${arch}.${ext}
 publish: null
 mac:
   category: public.app-category.developer-tools

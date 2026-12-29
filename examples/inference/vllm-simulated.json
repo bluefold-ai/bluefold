@@ -1,5 +1,5 @@
 {
-  "description": "Simulated vLLM serving report for Bluefold. All times are synthetic and expressed in seconds.",
+  "description": "Simulated vLLM serving report for Loopomi. All times are synthetic and expressed in seconds.",
   "duration": 2,
   "completed": 3,
   "failed": 1,

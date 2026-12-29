@@ -1,6 +1,6 @@
 # How many test prompts reuse a training template?
 
-[Explore the 40 test messages in Bluefold Labs](https://bluefold-ai.github.io/bluefold/labs/template-overlap/) or reproduce the counts locally. Run this from the repository root with Python 3.11 or later. The audit uses the standard library and needs no network, model, or GPU.
+[Explore the 40 test messages in Loopomi Labs](https://bluefold-ai.github.io/bluefold/labs/template-overlap/) or reproduce the counts locally. Run this from the repository root with Python 3.11 or later. The audit uses the standard library and needs no network, model, or GPU.
 
 ```sh
 python3 examples/template-overlap/audit.py
@@ -49,6 +49,6 @@ Expect 0/2 exact matches and 1/2 template matches. Matching is literal and case-
 
 1. Pick a few messages and write fresh versions that preserve their intent. Have someone check the expected routing labels. Keep these examples out of training and freeze them before scoring.
 2. Run one checkpoint on both sets with identical instructions and decoding settings. Keep each original and rewrite under separate IDs. Record the reference in `expected` and the model's actual reply in `response`.
-3. In Bluefold, choose **Home → Import agent results**. [Import the results](../../docs/eval.md#start-with-your-own-results) for each set and compare their pass rates. Inspect pairs where the original passed and the rewrite failed. To compare checkpoints, keep IDs and prompts fixed across versions.
+3. In Loopomi, choose **Home → Import agent results**. [Import the results](../../docs/eval.md#start-with-your-own-results) for each set and compare their pass rates. Inspect pairs where the original passed and the rewrite failed. To compare checkpoints, keep IDs and prompts fixed across versions.
 
 To refresh the website after a bundled data change, run `python3 examples/template-overlap/audit.py --write-sample`. It writes [sample.js](../../site/labs/template-overlap/sample.js) using only the public sample.

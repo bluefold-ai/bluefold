@@ -188,7 +188,7 @@ export function TrainingRecipe(props: Preset) {
     <DialogContent className="sm:max-w-3xl">
       <DialogHeader>
         <DialogTitle>Build a training recipe</DialogTitle>
-        <DialogDescription>LLaMA-Factory 0.9.5 · Export for a separate training host. Bluefold keeps your current run unchanged.</DialogDescription>
+        <DialogDescription>LLaMA-Factory 0.9.5 · Export for a separate training host. Loopomi keeps your current run unchanged.</DialogDescription>
       </DialogHeader>
       <Builder {...props} />
     </DialogContent>

@@ -21,7 +21,7 @@ def test_cached_programs_without_discovery(place, monkeypatch):
 
 
 def test_traces_count_only_complete_token_pairs_and_known_prices(place):
-    # Example data and calls by Bluefold's own assistant must not inflate trace totals.
+    # Example data and calls by Loopomi's own assistant must not inflate trace totals.
     api.example_traces(place)
     spent.note("codex", "Codex", None, None, 200, 50, 5, "review")
     assert api.usage_overview(place)["project"]["traces"] == EMPTY

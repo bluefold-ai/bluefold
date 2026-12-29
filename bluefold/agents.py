@@ -1,11 +1,11 @@
 """Ask a coding agent or a model server to plan a run or review a trace.
 
-A coding agent: Bluefold starts the program you installed, exactly as its maker ships it, and it uses the sign-in you
-made there. Bluefold never reads, stores or passes on a login. Each question is one short run of that program: text in,
+A coding agent: Loopomi starts the program you installed, exactly as its maker ships it, and it uses the sign-in you
+made there. Loopomi never reads, stores or passes on a login. Each question is one short run of that program: text in,
 one JSON answer out. The agent works in an empty folder, its own tools are switched off as far as its program allows,
 and on a Mac the system also keeps it out of the project folder.
 
-A model on this computer: Bluefold asks the program that serves it, such as Ollama. No text leaves the computer.
+A model on this computer: Loopomi asks the program that serves it, such as Ollama. No text leaves the computer.
 
 The fixed plan is in plan.py. It needs no model, no sign-in and no internet.
 """
@@ -33,7 +33,7 @@ from . import agent_accounts, model_servers, programs, spent
 from .engine import Problem, models
 from .engine.files import home, locked, read_json, write_json
 
-# These mark a session that Bluefold itself may have been started from. With them, some agents refuse to start.
+# These mark a session that Loopomi itself may have been started from. With them, some agents refuse to start.
 # Settings such as CLAUDE_CONFIG_DIR, CODEX_HOME or an API key are the user's own and stay.
 SESSION = re.compile(r"CLAUDECODE|CLAUDE_CODE_(ENTRYPOINT|EXECPATH|SESSION|CHILD|MESSAGING|SSE|EMIT|ARTIFACT|STARTER|ENABLE_BG)\w*|CLAUDE_AGENT_SDK_VERSION|CLAUDE_(PID|EFFORT)|CODEX_(THREAD_ID|SANDBOX\w*)|CURSOR_AGENT")
 EMAIL = re.compile(r"[\w.+-]+@[\w-]+(\.[\w-]+)+")
@@ -80,7 +80,7 @@ def text_of(*command, timeout=20):
 
 
 def environment():
-    env = {k: v for k, v in os.environ.items() if not SESSION.fullmatch(k) and not k.startswith("BLUEFOLD_GPU_")}
+    env = {k: v for k, v in os.environ.items() if not SESSION.fullmatch(k) and not k.startswith(("BLUEFOLD_GPU_", "LOOPOMI_GPU_"))}
     profile = _PROFILE.get()
     return profile.environment(env) if profile else env
 
@@ -262,7 +262,7 @@ def antigravity_ask(path, folder, prompt, schema, model, effort=None, *, role=RO
 
 
 def _gemini_incompatible(detail):
-    return Problem("Bluefold can’t use this version of Gemini CLI. Update Gemini CLI or choose another agent.",
+    return Problem("Loopomi can’t use this version of Gemini CLI. Update Gemini CLI or choose another agent.",
                    "agent_incompatible", detail=detail, link="https://geminicli.com/docs/faq/#how-do-i-update-gemini-cli-to-the-latest-version")
 
 
@@ -371,7 +371,7 @@ AGENTS = {
 }  # fmt: skip
 
 
-# Programs that serve models on this computer. Bluefold never starts them and never downloads a model with them.
+# Programs that serve models on this computer. Loopomi never starts them and never downloads a model with them.
 FIXED = "fixed"
 SERVERS = {
     # https://docs.ollama.com/api/chat (format, num_ctx) and https://docs.ollama.com/api/tags (remote_host)
@@ -421,9 +421,9 @@ def key_of(a):
     if not local(a["address"]) and urlsplit(a["address"]).scheme != "https":
         raise Problem(f"{a['name']} needs an https address, because a key goes along")
     if not (key := os.environ.get(a["key"], "").strip()):
-        raise Problem(f"{a['name']} needs a key. Put it into {a['key']} before you start Bluefold", "agent_signed_out")
+        raise Problem(f"{a['name']} needs a key. Put it into {a['key']} before you start Loopomi", "agent_signed_out")
     if a.get("managed") and (not key.isascii() or not key.isprintable() or " " in key):
-        raise Problem(f"Check the API key in {a['key']} before starting Bluefold", "agent_signed_out")
+        raise Problem(f"Check the API key in {a['key']} before starting Loopomi", "agent_signed_out")
     return key
 
 
@@ -491,14 +491,14 @@ def ask_server(a, prompt, schema, model, check, seconds, *, role=ROLE):
             raise Problem(f"{name} must return a JSON object in the chat completion. Check structured output support.", "agent_reply") from None
         if isinstance(e, Problem):
             raise
-        raise Problem(f"{name} gave an answer Bluefold does not understand", "agent_failed", detail=scrub(json.dumps(found)[:1500])) from None
+        raise Problem(f"{name} gave an answer Loopomi does not understand", "agent_failed", detail=scrub(json.dumps(found)[:1500])) from None
     if a.get("managed") and schema is HELLO and answer.get("ready") is not True:
         raise Problem("The server answered but did not confirm readiness. Check structured output support.", "agent_reply")
     return answer, tokens_in, tokens_out, model
 
 
 def own():
-    """agents.json in Bluefold's folder can name more of them:
+    """agents.json in Loopomi's folder can name more of them:
 
     {"id": {"name": …, "command": [program, …]}} gets the question on standard input and has to print one JSON object.
     {"id": {"name": …, "address": "http://…/v1", "model": …, "key": "NAME_OF_A_VARIABLE"}} is any server that speaks OpenAI's
@@ -526,7 +526,7 @@ def own():
 
 def builtins_and_custom():
     ollama = {**SERVERS["ollama"], "address": ollama_address(os.environ["OLLAMA_HOST"])} if os.environ.get("OLLAMA_HOST", "").strip() else SERVERS["ollama"]
-    return {FIXED: dict(name="Fixed plan", maker="Bluefold"), **AGENTS, **SERVERS, "ollama": ollama, **own()}
+    return {FIXED: dict(name="Fixed plan", maker="Loopomi"), **AGENTS, **SERVERS, "ollama": ollama, **own()}
 
 
 def every():
@@ -656,7 +656,7 @@ def look(id):
 def _look(id):
     a = known(id)
     if id == FIXED:
-        return shown(id, a, "plan", account="nobody, it is part of Bluefold", tested="yes", plans="every computer, also without internet",
+        return shown(id, a, "plan", account="nobody, it is part of Loopomi", tested="yes", plans="every computer, also without internet",
                      note="No AI. It changes one setting at a time, starting from the best run so far.")  # fmt: skip
     if a.get("managed"):
         return show_server(id, a)

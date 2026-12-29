@@ -1,10 +1,10 @@
-# Why Bluefold works the way it does
+# Why Loopomi works the way it does
 
 The decisions that shape the code, and what they cost.
 
 ## Nothing passes through us
 
-Bluefold runs on your computer without a Bluefold account or usage reporting. Project data stays in your project folder. Client preferences live in the Bluefold home, normally `~/.bluefold`. The desktop app keeps update consent and packages in its own profile. It contacts GitHub for updates when you ask or enable automatic checks. Watch may keep recent log paths in local browser storage. You can clear them in **Settings → Privacy**.
+Loopomi runs on your computer without a Loopomi account or usage reporting. Project data stays in your project folder. Client preferences live in the Loopomi home, normally `~/.bluefold`. The desktop app keeps update consent and packages in its own profile. It contacts GitHub for updates when you ask or enable automatic checks. Watch may keep recent log paths in local browser storage. You can clear them in **Settings → Privacy**.
 
 This is also why it works without internet. A tool, a model or a kit is brought here once. After that, a run needs only this computer.
 
@@ -12,44 +12,44 @@ The cost: we do not hear about crashes. You have to tell us.
 
 ## One environment for each tool
 
-TRL, LlamaFactory, ms-swift, MLX-LM and the others want different versions of the same packages. Bluefold gives each an environment of its own, made by `uv` from a lock file with hashes, so everybody gets the same packages. A new version stands next to the old one, and a run is always answered with the version it was trained with.
+TRL, LlamaFactory, ms-swift, MLX-LM and the others want different versions of the same packages. Loopomi gives each an environment of its own, made by `uv` from a lock file with hashes, so everybody gets the same packages. A new version stands next to the old one, and a run is always answered with the version it was trained with.
 
 The cost: disk space.
 
 ## Every tool sees the same text
 
-A chat template turns a question and an answer into the text a model really reads. Most training tools bring templates of their own, and a model that was trained on one text and is asked with another answers worse, without any error. Bluefold uses none of them. The model's own chat template is written into the job, and training and asking both go by it.
+A chat template turns a question and an answer into the text a model really reads. Most training tools bring templates of their own, and a model that was trained on one text and is asked with another answers worse, without any error. Loopomi uses none of them. The model's own chat template is written into the job, and training and asking both go by it.
 
 - TRL, MLX-LM and Axolotl get this template and apply it themselves.
-- LlamaFactory, ms-swift and Unsloth get the tokens ready-made, from the same lines of code that ask the questions (`answer.py` in every run). `train.py` is all there is between Bluefold and them.
+- LlamaFactory, ms-swift and Unsloth get the tokens ready-made, from the same lines of code that ask the questions (`answer.py` in every run). `train.py` is all there is between Loopomi and them.
 - Before the first step, every job checks row by row that a question reads the same with and without its answer. `checks/real.py` then compares what a tool really trained on.
 
 The cost: the special templates that a tool brings for some models are not used.
 
 ## A run is a folder, and history is only added to
 
-`runs/run-0001` holds the job, its rows, its settings and what came out. You can copy it to another computer and start it there without Bluefold. `history.jsonl` gets a line for everything that matters and never loses one, also for runs that failed. "The best of 12 runs" means something else than "the best of 2", so failed and abandoned runs count.
+`runs/run-0001` holds the job, its rows, its settings and what came out. You can copy it to another computer and start it there without Loopomi. `history.jsonl` gets a line for everything that matters and never loses one, also for runs that failed. "The best of 12 runs" means something else than "the best of 2", so failed and abandoned runs count.
 
 ## Test questions work once
 
-If you look at the test result, change something and look again, you start to fit the test. Bluefold keeps the test questions back, refuses them everywhere, and gives them to one run, once. Then it asks the model before and after training the same questions.
+If you look at the test result, change something and look again, you start to fit the test. Loopomi keeps the test questions back, refuses them everywhere, and gives them to one run, once. Then it asks the model before and after training the same questions.
 
-The rule was fixed before anybody saw a result: at least 30 questions, and an exact one-sided sign test at 5% on the questions where the two differ. If luck could do it, the answer is uncertain. Bluefold then says about how many new questions would settle it.
+The rule was fixed before anybody saw a result: at least 30 questions, and an exact one-sided sign test at 5% on the questions where the two differ. If luck could do it, the answer is uncertain. Loopomi then says about how many new questions would settle it.
 
-The practice questions are there to choose with. The best run on them looks a little better than it is, and Bluefold says so.
+The practice questions are there to choose with. The best run on them looks a little better than it is, and Loopomi says so.
 
-## Agents propose, Bluefold decides
+## Agents propose, Loopomi decides
 
 An agent gets a message and answers with numbers and a reason. It starts nothing, reads no file and sees no test question.
 
 - The numbers have to be inside of fixed limits, and settings that were already tried are refused.
 - You set how many runs and how many minutes there are at most.
-- Each question is one short run of the agent's own program in an empty folder, with its tools switched off as far as it allows. On a Mac, the system also closes the project folder to it. On Linux there is no such command, and `bluefold agents test` says so.
+- Each question is one short run of the agent's own program in an empty folder, with its tools switched off as far as it allows. On a Mac, the system also closes the project folder to it. On Linux there is no such command, and `loopomi agents test` says so.
 - The exact text of every message, and of every answer, is kept in `improve/`.
 
-Bluefold starts the unmodified program that you installed and signed in to yourself. It does not read the login, copy it, or offer one of its own. That is what the makers of these agents allow, and it is what we would want for our own accounts.
+Loopomi starts the unmodified program that you installed and signed in to yourself. It does not read the login, copy it, or offer one of its own. That is what the makers of these agents allow, and it is what we would want for our own accounts.
 
-The models an agent offers and how much of your plan is used come from that same program. Other apps read the login from the keychain and ask the maker's servers themselves, which would show more, such as Cursor's monthly usage. Bluefold does not, so there it says that it does not know, and links to your account page. What the programs answer also holds names and account numbers. Bluefold keeps the few fields it shows and nothing else (`bluefold/choices.py`), and asks only when you do something that needs the answer.
+The models an agent offers and how much of your plan is used come from that same program. Other apps read the login from the keychain and ask the maker's servers themselves, which would show more, such as Cursor's monthly usage. Loopomi does not, so there it says that it does not know, and links to your account page. What the programs answer also holds names and account numbers. Loopomi keeps the few fields it shows and nothing else (`bluefold/choices.py`), and asks only when you do something that needs the answer.
 
 A plan without AI is the default. It changes one setting at a time and follows rules you can read in `bluefold/plan.py`. It is the measure for the agents: one that does not beat it is not worth its tokens.
 
@@ -61,11 +61,11 @@ Other programs get a second door, `/v1`, with a key of their own. A web page can
 
 ## Other computers are reached with your own SSH
 
-Bluefold uses the `ssh` you have, with your settings and keys. It opens no port, installs no service, and asks for no password. On the other side a small script (`bluefold/there.py`) starts the run and writes down what happens, so training goes on when the connection is gone.
+Loopomi uses the `ssh` you have, with your settings and keys. It opens no port, installs no service, and asks for no password. On the other side a small script (`bluefold/there.py`) starts the run and writes down what happens, so training goes on when the connection is gone.
 
 ## Reading other tools' files instead of asking for theirs
 
-Every evaluation tool and every trainer writes its own format. Bluefold reads the files they already write, without installing those tools and without a plugin in them. A new reader is one function and one real file as a test.
+Every evaluation tool and every trainer writes its own format. Loopomi reads the files they already write, without installing those tools and without a plugin in them. A new reader is one function and one real file as a test.
 
 ## Not here yet
 

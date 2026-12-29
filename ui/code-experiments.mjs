@@ -233,7 +233,7 @@ try {
   assert.match(await composer.inputValue(), /Simulated rollout review/)
   assert.match(await composer.inputValue(), /synthetic inputs/)
   await button("Quick open").click()
-  await role("combobox", "Search Bluefold").fill("Triton")
+  await role("combobox", "Search Loopomi").fill("Triton")
   await page.keyboard.press("Enter")
   await page.waitForURL("**/#/code/inference")
   await page.getByText(/Duration change -25%/).waitFor()

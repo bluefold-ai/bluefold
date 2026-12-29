@@ -30,6 +30,23 @@ function fixture(t) {
   return { root, open, store, fetch, dir, release, bytes }
 }
 
+test("upgrading preserves preferences without starting or deleting the old signed wheel", t => {
+  const { root, open, release, bytes } = fixture(t)
+  const store = open("0.2.3")
+  const old = release("0.2.4", 5, 2)
+  const dir = fs.mkdtempSync(path.join(root, "package-"))
+  const active = path.basename(dir)
+  fs.writeFileSync(path.join(dir, "Bluefold-update.json"), old.raw)
+  fs.writeFileSync(path.join(dir, "bluefold-0.2.4-py3-none-any.whl"), bytes)
+  store.save({ active, automatic: true })
+  const upgraded = open("0.2.5")
+  assert.deepEqual(upgraded.boot(), { update: null, rejected: false })
+  assert.equal(upgraded.state.automatic, true)
+  assert.equal(upgraded.state.active, active)
+  assert.deepEqual(upgraded.metadata(active).manifest, old.manifest)
+  assert.throws(() => chooseFile(old.manifest), /older desktop runtime/)
+})
+
 test("a saved wheel survives offline launches but only an explicit activation starts a trial", async t => {
   const { store, fetch, open, release, bytes } = fixture(t)
   const update = release()
@@ -92,7 +109,7 @@ test("a cross-runtime installer stays available for retry without ever entering 
   const update = release("1.2.0", runtime + 1)
   const expected = await store.prepare(update, { fetch })
   const installer = path.join(dir(), chooseFile(update.manifest).name)
-  assert.equal(fs.readFileSync(path.join(dir(), "Bluefold-update.json"), "utf8"), update.raw)
+  assert.equal(fs.readFileSync(path.join(dir(), "Loopomi-update.json"), "utf8"), update.raw)
   const offline = open()
   assert.ok(!offline.boot().update)
   const read = fs.readFileSync
@@ -147,7 +164,7 @@ test("startup rejects invalid pointers, altered signatures and truncated package
   const { store, fetch, open, release, dir } = fixture(t)
   const update = release()
   await store.prepare(update, { fetch })
-  const metadata = path.join(dir(), "Bluefold-update.json")
+  const metadata = path.join(dir(), "Loopomi-update.json")
   const wheel = path.join(dir(), chooseFile(update.manifest).name)
   const { signature } = JSON.parse(release("1.2.0").raw)
   fs.writeFileSync(metadata, JSON.stringify({ ...JSON.parse(update.raw), signature }))
@@ -169,7 +186,7 @@ test("a package directory or file symlink cannot authorize an update", async t =
   await store.prepare(update, { fetch })
   const entries = [dir()]
   // Windows file symlinks require special privileges. Always exercise junctions.
-  if (process.platform !== "win32") entries.push(path.join(dir(), "Bluefold-update.json"),
+  if (process.platform !== "win32") entries.push(path.join(dir(), "Loopomi-update.json"),
     path.join(dir(), chooseFile(update.manifest).name))
   for (const name of entries) {
     const target = name + ".original"

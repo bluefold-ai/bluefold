@@ -1,4 +1,4 @@
-"""Make a job folder that runs without Bluefold, and check that nobody changed it."""
+"""Make a job folder that runs without Loopomi, and check that nobody changed it."""
 
 import math
 import shutil
@@ -28,7 +28,7 @@ SETTINGS = [
     setting("evalEvery", "whole", None, "Steps between two checks on the practice rows. By default a tenth of the steps.", low=1, high=10_000_000),
     setting("seed", "whole", 42, "Start value for chance. The same value gives the same order of rows.", low=0, high=2**31 - 1),
     setting("maxNewTokens", "whole", 256, "Longest answer in tokens. A longer answer is cut and marked.", "answers", 1, 1_000_000),
-    setting("answersAtOnce", "whole", 32, "How many questions are answered together. More is faster and needs more memory; when memory runs out, Bluefold goes on with half as many. With 1, long answers do not depend on the other questions.", "answers", 1, 256),
+    setting("answersAtOnce", "whole", 32, "How many questions are answered together. More is faster and needs more memory; when memory runs out, Loopomi goes on with half as many. With 1, long answers do not depend on the other questions.", "answers", 1, 256),
     setting("timeLimitMinutes", "number", None, "End the run after this many minutes of training. By default there is no limit.", "watching", 0.01, 1_000_000),
     setting("keepAwake", "yes_no", True, "Keep the Mac from going to sleep by itself while it trains. Closing the lid still puts it to sleep.", "watching"),
     setting("stallSeconds", "number", 120.0, "Never call the run stalled before this many seconds without a step.", "watching", 0),
@@ -40,7 +40,7 @@ DEFAULTS = {s["name"]: s["default"] for s in SETTINGS}
 
 # Only for NVIDIA cards: answer.py --check looks at the card and writes down what TRL has to do differently there, usually nothing.
 FLAGS = " $(cat out/flags 2>/dev/null)"
-OLDER_CARD = "This NVIDIA card is older than bfloat16, so Bluefold trained in float16."
+OLDER_CARD = "This NVIDIA card is older than bfloat16, so Loopomi trained in float16."
 
 
 def trained_in(folder, job):
@@ -69,7 +69,7 @@ def passes(rows, method):
 def settings(tool, method):
     info = tools.known(tool)
     if tool not in tools.ADAPTERS:
-        raise Problem(f"Bluefold does not make jobs for {info['name']}", "not_supported")
+        raise Problem(f"Loopomi does not make jobs for {info['name']}", "not_supported")
     if method not in info["methods"]:
         raise Problem(f"With {info['name']} choose from: {', '.join(info['methods'])}", "not_supported")
     # MLX-LM answers in the model's own bfloat16. There, 28 of 192 short answers of a trained model changed in groups; see checks/at_once.py.
@@ -107,7 +107,7 @@ def create(project, files, tool, method, model=None, revision=None, model_dir=No
     usual = "metal" if tool == "mlx-lm" else "cuda" if info["label"] == tools.EXPORTS else devices.usual()
     device = device or usual
     if (tool == "mlx-lm" or info["label"] == tools.EXPORTS) and device != usual:
-        raise Problem(f"Bluefold makes {info['name']} jobs for computers with NVIDIA cards. Leave out the device" if usual == "cuda" else "MLX-LM always uses the Mac's own graphics chip. Leave out the device")
+        raise Problem(f"Loopomi makes {info['name']} jobs for computers with NVIDIA cards. Leave out the device" if usual == "cuda" else "MLX-LM always uses the Mac's own graphics chip. Leave out the device")
     if device not in ("cpu", "cuda", "metal"):
         raise Problem("The device must be cpu, cuda or metal")
     if tool == "trl" and method == "dpo" and chat_template:
@@ -123,7 +123,7 @@ def create(project, files, tool, method, model=None, revision=None, model_dir=No
             template = Path(chat_template).read_text(encoding="utf-8")
         except FileNotFoundError:
             raise Problem(f"File not found: {chat_template}", "not_found") from None
-        thinks = None  # the caller's own file is never touched, so Bluefold does not know
+        thinks = None  # the caller's own file is never touched, so Loopomi does not know
     elif source:
         thought = any(thinking.contains(text) for rows in (parts["train"], parts["practice"]) for r in rows for text in (r.response, r.chosen, r.rejected) if text)
         template, thinks = models.shown(Path(source), think or thought)

@@ -1,7 +1,7 @@
 """A short-lived, loopback-only capture with one explicit approval per launch.
 
 The receiver has its own port and a fresh write-only credential. It exposes no
-Bluefold RPCs. A Python run uses a fresh process, never imports project code here.
+Loopomi RPCs. A Python run uses a fresh process, never imports project code here.
 """
 
 import atexit
@@ -193,7 +193,7 @@ class _Capture:
     def launch(self):
         plan = self.plan
         python, root = plan["interpreter"], Path(plan["root"])
-        env = {k: v for k, v in os.environ.items() if not k.startswith(("BLUEFOLD_", "PYTHON"))}
+        env = {k: v for k, v in os.environ.items() if not k.startswith(("BLUEFOLD_", "LOOPOMI_", "PYTHON"))}
         with tempfile.TemporaryDirectory(prefix="bluefold-capture-") as place:
             missing, packages = _PACKAGES[plan["adapter"]]
             if missing and plan["prepare"]:
@@ -300,7 +300,7 @@ def _start(plan, project, version):
     global _current
     version = traces.field(version, 40, "a version")
     if project is not None and project not in {p["folder"] for p in projects.listing()}:
-        raise Problem("Choose an open Bluefold project.")
+        raise Problem("Choose an open Loopomi project.")
     with _guard:
         if _current and _current.phase != "finished":
             raise Problem("Stop the current capture before starting another.", "busy")

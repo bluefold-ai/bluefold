@@ -5,4 +5,4 @@ contact_links:
     about: Share sensitive security findings with the maintainers.
   - name: Find a first contribution
     url: https://github.com/bluefold-ai/bluefold/blob/main/CONTRIBUTING.md
-    about: Pick a task, set up Bluefold and run the checks.
+    about: Pick a task, set up Loopomi and run the checks.

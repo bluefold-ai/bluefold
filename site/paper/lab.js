@@ -170,7 +170,7 @@
       button.setAttribute("aria-label", `Question ${i + 1}, ${row.change}. Greedy ${show(row.greedy.answer)}, vote ${show(row.answer)}, expected ${row.expected}`)
     })
     get("save").href = link("text/markdown", report(recording, study))
-    get("save").download = `bluefold-vote-${k}.md`
+    get("save").download = `loopomi-vote-${k}.md`
     inspect(index, updateLink, fromOrder)
   }
 

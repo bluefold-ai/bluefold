@@ -177,6 +177,6 @@ jobs:
           draft=$(gh release view "v$version" --json isDraft,tagName,targetCommitish)
           jq -e --arg tag "v$version" --arg sha "$GITHUB_SHA" \
             '.isDraft and .tagName == $tag and .targetCommitish == $sha' <<<"$draft"
-          files=(Bluefold-"$version"-{mac-arm64.dmg,mac-x64.dmg,win-x64.exe,linux-x64.AppImage,linux-x64.deb})
+          files=(Loopomi-"$version"-{mac-arm64.dmg,mac-x64.dmg,win-x64.exe,linux-x64.AppImage,linux-x64.deb})
           sha256sum "${files[@]}"
           gh release upload "v$version" "${files[@]}"

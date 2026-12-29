@@ -63,7 +63,7 @@ def _validate(excerpt):
 
 
 def _sources(db, excerpt):
-    """Read metadata only, including unsaved results scoped to this Bluefold home."""
+    """Read metadata only, including unsaved results scoped to this Loopomi home."""
     source, mode = excerpt["sourceId"], excerpt["mode"]
     if excerpt["kind"] == "paper":
         row = db and db.execute("SELECT metadata,body IS NOT NULL FROM papers WHERE id=?", (source,)).fetchone()

@@ -109,7 +109,7 @@ function PreparationForm({ project, onPrepared }: Props) {
   return <>
     <DialogHeader>
       <DialogTitle>Prepare training data</DialogTitle>
-      <DialogDescription>{!inventory ? "Combine local exports with different columns. Bluefold checks the files locally and keeps the originals intact."
+      <DialogDescription>{!inventory ? "Combine local exports with different columns. Loopomi checks the files locally and keeps the originals intact."
         : preview ? "Check what will enter the run. Each pool is split separately when you use it."
         : "Check the format and columns for each source. Map only the fields you intend to train on."}</DialogDescription>
     </DialogHeader>
@@ -171,7 +171,7 @@ function PreparationForm({ project, onPrepared }: Props) {
           {preview.held > preview.examples.length && <p>Showing the first {preview.examples.length} records.</p>}
         </details>}
       </div>
-      <FieldDescription>Bluefold writes the selected pool and a review manifest to this project. The new run will check the splits before training.</FieldDescription>
+      <FieldDescription>Loopomi writes the selected pool and a review manifest to this project. The new run will check the splits before training.</FieldDescription>
       <div className="flex flex-wrap justify-between gap-2">
         <Button variant="outline" disabled={busy} onClick={cleanup}>Edit mappings</Button>
         <Button disabled={!method || busy} loading={busy} onClick={apply}>Use prepared data</Button>

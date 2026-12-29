@@ -76,7 +76,7 @@ export type Trace = Snapshot & TraceSummary & {
   prompt: string; expected: string; actual: string
   review: null | { agent: string; model?: string | null; finding: string; hypothesis: string; nextCheck: string; evidence: number[]; at: string }
 }
-export const sourceName = { codex: "Codex", claude: "Claude Code", otlp: "OpenTelemetry", bluefold: "Bluefold" }
+export const sourceName = { codex: "Codex", claude: "Claude Code", otlp: "OpenTelemetry", bluefold: "Loopomi" }
 export const traceSearchFields = (t: TraceSummary) => [t.name, t.version, sourceName[t.source]]
 export const elapsed = (ms: number | null) => ms == null ? "—" : ms < 1000 ? `${+ms.toFixed(2)} ms` : `${+(ms / 1000).toFixed(2)} s`
 export const tokens = (trace: Runtime) => trace.inputTokens == null || trace.outputTokens == null ? null : trace.inputTokens + trace.outputTokens

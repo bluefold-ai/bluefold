@@ -123,7 +123,7 @@ def test_one_question(programs, id):
     assert "Do not tell the others" in seen["text"] and "Do not tell the others" not in " ".join(seen["argv"]) and "some-model" in seen["argv"]
     assert os.path.basename(seen["cwd"]) == "empty" and not os.path.exists(seen["cwd"])
     assert seen["files"] in ([], ["schema.json"], [".cursor/cli.json"], [".gemini/settings.json"])
-    # Bluefold takes out the marks of a session it was started from, and leaves the user's own settings alone.
+    # Loopomi takes out the marks of a session it was started from, and leaves the user's own settings alone.
     assert not {"CLAUDECODE", "CLAUDE_CODE_ENTRYPOINT", "CODEX_THREAD_ID"} & set(seen["env"]) and seen["env"]["CODEX_HOME"] == "/somewhere"
 
 

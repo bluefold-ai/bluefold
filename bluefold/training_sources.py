@@ -64,7 +64,7 @@ def _parquet(stream):
         import pyarrow as pa
         import pyarrow.parquet as pq
     except ImportError:
-        raise Problem("Parquet needs optional PyArrow in the Bluefold runtime. You can also use JSONL or CSV.") from None
+        raise Problem("Parquet needs optional PyArrow in the Loopomi runtime. You can also use JSONL or CSV.") from None
 
     try:
         reader = pq.ParquetFile(stream, thrift_string_size_limit=2**20, thrift_container_size_limit=100_000)

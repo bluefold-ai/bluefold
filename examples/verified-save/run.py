@@ -9,7 +9,7 @@ from contextlib import closing
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from bluefold import api
+from loopomi import api
 
 
 def attempt(database, *, write, reply_only=False):
@@ -43,7 +43,7 @@ def attempt(database, *, write, reply_only=False):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("project", type=Path, nargs="?", help="New folder for a Bluefold project and three JSONL files")
+    parser.add_argument("project", type=Path, nargs="?", help="New folder for a Loopomi project and three JSONL files")
     args = parser.parse_args(argv)
     with TemporaryDirectory() as tmp:
         work = Path(tmp)
@@ -71,7 +71,7 @@ def main(argv=None):
                   f"check {case['checkComparison']}, state {case['stateComparison']}, "
                   f"{card['fixed']} fixed, {card['unknown']} unknown")
         if args.project:
-            print(f"Open {project} in Bluefold and choose Regression.")
+            print(f"Open {project} in Loopomi and choose Regression.")
 
 
 if __name__ == "__main__":

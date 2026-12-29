@@ -12,7 +12,7 @@ const place = realpathSync(mkdtempSync(join(tmpdir(), "bluefold-training-start-"
 const screens = process.argv[2]
 if (screens) mkdirSync(screens, { recursive: true })
 const env = { PATH: "/usr/bin:/bin", HOME: place, BLUEFOLD_HOME: join(place, ".bluefold"), HF_HOME: join(place, "hf"), UV_OFFLINE: "1" }
-const backend = spawn(join(root, ".venv/bin/bluefold"), ["open", "--no-browser", "--port", "0"], { cwd: place, env })
+const backend = spawn(join(root, ".venv/bin/loopomi"), ["open", "--no-browser", "--port", "0"], { cwd: place, env })
 let browser, page
 try {
   const address = await new Promise((resolve, reject) => {
@@ -93,7 +93,7 @@ try {
   }
 
   await page.goto(address)
-  await heading("Bluefold")
+  await heading("Loopomi")
   await visit()
   assert.ok(await main.getByRole("radiogroup", { name: "Data source" }).getByRole("radio", { name: "Dataset files" }).isChecked())
   assert.equal(await link("Watch logs").getAttribute("href"), "#/watch")

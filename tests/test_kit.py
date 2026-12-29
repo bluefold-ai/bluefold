@@ -46,17 +46,17 @@ def test_what_is_in_it(packed):
     # Plain files only: a USB drive keeps no links.
     assert not any(f.is_symlink() for f in packed.rglob("*"))
     text = (packed / "install.sh").read_text()
-    assert "@" not in text.replace('"$', "") and f"bluefold=={__version__}" in text and kit.kind() in text
+    assert "@" not in text.replace('"$', "") and f"loopomi=={__version__}" in text and kit.kind() in text
     assert subprocess.run(["/bin/sh", "-n", packed / "install.sh"]).returncode == 0
     assert (packed / "uv").stat().st_size > 1_000_000
 
 
 def test_bluefold_itself_installs_from_it(packed, tmp_path):
-    wheel = packed / f"wheels/bluefold-{__version__}-py3-none-any.whl"
+    wheel = packed / f"wheels/loopomi-{__version__}-py3-none-any.whl"
     with zipfile.ZipFile(wheel) as z:
         names = z.namelist()
-        record = z.read(f"bluefold-{__version__}.dist-info/RECORD").decode()
-    assert {"bluefold/cli.py", "bluefold/engine/locks/trl.lock", "bluefold/engine/templates/run.sh"} <= set(names) and not any("__pycache__" in n for n in names)
+        record = z.read(f"loopomi-{__version__}.dist-info/RECORD").decode()
+    assert {"loopomi/__main__.py", "loopomi/api.py", "bluefold/cli.py", "bluefold/engine/locks/trl.lock", "bluefold/engine/templates/run.sh"} <= set(names) and not any("__pycache__" in n for n in names)
     assert all(n in record for n in names)
     target = tmp_path / "installed"
     subprocess.run([tools.uv(), "pip", "install", "-q", "--offline", "--no-index", "--no-deps", "--python", sys.executable, "--target", target, wheel], check=True)
@@ -89,7 +89,7 @@ def test_a_damaged_file_is_refused(packed, tmp_path, monkeypatch):
 
 
 @pytest.mark.parametrize("change, text", [
-    (dict(computer="Linux x86_64"), "was made for Linux x86_64"), (dict(format="other"), "no complete Bluefold kit"),
+    (dict(computer="Linux x86_64"), "was made for Linux x86_64"), (dict(format="other"), "no complete Loopomi kit"),
     (dict(tools=[dict(tool="trl", version="0", lock="other")]), "uses other packages"),
 ])  # fmt: skip
 def test_the_wrong_kit(packed, change, text):

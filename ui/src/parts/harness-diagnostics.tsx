@@ -49,7 +49,7 @@ export function HarnessDiagnostics({ project, trace }: { project: string; trace:
     <details className="text-xs leading-relaxed text-muted-foreground">
       <summary className="w-fit cursor-pointer rounded-sm focus-ring hover:text-foreground">Evidence and limits</summary>
       <div className="mt-1 grid gap-1">
-        <p>Bluefold compares tool names and arguments locally within the same scope. Repeats can be intentional. Missing arguments and unknown order limit what can be inferred.</p>
+        <p>Loopomi compares tool names and arguments locally within the same scope. Repeats can be intentional. Missing arguments and unknown order limit what can be inferred.</p>
         <p>Recorded request inputs · {m.measuredInputs} of {m.requests}. Input growth requires at least twice the first measured input and 1,024 additional tokens in the same branch. Longer inputs may be necessary.</p>
         {m.cachedTokens == null && <p>Cache reads unavailable. Run totals alone cannot show cache use.</p>}
         <p>{m.agents ? <>Token counts on linked child requests · {m.childMeasured} of {m.childRequests}. Child usage can already be included in the run total.</>

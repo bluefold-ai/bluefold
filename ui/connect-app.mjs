@@ -20,7 +20,7 @@ if (graph) copyFileSync(join(root, "examples/agent-eval/trace_agent.py"), script
 else writeFileSync(script, 'import time\nprint("TEST-01")\ntime.sleep(1.5)\n')
 const original = readFileSync(script, "utf8")
 const env = { PATH: "/usr/bin:/bin", HOME: place, BLUEFOLD_HOME: join(place, ".bluefold"), UV_OFFLINE: "1" }
-const backend = spawn(join(root, ".venv/bin/bluefold"), ["open", "--no-browser", "--port", "0"], { cwd: place, env })
+const backend = spawn(join(root, ".venv/bin/loopomi"), ["open", "--no-browser", "--port", "0"], { cwd: place, env })
 let browser, page
 try {
   const address = await new Promise((resolve, reject) => {

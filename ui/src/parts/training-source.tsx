@@ -132,9 +132,9 @@ export function TrainingSource({ kind, project, runs, computers, going, part, re
       <FieldDescription>{folder ? "Use train and optional validation or practice files. Add test alongside validation. Numbered shards are supported. A lone train set is split automatically."
         : ssh ? "Copy one file from the selected host into this project (64 MiB max). Choose the training computer separately."
         : hub ? "Copy one public file into this project (64 MiB max). Parquet requires PyArrow."
-        : "Read a path on the machine running Bluefold, including mounted storage. Parquet requires PyArrow."}</FieldDescription>
+        : "Read a path on the machine running Loopomi, including mounted storage. Parquet requires PyArrow."}</FieldDescription>
     </Field>
     {!folder && (!part || part === "train") && heldOut && <p role="alert" className="text-xm text-destructive">This file looks like a held-out split. Choose its role under Use separate files to keep it out of training.</p>}
-    {!folder && !part && !heldOut && <FieldDescription>Bluefold splits this file into training, practice and test sets. Use separate files for data that already has splits.</FieldDescription>}
+    {!folder && !part && !heldOut && <FieldDescription>Loopomi splits this file into training, practice and test sets. Use separate files for data that already has splits.</FieldDescription>}
   </form>
 }

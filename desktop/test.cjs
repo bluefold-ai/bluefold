@@ -16,7 +16,7 @@ test("local service supplies its version, random port and secret", () => {
   assert.throws(() => read({ version: otherVersion }))
 })
 test("launch the bundled interpreter with a path containing spaces", () => {
-  const root = path.resolve("Bluefold App")
+  const root = path.resolve("Loopomi App")
   const { exe, args, env } = command(root, false)
   assert.equal(path.relative(root, exe).split(path.sep)[0], "runtime")
   assert.equal(args.at(-1), "bluefold.desktop")
@@ -31,7 +31,7 @@ test("AppImage environments survive moving the image and update with the package
   t.after(() => fs.rmSync(tmp, { recursive: true, force: true }))
   const source = path.join(tmp, "mount point")
   const dest = path.join(tmp, "data")
-  const metadata = path.join(source, "lib/python3.12/site-packages", "bluefold-" + version + ".dist-info")
+  const metadata = path.join(source, "lib/python3.12/site-packages", "loopomi-" + version + ".dist-info")
   fs.mkdirSync(metadata, { recursive: true })
   fs.mkdirSync(path.join(source, "bin"))
   fs.writeFileSync(path.join(metadata, "RECORD"), "original")

@@ -1,5 +1,5 @@
 name: Report a bug
-description: Show how to reproduce an unexpected result in Bluefold.
+description: Show how to reproduce an unexpected result in Loopomi.
 labels: [bug]
 body:
   - type: markdown
@@ -11,7 +11,7 @@ body:
     id: setup
     attributes:
       label: Where did this happen?
-      description: Include your Bluefold version and operating system. For the web demo, give the browser and OS.
+      description: Include your Loopomi version and operating system. For the web demo, give the browser and OS.
     validations:
       required: true
   - type: textarea

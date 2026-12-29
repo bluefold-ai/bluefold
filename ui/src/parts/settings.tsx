@@ -154,7 +154,7 @@ function Privacy() {
   return <>
     <Toggle name="showRecent" label="Show recent activity on Home" description="Include recent tasks, runs and the suggested next step." />
     <Toggle name="rememberLogs" label="Remember log paths" description="Save up to six paths locally. Turning this off clears only the list." />
-    <p className={hint + " py-3"}>Bluefold saves preferences locally. Agent requests and workflow runs still require your approval.</p>
+    <p className={hint + " py-3"}>Loopomi saves preferences locally. Agent requests and workflow runs still require your approval.</p>
     <Reset keys={["showRecent", "rememberLogs"]} />
   </>
 }
@@ -165,18 +165,18 @@ function Updates({ version }: { version?: string }) {
   const dev = navigator.userAgent.includes("BluefoldSettings/") && !bridge
   const checking = state?.phase === "checking" || (!state?.phase && state?.busy)
   return <>
-    <Row label={dev ? "Bluefold Dev" : "Bluefold"} description={version && "Version " + (state?.current ?? version)}>
+    <Row label={dev ? "Loopomi Dev" : "Loopomi"} description={version && "Version " + (state?.current ?? version)}>
       {bridge ? <Button variant="outline" size="sm" disabled={(!state && !error) || state?.busy}
         onClick={() => state ? void request(bridge.check) : void retryRead()}>{checking ? "Checking…" : !state && error ? "Retry" : "Check for Updates…"}</Button>
         : <Button asChild variant="outline" size="sm"><a href="https://github.com/bluefold-ai/bluefold/releases/latest" target="_blank" rel="noreferrer">View releases<ArrowUpRight aria-hidden="true" /></a></Button>}
     </Row>
     {state?.phase && state.phase !== "idle" && <div className="py-3"><UpdateDetails /></div>}
-    {bridge ? <Row label="Automatically check for updates" description="Check GitHub daily while Bluefold is open. You decide when to install.">
+    {bridge ? <Row label="Automatically check for updates" description="Check GitHub daily while Loopomi is open. You decide when to install.">
       <Switch aria-label="Automatically check for updates" disabled={!state}
         checked={state?.automatic ?? false} onCheckedChange={setAutomatic} />
     </Row> : <p className={hint + " py-3"}>{dev ? "Automatic updates are off in development builds."
-      : desktop ? "Use Bluefold → Check for Updates… in the application menu. Install the latest desktop app to manage updates here."
-      : "Use the desktop app to check for updates and install them in Bluefold."}</p>}
+      : desktop ? "Use Loopomi → Check for Updates… in the application menu. Install the latest desktop app to manage updates here."
+      : "Use the desktop app to check for updates and install them in Loopomi."}</p>}
     {error && <p role="alert" className="py-3 text-xs text-destructive">{error}</p>}
   </>
 }
@@ -191,7 +191,7 @@ function settingsIndex(windows: boolean): Record<Section, string[]> {
     Agents: windows ? ["WSL 2"] : ["Default agent", "Model", "Reasoning effort", "Manage agents"],
     Workflows: ["Live trace refresh", "Training log refresh", ...windows ? [] : ["Workflow attempts"]],
     Privacy: ["Show recent activity on Home", "Remember log paths"],
-    Updates: ["Bluefold", ...window.bluefoldUpdates ? ["Automatically check for updates"] : []],
+    Updates: ["Loopomi", ...window.bluefoldUpdates ? ["Automatically check for updates"] : []],
   }
 }
 
@@ -242,7 +242,7 @@ function SettingsPanel({ close, query, search }: { close: () => void; query: str
           <Icon className="size-4" aria-hidden="true" />{name}
         </Tabs.Trigger>)}
       </Tabs.List>
-      {version && <span className="mt-auto hidden px-2.5 pb-1 text-xs text-muted-foreground min-[641px]:block">Bluefold {version}</span>}
+      {version && <span className="mt-auto hidden px-2.5 pb-1 text-xs text-muted-foreground min-[641px]:block">Loopomi {version}</span>}
     </div>
     <div ref={content} className="flex min-h-0 min-w-0 flex-col">
       <header className="settings-header">

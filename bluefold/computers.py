@@ -1,8 +1,8 @@
 """Your own graphics card, on another computer you can reach with SSH.
 
-Bluefold uses the `ssh` on this computer with your own settings and keys, and never asks for a password. On the other
-computer everything is in ~/.bluefold: the tools, installed once with the same locked packages as here, and one folder per run.
-A run goes on there when this computer sleeps or the connection breaks, and Bluefold picks it up again.
+Loopomi uses the `ssh` on this computer with your own settings and keys, and never asks for a password. On the other
+computer everything is in ~/.loopomi: the tools, installed once with the same locked packages as here, and one folder per run.
+A run goes on there when this computer sleeps or the connection breaks, and Loopomi picks it up again.
 
 Copied there: the job folder, with the training rows and the practice questions. Test questions only after their release.
 The base model is downloaded there from Hugging Face, with the login that computer has, if any.
@@ -78,7 +78,7 @@ def ssh(host, command, given=None, out=None, seconds=120):
         if "Host key verification failed" in said or "authenticity of host" in said:
             raise Problem(f"This computer has not met {host} yet. Connect once in a terminal and check its fingerprint: ssh {host}", "needs_permission", detail=said[-1500:])
         if "Permission denied" in said:
-            raise Problem(f"{host} did not let you in. Bluefold uses your SSH key and never asks for a password. This has to work first: ssh {host}", "needs_permission", detail=said[-1500:])
+            raise Problem(f"{host} did not let you in. Loopomi uses your SSH key and never asks for a password. This has to work first: ssh {host}", "needs_permission", detail=said[-1500:])
         raise Unreachable(f"{host} could not be reached: {last[:200]}", "no_internet", detail=said[-1500:])
     if code:
         raise Problem(f"A command on {host} ended with exit code {code}", "tool_failed", detail=said[-1500:])
@@ -150,7 +150,7 @@ def probe(host):
     system = one.get("system", "unknown")
     trouble = None
     if system.split()[0] not in ("Linux", "Darwin"):
-        trouble = f"Bluefold needs Linux there, and this is {system}"
+        trouble = f"Loopomi needs Linux there, and this is {system}"
     elif not one.get("uv"):
         trouble = "uv is missing there. Install it on that computer first, then look again"
     return dict(system=system, cards=cards, uv=one.get("uv"), free=int(one.get("free") or 0) * 1024, tools=[v for k, v in pairs if k == "tool"], home=one.get("home"), trouble=trouble,
@@ -251,12 +251,12 @@ def start(project, run, name, *, target=None, deadline=None):
     if spec["device"] == "metal" and computer["system"] != "Darwin arm64":
         raise Problem(f"{run} is set up for the graphics chip of a Mac, and {name} is not one. Make the run for {name}", "not_supported")
     if spec["device"] == "cuda" and not computer["cards"]:
-        raise Problem(f"{name} has no NVIDIA card that Bluefold can see", "not_supported")
+        raise Problem(f"{name} has no NVIDIA card that Loopomi can see", "not_supported")
     if computer["trouble"]:
         raise Problem(computer["trouble"], "not_installed", link=computer["link"])
     base = spec["base"]
     if f"{base['model']}@{base['revision']}" in models.added():
-        raise Problem(f"{base['model']} is only on this computer, and Bluefold does not copy models. Use one that is on Hugging Face", "not_supported")
+        raise Problem(f"{base['model']} is only on this computer, and Loopomi does not copy models. Use one that is on Hugging Face", "not_supported")
     with project.lock():
         project.add("sent", run, to=name, **({"target": target} if target else {}))
     return begin(project, run, name, ["train", "answer practice", "answer practice --base"], target=target, deadline=deadline)
@@ -271,7 +271,7 @@ def answer_test(project, run):
 
 
 def exports(tool):
-    """Whether Bluefold only writes the jobs of this tool here, and trains them on another computer."""
+    """Whether Loopomi only writes the jobs of this tool here, and trains them on another computer."""
     return tools.TOOLS.get(tool, {}).get("label") == tools.EXPORTS
 
 
@@ -472,7 +472,7 @@ def work(task, root, run, name, steps, target=None, deadline=None):
             try:
                 return what(*args)
             except Unreachable:
-                task.tell(f"No connection to {name}. The run goes on there, and Bluefold tries again", at_once=True)
+                task.tell(f"No connection to {name}. The run goes on there, and Loopomi tries again", at_once=True)
                 if training and (last := read_json(place / "live.json")):
                     write_json(place / "live.json", dict(last, reason=task.status["reason"], secondsLeft=None))
                 pause(task, PATIENCE)

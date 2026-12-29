@@ -8,10 +8,10 @@ The window can check a file repeatedly with `poll_trace` without a project. A ch
 
 ## Collect while the window is closed
 
-Use a Python environment with Bluefold installed. To save new completed runs, start the following command in a terminal and leave it running. Replace the example paths and labels with your own. The project folder must already exist.
+Use a Python environment with Loopomi installed. To save new completed runs, start the following command in a terminal and leave it running. Replace the example paths and labels with your own. The project folder must already exist.
 
 ```sh
-python -m bluefold.trace_watch --project "$HOME/Bluefold/Support" --path "$HOME/logs/refund.jsonl" --name "Refund lookup" --version v2
+python -m loopomi.trace_watch --project "$HOME/Loopomi/Support" --path "$HOME/logs/refund.jsonl" --name "Refund lookup" --version v2
 ```
 
 The command skips completed records present at startup. It waits for a missing log to appear, reads every two seconds and stops with Ctrl+C. Use `--interval 1` to check once per second. For a one-time import of completed records already in the file, add `--once`. Repeating a one-time import can create duplicate records.

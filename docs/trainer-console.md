@@ -1,7 +1,7 @@
 # Watch DeepSpeed and Megatron-LM console logs
 
 Open **Watch** and enter the path to a local `.log` or `.txt` file containing trainer output.
-A growing capture works too. Bluefold rereads changed files on the next refresh.
+A growing capture works too. Loopomi rereads changed files on the next refresh.
 You can use a local copy of a remote job's log. Opening it starts no trainer or SSH session.
 
 For a folder, use names such as `train.log`, `training.txt`, `megatron-lm.log`, `deepspeed-rank0.log`

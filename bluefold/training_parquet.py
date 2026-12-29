@@ -18,7 +18,7 @@ def completion_file(path):
         import pyarrow as pa
         import pyarrow.parquet as pq
     except ImportError:
-        raise Problem("Parquet needs optional PyArrow in the Bluefold runtime. You can also export one reward to JSONL.") from None
+        raise Problem("Parquet needs optional PyArrow in the Loopomi runtime. You can also export one reward to JSONL.") from None
 
     try:
         with binary(path, {".parquet"}, _LIMIT) as (stream, _):

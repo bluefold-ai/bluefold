@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Offline retry experiment for Bluefold's synthetic refund tasks."""
+"""Offline retry experiment for Loopomi's synthetic refund tasks."""
 
 import json
 import re

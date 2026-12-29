@@ -63,7 +63,7 @@ def test_articles_are_plain_text_and_never_load_resources(monkeypatch):
     ((request, timeout),) = calls
     assert request.full_url == "https://arxiv.org/html/2402.03300v2"
     assert request.get_method() == "GET"
-    assert request.get_header("User-agent").startswith("Bluefold/")
+    assert request.get_header("User-agent").startswith("Loopomi/")
     assert 0 < timeout <= 15
 
 

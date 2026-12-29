@@ -116,7 +116,7 @@ function Handoff({ report, project, caseId, papers, refresh, close }: Props & { 
     {mismatch && <p className={hint}>{conflict} This source cannot be attached.</p>}
     {paper && !mismatch && <label className="flex items-start gap-2"><input className="mt-1" type="checkbox" checked={attach} disabled={action.going} onChange={e => setAttach(e.target.checked)} />
       {saved ? "Attach the saved paper" : "Save the paper to Library and attach it"} · {paper.title}</label>}
-    <p className={hint}>Review and edit the proposal before saving. Bluefold sends no case data in this step and does not run the experiment.</p>
+    <p className={hint}>Review and edit the proposal before saving. Loopomi sends no case data in this step and does not run the experiment.</p>
     <ProblemNote problem={action.problem ?? cases.problem ?? trace.problem} />
     <div className="flex flex-wrap gap-2">
       <Button size="sm" variant="outline" disabled={!active || !!active.changeKind || action.going} onClick={() => void action.run(async () => {

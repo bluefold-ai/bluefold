@@ -14,7 +14,7 @@ const screens = process.argv[2]
 if (screens) mkdirSync(screens, { recursive: true })
 const home = realpathSync(mkdtempSync(join(tmpdir(), "bluefold-tools-")))
 const env = { PYTHONPATH: process.env.PYTHONPATH, HOME: home, BLUEFOLD_HOME: join(home, ".bluefold"), PATH: join(home, "bin") + ":/usr/bin:/bin", UV_OFFLINE: "1" }
-const backend = spawn(join(root, ".venv/bin/bluefold"), ["open", "--no-browser", "--port", "0"], { cwd: home, env })
+const backend = spawn(join(root, ".venv/bin/loopomi"), ["open", "--no-browser", "--port", "0"], { cwd: home, env })
 let browser, page
 try {
   const address = await new Promise((resolve, reject) => {
@@ -96,13 +96,15 @@ try {
   assert.ok(await button("Suggest next trial").isDisabled())
   await label("Allowed settings").fill("2, 4, 8, 16")
   await button("Suggest next trial").click()
-  await main.getByText(/Try 16 ·|optional bluefold\[search\]/).waitFor()
+  await main.getByText(/Try 16 ·|optional loopomi\[search\]/).waitFor()
   if (process.env.BLUEFOLD_TEST_SEARCH) await button("Plan trial in Code").waitFor()
   await shot("optuna")
   await more("mcp")
   await label("Project folder").fill('/tmp/a "demo" folder')
   const config = JSON.parse(await label("MCP configuration").textContent())
-  assert.equal(config.mcpServers.bluefold.args.at(-1), '/tmp/a "demo" folder')
+  assert.deepEqual(config.mcpServers.loopomi, {
+    command: "python", args: ["-I", "-m", "loopomi.mcp_server", "--project", '/tmp/a "demo" folder']
+  })
   await shot("mcp-narrow",390)
   await more("perfetto")
   await label("Capture path").fill(capture)

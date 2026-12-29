@@ -52,7 +52,7 @@ elif "Simulate each case" in text:
 else:
     raise ValueError("Unexpected agent request")
 `)
-const backend = spawn(join(root, ".venv/bin/bluefold"), ["open", "--no-browser", "--port", "0"], { cwd: place, env })
+const backend = spawn(join(root, ".venv/bin/loopomi"), ["open", "--no-browser", "--port", "0"], { cwd: place, env })
 let browser, page
 try {
   const address = await new Promise((resolve, reject) => {
@@ -216,7 +216,7 @@ try {
   const saving = page.waitForEvent("download")
   await button("Save Markdown").click()
   const saved = await saving
-  assert.equal(saved.suggestedFilename(), "bluefold-review.md")
+  assert.equal(saved.suggestedFilename(), "loopomi-review.md")
   assert.equal(readFileSync(await saved.path(), "utf8").trim(), markdown.trim())
   await button("Done").click()
   const imported = await page.evaluate(async () => {

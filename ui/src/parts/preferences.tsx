@@ -3,7 +3,7 @@ import { call } from "@/api"
 import { toast } from "@/components/ui/toast"
 
 export const colorThemes = [
-  ["bluefold", "Bluefold"], ["github", "GitHub"], ["vscode", "VS Code"], ["solarized", "Solarized"],
+  ["bluefold", "Loopomi"], ["github", "GitHub"], ["vscode", "VS Code"], ["solarized", "Solarized"],
 ] as const
 
 export type Preferences = {
@@ -113,7 +113,7 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
         } catch { /* Old browser storage is optional. */ }
       } catch {
         pending.current = { ...changes, ...pending.current }
-        const message = "Changes only apply to this window until Bluefold can save them."
+        const message = "Changes only apply to this window until Loopomi can save them."
         setError(message)
         toast.error(message)
         break

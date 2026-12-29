@@ -1,6 +1,6 @@
 # Use a remote GPU
 
-You can keep Bluefold on a laptop and run inference or training on hardware you control. Bluefold does not provision machines. Check the provider’s usage charges and stop rented resources when you finish.
+You can keep Loopomi on a laptop and run inference or training on hardware you control. Loopomi does not provision machines. Check the provider’s usage charges and stop rented resources when you finish.
 
 | Goal | Where to start | What runs remotely |
 | --- | --- | --- |
@@ -14,7 +14,7 @@ You can keep Bluefold on a laptop and run inference or training on hardware you 
 | [Automate post-training experiments](post-training.md#auto-training) | **Post-training → Plan runs → Auto training** | A reference and controlled trials on one selected Linux NVIDIA GPU |
 | [Fine-tune a model](#train-over-ssh) | **Computers → Connect one** | A training job on an SSH host |
 
-On Windows, [switch to WSL 2](desktop.md#train-with-wsl-2) to run benchmarks, call agents or train models. The native app can open saved benchmark results. The [CLI](desktop.md#command-line) includes `bluefold servers`. The paper recorder runs separately with Python 3.11+.
+On Windows, [switch to WSL 2](desktop.md#train-with-wsl-2) to run benchmarks, call agents or train models. The native app can open saved benchmark results. The [CLI](desktop.md#command-line) includes `loopomi servers`. The paper recorder runs separately with Python 3.11+.
 
 See [post-training hardware analysis](training-hardware.md) for training logs and [experiment memory](experiment-memory.md) for follow-up experiments.
 
@@ -26,7 +26,7 @@ Open **Inference → Explore example** to compare two simulated deployments on e
 
 Try the [simulated report](../examples/inference/vllm-simulated.json) in **Inference → Analyze vLLM report**. Set **Total time** to 400 ms and **Time per output token** to 70 ms. Only request 1 meets both limits. Request 2 is late, request 3 failed, and request 4 has one output token so TPOT is unavailable. Select **Server queue** to see where request 4 spent 280 ms.
 
-Add `--save-result --save-detailed` to a [vLLM serving benchmark](https://docs.vllm.ai/en/stable/cli/bench/serve/). Copy the resulting single JSON file from your GPU host and open **Inference → Analyze vLLM report**. Bluefold reads up to 32 MiB and 100,000 requests locally. Keep the file private since [detailed results](https://github.com/vllm-project/vllm/blob/main/vllm/benchmarks/serve.py) can include generated text. The view retains only numeric data.
+Add `--save-result --save-detailed` to a [vLLM serving benchmark](https://docs.vllm.ai/en/stable/cli/bench/serve/). Copy the resulting single JSON file from your GPU host and open **Inference → Analyze vLLM report**. Loopomi reads up to 32 MiB and 100,000 requests locally. Keep the file private since [detailed results](https://github.com/vllm-project/vllm/blob/main/vllm/benchmarks/serve.py) can include generated text. The view retains only numeric data.
 
 Set limits for total duration, time to first token (TTFT) or average time per subsequent output token (TPOT). TPOT needs a measured first token and at least two output tokens. The confirmed rate divides completions meeting all selected limits by the full run duration. Failed requests and completions missing a required measurement cannot qualify. This report has no correctness labels. Use a graded benchmark to check answer quality.
 
@@ -40,9 +40,9 @@ Open **Inference → Live monitor**. No project or traffic generator is required
 
 1. Select **This computer** and the local server port, a saved model server, or a saved SSH computer and its remote loopback port. Use the exact model label if the endpoint serves several models. A saved profile uses its model ID. For an SSH connection use a known host with non-interactive login and port forwarding enabled.
 2. Enable **GPU metrics** for device readings on the local or SSH computer. Select **GPU only** to skip engine requests. For an existing DCGM exporter on that host, enable **DCGM profiling** and check its HTTP port (default 9400). A manually forwarded address still reads GPUs on this computer. Select SSH to read GPUs on the remote machine.
-3. Choose **Review connection** and inspect the full set of possible reads. The default is unauthenticated. Enable the key option only if all listed engine paths may receive the bearer token. The exporter never receives that header. Bluefold preserves a saved deployment prefix, removes a final `/v1` for the metrics base and follows no redirects.
+3. Choose **Review connection** and inspect the full set of possible reads. The default is unauthenticated. Enable the key option only if all listed engine paths may receive the bearer token. The exporter never receives that header. Loopomi preserves a saved deployment prefix, removes a final `/v1` for the metrics base and follows no redirects.
 4. Choose **Start monitoring**. Select a GPU, then use the sample arrows or point at the charts to examine the same time across panels. Samples start after the preceding read and the selected delay. An SSH sample uses temporary forwards. A slow connection increases the time between readings.
-5. **Stop monitoring** keeps the last 120 samples available until you start over or leave. Leaving the view also stops polling. Active reads can finish. Bluefold saves no history and sends no model prompts.
+5. **Stop monitoring** keeps the last 120 samples available until you start over or leave. Leaving the view also stops polling. Active reads can finish. Loopomi saves no history and sends no model prompts.
 
 ### Inspect a Prometheus history window
 
@@ -50,16 +50,16 @@ Go to **Inference → Tools → More tools → Prometheus**. This reader uses th
 
 1. Select this computer or a saved SSH computer. Enter the Prometheus loopback port (usually 9090) and the exact serving instance label, such as `worker:8000`. If the instance serves several models, enter the exact model label.
 2. Choose 5, 15, 30 or 60 minutes, then **Review query**. Inspect the fixed metric selector, host, absolute times and resolution. The model filter runs locally after the fetch. Prometheus returns metrics for all models on that instance.
-3. Choose **Fetch history** within five minutes. Bluefold sends one unauthenticated [range query](https://prometheus.io/docs/prometheus/latest/querying/api/#range-queries) through loopback or a temporary SSH tunnel. It sends no model requests. The step and lookback are 15 seconds for 5–15 minutes, 30 seconds for 30 minutes and 60 seconds for one hour.
+3. Choose **Fetch history** within five minutes. Loopomi sends one unauthenticated [range query](https://prometheus.io/docs/prometheus/latest/querying/api/#range-queries) through loopback or a temporary SSH tunnel. It sends no model requests. The step and lookback are 15 seconds for 5–15 minutes, 30 seconds for 30 minutes and 60 seconds for one hour.
 4. Inspect the latest, lowest and highest readings and select a relationship to inspect its evidence. Range evaluations can repeat the same underlying sample. Choose a step compatible with the scrape interval. Repeat the diagnosis on a matched workload before changing production settings.
 
-For offline analysis, choose **Open range JSON**. The local Bluefold service reads a successful `query_range` matrix with the original `__name__` labels and numeric samples on a regular grid. Export raw counters and histogram buckets. Aggregated rates lose the counter identity needed to compute interval changes. Use one engine, replica and model version per report, up to 4 MiB, 512 series and 120 evaluation times. Only the latest continuous window after a gap, restart or source change contributes.
+For offline analysis, choose **Open range JSON**. The local Loopomi service reads a successful `query_range` matrix with the original `__name__` labels and numeric samples on a regular grid. Export raw counters and histogram buckets. Aggregated rates lose the counter identity needed to compute interval changes. Use one engine, replica and model version per report, up to 4 MiB, 512 series and 120 evaluation times. Only the latest continuous window after a gap, restart or source change contributes.
 
 ### Inspect GPU architecture
 
 **Inference → Live monitor → Explore GPU architectures** opens the offline catalog. Select a compute array, matrix unit, on-chip storage, cache, device memory, link or power block to inspect its published limits and the measurements that would help diagnose a slowdown. Catalog entries include their vendor references. The diagram is a logical map. Each tile counts one compute unit and the arrangement is schematic.
 
-Enable **GPU metrics** on a reviewed local or SSH connection for automatic identification. Bluefold checks the exact reported name and visible memory against six NVIDIA board profiles. These cover H100 SXM and PCIe, A100 SXM and PCIe at 80 GB, H200 SXM and GeForce RTX 4090. An ambiguous name such as H100 stays unidentified. Readings are still available when the catalog lacks the board. Detected partition labels or a conflicting memory capacity suppress the full-board profile. A driver may expose only the physical parent, so verify the partition separately.
+Enable **GPU metrics** on a reviewed local or SSH connection for automatic identification. Loopomi checks the exact reported name and visible memory against six NVIDIA board profiles. These cover H100 SXM and PCIe, A100 SXM and PCIe at 80 GB, H200 SXM and GeForce RTX 4090. An ambiguous name such as H100 stays unidentified. Readings are still available when the catalog lacks the board. Detected partition labels or a conflicting memory capacity suppress the full-board profile. A driver may expose only the physical parent, so verify the partition separately.
 
 The map follows the selected GPU and sample. Select a component to distinguish its sensor readings from published limits. Board-level polling cannot measure individual register spills, L2 hit rates or negotiated peer paths. The diagram leaves those unknown. Use a matched [kernel profile](#inspect-individual-cuda-kernels) to investigate further.
 
@@ -67,7 +67,7 @@ The map follows the selected GPU and sample. Select a component to distinguish i
 
 Use one visible NVIDIA device and one serving replica. Enable DCGM if available. Start a repeatable workload separately. The monitor sends no inference requests. Select the latest sample. Automatic screening pauses if the engine reports tensor or pipeline parallelism above one, a second GPU appears, or the reported device conflicts with the reference.
 
-Bluefold compares medians of two consecutive groups of three to six polls. A trend needs simultaneous support in at least two thirds of the recent group. These are local screening rules. The highlighted block is a hypothesis. A workload change, cache state or another process may explain the same observation.
+Loopomi compares medians of two consecutive groups of three to six polls. A trend needs simultaneous support in at least two thirds of the recent group. These are local screening rules. The highlighted block is a hypothesis. A workload change, cache state or another process may explain the same observation.
 
 | Pattern | First controlled test |
 | --- | --- |
@@ -91,14 +91,14 @@ For queue pressure, stream replies and use a server that reports per-request que
 
 - **NVIDIA Triton Inference Server** — Use the [metrics port](https://docs.nvidia.com/deeplearning/triton-inference-server/user-guide/docs/user_guide/metrics.html), normally 8002, with one model version. Successful requests, failures and pending requests describe service load. Mean execution batch divides the interval inference count by execution count. Both exclude cached responses. Request and queue means use duration counter deltas divided by successful requests. These measurements do not imply that the metrics endpoint accepts chat completions.
 - **vLLM cache** — [Prefix cache hits and queries](https://docs.vllm.ai/en/latest/usage/metrics/) give a token-weighted hit rate for the sampled interval. No queries leaves the ratio unavailable. Preemptions per second use the counter change and elapsed time. Compare them with KV use and queueing at matched input lengths.
-- **Engine** — Bluefold checks Prometheus series and available server metadata for [vLLM](https://docs.vllm.ai/en/latest/design/metrics/), [SGLang](https://docs.sglang.ai/references/production_metrics.html), [TGI](https://huggingface.co/docs/text-generation-inference/main/en/reference/metrics) and [llama.cpp](https://github.com/ggml-org/llama.cpp/blob/master/tools/server/README.md#metrics-get-server-metrics). SGLang may require `--enable-metrics` and llama.cpp may require `--metrics`. A generic OpenAI-compatible response alone cannot identify an engine. Point at one replica if several ranks or replicas share a scrape.
+- **Engine** — Loopomi checks Prometheus series and available server metadata for [vLLM](https://docs.vllm.ai/en/latest/design/metrics/), [SGLang](https://docs.sglang.ai/references/production_metrics.html), [TGI](https://huggingface.co/docs/text-generation-inference/main/en/reference/metrics) and [llama.cpp](https://github.com/ggml-org/llama.cpp/blob/master/tools/server/README.md#metrics-get-server-metrics). SGLang may require `--enable-metrics` and llama.cpp may require `--metrics`. A generic OpenAI-compatible response alone cannot identify an engine. Point at one replica if several ranks or replicas share a scrape.
 - **Workload** — Running and waiting requests are instantaneous. Current batch size, configured sequence limit and mean tokens per scheduler step describe different quantities. Input and output totals come from counters. Rates use changes between samples. P95 values interpolate changes in cumulative histogram buckets. A first sample, counter reset, gap, or incomplete histogram can leave a dash. A short interval with few requests can give an unstable estimate.
 - **GPU** — [NVIDIA SMI](https://docs.nvidia.com/deploy/nvidia-smi/) reports device-wide utilization, memory, power, temperature, clocks and driver version where supported. These readings include unrelated workloads. They cannot establish which GPU handled a request or the CUDA runtime loaded by a worker.
 - **Profiling** — [DCGM profiling](https://docs.nvidia.com/datacenter/dcgm/latest/learn/modules/profiling.html) adds SM activity, occupancy, tensor activity and DRAM activity when the corresponding [exporter fields](https://docs.nvidia.com/datacenter/dcgm/latest/reference/dcgm-exporter-metrics.html) are enabled. Match by full GPU UUID. Missing, conflicting and MIG slice readings stay blank. GPU busy time is independent of achieved occupancy.
 
 ### Test a live finding
 
-**Metric diagnosis** checks queue depth and first-token latency, prefill and decode timing, cache pressure, batch size and throughput, and available device activity. The monitor holds up to 120 polls in memory and matches each GPU by UUID. An interruption, changed engine identity, counter reset or gap over 75 seconds starts a fresh window. The engine must expose a change for Bluefold to detect it. Select **Locate sample** to inspect the corresponding load and device readings, or [ask your agent to investigate](workflows.md#investigate-with-your-agent).
+**Metric diagnosis** checks queue depth and first-token latency, prefill and decode timing, cache pressure, batch size and throughput, and available device activity. The monitor holds up to 120 polls in memory and matches each GPU by UUID. An interruption, changed engine identity, counter reset or gap over 75 seconds starts a fresh window. The engine must expose a change for Loopomi to detect it. Select **Locate sample** to inspect the corresponding load and device readings, or [ask your agent to investigate](workflows.md#investigate-with-your-agent).
 
 For example, if first-token P95 rises with the number of waiting requests, choose **Plan concurrency test**. The draft uses one shared endpoint and varies client concurrency. With seven running requests and a queue, it proposes 1, 4 and 7. Choose a saved profile if there is no unique match. The editable serving note records the finding and sample count. No prompts leave the computer until you review and approve the benchmark.
 
@@ -113,25 +113,27 @@ ncu --import run.ncu-rep --page raw --csv --print-units base > kernels.csv
 nsys stats --report cuda_gpu_kern_sum --format csv --output . run.nsys-rep
 ```
 
-Open one UTF-8 CSV (up to 16 MiB and 100,000 rows) in the browser. Compute shows individual launches and available occupancy and throughput counters. Systems groups launches by kernel and reports total time. The file stays in the view and remains separate from live readings. Bluefold does not launch a profiler or modify the serving process.
+Open one UTF-8 CSV (up to 16 MiB and 100,000 rows) in the browser. Compute shows individual launches and available occupancy and throughput counters. Systems groups launches by kernel and reports total time. The file stays in the view and remains separate from live readings. Loopomi does not launch a profiler or modify the serving process.
 
 ## Run an inference benchmark
 
 Open a project and choose **Inference → Benchmark**. The server must already accept OpenAI-compatible, non-streaming chat requests with `max_tokens` and `temperature`. Choose a **Baseline** and a **Candidate**. To isolate one setting, use the same model on both sides and change only the output limit or temperature.
 
 - **HTTPS** — Save the base URL and model ID in **Inference → Model servers → Remote GPU → Add model server**. Select that profile in the benchmark. You can skip the assistant’s structured JSON test.
-- **SSH** — Verify the host key and check that OpenSSH can connect without a password and forward ports. Add the host under **Resources → Computers → Connect one**. In the benchmark, select the SSH computer and enter the model ID and remote port. For port `8000`, Bluefold opens a temporary tunnel to `127.0.0.1:8000/v1` on that computer and closes it when the run ends.
+- **SSH** — Verify the host key and check that OpenSSH can connect without a password and forward ports. Add the host under **Resources → Computers → Connect one**. In the benchmark, select the SSH computer and enter the model ID and remote port. For port `8000`, Loopomi opens a temporary tunnel to `127.0.0.1:8000/v1` on that computer and closes it when the run ends.
 
-If the server requires a token, set it in Bluefold’s launch environment. Enter only the variable name, such as `BLUEFOLD_GPU_KEY`, in the profile or SSH settings.
+Bluefold installations use the `BLUEFOLD_GPU_` prefix. Loopomi continues to accept it for existing profiles.
+
+If the server requires a token, set it in Loopomi’s launch environment. Enter only the variable name, such as `LOOPOMI_GPU_KEY`, in the profile or SSH settings.
 
 1. Use **Refund example** to check connectivity. For a meaningful comparison, choose a recorded workload with up to 100 labeled cases and exact reference answers.
-2. Start with **Concurrency** 1. Bluefold alternates batches between endpoints, with up to eight simultaneous requests per batch. **Warmup** repeats the first prompt on each endpoint. Eight cases with two repeats and one warmup per endpoint produce 32 measured requests and two warmups. All 34 may incur charges. The limit is 500 requests including warmups.
-3. Choose **Preview requests** to review prompts, destinations and limits locally. Approve and select **Run benchmark**. Both endpoints receive each prompt as one user message. References and trace history stay local. Bluefold saves measured replies in the project. Providers may log requests.
+2. Start with **Concurrency** 1. Loopomi alternates batches between endpoints, with up to eight simultaneous requests per batch. **Warmup** repeats the first prompt on each endpoint. Eight cases with two repeats and one warmup per endpoint produce 32 measured requests and two warmups. All 34 may incur charges. The limit is 500 requests including warmups.
+3. Choose **Preview requests** to review prompts, destinations and limits locally. Approve and select **Run benchmark**. Both endpoints receive each prompt as one user message. References and trace history stay local. Loopomi saves measured replies in the project. Providers may log requests.
 4. Reopen the run in **Experiments**. **Cancel benchmark** stops new batches. Active requests may finish and incur charges. The model server keeps running.
 
 ### Read and reproduce the results
 
-Open a case to inspect paired replies. Bluefold checks exact answers after trimming outer whitespace. Tools and external checks do not run. Only attempts graded on both sides count toward fixes or regressions. Resolve errors and token limits before comparing speed.
+Open a case to inspect paired replies. Loopomi checks exact answers after trimming outer whitespace. Tools and external checks do not run. Only attempts graded on both sides count toward fixes or regressions. Resolve errors and token limits before comparing speed.
 
 Latency and throughput include network time. Cost estimates use reported token counts and your prices per million tokens. Warmups are excluded. Repeats reveal instability on the same cases. Use **Run again** to review current inputs and settings. Use **Serving details** to record the model revision, hardware, serving configuration, cache state and competing load. These notes stay local. For SSH hosts, the saved GPU list comes from the last computer check. It cannot identify which device handled an individual request.
 
@@ -142,7 +144,7 @@ Open **Inference → Optimize inference** in the development build. Start with o
 1. Choose **Highest goodput**, **Lowest cost per pass**, **Highest throughput** or **Lowest P95 latency**. Set a minimum pass rate and any limits on P95 latency, first-token latency or requests per second. Start with a workload you already understand.
 2. Under **Pricing**, enter the price per host hour or both token rates per million for each side. A cost goal requires rates for both endpoints. Record the actual model revision, server version, GPU allocation and caching policy under **Serving details**.
 3. Pick at least two concurrency levels. For example, levels 1, 2 and 4 with eight cases, one repeat and one warmup per endpoint at each level use 54 requests, including six warmups. The preview counts all requests against the 500-request limit. Each level must fit the number of cases.
-4. Review the prompts, limits, destinations and optional GPU query. **Run optimization** starts a single experiment. Bluefold measures one side at a time, alternating batches. It steps up concurrency in ascending order. The last batch may be smaller. This measures batches of concurrent requests from the client. Production traffic and server queues can behave differently.
+4. Review the prompts, limits, destinations and optional GPU query. **Run optimization** starts a single experiment. Loopomi measures one side at a time, alternating batches. It steps up concurrency in ascending order. The last batch may be smaller. This measures batches of concurrent requests from the client. Production traffic and server queues can behave differently.
 5. Use the curve to compare throughput, goodput, P95 latency, P95 time to first token (TTFT), P95 time per output token (TPOT) or cost per pass. Select a concurrency level to see the paired replies and individual GPU samples summarized by device. The curve connects measured points. Only tested settings are eligible for a recommendation.
 
 ### Explore metrics
@@ -159,39 +161,39 @@ The explorer can show partial distributions. Eligibility checks still use the st
 
 **Stream replies** requests OpenAI-compatible chat completions over server-sent events, including usage when supplied. Both endpoints must accept streaming with `stream_options.include_usage`. The client measures through the first nonempty text delta. Connection setup, network transit and server queues contribute to TTFT. The longest text gap measures the largest pause between consecutive visible chunks in a reply. It needs at least two chunks. A text chunk can contain several tokens. Role messages, comments and reasoning events do not stop the clock. A malformed or incomplete stream fails without an automatic retry. A missing reading leaves that configuration's TTFT percentiles unavailable.
 
-For [vLLM versions with per-request metrics](https://github.com/vllm-project/vllm/blob/main/docs/features/per_request_metrics.md), the server operator can enable `--enable-per-request-metrics`. This can add overhead. Keep the setting consistent across runs. Bluefold reads queue time and server TTFT when the endpoint provides them, including on the final streaming usage event. Server TTFT measures time from scheduling to the first output token, which can be a reasoning token. Client first-text time can also include transport and buffering. Compare them separately. For live benchmarks, a server P95 requires every planned request to report that metric.
+For [vLLM versions with per-request metrics](https://github.com/vllm-project/vllm/blob/main/docs/features/per_request_metrics.md), the server operator can enable `--enable-per-request-metrics`. This can add overhead. Keep the setting consistent across runs. Loopomi reads queue time and server TTFT when the endpoint provides them, including on the final streaming usage event. Server TTFT measures time from scheduling to the first output token, which can be a reasoning token. Client first-text time can also include transport and buffering. Compare them separately. For live benchmarks, a server P95 requires every planned request to report that metric.
 
 **Sample NVIDIA GPUs** runs a fixed `nvidia-smi` query on the SSH computer or this computer for a loopback profile. An SSH target needs permission to run the query in addition to port forwarding. For a manual tunnel saved as localhost, readings describe the client machine. Use a saved SSH computer to measure the remote host. Hosted HTTPS endpoints do not expose hardware through the model API.
 
 Only samples that start and finish inside an active measurement batch count. The sampler attempts at most five readings per second per endpoint. The results include peak memory used and mean and peak GPU utilization, memory I/O busy time, board power and temperature when available. Partial readings show a sample count per metric. [NVIDIA defines memory utilization](https://docs.nvidia.com/deploy/nvidia-smi/) as the time spent reading or writing device memory during the sampling period. Measuring bandwidth or [SM occupancy](https://docs.nvidia.com/datacenter/dcgm/latest/learn/modules/profiling.html) requires additional counters. Other processes can contribute. Missing tools, unavailable access and very short measurement windows can leave no samples. A missing reading stays unavailable. Monitoring is optional and its absence does not invalidate text answers.
 
-**Maximum P95 TPOT** is available with streaming. Bluefold estimates each reply’s time per subsequent output token as `(elapsed ms − first text ms) / (reported output tokens − 1)`. Every planned request must report first text and at least two output tokens to qualify with this limit. Goodput counts each passing reply once if it meets all selected timing limits. Local review recomputes TPOT from saved requests and binds those token counts to a repeat approval.
+**Maximum P95 TPOT** is available with streaming. Loopomi estimates each reply’s time per subsequent output token as `(elapsed ms − first text ms) / (reported output tokens − 1)`. Every planned request must report first text and at least two output tokens to qualify with this limit. Goodput counts each passing reply once if it meets all selected timing limits. Local review recomputes TPOT from saved requests and binds those token counts to a repeat approval.
 
 ### How a setting qualifies
 
 The reference is the baseline at the lowest selected concurrency. Every candidate, including a higher-load baseline, must preserve each reference pass on the same case and repeat. A configuration needs full grades, at least one pass and all requested limits. An extra fix cannot offset a lost reference pass. The selected level's paired comparison also shows what changed between the endpoints at that particular load.
 
-**Highest goodput** adapts [AIPerf's timing-based goodput](https://docs.nvidia.com/aiperf/tutorials/metrics-analysis/benchmark-goodput-with-ai-perf) to graded cases. Bluefold counts correct answers that meet every selected timing limit, then divides by active batch seconds. The selected P95 limits also act as per-answer deadlines for this count. Missing multiple deadlines counts as one late answer. Without deadlines, every correct answer counts. The configuration must still satisfy the aggregate P95 and minimum pass rate requirements. The minimum requests per second applies to raw throughput.
+**Highest goodput** adapts [AIPerf's timing-based goodput](https://docs.nvidia.com/aiperf/tutorials/metrics-analysis/benchmark-goodput-with-ai-perf) to graded cases. Loopomi counts correct answers that meet every selected timing limit, then divides by active batch seconds. The selected P95 limits also act as per-answer deadlines for this count. Missing multiple deadlines counts as one late answer. Without deadlines, every correct answer counts. The configuration must still satisfy the aggregate P95 and minimum pass rate requirements. The minimum requests per second applies to raw throughput.
 
-Hourly estimates multiply the configured host rate by measured batch seconds divided by 3,600. Token estimates use reported usage and rates. Cost per pass divides measured cost, including failed grades, by the number of passes. Warmup, idle capacity, provisioning, storage and other provider charges are outside this estimate. Check that the price bases are comparable. If a qualifying setting lacks cost evidence, Bluefold withholds the cost recommendation.
+Hourly estimates multiply the configured host rate by measured batch seconds divided by 3,600. Token estimates use reported usage and rates. Cost per pass divides measured cost, including failed grades, by the number of passes. Warmup, idle capacity, provisioning, storage and other provider charges are outside this estimate. Check that the price bases are comparable. If a qualifying setting lacks cost evidence, Loopomi withholds the cost recommendation.
 
-**Adjust limits → Recalculate** ranks saved results locally. No requests are sent and the original settings stay intact. A cancelled run, changed source cases or an incomplete reference cannot produce a recommendation. When results are close, repeat the experiment under comparable load and inspect failures before making a deployment change. Bluefold leaves the deployment unchanged.
+**Adjust limits → Recalculate** ranks saved results locally. No requests are sent and the original settings stay intact. A cancelled run, changed source cases or an incomplete reference cannot produce a recommendation. When results are close, repeat the experiment under comparable load and inspect failures before making a deployment change. Loopomi leaves the deployment unchanged.
 
 ### Test an intermediate load
 
-When optimizing throughput or goodput, Bluefold can suggest a load between two measurements. For example, concurrency 2 meets your targets and concurrency 4 preserves the passing answers but misses a latency limit. **Test concurrency 3** opens a preview for a fresh sweep at the lowest original load and the three loads around the gap. Each distinct level runs once per configured sweep, including its repeats and warmup.
+When optimizing throughput or goodput, Loopomi can suggest a load between two measurements. For example, concurrency 2 meets your targets and concurrency 4 preserves the passing answers but misses a latency limit. **Test concurrency 3** opens a preview for a fresh sweep at the lowest original load and the three loads around the gap. Each distinct level runs once per configured sweep, including its repeats and warmup.
 
-The suggestion needs complete evidence, a qualifying lower setting and a higher neighbor ruled out only by timing limits on P95 latency, TTFT or TPOT. Bluefold checks the workload, prices, destinations and original grades again. The action appears only if the proposed sweep fits the 500-request limit. An intermediate load is a hypothesis. Inspect the measured outcome before changing any deployment.
+The suggestion needs complete evidence, a qualifying lower setting and a higher neighbor ruled out only by timing limits on P95 latency, TTFT or TPOT. Loopomi checks the workload, prices, destinations and original grades again. The action appears only if the proposed sweep fits the 500-request limit. An intermediate load is a hypothesis. Inspect the measured outcome before changing any deployment.
 
 ### Verify a recommendation
 
-Choose **Verify recommendation** to review a second full sweep. Bluefold checks the original cases, destinations, prices, request settings and concurrency levels before sending anything. If you recalculated the goal or limits, both sweeps use those criteria for the comparison. Review the prompt list and request count, then approve **Run verification**. The second sweep incurs its own usage and saves a separate result.
+Choose **Verify recommendation** to review a second full sweep. Loopomi checks the original cases, destinations, prices, request settings and concurrency levels before sending anything. If you recalculated the goal or limits, both sweeps use those criteria for the comparison. Review the prompt list and request count, then approve **Run verification**. The second sweep incurs its own usage and saves a separate result.
 
 **Recommendation check** compares the original pick with the lowest-load baseline in each sweep. A confirmed pick ranked first twice, retained the original passes on the same case and attempt, and kept any original advantage over the baseline. A changed ranking means another setting won while the original pick still met the limits. A regression flags lost passes, missed limits or a lost advantage. Missing grades, a changed baseline pass set, a deleted original or a changed workload can make the comparison inconclusive. The check cannot detect model weight changes, caching or background traffic behind the same endpoint. Repeat under representative conditions before deployment.
 
 ## Choose a model endpoint
 
-Use a trusted OpenAI-compatible chat server. Bluefold appends `/chat/completions` to the base URL. The desktop assistant requires structured JSON responses using `response_format.type=json_schema`. Check your server’s configuration, for example [structured outputs in vLLM](https://docs.vllm.ai/en/stable/features/structured_outputs/).
+Use a trusted OpenAI-compatible chat server. Loopomi appends `/chat/completions` to the base URL. The desktop assistant requires structured JSON responses using `response_format.type=json_schema`. Check your server’s configuration, for example [structured outputs in vLLM](https://docs.vllm.ai/en/stable/features/structured_outputs/).
 
 - **Hosted endpoint** — Get the HTTPS base URL and model ID from your provider or administrator. Include the API prefix, for example `https://gpu.example.org/v1`. Leave credentials out of URLs. Use a dedicated API key with appropriate limits.
 - **Manual tunnel for the assistant or recorder** — Start a model server bound to the GPU host’s loopback interface. For an existing server on port 8000, run the following [SSH local forward](https://man.openbsd.org/ssh#L) on your laptop and keep it open. Replace `user@gpu-host` with your SSH target. Verify the host identity before connecting.
@@ -200,34 +202,34 @@ Use a trusted OpenAI-compatible chat server. Bluefold appends `/chat/completions
 ssh -N -o ExitOnForwardFailure=yes -L 127.0.0.1:18000:127.0.0.1:8000 user@gpu-host
 ```
 
-Use `http://127.0.0.1:18000/v1` in Bluefold. The SSH tunnel carries requests to the remote host. The model and its weights stay there. The managed profile always displays as remote, even with a loopback address. HTTP is accepted only on loopback. Redirects are refused.
+Use `http://127.0.0.1:18000/v1` in Loopomi. The SSH tunnel carries requests to the remote host. The model and its weights stay there. The managed profile always displays as remote, even with a loopback address. HTTP is accepted only on loopback. Redirects are refused.
 
 ## Connect the desktop assistant
 
 The **Remote GPU** form is available in [Bluefold 0.1.3](https://github.com/bluefold-ai/bluefold/releases/tag/v0.1.3) and later. On 0.0.1–0.1.2, choose **Bluefold → Check for Updates… → Update**.
 
-1. If the endpoint needs a bearer token, set it in the environment that starts Bluefold. Use a dedicated variable such as `BLUEFOLD_GPU_KEY`. If using a shell, start Bluefold from that same shell. An app launched from a desktop icon might have a different environment.
+1. If the endpoint needs a bearer token, set it in the environment that starts Loopomi. Use a dedicated variable such as `LOOPOMI_GPU_KEY`. If using a shell, start Loopomi from that same shell. An app launched from a desktop icon might have a different environment.
 2. Open **Agents → Remote GPU → Add model server**. Enter a unique name, base URL and exact model ID. Enter the variable **name** in **Key environment variable**, or leave it blank for a server without authentication.
-3. Choose **Save server**. Bluefold stores a profile under `$BLUEFOLD_HOME/model-servers.json` (normally `~/.bluefold/model-servers.json`). It does not store the key value or send a test. **Configured** means the local settings are present. A missing key leaves the profile unavailable until you set the variable and restart.
+3. Choose **Save server**. Loopomi stores a profile under `$LOOPOMI_HOME/model-servers.json` (normally `~/.bluefold/model-servers.json`). It does not store the key value or send a test. **Configured** means the local settings are present. A missing key leaves the profile unavailable until you set the variable and restart.
 4. **Test it** sends a small request to check the model’s JSON response. **Set as default** makes it the default assistant for new tasks in Research, Eval and Train. Review what you send. The server can see prompts and any task inputs or paper metadata included in the request.
 5. To change a profile, choose **Clear default** if selected, use **Forget**, then add the replacement. Forgetting removes a local connection. It leaves the server running. Wait for active jobs using that connection to finish first.
 
 ### Command line
 
-From the source checkout, use `uv run bluefold` in place of `bluefold` if needed. Replace the example address and model with your own. Omit `--key-env` if the server does not require a token.
+In the source checkout, you can use `uv run loopomi` in place of `loopomi`. The Bluefold 0.2.4 wheel uses `bluefold`. Replace the example address and model with your own. Omit `--key-env` if the server does not require a token.
 
 ```sh
-bluefold servers add Lab --base-url https://gpu.example.org/v1 --model team/model --key-env BLUEFOLD_GPU_KEY
-bluefold servers
+loopomi servers add Lab --base-url https://gpu.example.org/v1 --model team/model --key-env LOOPOMI_GPU_KEY
+loopomi servers
 ```
 
-Copy the generated agent ID from the list. `bluefold agents test AGENT_ID` sends one request. You can use that ID with `bluefold improve RUN --agent AGENT_ID` or the [Python API](api.md#agents-and-improvements). `bluefold servers forget AGENT_ID` removes a deselected connection.
+Copy the generated agent ID from the list. `loopomi agents test AGENT_ID` sends one request. You can use that ID with `loopomi improve RUN --agent AGENT_ID` or the [Python API](api.md#agents-and-improvements). `loopomi servers forget AGENT_ID` removes a deselected connection.
 
 ## Train over SSH
 
-Open **Computers** and add an SSH host. Start a training run and select that computer. A model server alone cannot start training jobs. The training path uses SSH and the host’s own installation of uv and model access. For Linux training, Bluefold probes the NVIDIA cards and available space. See [requirements and commands](../README.md#a-graphics-card-of-your-own).
+Open **Computers** and add an SSH host. Start a training run and select that computer. A model server alone cannot start training jobs. The training path uses SSH and the host’s own installation of uv and model access. For Linux training, Loopomi probes the NVIDIA cards and available space. See [requirements and commands](../README.md#a-graphics-card-of-your-own).
 
-Training copies the job, training data and practice rows to that computer. Bluefold sends test questions only when you request the final check. Make sure the host is authorized to process your data.
+Training copies the job, training data and practice rows to that computer. Loopomi sends test questions only when you request the final check. Make sure the host is authorized to process your data.
 
 ## What we verified
 

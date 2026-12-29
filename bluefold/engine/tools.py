@@ -125,7 +125,7 @@ def installed(tool=None):
 
 
 def find(tool, lock_sha=None):
-    """The environment made from exactly this lock file; without one, from the lock this version of Bluefold ships."""
+    """The environment made from exactly this lock file; without one, from the lock this version of Loopomi ships."""
     lock_sha = lock_sha or (sha(lock(tool)) if lock(tool).is_file() else None)
     return next((Path(i["folder"]) for i in installed(tool) if i["lock"] == lock_sha), None)
 
@@ -135,7 +135,7 @@ def ready(tool, lock_sha=None):
 
 
 def uv():
-    """uv comes with Bluefold as a Python package, so nobody has to install it. https://pypi.org/project/uv/"""
+    """uv comes with Loopomi as a Python package, so nobody has to install it. https://pypi.org/project/uv/"""
     try:
         from uv import find_uv_bin
 
@@ -143,7 +143,7 @@ def uv():
     except (ImportError, FileNotFoundError):
         if found := shutil.which("uv"):
             return found
-    raise Problem("uv is missing. Install Bluefold again", "tool_failed")
+    raise Problem("uv is missing. Install Loopomi again", "tool_failed")
 
 
 def computer():
@@ -161,16 +161,16 @@ def can_run(tool, method=None):
     info = known(tool)
     name = info["name"]
     if info["label"] == EXPORTS:
-        return f"Bluefold makes {name} jobs, but they need a computer with an NVIDIA card"
+        return f"Loopomi makes {name} jobs, but they need a computer with an NVIDIA card"
     if info["label"] != RUNS:
-        return f"Bluefold does not run {name}" + (", it only reads its results" if info["label"] == READS else "")
+        return f"Loopomi does not run {name}" + (", it only reads its results" if info["label"] == READS else "")
     if method and method not in info["methods"]:
-        return f"Bluefold does not run {method} with {name}"
+        return f"Loopomi does not run {method} with {name}"
     system, chip, mac = computer()
     if platforms.WINDOWS or system == "Windows":
         return platforms.WINDOWS_TRAINING
     if chip == "intel-mode":
-        return "Bluefold was started with a Python for Intel Macs. Start it with one for Apple silicon"
+        return "Loopomi was started with a Python for Intel Macs. Start it with one for Apple silicon"
     if system == "Darwin" and (chip != "arm64" or mac < info["macos"]):
         return f"{name} needs a Mac with Apple silicon and macOS {info['macos']} or later"
     if system != "Darwin" and (system != "Linux" or not info["linux"]):
@@ -198,11 +198,11 @@ def install(tool, job=None):
     if job and sha(Path(job) / "requirements.lock") != (sha(source) if source.is_file() else None):
         source, version = Path(job) / "requirements.lock", read_json(Path(job) / "job.json")["tool"]["version"]
     if not source.is_file():
-        raise Problem(f"Bluefold does not install {info['name']}", "not_supported", link=info["link"])
+        raise Problem(f"Loopomi does not install {info['name']}", "not_supported", link=info["link"])
     if info["label"] == RUNS and (why := can_run(tool)):
         raise Problem(why, "not_supported", link=info["link"])
     if not useful(tool):
-        raise Problem(f"Bluefold writes jobs for {info['name']}, and the computer that trains them installs it by itself", "not_supported", link=info["link"])
+        raise Problem(f"Loopomi writes jobs for {info['name']}, and the computer that trains them installs it by itself", "not_supported", link=info["link"])
     want = sha(source)
     target = folder(tool, version)
     if any(Path(i["folder"]) == target and i["lock"] != want for i in installed(tool)):
@@ -535,7 +535,7 @@ def check_config(tool, folder_):
     if tool != "axolotl":
         return "checked when it runs", None
     if not ready(tool):
-        return "not checked", "Install Axolotl to check it: bluefold tools install axolotl"
+        return "not checked", "Install Axolotl to check it: loopomi tools install axolotl"
     done = subprocess.run(
         [str(find(tool) / "bin/python"), "-c", AXOLOTL_CHECK, "config.yaml"],
         cwd=folder_, capture_output=True, text=True, env=clean_env(), timeout=300,
@@ -558,7 +558,7 @@ def clean_env(**extra):
     return env
 
 
-# Bluefold's own tools. They are added here, so that every process of the engine knows them.
+# Loopomi's own tools. They are added here, so that every process of the engine knows them.
 from .. import trainers  # noqa: E402
 
 trainers.add(TOOLS, ADAPTERS)

@@ -18,7 +18,7 @@ In a source build, open **Resources → Tools** in any workspace. Search by tool
 
 ## Start with a file
 
-Choose **Open report** or drop one file on that control. Bluefold identifies the format locally and opens the corresponding view. A serving export becomes the baseline. For training logs, use **Post-training → Watch** to follow a file as it grows.
+Choose **Open report** or drop one file on that control. Loopomi identifies the format locally and opens the corresponding view. A serving export becomes the baseline. For training logs, use **Post-training → Watch** to follow a file as it grows.
 
 | What you have | Where to open it | What to inspect |
 | --- | --- | --- |
@@ -38,9 +38,9 @@ For a live workload, open **Live monitor** from a supported engine or GPU tool. 
 ## Check what is available
 
 1. Under **Environment**, choose **This computer** for the desktop process’s PATH and active virtual or Conda environment. For a specific installation, select **Python environment** and enter the folder containing the environment, such as `~/project/.venv`. The folder check excludes the general PATH.
-2. Choose **Check environment**. Bluefold looks up fixed command names and [Python distribution directory names](https://packaging.python.org/en/latest/specifications/recording-installed-packages/). It does not run the tools, load Python packages or activate the environment. The desktop process can have a different PATH from a terminal.
+2. Choose **Check environment**. Loopomi looks up fixed command names and [Python distribution directory names](https://packaging.python.org/en/latest/specifications/recording-installed-packages/). It does not run the tools, load Python packages or activate the environment. The desktop process can have a different PATH from a terminal.
 3. To check a [saved SSH computer](remote-gpu.md), select its name, verify the host and choose **Check over SSH**. This runs a fixed shell script to check executable names on the remote PATH. It does not scan packages, launch a GPU job or install software. Remote checks require a supported backend such as Linux, macOS or WSL 2.
-4. **Detected only** shows matching names in the selected environment. **Installed only** shows installations managed by Bluefold. The two lists are independent. A matching name cannot establish the version, GPU compatibility, credentials or whether a server is running.
+4. **Detected only** shows matching names in the selected environment. **Installed only** shows installations managed by Loopomi. The two lists are independent. A matching name cannot establish the version, GPU compatibility, credentials or whether a server is running.
 
 Checks are optional. **No match** applies only to the locations checked. Package-only tools show **Unchecked** when no package directory was read. Partial checks can omit matches. Some reference entries have no detection rule. Changing the environment or leaving the catalog clears the result. Selecting a host for discovery does not redirect subsequent actions.
 

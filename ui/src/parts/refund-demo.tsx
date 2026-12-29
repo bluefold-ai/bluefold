@@ -30,7 +30,7 @@ export function RefundDemo({ project, trace }: { project: string; trace: Trace }
             <span className="grid gap-1"><span className="font-medium">{label}</span><span className="text-muted-foreground">{detail}</span></span>
           </label>)}
         </fieldset>
-        <p className="border-t border-border pt-3 text-xm text-muted-foreground">Bluefold saves the rule as a sample plan and simulates three rounds offline. Round two includes a second timeout. No account, external tools or charges.</p>
+        <p className="border-t border-border pt-3 text-xm text-muted-foreground">Loopomi saves the rule as a sample plan and simulates three rounds offline. Round two includes a second timeout. No account, external tools or charges.</p>
         <ProblemNote problem={action.problem} />
         <DialogFooter>
           <Button variant="ghost" disabled={action.going} onClick={() => show(false)}>Cancel</Button>

@@ -17,11 +17,11 @@ let main, backend, updates, syncUpdates, store, boot, current, closing = false
 if (testing) {
   app.setPath("userData", fs.mkdtempSync(path.join(os.tmpdir(), "bluefold-test-")))
   app.disableHardwareAcceleration()
-} else if (!release && !app.commandLine.hasSwitch("user-data-dir")) {
+} else if (!app.commandLine.hasSwitch("user-data-dir")) {
   // The single-instance lock is in this folder too, so set it before asking for the lock.
   app.setPath("userData", path.join(app.getPath("appData"), profile))
 }
-if (!release) app.setName(name)
+app.setName(name)
 
 function progress(stage) {
   if (testing) fs.appendFileSync(path.join(app.getPath("userData"), "smoke.log"), stage + "\n")
@@ -31,7 +31,7 @@ async function failure(error) {
   if (closing) return
   closing = true
   await backend?.stop()
-  const hint = wsl ? "Make sure your default WSL 2 distribution is installed, runs on x86-64 and supports localhost forwarding. Reopen Bluefold to use Windows mode.\n\n" : ""
+  const hint = wsl ? "Make sure your default WSL 2 distribution is installed, runs on x86-64 and supports localhost forwarding. Reopen Loopomi to use Windows mode.\n\n" : ""
   const message = hint + String(error.message).replace(/key=[^\s]+/g, "key=[redacted]").slice(0, 1200)
   if (testing) { progress(message); console.error(message) }
   else dialog.showErrorBox(name + " could not connect to its local service", message)
@@ -73,7 +73,7 @@ function updateUI() {
     },
     error(detail) {
       if (!closing && !main.isDestroyed()) dialog.showMessageBox(main, {
-        type: "warning", title: "Bluefold", message: "Update unavailable", detail
+        type: "warning", title: "Loopomi", message: "Update unavailable", detail
       })
     },
     restart,
@@ -184,10 +184,11 @@ async function open() {
   if (!wsl) web.ipc.handle("bluefold:choose-agent-folder", async event => {
     const frame = event.senderFrame
     if (web.isDestroyed() || event.sender !== web || !frame || frame !== web.mainFrame || frame.detached ||
-        frame.url.split("#", 1)[0] !== url.origin + "/") throw Error("Unavailable outside Bluefold")
+        frame.url.split("#", 1)[0] !== url.origin + "/") throw Error("Unavailable outside Loopomi")
     const selection = await dialog.showOpenDialog(main, { title: "Choose a project folder", properties: ["openDirectory"] })
     return selection.canceled ? null : selection.filePaths[0] ?? null
   })
+  // Keep the capability tokens understood by the renderer across upgrades.
   web.setUserAgent(web.getUserAgent() + " BluefoldDesktop/" + current + " BluefoldSettings/1" + (mac ? " BluefoldNativeMenu/1" : ""))
   web.session.setPermissionRequestHandler((_web, _access, respond) => respond(false))
   web.session.setPermissionCheckHandler(() => false)
@@ -239,7 +240,7 @@ async function open() {
   }
   if (!testing) {
     main.show()
-    if (boot.rejected) updates.ui.error("A saved update failed verification. Bluefold has opened the last working version.")
+    if (boot.rejected) updates.ui.error("A saved update failed verification. Loopomi has opened the last working version.")
     updates?.schedule()
     return
   }
@@ -259,7 +260,7 @@ async function open() {
     // The same project has three different sidebars. Test each in the packaged
     // client, including its lazy-loaded pages, without changing launch preferences.
     const views = [
-      ['', platform === 'windows' ? 'Bluefold for Windows' : 'Bluefold', 'Agent',
+      ['', platform === 'windows' ? 'Loopomi for Windows' : 'Loopomi', 'Agent',
         ['Monitor', 'Evaluate', 'Diagnose', 'Improve', 'Verify', 'Regression', 'Compare']],
       ['#/home/training', 'Post-training', 'Post-training',
         ['Runs', 'Training examples', 'Watch', 'Compare', platform === 'windows' ? 'Prepare data' : 'Plan runs']],
@@ -328,8 +329,8 @@ else {
       try { store.save({ active: null }) } catch { return failure(error) }
     }
     await dialog.showMessageBox({
-      type: "warning", message: "Bluefold could not start version " + current,
-      detail: "Bluefold will reopen the previous version. Your projects are unchanged.", buttons: ["Reopen"]
+      type: "warning", message: "Loopomi could not start version " + current,
+      detail: "Loopomi will reopen the previous version. Your projects are unchanged.", buttons: ["Reopen"]
     })
     restart()
   })

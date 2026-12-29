@@ -7,10 +7,10 @@ Use **Resources → Tools** in a source build. Search the catalog, use **More to
 The [desktop directory](tools.md) is available in the base environment. Install only the features you need. From a checkout with [uv](https://docs.astral.sh/uv/), run the window with the Parquet reader and trial sampler as follows.
 
 ```sh
-uv run --extra parquet --extra search bluefold open
+uv run --extra parquet --extra search loopomi open
 ```
 
-The extras must be available to the Python backend running Bluefold. Selecting a virtual environment for detection does not change that backend. For an external assistant, install the separate MCP extra as described below. GPU tools stay on the computers where you installed them.
+The extras must be available to the Python backend running Loopomi. Selecting a virtual environment for detection does not change that backend. For an external assistant, install the separate MCP extra as described below. GPU tools stay on the computers where you installed them.
 
 ## Compare a serving or training change
 
@@ -39,7 +39,7 @@ Select a second rank from the same group and capture interval. Check the process
 
 ## Verify a code change
 
-Run the same tests in both checkouts, e.g. [pytest with JUnit XML](https://docs.pytest.org/en/stable/how-to/output.html#creating-junitxml-format-files) using `pytest --junitxml=results.xml` in each. In **Code** after applying a change, expand **Compare test reports**, or use **Tools → JUnit tests**. Supply a baseline and candidate, each up to 8 MiB and 20,000 test cases. The reader matches exact suite, class and test names. Review added, missing, skipped, duplicate and errored entries independently of fixed and regressed cases. Bluefold discards output and failure text. XML with a DTD is rejected.
+Run the same tests in both checkouts, e.g. [pytest with JUnit XML](https://docs.pytest.org/en/stable/how-to/output.html#creating-junitxml-format-files) using `pytest --junitxml=results.xml` in each. In **Code** after applying a change, expand **Compare test reports**, or use **Tools → JUnit tests**. Supply a baseline and candidate, each up to 8 MiB and 20,000 test cases. The reader matches exact suite, class and test names. Review added, missing, skipped, duplicate and errored entries independently of fixed and regressed cases. Loopomi discards output and failure text. XML with a DTD is rejected.
 
 ## Propose one Optuna trial
 
@@ -58,7 +58,7 @@ Add allowed values, including all previous ones. **Suggest next trial** sends se
 Install the source in a separate virtual environment with `python -m pip install '.[mcp]'`. Use **MCP server** to prepare an example configuration for a trusted client. Replace `python` with the absolute path to that environment’s interpreter. Point it at a single existing project. The client launches the [MCP Python SDK](https://github.com/modelcontextprotocol/python-sdk) server over stdio using the following form.
 
 ```sh
-python -I -m bluefold.mcp_server --project /absolute/path/to/project
+python -I -m loopomi.mcp_server --project /absolute/path/to/project
 ```
 
 - `experiment_summary` counts unarchived records by workspace and lists up to 50 benchmark references and statuses.

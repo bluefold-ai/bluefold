@@ -1,6 +1,6 @@
-# Bluefold setup and compatibility
+# Loopomi setup and compatibility
 
-[Bluefold](../README.md) · [Desktop setup](desktop.md) · [Walkthroughs](workflows.md)
+[Loopomi](../README.md) · [Desktop setup](desktop.md) · [Walkthroughs](workflows.md)
 
 - [Train from the command line](#command-line)
 - [Connect an assistant](#your-agent-your-own-sign-in) and [check usage](#choose-a-model-and-check-your-usage)
@@ -11,19 +11,19 @@
 
 ## Command line
 
-[Install the CLI](desktop.md#command-line). Running `bluefold` opens the local interface in your browser. To train from the terminal, run these commands in a new project folder on a training-capable system. Wait for each run to finish and replace `RUN` with the ID you choose for the final check.
+[Install the CLI](desktop.md#command-line). Running `loopomi` opens the local interface in your browser. With the Bluefold 0.2.4 wheel, use `bluefold` in place of `loopomi` for supported commands. To train from the terminal, run these commands in a new project folder on a training-capable system. Wait for each run to finish and replace `RUN` with the ID you choose for the final check.
 
 ```sh
-bluefold sample --start
-bluefold watch run-0001
-bluefold improve run-0001 --runs 3
-bluefold verdict RUN --yes             # uses the held-out test questions once
+loopomi sample --start
+loopomi watch run-0001
+loopomi improve run-0001 --runs 3
+loopomi verdict RUN --yes             # uses the held-out test questions once
 ```
 
 To split a file of your own examples, run the command below. Supported formats include OpenAI messages, ShareGPT, Alpaca, CSV, Label Studio, and Argilla.
 
 ```sh
-bluefold split examples.jsonl          # makes the three files and prints the next command
+loopomi split examples.jsonl          # makes the three files and prints the next command
 ```
 
 Every command after it prints the next one, too, up to the last check.
@@ -40,7 +40,7 @@ After a local training run finishes, **Post-training → Plan runs** starts with
 
 For [trace analysis](eval.md#ask-your-own-agent), preview your question and the redacted summary of up to 100 recent executions. Sign-in and model discovery may contact your configured providers.
 
-Write a prompt locally or [ask an agent for a draft](eval.md#compare-two-prompts). A draft request includes your goal, optional current instruction and structural evidence from the case. Running the experiment needs separate approval. Bluefold sends the same inputs twice, once per instruction, for up to 12 cases. [Test prompt](eval.md#test-a-prompt) sends only the proposed instruction and inputs in one request. Bluefold keeps reference answers and prior responses out of both tests.
+Write a prompt locally or [ask an agent for a draft](eval.md#compare-two-prompts). A draft request includes your goal, optional current instruction and structural evidence from the case. Running the experiment needs separate approval. Loopomi sends the same inputs twice, once per instruction, for up to 12 cases. [Test prompt](eval.md#test-a-prompt) sends only the proposed instruction and inputs in one request. Loopomi keeps reference answers and prior responses out of both tests.
 
 | Agent | You need | Sign in with | Tested for training plans |
 | --- | --- | --- | --- |
@@ -56,38 +56,38 @@ Write a prompt locally or [ask an agent for a draft](eval.md#compare-two-prompts
 | Remote GPU server | [Add a model server](remote-gpu.md) in **Inference → Model servers** | Optional key from an environment variable | no |
 | Any other program or OpenAI-compatible server | a line in `~/.bluefold/agents.json` | | no |
 
-**Already signed in to Claude Desktop?** Bluefold uses Claude Code, which may have a separate sign-in. In **Agents**, choose **Sign in** beside Claude Code. Approve access in the browser within five minutes. You can keep working while Bluefold waits for the CLI to finish and verifies the same profile. **Cancel sign-in** stops waiting without signing you out.
+**Already signed in to Claude Desktop?** Loopomi uses Claude Code, which may have a separate sign-in. In **Agents**, choose **Sign in** beside Claude Code. Approve access in the browser within five minutes. You can keep working while Loopomi waits for the CLI to finish and verifies the same profile. **Cancel sign-in** stops waiting without signing you out.
 
-**Sign-in unconfirmed** means Bluefold could not verify the account. Bluefold retries automatically. Choose **Check sign-in** to check sooner. These checks send no prompts. If the browser fails to open, cancel the attempt and expand **Use Terminal instead**. The default profile uses `~/.claude` unless Bluefold started with `CLAUDE_CONFIG_DIR` set.
+**Sign-in unconfirmed** means Loopomi could not verify the account. Loopomi retries automatically. Choose **Check sign-in** to check sooner. These checks send no prompts. If the browser fails to open, cancel the attempt and expand **Use Terminal instead**. The default profile uses `~/.claude` unless Loopomi started with `CLAUDE_CONFIG_DIR` set.
 
 ```sh
-bluefold agents                        # which ones are here, and who pays
-bluefold agents test claude
-bluefold agents models claude          # its models, and the effort each one offers
-bluefold agents usage claude           # how much of your plan is used
-bluefold improve run-0001 --agent claude --goal "It mixes up billing and account questions"
-bluefold improve run-0001 --agent claude --model claude-haiku-5-5 --effort low
+loopomi agents                        # which ones are here, and who pays
+loopomi agents test claude
+loopomi agents models claude          # its models, and the effort each one offers
+loopomi agents usage claude           # how much of your plan is used
+loopomi improve run-0001 --agent claude --goal "It mixes up billing and account questions"
+loopomi improve run-0001 --agent claude --model claude-haiku-5-5 --effort low
 ```
 
 [Training loss chart](pictures/run.png) · [Fixed-plan results](pictures/improve.png) from an earlier desktop build.
 
 In this example, the offline fixed plan trained for a second epoch. The practice score rose from 29/40 to 40/40. The held-out test questions were untouched.
 
-Bluefold starts the program you installed, exactly as its maker ships it, and that program uses the sign-in you made there. The agent switcher does not ask for or store a password or access token. The questions count towards your own plan, and the terms of that plan apply. For a team or a service that runs without you, use an API key.
+Loopomi starts the program you installed, exactly as its maker ships it, and that program uses the sign-in you made there. The agent switcher does not ask for or store a password or access token. The questions count towards your own plan, and the terms of that plan apply. For a team or a service that runs without you, use an API key.
 
 **For training plans, the agent gets** the settings, the losses, how many answers were right, how the runs ended, the names of the tool and the base model, and the goal you typed. Practice questions with their answers and your system prompt only when you allow a number of them. Test questions never. When a tool fails, the agent learns what kind of error it was, and the words of the error stay with you, because they can hold a path or a piece of a row. The window shows the first message before anything is sent, and the exact text of every message is kept in your project.
 
-**Code edits.** The selected provider receives your approved instructions, relative filenames and full text of the selected files. Review the preview for secrets. Bluefold computes the diff and writes files only after you choose **Apply changes**.
+**Code edits.** The selected provider receives your approved instructions, relative filenames and full text of the selected files. Review the preview for secrets. Loopomi computes the diff and writes files only after you choose **Apply changes**.
 
 ### Switch accounts
 
 In **Workspace → Agents**, expand **Claude Code** or **Codex** and choose **Add account → New sign-in**. Name the account. For Claude Code, choose **Add and sign in** and approve access in your browser. For Codex, run the displayed command in Terminal and return to check the result. You can also choose **Existing folder** to register a trusted CLI configuration directory. A CLI profile can change provider settings. Use only folders you control.
 
-Choose **Switch** or use the account selector next to a request. The active login applies to new requests across Bluefold. Running requests and training plans keep their original profile. Reader history stays with the account that received it. Each profile has its own model list and plan usage.
+Choose **Switch** or use the account selector next to a request. The active login applies to new requests across Loopomi. Running requests and training plans keep their original profile. Reader history stays with the account that received it. Each profile has its own model list and plan usage.
 
-Automatic switching is off by default. For Claude Code, enable **Switch accounts automatically** to use another signed-in profile after a confirmed sign-out or usage limit. An inconclusive check does not trigger a switch. For Codex, **Switch automatically at usage limits** only covers limits. Bluefold skips accounts still cooling down and never automatically resends a failed request. Check the recipient before retrying.
+Automatic switching is off by default. For Claude Code, enable **Switch accounts automatically** to use another signed-in profile after a confirmed sign-out or usage limit. An inconclusive check does not trigger a switch. For Codex, **Switch automatically at usage limits** only covers limits. Loopomi skips accounts still cooling down and never automatically resends a failed request. Check the recipient before retrying.
 
-Your CLI manages the sign-in. Bluefold sets `CLAUDE_CONFIG_DIR` or `CODEX_HOME` for the child process. New profiles live beside the Bluefold data directory, normally in `~/.bluefold-accounts`. Additional Codex profiles use the CLI’s file-based credential store. **Forget** leaves the CLI directory and its credentials on disk.
+Your CLI manages the sign-in. Loopomi sets `CLAUDE_CONFIG_DIR` or `CODEX_HOME` for the child process. New profiles live beside the Loopomi data directory, normally in `~/.bluefold-accounts`. Additional Codex profiles use the CLI’s file-based credential store. **Forget** leaves the CLI directory and its credentials on disk.
 
 ### Steer a running request
 
@@ -95,7 +95,7 @@ In **Code** or the **Research** reading assistant, enter a follow-up while the a
 
 **Queue** (Enter) keeps the message local. Edit it, remove it or steer it while the request runs. With an empty input, ⌘/Ctrl + Enter steers the first queued message. Remaining messages become your next draft for review. Shift + Enter inserts a line break. If delivery is uncertain, check the answer before trying again.
 
-**Agent access.** Bluefold starts each CLI session in an empty folder and disables tools where the program allows. On macOS it also tries to block access to your project. Use only programs you trust. For training, the agent proposes numbers within fixed limits and Bluefold starts the runs. You set how many runs and how many minutes at most.
+**Agent access.** Loopomi starts each CLI session in an empty folder and disables tools where the program allows. On macOS it also tries to block access to your project. Use only programs you trust. For training, the agent proposes numbers within fixed limits and Loopomi starts the runs. You set how many runs and how many minutes at most.
 
 ### Choose a model and check your usage
 
@@ -104,14 +104,14 @@ The task picker lists supported models and effort levels. Click the **Usage** ic
 | Agent | Models | Effort | Plan usage |
 | --- | --- | --- | --- |
 | Claude Code, Codex | listed | yes | yes |
-| Cursor | listed | part of the model | not reported by its CLI. Bluefold links to your account page |
+| Cursor | listed | part of the model | not reported by its CLI. Loopomi links to your account page |
 | Antigravity | listed, not tested | part of the model | from version 1.5.22, not tested |
 | Gemini CLI | type the ID | no | not reported |
 | Ollama, LM Studio, llama.cpp | listed | no | no plan to use up |
 
-Bluefold never reads your sign-in to get these numbers, and no request goes to a model. It keeps the last answer on this computer and shows it at once. It asks again when you choose an agent or open a form for a request, but only if the usage is older than five minutes or the models are older than a day. After each request it checks the usage. It does not ask when you start the app.
+Loopomi never reads your sign-in to get these numbers, and no request goes to a model. It keeps the last answer on this computer and shows it at once. It asks again when you choose an agent or open a form for a request, but only if the usage is older than five minutes or the models are older than a day. After each request it checks the usage. It does not ask when you start the app.
 
-Plan limits include other apps on the account. In the same popover, open [**Project usage**](desktop.md#usage) for token and cost totals with reporting coverage, or **Request history** for assistant calls across projects on this computer over 7, 30 or 90 days. Bluefold does not infer a provider bill from token counts.
+Plan limits include other apps on the account. In the same popover, open [**Project usage**](desktop.md#usage) for token and cost totals with reporting coverage, or **Request history** for assistant calls across projects on this computer over 7, 30 or 90 days. Loopomi does not infer a provider bill from token counts.
 
 ## Without internet
 
@@ -127,18 +127,18 @@ Once you have the tools and models, you can train, monitor runs, compare results
 | You test or use a remote GPU profile | Your model endpoint, including through an SSH tunnel | A connection test or the prompt and inputs for the requested task. The paper recorder sends the questions and a worked example. |
 | You start an agent that runs in the cloud | its maker, through its own program | training summaries for plans or [post-training reviews](post-training.md#optional-agent-review), setup summaries, trace analyses, prompt tests with task inputs, or research questions and selected [public paper or blog summaries](research.md#deep-research) |
 | You search or look up a paper | arXiv, with Hugging Face Papers as a fallback | the search keywords or arXiv ID |
-| You load or refresh the latest papers and posts | Hugging Face Papers and [the public feeds of 23 blogs](research.md#follow-papers-and-blogs) | the version of Bluefold |
-| You read a paper’s PDF or a blog post, or follow an original link | arXiv, or the blog and the servers of its pictures | the arXiv ID or the address of the post, through Bluefold for reading or your browser for a link |
+| You load or refresh the latest papers and posts | Hugging Face Papers and [the public feeds of 23 blogs](research.md#follow-papers-and-blogs) | the version of Loopomi |
+| You read a paper’s PDF or a blog post, or follow an original link | arXiv, or the blog and the servers of its pictures | the arXiv ID or the address of the post, through Loopomi for reading or your browser for a link |
 | You check available assistants in Settings, a task picker or **Usage → Find agents** | your programs and configured model servers | sign-in and model availability requests |
-| You choose an agent, open a form for a request, send the request, refresh the usage, or run `bluefold agents models` or `usage` | its maker, through its own program | a request for its list of models and the usage of your plan. Nothing from your project |
+| You choose an agent, open a form for a request, send the request, refresh the usage, or run `loopomi agents models` or `usage` | its maker, through its own program | a request for its list of models and the usage of your plan. Nothing from your project |
 | You train on a computer of your own | that computer, with SSH | the run's folder with your training and practice rows, and the test questions for the last check. That computer then gets the tool and the model itself |
 
-Bluefold asks its training and evaluation tools to stay offline and to report nothing home. Your own apps and workflows control their network access. Commands for services such as Weights & Biases are only shown. Nothing happens until you run them yourself.
+Loopomi asks its training and evaluation tools to stay offline and to report nothing home. Your own apps and workflows control their network access. Commands for services such as Weights & Biases are only shown. Nothing happens until you run them yourself.
 
 To install on a machine that stays offline, build a kit on a compatible computer with internet access.
 
 ```sh
-bluefold pack /Volumes/USB/bluefold-kit --tool mlx-lm --model HuggingFaceTB/SmolLM2-135M-Instruct
+loopomi pack /Volumes/USB/loopomi-kit --tool mlx-lm --model HuggingFaceTB/SmolLM2-135M-Instruct
 ```
 
 Then copy the folder over and run `sh install.sh` in it. It needs no internet, no Python and no uv there. A drive formatted as FAT32 cannot hold files over 4 GB. exFAT can. ms-swift cannot go into a kit, because some of its packages exist only as source code. Once installed, it works without internet like the others.
@@ -148,22 +148,22 @@ Then copy the folder over and run `sh install.sh` in it. It needs no internet, n
 [Connect a remote model for inference](remote-gpu.md) in **Inference → Model servers**. For training, use **Resources → Computers** and select the SSH host when you create a run.
 
 ```sh
-bluefold computers add mybox me@192.168.1.20
-bluefold new --train train.jsonl --practice practice.jsonl --test test.jsonl --model NAME --on mybox
-bluefold run run-0001 --on mybox
+loopomi computers add mybox me@192.168.1.20
+loopomi new --train train.jsonl --practice practice.jsonl --test test.jsonl --model NAME --on mybox
+loopomi run run-0001 --on mybox
 ```
 
-That computer is a Mac, or runs Linux and has an NVIDIA card. It needs uv, and an SSH key that works without a password. Bluefold copies the job there, trains it with the tool you chose, and brings back what was trained. If the connection breaks, the training goes on, and Bluefold picks it up again.
+That computer is a Mac, or runs Linux and has an NVIDIA card. It needs uv, and an SSH key that works without a password. Loopomi copies the job there, trains it with the tool you chose, and brings back what was trained. If the connection breaks, the training goes on, and Loopomi picks it up again.
 
 Cards from before the RTX 30 and A10, such as the T4, V100 and RTX 20, train in float16, and the run says so. They need more memory for the same model, and only TRL jobs do this. Jobs of LlamaFactory, ms-swift and Unsloth stop there before the first step and tell you.
 
 ## Tools
 
-Bluefold runs TRL, LlamaFactory, ms-swift, and MLX-LM in separate environments with pinned packages. For Axolotl and Unsloth, export a job to run on an NVIDIA computer. After training, merge the adapter into a model for local use or [serve it to evaluation tools](api.md#the-address-for-other-tools).
+Loopomi runs TRL, LlamaFactory, ms-swift, and MLX-LM in separate environments with pinned packages. For Axolotl and Unsloth, export a job to run on an NVIDIA computer. After training, merge the adapter into a model for local use or [serve it to evaluation tools](api.md#the-address-for-other-tools).
 
 In a source build, the [desktop tool catalog](tools.md) also checks local and remote environments, opens profiler and benchmark exports, and starts focused code reviews. [Watch](trainer-console.md) can follow DeepSpeed and Megatron-LM console logs.
 
-The table covers all platforms combined. Available actions depend on your operating system and hardware. See **Resources → Tools** or run `bluefold tools show NAME` for details.
+The table covers all platforms combined. Available actions depend on your operating system and hardware. See **Resources → Tools** or run `loopomi tools show NAME` for details.
 
 | | Train | Evaluate | Watch | Data | Serve |
 | --- | --- | --- | --- | --- | --- |
@@ -177,7 +177,7 @@ The table covers all platforms combined. Available actions depend on your operat
 | **Serves your runs** | | | | | Ollama, llama.cpp, LM Studio, vLLM, SGLang |
 | **Listed only** | verifiers | lighteval | | | |
 
-All training tools support supervised fine-tuning (SFT) with LoRA. TRL, LlamaFactory and ms-swift also support DPO with LoRA. Run reinforcement learning, including GRPO, outside Bluefold. You can plan the experiment here and import results for comparison.
+All training tools support supervised fine-tuning (SFT) with LoRA. TRL, LlamaFactory and ms-swift also support DPO with LoRA. Run reinforcement learning, including GRPO, outside Loopomi. You can plan the experiment here and import results for comparison.
 
 On Apple silicon with macOS 15 or later, MLX-LM takes the least space and is the quickest to install. Our team has the most experience with TRL, including on NVIDIA cards. In our tests on the same examples and settings, LlamaFactory and ms-swift produced nearly the same loss as TRL, with at most two of 40 answers differing.
 
@@ -188,16 +188,16 @@ On Apple silicon with macOS 15 or later, MLX-LM takes the least space and is the
 - Training with TRL, LlamaFactory, ms-swift and MLX-LM, up to a model with 0.6 billion parameters. `checks/real.py` compares what each of them trained on with the text that is used for answers. It is the same.
 - The steps of an Unsloth job, on the Mac's processor. That shows they work, and nothing about its speed on a card.
 - Offline installation from a kit, training, planning, evaluation, local assistant requests, merging, and launching the interface with MLX-LM and LlamaFactory. See [the offline check](../checks/offline.py).
-- Questioning a run with lm-eval, Inspect, promptfoo and EvalScope. All four counted the same number of right answers as Bluefold.
+- Questioning a run with lm-eval, Inspect, promptfoo and EvalScope. All four counted the same number of right answers as Loopomi.
 - TRL, LlamaFactory and ms-swift over SSH to the same Mac, including recovery from a dropped connection. See [the SSH check](../checks/ssh.py).
-- Serving a run of SmolLM2 135M in Ollama, llama.cpp and MLX-LM. All 40 practice answers were the same as in Bluefold. `checks/serving.py` repeats it.
+- Serving a run of SmolLM2 135M in Ollama, llama.cpp and MLX-LM. All 40 practice answers were the same as in Loopomi. `checks/serving.py` repeats it.
 - Planning runs with a small model in Ollama and in llama.cpp.
 - Planning with Claude Code, Codex and Cursor. Each was given a first run that was far too short, with 9 of 40 practice answers right, and each needed one run of its own to reach 39 or 40.
 - Logs written by TensorBoard, MLflow and Trackio, results written by DeepEval, and records written by Argilla.
 
 ### Linux with NVIDIA GPUs
 
-We copied job folders for a 135-million-parameter model to the GPU hosts and started them with `bash run.sh`. These tests covered the training jobs. Bluefold itself was installed only on the originating computer.
+We copied job folders for a 135-million-parameter model to the GPU hosts and started them with `bash run.sh`. These tests covered the training jobs. Loopomi itself was installed only on the originating computer.
 
 - On an A10, TRL and Axolotl with SFT. Each then answered 33 of 33 practice questions and 160 of 160 test questions right.
 - On a T4, which has to train in float16, TRL with SFT. The result was the same.
@@ -207,7 +207,7 @@ We copied job folders for a 135-million-parameter model to the GPU hosts and sta
 
 - **A connected computer with an NVIDIA card.** The way over SSH was only tried with a Mac at the other end.
 - **LlamaFactory, ms-swift and Unsloth on an NVIDIA card**, and Axolotl on cards from before the RTX 30 and A10.
-- **Training that Bluefold starts on Linux.** It installs there, and its own test suite passes with Python 3.11 and 3.14.
+- **Training that Loopomi starts on Linux.** It installs there, and its own test suite passes with Python 3.11 and 3.14.
 - **Models over 0.6 billion parameters.**
 - Antigravity, Gemini CLI and LM Studio as planners, and vLLM, SGLang and LM Studio with a finished model. The commands come from their documentation.
 - Logs of verl, OpenRLHF and NeMo RL from a real run. We read the formats in their source code.
@@ -218,7 +218,7 @@ If something here does not work for you, please open an issue. The output of the
 ## Where things are
 
 - **Your project** is a normal folder. `history.jsonl` holds what happened and is only ever added to, `runs/` has a folder for each run, `improve/` every message to an agent, `models/` the whole models you made.
-- **`~/.bluefold`** holds your research library, drafts, reports and reading progress, your agent preference, what each agent last reported about its models and your plan, the count of Bluefold’s requests, the tools, the models you downloaded, and the key for other programs on this computer. Set `BLUEFOLD_HOME` to put it elsewhere.
+- **`~/.bluefold`** holds your research library, drafts, reports and reading progress, your agent preference, what each agent last reported about its models and your plan, the count of Loopomi’s requests, the tools, the models you downloaded, and the key for other programs on this computer. Set `LOOPOMI_HOME` to put it elsewhere. If both variables are set, `BLUEFOLD_HOME` takes precedence.
 - **The interface** connects to a service on this computer only. The desktop app requests a free local port. The browser interface started by the CLI defaults to port 4680. Each new service generates a fresh session key.
 
-Uninstall the desktop app with your operating system, or use `uv tool uninstall bluefold` for a CLI installation. Keep your projects and `~/.bluefold` if you plan to use them again. See [where the desktop app stores files](desktop.md#local-files).
+Uninstall the desktop app with your operating system, or use `uv tool uninstall loopomi` for a source installation (`uv tool uninstall bluefold` for the 0.2.4 wheel). Keep your projects and `~/.bluefold` if you plan to use them again. See [where the desktop app stores files](desktop.md#local-files).

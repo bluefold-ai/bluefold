@@ -197,7 +197,7 @@ export default function Compare({ question, papers, posts, open, save, clear }: 
           <p className="font-medium">{p.id} · {p.title}</p><p className={hint}>{locationLabel(p.excerpt)}{p.saved && " · Saved excerpt"}</p>
           <p className="whitespace-pre-wrap">{p.text}</p>
         </div>)}
-        <p className={hint}>Nothing sent yet. The agent receives the question, passage IDs, titles and text above. Charges may apply. Bluefold saves the answer and passages locally.</p>
+        <p className={hint}>Nothing sent yet. The agent receives the question, passage IDs, titles and text above. Charges may apply. Loopomi saves the answer and passages locally.</p>
         {!approved && <p role="alert">Agent settings changed. Preview the request again.</p>}
         <div className="flex flex-wrap gap-2">
           <Button size="sm" disabled={!approved || action.going} loading={action.going} onClick={() => void action.run(async () => {

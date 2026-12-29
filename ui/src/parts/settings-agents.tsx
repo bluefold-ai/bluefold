@@ -27,7 +27,7 @@ export function AgentSettings({ close }: { close: () => void }) {
     }
   }, [program, read])
 
-  if (windows) return <p className={hint}>Choose <strong>Bluefold → Restart with WSL 2</strong> to use agents. Sign in to your agent inside the Linux distribution.</p>
+  if (windows) return <p className={hint}>Choose <strong>Loopomi → Restart with WSL 2</strong> to use agents. Sign in to your agent inside the Linux distribution.</p>
 
   function select(value: string) {
     if (value === "none") return choose(null)

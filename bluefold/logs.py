@@ -389,7 +389,7 @@ def read(path, *, raw=False):
     runs = {name: {tag: good for tag, points in tags.items() if (good := clean(points))} for name, tags in runs.items()}
     runs = {name: tags for name, tags in runs.items() if tags}
     if not runs:
-        raise Problem(f"No numbers found in {path}. Bluefold reads TensorBoard, MLflow, Trackio, DeepSpeed and Megatron-LM logs, trainer_state.json, and lines of JSON or CSV with a step", "not_found")
+        raise Problem(f"No numbers found in {path}. Loopomi reads TensorBoard, MLflow, Trackio, DeepSpeed and Megatron-LM logs, trainer_state.json, and lines of JSON or CSV with a step", "not_found")
     return ", ".join(sorted(kinds)), runs
 
 
@@ -471,7 +471,7 @@ if brought not in metrics.MORE:
 
 
 def as_rows(tags):
-    """One of these runs in Bluefold's own names, to keep it next to the runs made here."""
+    """One of these runs in Loopomi's own names, to keep it next to the runs made here."""
     from .training_metrics import extra_readings
 
     result, kept = {}, set()

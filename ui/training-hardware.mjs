@@ -13,7 +13,7 @@ const screens = process.argv[2]
 if (screens) mkdirSync(screens, { recursive: true })
 const home = realpathSync(mkdtempSync(join(tmpdir(), "bluefold-training-hardware-")))
 const env = { HOME: home, BLUEFOLD_HOME: join(home, ".bluefold"), PATH: "/usr/bin:/bin", UV_OFFLINE: "1" }
-const backend = spawn(join(root, ".venv/bin/bluefold"), ["open", "--no-browser", "--port", "0"], { cwd: home, env })
+const backend = spawn(join(root, ".venv/bin/loopomi"), ["open", "--no-browser", "--port", "0"], { cwd: home, env })
 let browser, page
 try {
   const address = await new Promise((resolve, reject) => {

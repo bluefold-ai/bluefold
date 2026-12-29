@@ -10,7 +10,7 @@ import { chromium } from "playwright"
 
 const place = realpathSync(mkdtempSync(join(tmpdir(), "bluefold-ui-")))
 const root = fileURLToPath(new URL("../", import.meta.url))
-const cli = join(root, ".venv", process.platform === "win32" ? "Scripts/bluefold.exe" : "bin/bluefold")
+const cli = join(root, ".venv", process.platform === "win32" ? "Scripts/loopomi.exe" : "bin/loopomi")
 const env = { ...process.env, HOME: place, USERPROFILE: place, BLUEFOLD_HOME: join(place, ".bluefold"), HF_HOME: join(place, ".hf") }
 const server = spawn(cli, ["open", "--no-browser", "--port", "0"], { cwd: place, env })
 let browser
@@ -43,12 +43,12 @@ try {
   const nav = name => page.locator("aside").getByRole("link", { name })
   const heading = name => page.getByRole("heading", { name, level: 1, exact: true }).waitFor()
   await page.goto(address)
-  await heading("Bluefold for Windows")
+  await heading("Loopomi for Windows")
   await page.getByText(/Restart with WSL 2/).waitFor()
   await page.keyboard.press("Control+Comma")
   const settings = page.getByRole("dialog", { name: "Settings" })
   await settings.getByRole("tab", { name: "Agents" }).click()
-  await settings.getByText("Bluefold → Restart with WSL 2").waitFor()
+  await settings.getByText("Loopomi → Restart with WSL 2").waitFor()
   assert.equal(await settings.getByLabel("Default agent").count(), 0)
   await settings.getByRole("tab", { name: "Workflows" }).click()
   assert.equal(await settings.getByLabel("Workflow attempts").count(), 0)
@@ -70,7 +70,7 @@ try {
   await page.keyboard.press("Control+1")
   await heading("Agent monitor")
   await page.keyboard.press("Control+2")
-  await heading("Bluefold for Windows")
+  await heading("Loopomi for Windows")
   await page.keyboard.press("Control+Backslash")
   await page.waitForSelector("aside:not([data-collapsed])")
   await nav("Runs").waitFor()

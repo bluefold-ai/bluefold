@@ -36,7 +36,7 @@ export function ModelsPage() {
 
   return (
     <div className="mx-auto grid min-w-0 max-w-workspace gap-5">
-      <PageHeader title="Models" description="Bluefold reuses models in your local Hugging Face cache." />
+      <PageHeader title="Models" description="Loopomi reuses models in your local Hugging Face cache." />
       <ProblemNote problem={problem ?? taskProblem} />
       {live.map(t => <TaskLine key={t.id} task={t} onCancel={again} className="rounded-(--radius-panel) border border-border p-panel" />)}
       {!!models?.length && <section aria-label="Local models" className="grid min-w-0 gap-2.5">
@@ -74,7 +74,7 @@ export function ModelsPage() {
       </section>}
       <div className="grid min-w-0 divide-y divide-border border-t border-border">
         <section className="grid gap-x-6 gap-y-3 py-4 lg:grid-cols-2">
-          <SectionHeader title="Download a model" description="Find a model by name or ID. Bluefold verifies each file." />
+          <SectionHeader title="Download a model" description="Find a model by name or ID. Loopomi verifies each file." />
           <div className="grid min-w-0 gap-3">
             <HubSearch id="name" name={name} change={setName} action={look} found={setFound} />
             {found && (

@@ -12,7 +12,7 @@ body:
     id: system
     attributes:
       label: What did you run it on?
-      description: Include the Bluefold version, operating system, CPU or GPU and relevant tool versions. Mention WSL or SSH if used.
+      description: Include the Loopomi version, operating system, CPU or GPU and relevant tool versions. Mention WSL or SSH if used.
     validations:
       required: true
   - type: textarea

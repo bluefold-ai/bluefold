@@ -21,7 +21,7 @@ Both rewards should prefer larger values. Check the units and sign of any penalt
 
 ## What the numbers mean
 
-The [TRL GRPO trainer](https://huggingface.co/docs/trl/main/en/grpo_trainer) supports configurable reward weights and several normalization strategies. [verl's GRPO implementation](https://github.com/verl-project/verl/blob/main/verl/trainer/ppo/core_algos.py) and [OpenRLHF](https://github.com/OpenRLHF/OpenRLHF) also provide group-relative advantage options. Bluefold uses a simple, transparent diagnostic for fixed logged generations.
+The [TRL GRPO trainer](https://huggingface.co/docs/trl/main/en/grpo_trainer) supports configurable reward weights and several normalization strategies. [verl's GRPO implementation](https://github.com/verl-project/verl/blob/main/verl/trainer/ppo/core_algos.py) and [OpenRLHF](https://github.com/OpenRLHF/OpenRLHF) also provide group-relative advantage options. Loopomi uses a simple, transparent diagnostic for fixed logged generations.
 
 - **Raw mix** uses `(1 − w) × A + w × B` for B weights of 0%, 25%, 50%, 75% and 100%. Every setting uses the same retained answers. Even 0% uses only rows with both scores when B is selected. Reopen the file with A alone to include rows missing B.
 - **With spread** counts repeated groups with at least two distinct scores. A flat group has no within-group score difference to reinforce. This can happen when all answers are correct, all are wrong, or reward components cancel. A group with inconsistent scores on identical text can still have spread.
@@ -35,7 +35,7 @@ Group membership uses exact prompt text and step. Separate generations of the sa
 ## Reproduce the comparison in Python
 
 ```python
-from bluefold import api
+from loopomi import api
 
 options = dict(example=True, compare_reward="style", signals=True)
 audit = api.training_rollouts(**options)

@@ -1,4 +1,4 @@
-"""What Bluefold does with each tool, next to what the training engine says about it: a word for the list, how to use both together, and what we have tried ourselves.
+"""What Loopomi does with each tool, next to what the training engine says about it: a word for the list, how to use both together, and what we have tried ourselves.
 
 Names, versions, licences and purposes were read on each project's own pages on 2026-12-24. `tested` is only set where the real tool, in this version, was on the other side.
 """
@@ -15,9 +15,9 @@ HOW = {
     SHOWS: "The page of a run writes a TensorBoard file and has the command that opens it there.",
     FILES: "New run makes training, practice and test files out of its export.",
     SERVES: "The page of a finished run makes one whole model of it and has the command.",
-    LISTED: "Worth knowing. Bluefold does nothing with it yet.",
+    LISTED: "Worth knowing. Loopomi does nothing with it yet.",
 }
-PLANS, UPLOADS, SAME = "A model in it can also plan your runs, see Agents.", "It uploads the numbers to your account there.", "on a Mac, same count of right answers as Bluefold"
+PLANS, UPLOADS, SAME = "A model in it can also plan your runs, see Agents.", "It uploads the numbers to your account there.", "on a Mac, same count of right answers as Loopomi"
 WATCHED, NEWER = "Watch also reads the logs of runs you start yourself.", "NVIDIA cards from before the RTX 30 and A10 need TRL."
 ON_A_MAC = "SFT and DPO with LoRA. SmolLM2 135M and a Qwen3 model of 0.6B on the graphics chip of an M4 Pro with macOS 15.5. Not on an NVIDIA card yet"
 

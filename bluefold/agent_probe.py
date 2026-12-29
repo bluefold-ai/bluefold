@@ -1,7 +1,7 @@
 """One-shot, process-local instrumentation for an explicitly approved Python script.
 
 Launched by absolute path with the project's interpreter. The only imports outside
-the standard library are the selected adapter's dependencies. Do not import Bluefold
+the standard library are the selected adapter's dependencies. Do not import Loopomi
 or send arbitrary provider attributes, exception strings or file names. Optional
 local labels must match a unique function definition in the approved entry.
 """

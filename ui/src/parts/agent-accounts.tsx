@@ -21,7 +21,7 @@ export function TerminalFallback({ command, label, check, busy, customConfig, to
 }) {
   return <details className="min-w-0 text-xs" onToggle={event => toggle?.(event.currentTarget.open)}>
     <summary className="w-fit cursor-pointer rounded-sm text-muted-foreground focus-ring hover:text-foreground">Use Terminal instead</summary>
-    {customConfig && <p className="mt-1.5 text-muted-foreground">Use the same CLAUDE_CONFIG_DIR as Bluefold in your terminal.</p>}
+    {customConfig && <p className="mt-1.5 text-muted-foreground">Use the same CLAUDE_CONFIG_DIR as Loopomi in your terminal.</p>}
     <div className="mt-1.5 flex min-w-0 flex-wrap items-center gap-2">
       <span className="flex min-w-0 items-start gap-2 rounded-md bg-gray-alpha-100 py-1 pr-1 pl-2">
         <code className="min-w-0 select-text py-0.5 font-mono text-xs whitespace-pre-wrap">{command}</code>
@@ -73,7 +73,7 @@ function AddAccount({ agent, busy, add, cancel }: {
       <p className="text-xs leading-5 text-muted-foreground">{existing
         ? "Choose a trusted folder for " + (agent.id === "claude" ? "CLAUDE_CONFIG_DIR" : "CODEX_HOME") + ". Enter a full path or start with ~/."
         : agent.id === "claude" ? "Sign in through your browser. This account gets its own Claude Code profile. Your active account stays the same."
-        : "Bluefold will create a separate folder and show the command to sign in through " + agent.name + "."}</p>
+        : "Loopomi will create a separate folder and show the command to sign in through " + agent.name + "."}</p>
       <ProblemNote problem={browse.problem} />
     </fieldset>
   </form>
@@ -195,7 +195,7 @@ export function AgentAccounts({ agent }: { agent: Agent }) {
           {!active && <Button size="sm" variant="outline" disabled={disabled || claude && canSignIn} loading={pending === "switch-" + account.id} aria-label={"Switch to " + account.name}
             onClick={() => update("switch_agent_account", { account: account.id }, "switch-" + account.id, () => setLogin(undefined))}>Switch</Button>}
           {account.id !== "default" && <ForgetResource name={account.name} disabled={disabled || active} loading={pending === "forget-" + account.id}
-            description="This removes the account from Bluefold. Its configuration folder and CLI sign-in stay on this computer."
+            description="This removes the account from Loopomi. Its configuration folder and CLI sign-in stay on this computer."
             forget={() => update("forget_agent_account", { account: account.id }, "forget-" + account.id, () => { if (show) setLogin(undefined) })} />}
         </div>
       </div>
@@ -232,7 +232,7 @@ export function AgentAccounts({ agent }: { agent: Agent }) {
           <label htmlFor={id} className="font-medium">{claude ? "Switch accounts automatically" : "Switch automatically at usage limits"}</label>
           <p id={id + "-help"} className="mt-0.5 max-w-[78ch] text-xs leading-5 text-muted-foreground">{claude
             ? "If Claude Code confirms a sign-out or usage limit, use another signed-in account for new requests."
-            : `If ${agent.name} reports a limit, your next request can use another signed-in account.`} Bluefold won’t resend the failed request.</p>
+            : `If ${agent.name} reports a limit, your next request can use another signed-in account.`} Loopomi won’t resend the failed request.</p>
         </div>
         <Switch id={id} aria-describedby={id + "-help"} className="mt-0.5" disabled={disabled} checked={state?.autoSwitch ?? false}
           onCheckedChange={enabled => update("set_agent_auto_switch", { enabled }, "auto")} />

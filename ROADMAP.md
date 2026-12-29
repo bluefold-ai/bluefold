@@ -1,4 +1,4 @@
-# Bluefold community roadmap
+# Loopomi community roadmap
 
 Did an agent or model really improve? Check whether a scoring rule, a trace import or a truncated reply could hide a regression. Each question below has a first step you can take without an agent account, a GPU or production data.
 
@@ -39,7 +39,7 @@ A model server can return a valid integer but say the reply hit its token limit.
 Help choose what follows by adding one reproducible observation.
 
 - **Research.** [Propose an experiment](https://github.com/bluefold-ai/bluefold/issues/new?template=experiment.yml) based on a public paper. Give a baseline, one change and a result that would challenge your prediction.
-- **Post-training.** [Verify a training setup](https://github.com/bluefold-ai/bluefold/issues/new?template=compatibility.yml) using public or synthetic data. Was the job started by Bluefold on [an SSH host](docs/remote-gpu.md#train-over-ssh) or run directly on that machine? Include the hardware, tool versions and the first failing step, if any.
+- **Post-training.** [Verify a training setup](https://github.com/bluefold-ai/bluefold/issues/new?template=compatibility.yml) using public or synthetic data. Was the job started by Loopomi on [an SSH host](docs/remote-gpu.md#train-over-ssh) or run directly on that machine? Include the hardware, tool versions and the first failing step, if any.
 - **Desktop.** Try [Settings](docs/desktop.md#settings) with a draft in progress. Can you change the text size by keyboard and return to the draft? [Report a problem](https://github.com/bluefold-ai/bluefold/issues/new?template=bug.yml) with the platform, window size and steps.
 
 ## Help choose what comes next

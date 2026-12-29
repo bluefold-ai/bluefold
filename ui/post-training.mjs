@@ -54,7 +54,7 @@ with p.lock():
     p.add("ended", run, state="finished", endedBy="done", step=120, practiceLossAfter=1.26)
 write(p.folder(run) / "metrics.jsonl", lines([dict(step=i, evalLoss=v, loss=2-i/80, gradNorm=2-i/80) for i,v in [(0,2.3),(15,1.8),(30,1.45),(60,1.07),(90,1.12),(120,1.26)]]))
 `], { cwd: place, env })
-const backend = spawn(join(root, ".venv/bin/bluefold"), ["open", "--no-browser", "--port", "0"], { cwd: place, env })
+const backend = spawn(join(root, ".venv/bin/loopomi"), ["open", "--no-browser", "--port", "0"], { cwd: place, env })
 let browser, page
 try {
   const address = await new Promise((resolve, reject) => {

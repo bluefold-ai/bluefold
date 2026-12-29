@@ -4,9 +4,9 @@
 // running from the source with Electron, is a development copy.
 const { channel } = require("./package.json")
 
-const release = { release: true, name: "Bluefold", profile: "bluefold-desktop" }
+const release = { release: true, name: "Loopomi", profile: "bluefold-desktop" }
 const development = {
-  release: false, name: "Bluefold Dev", profile: "bluefold-desktop-dev",
+  release: false, name: "Loopomi Dev", profile: "bluefold-desktop-dev",
   // Below the home folder of the system that runs the service: this one or WSL.
   home: ".bluefold-dev"
 }

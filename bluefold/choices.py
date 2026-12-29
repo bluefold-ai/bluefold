@@ -1,6 +1,6 @@
 """Which models an agent offers, and how much of the user's plan is used.
 
-Bluefold asks the program the user installed, with the same sign-in, and never reads that sign-in itself. No question goes
+Loopomi asks the program the user installed, with the same sign-in, and never reads that sign-in itself. No question goes
 to a model for this. A program that does not say something leaves it out here, with a sentence that says so.
 
 Only the fields below are kept. What the programs answer also holds addresses, account numbers and names of the user's own
@@ -132,7 +132,7 @@ def claude(path, folder, listing):
 
 def codex(path, folder, listing):
     """https://learn.chatgpt.com/docs/app-server (model/list, account/rateLimits/read). No thread is started."""
-    asked = [dict(id=0, method="initialize", params=dict(clientInfo=dict(name="bluefold", title="Bluefold", version="1"))), dict(method="initialized"),
+    asked = [dict(id=0, method="initialize", params=dict(clientInfo=dict(name="loopomi", title="Loopomi", version="1"))), dict(method="initialized"),
              *([dict(id=1, method="model/list", params={})] if listing else []), dict(id=2, method="account/rateLimits/read")]  # fmt: skip
 
     def answers(out):
@@ -271,7 +271,7 @@ def of_server(id, a):
         raise Problem(f"{a['name']} is not running", "agent_missing", detail=agents.scrub(str(e)), link=a.get("link")) from None
     listed = [model(n, default=n == (a.get("model") or names[0])) for n in names]
     return dict(NOTHING, agent=id, models=listed, usual=usual_one(listed), modelsNote=None if listed else f"{a['name']} has no model yet", modelsAt=now(), usageAt=now(),
-                usageNote="It runs on this computer, so there is no plan to use up" if agents.local(a["address"]) and not a.get("managed") else "Bluefold cannot see what this server counts")  # fmt: skip
+                usageNote="It runs on this computer, so there is no plan to use up" if agents.local(a["address"]) and not a.get("managed") else "Loopomi cannot see what this server counts")  # fmt: skip
 
 
 def usual_one(listed):

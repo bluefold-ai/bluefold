@@ -9,16 +9,16 @@ const day = 24 * 60 * 60 * 1000
 
 function chooseFile(manifest, platform = process.platform, arch = process.arch, image = process.env.APPIMAGE) {
   const { version, files } = manifest
-  let name
-  if (manifest.runtime === runtime) name = "bluefold-" + version + "-py3-none-any.whl"
-  else {
+  const [wheel, ...installers] = feed.names(version, manifest.schema)
+  let name = wheel
+  if (manifest.runtime !== runtime) {
     if (manifest.runtime < runtime) throw Error("This update requires an older desktop runtime.")
     const suffix = {
       darwin: "mac-" + arch + ".dmg",
       win32: "win-" + arch + ".exe",
       linux: "linux-" + arch + (image ? ".AppImage" : ".deb")
     }[platform]
-    name = "Bluefold-" + version + "-" + suffix
+    name = installers.find(item => item.endsWith("-" + suffix))
   }
   const file = files.find(item => item.name === name)
   if (!file) throw Error("No compatible update.")
@@ -91,13 +91,19 @@ class UpdateStore {
     if (typeof id !== "string" || !/^package-[a-zA-Z0-9]{6}$/.test(id)) throw Error("Invalid package.")
     const dir = path.join(this.root, id)
     if (!fs.lstatSync(this.root).isDirectory() || !fs.lstatSync(dir).isDirectory()) throw Error("Invalid package directory.")
-    const nameOnDisk = path.join(dir, "Bluefold-update.json")
-    const info = fs.lstatSync(nameOnDisk)
+    let nameOnDisk = path.join(dir, "Loopomi-update.json")
+    let info = fs.lstatSync(nameOnDisk, { throwIfNoEntry: false })
+    if (!info) {
+      nameOnDisk = path.join(dir, "Bluefold-update.json")
+      info = fs.lstatSync(nameOnDisk)
+    }
     if (!info.isFile() || info.size > 65536) throw Error("Invalid saved metadata.")
     const fd = fs.openSync(nameOnDisk, readFlags)
     try {
       if (!sameFile(info, fs.fstatSync(fd))) throw Error("The saved metadata changed.")
-      return { dir, manifest: feed.verifyManifest(fs.readFileSync(fd), this.key) }
+      const manifest = feed.verifyManifest(fs.readFileSync(fd), this.key)
+      if (path.basename(nameOnDisk) !== feed.manifestName(manifest.version)) throw Error("Unexpected saved metadata name.")
+      return { dir, manifest }
     } finally {
       fs.closeSync(fd)
     }
@@ -173,7 +179,7 @@ class UpdateStore {
     try {
       await feed.download(signed.version, file, dest, options)
       options.signal?.throwIfAborted()
-      fs.writeFileSync(path.join(dir, "Bluefold-update.json"), raw, { flag: "wx", mode: 0o600, flush: true })
+      fs.writeFileSync(path.join(dir, feed.manifestName(signed.version)), raw, { flag: "wx", mode: 0o600, flush: true })
       const id = path.basename(dir)
       this.save({ staged: id })
       return { manifest: signed }

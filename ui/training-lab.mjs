@@ -62,7 +62,7 @@ for i in range(40):
     pairs.append(dict(request_body=f"PRIVATE request {i}", option_A=correct, option_B=other, reviewer_pick="A"))
 write(Path("votes.jsonl"), lines(pairs + [dict(pairs[0], reviewer_pick="tie")]))
 `], {cwd:place, env})
-const backend = spawn(join(root, ".venv/bin/bluefold"), ["open", "--no-browser", "--port", "0"], { cwd: place, env })
+const backend = spawn(join(root, ".venv/bin/loopomi"), ["open", "--no-browser", "--port", "0"], { cwd: place, env })
 let browser, page
 try {
   const address = await new Promise((resolve, reject) => {

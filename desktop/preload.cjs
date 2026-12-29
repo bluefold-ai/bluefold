@@ -9,7 +9,7 @@ if (process.isMainFrame && process.argv.includes("--bluefold-origin=" + location
   }
   // A background check or a timer must never trigger a download or a restart.
   async function userAction(channel) {
-    if (!navigator.userActivation.isActive) throw Error("Choose the update action in Bluefold.")
+    if (!navigator.userActivation.isActive) throw Error("Choose the update action in Loopomi.")
     return ipcRenderer.invoke(channel)
   }
   if (!process.argv.includes("--bluefold-dev")) contextBridge.exposeInMainWorld("bluefoldUpdates", {

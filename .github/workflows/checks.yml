@@ -143,30 +143,30 @@ jobs:
           cache: pip
           cache-dependency-path: pyproject.toml
       - run: pip install -q uv && uv build --wheel -o dist && uv tool install dist/*.whl
-      - run: cd / && "$(uv tool dir --bin)/bluefold" --version && "$(uv tool dir --bin)/bluefold" tools
+      - run: cd / && "$(uv tool dir --bin)/loopomi" --version && "$(uv tool dir --bin)/loopomi" tools
       - name: Check the installed regression CLI on freshly executed tasks
         run: |
           set -eu
           sample="$GITHUB_WORKSPACE/examples/regression-ci"
-          mkdir "$RUNNER_TEMP/bluefold-regression"
-          cd "$RUNNER_TEMP/bluefold-regression"
+          mkdir "$RUNNER_TEMP/loopomi-regression"
+          cd "$RUNNER_TEMP/loopomi-regression"
           python -I "$sample/run.py" fixed > measured.jsonl
-          "$(uv tool dir --bin)/bluefold" regression \
+          "$(uv tool dir --bin)/loopomi" regression \
             --baseline "$sample/baseline.jsonl" --candidate measured.jsonl \
             --policy "$sample/policy.toml" --json --markdown summary.md --junit junit.xml > report.json
       - name: Include regression findings in the job summary
         if: always()
         run: |
-          summary="$RUNNER_TEMP/bluefold-regression/summary.md"
+          summary="$RUNNER_TEMP/loopomi-regression/summary.md"
           if test -s "$summary"; then cat "$summary" >> "$GITHUB_STEP_SUMMARY"; fi
       - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: regression-reports
           path: |
-            ${{ runner.temp }}/bluefold-regression/report.json
-            ${{ runner.temp }}/bluefold-regression/summary.md
-            ${{ runner.temp }}/bluefold-regression/junit.xml
+            ${{ runner.temp }}/loopomi-regression/report.json
+            ${{ runner.temp }}/loopomi-regression/summary.md
+            ${{ runner.temp }}/loopomi-regression/junit.xml
           if-no-files-found: ignore
           retention-days: 7
       - if: inputs.release-wheel && inputs.patch-base != ''

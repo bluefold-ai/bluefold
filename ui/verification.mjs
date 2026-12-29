@@ -12,7 +12,7 @@ const place = realpathSync(mkdtempSync(join(tmpdir(), "bluefold-verification-"))
 const screens = process.argv[2]
 if (screens) mkdirSync(screens, { recursive: true })
 const env = { PATH: "/usr/bin:/bin", HOME: place, BLUEFOLD_HOME: join(place, ".bluefold"), UV_OFFLINE: "1" }
-const backend = spawn(join(root, ".venv/bin/bluefold"), ["open", "--no-browser", "--port", "0"], { cwd: place, env })
+const backend = spawn(join(root, ".venv/bin/loopomi"), ["open", "--no-browser", "--port", "0"], { cwd: place, env })
 let browser, page
 try {
   const address = await new Promise((resolve, reject) => {
@@ -120,11 +120,11 @@ try {
   await report.getByText("Preview Markdown", { exact: true }).click()
   const command = report.getByLabel("Regression command", { exact: true })
   await report.getByText("CLI & CI", { exact: true }).click()
-  assert.match(await command.innerText(), /--baseline baseline.jsonl --candidate candidate.jsonl/)
+  assert.match(await command.innerText(), /^loopomi regression --baseline baseline\.jsonl --candidate candidate\.jsonl/)
   assert.doesNotMatch(await command.innerText(), /Mixed|Before|PRIVATE_|--stamp|--plan-id/)
   await button("Show local command").click()
   const local = await command.innerText()
-  assert.match(local, /--baseline='Before' --candidate='Mixed' --plan-id='[^']+' --stamp='[a-f0-9]{64}'/)
+  assert.match(local, /^loopomi regression --project \. --baseline='Before' --candidate='Mixed' --plan-id='[^']+' --stamp='[a-f0-9]{64}'/)
   assert.doesNotMatch(local, /PRIVATE_|A-format|B-save|C-replay|D-history/)
   const [project] = await page.evaluate(() => fetch("/api/projects", {
     method: "POST", headers: { "Content-Type": "application/json" }, body: "{}"

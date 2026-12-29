@@ -11,7 +11,7 @@ const manifestLimit = 64 * 1024
 function parts(version) {
   const values = typeof version === "string" && version.length <= 50 ? version.split(".") : []
   if (values.length !== 3 || !values.every(v => /^(?:0|[1-9]\d*)$/.test(v) && Number.isSafeInteger(Number(v)))) {
-    throw Error("Expected a stable Bluefold version.")
+    throw Error("Expected a stable Loopomi version.")
   }
   return values.map(Number)
 }
@@ -22,15 +22,30 @@ function newer(version, current) {
   return false
 }
 
-function names(version, schema = 1) {
+// These two published releases are still linked by the live feed. Their signed
+// payloads include the original filenames and runtime, which must remain exact.
+function legacy(version) {
   parts(version)
-  const wheel = "bluefold-" + version + "-py3-none-any.whl"
+  return version === "0.2.3" || version === "0.2.4"
+}
+
+function releaseRuntime(version) {
+  return legacy(version) ? 5 : require("./update-runtime.json").runtime
+}
+
+function manifestName(version) {
+  return legacy(version) ? "Bluefold-update.json" : "Loopomi-update.json"
+}
+
+function names(version, schema = 1) {
+  const product = legacy(version) ? "Bluefold" : "Loopomi"
+  const wheel = product.toLowerCase() + "-" + version + "-py3-none-any.whl"
   if (schema === 2) return [wheel]
   if (schema !== 1) throw Error("Unknown update schema.")
   return [
     wheel,
     ...["mac-arm64.dmg", "mac-x64.dmg", "win-x64.exe", "linux-x64.deb", "linux-x64.AppImage"]
-      .map(target => "Bluefold-" + version + "-" + target)
+      .map(target => product + "-" + version + "-" + target)
   ]
 }
 
@@ -77,7 +92,7 @@ function verifyManifest(raw, publicKey, expectedVersion) {
   const key = publicKey instanceof crypto.KeyObject ? publicKey : crypto.createPublicKey(publicKey)
   if (key.type !== "public" || key.asymmetricKeyType !== "ed25519" ||
       signature.length !== 64 || !crypto.verify(null, bytes, key, signature)) {
-    throw Error("Could not verify Bluefold’s update signature.")
+    throw Error("Could not verify Loopomi’s update signature.")
   }
   return validateManifest(json(bytes), expectedVersion)
 }
@@ -91,7 +106,7 @@ async function* chunks(address, limit, signal, fetch) {
     signal.throwIfAborted()
     const response = await fetch(url.href, {
       signal, credentials: "omit", redirect: "manual", cache: "no-store", referrerPolicy: "no-referrer",
-      headers: { "User-Agent": "BluefoldDesktop" }
+      headers: { "User-Agent": "LoopomiDesktop" }
     })
     if (response.status !== 200 || response.redirected || !response.body) {
       await response.body?.cancel()
@@ -137,7 +152,7 @@ async function check(current, publicKey, { signal, fetch = globalThis.fetch } = 
   const release = json(await text(latest, 512 * 1024, until, fetch))
   if (release?.draft !== false || release.prerelease !== false ||
       typeof release.tag_name !== "string" || !release.tag_name.startsWith("v")) {
-    throw Error("GitHub did not return a stable Bluefold release.")
+    throw Error("GitHub did not return a stable Loopomi release.")
   }
   // Older desktops only know about /latest. Always offer a new full release
   // first, even when Pages is unreachable or still advertises an older patch.
@@ -154,7 +169,7 @@ async function check(current, publicKey, { signal, fetch = globalThis.fetch } = 
         !hint.version.startsWith(major + "." + minor + ".")) return null
     version = hint.version
   }
-  const raw = await text(releases + "v" + version + "/Bluefold-update.json", manifestLimit, until, fetch)
+  const raw = await text(releases + "v" + version + "/" + manifestName(version), manifestLimit, until, fetch)
   const manifest = verifyManifest(raw, publicKey, version)
   if (manifest.schema !== (full ? 1 : 2)) throw Error("Unexpected update schema for this release.")
   if (!full && manifest.runtime !== require("./update-runtime.json").runtime) {
@@ -194,4 +209,4 @@ async function download(version, file, destination, { signal, fetch = globalThis
   }
 }
 
-module.exports = { newer, names, validateManifest, verifyManifest, check, download }
+module.exports = { newer, names, manifestName, releaseRuntime, validateManifest, verifyManifest, check, download }

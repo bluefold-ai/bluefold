@@ -1,12 +1,12 @@
 # Test a harness patch
 
-Use a test workflow to apply one approved setting to each task in a saved regression suite. Bluefold scores the answers locally. Your program implements the change and reports what it applied.
+Use a test workflow to apply one approved setting to each task in a saved regression suite. Loopomi scores the answers locally. Your program implements the change and reports what it applied.
 
 ## Try a retry limit offline
 
 The [refund example](../examples/harness_workflow/refund.py) uses only the Python standard library. It simulates an HTTP 503 on the first read for RF-016 and on every read for RF-013 and RF-018. No provider or real account is involved.
 
-1. Add this entry to `~/.bluefold/workflows.json` or `$BLUEFOLD_HOME/workflows.json`. Preserve any existing entries and replace both paths with absolute paths on the computer running Bluefold. Use WSL 2 on Windows.
+1. Add this entry to `~/.bluefold/workflows.json` or `$LOOPOMI_HOME/workflows.json`. Preserve any existing entries and replace both paths with absolute paths on the computer running Loopomi. Use WSL 2 on Windows.
 
    ```json
    {
@@ -38,7 +38,7 @@ One retry preserves every passing answer with the fewest calls in this fixture. 
 
 ## Adapt all five settings
 
-The [shipment example](../examples/harness_workflow/agent.py) shows how to implement every operation in a request-scoped test agent. Use a Python environment with this source version of Bluefold installed. From the repository root, try a transient timeout followed by a successful read.
+The [shipment example](../examples/harness_workflow/agent.py) shows how to implement every operation in a request-scoped test agent. Use a Python environment with this source version of Loopomi installed. From the repository root, try a transient timeout followed by a successful read.
 
 ```sh
 echo '{"task":"Status reads: timeout, shipped","instruction":"Reuse matching reads","patch":{"schema":1,"op":"reuse_read_only","value":true}}' | python -I examples/harness_workflow/agent.py
@@ -50,7 +50,7 @@ The second consumer reuses the confirmed result. The program returns `shipped` w
 
 Start from the [workflow setup and limits](eval.md#run-a-workflow). Set `"harness": true` only after your program supports structured patches. A regular plan still sends only `task` and `instruction` and expects the ordinary workflow response.
 
-For a harness plan, read one JSON object from standard input. The instruction describes the patch. Apply the structured setting **once** in a fresh test instance, keeping the remaining configuration fixed. Bluefold omits expected answers and previous responses.
+For a harness plan, read one JSON object from standard input. The instruction describes the patch. Apply the structured setting **once** in a fresh test instance, keeping the remaining configuration fixed. Loopomi omits expected answers and previous responses.
 
 ```json
 {
@@ -81,6 +81,6 @@ Print one JSON object to standard output. Return the exact applied setting, incl
 }
 ```
 
-Bluefold rejects the entire batch if any run fails to report the approved patch. This checks what the program reported. Inspect staging traces to confirm how it behaved. Review regressions and the suite goal before keeping a change.
+Loopomi rejects the entire batch if any run fails to report the approved patch. This checks what the program reported. Inspect staging traces to confirm how it behaved. Review regressions and the suite goal before keeping a change.
 
 **Use trusted code and test accounts.** A workflow runs with your permissions. It can read files, call services, change data and incur charges. Cancelling a run cannot undo external effects.

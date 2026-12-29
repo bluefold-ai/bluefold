@@ -102,7 +102,7 @@ def card():
     Path("out/flags").write_text("--dtype float32 --bf16 false --fp16 true\n" if old else "")
     if not old:
         return {}
-    print("This NVIDIA card is older than bfloat16, so Bluefold trained in float16.", flush=True)
+    print("This NVIDIA card is older than bfloat16, so Loopomi trained in float16.", flush=True)
     return {"dtype": "float16"}
 
 

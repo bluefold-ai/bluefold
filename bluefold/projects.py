@@ -1,4 +1,4 @@
-"""Project folders: where the user's data, the runs and their history are. Bluefold remembers the ones it has opened."""
+"""Project folders: where the user's data, the runs and their history are. Loopomi remembers the ones it has opened."""
 
 import ntpath
 import re
@@ -11,7 +11,7 @@ from .engine.files import home, locked, now, read_json, write_json
 
 def place():
     """New projects go into a folder of their own, where people find them."""
-    return Path.home() / "Bluefold"
+    return Path.home() / "Loopomi"
 
 
 def known():

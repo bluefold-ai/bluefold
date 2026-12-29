@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Offline harness adapter. Simulated shipment reads, reviewers and model.
 
-Run with Bluefold installed. A task such as "Status reads: timeout, shipped"
+Run with Loopomi installed. A task such as "Status reads: timeout, shipped"
 specifies transient failures followed by one immutable result for this request.
 """
 

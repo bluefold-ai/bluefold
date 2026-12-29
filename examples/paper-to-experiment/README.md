@@ -19,27 +19,27 @@ In [Self-Consistency Improves Chain of Thought Reasoning in Language Models](htt
 
 Three votes achieved the same score as five on this run, saving 6,947 tokens. On [Q07](https://bluefold-ai.github.io/bluefold/paper/?k=7&q=Q07), moving from five samples to seven broke a tie and fixed one more answer. These exploratory comparisons share samples. One small study cannot establish a general effect or replicate the paper’s benchmark scores.
 
-## Open the comparison in Bluefold
+## Open the comparison in Loopomi
 
-Clone the repository, then run these commands from its root in a Python 3.11+ virtual environment. Once Bluefold is installed, the default replay works offline and needs no model.
+Clone the repository, then run these commands from its root in a Python 3.11+ virtual environment. Once Loopomi is installed, the default replay works offline and needs no model.
 
 ```sh
 python -m pip install -e .
 python examples/paper-to-experiment/replay.py ./paper-demo
 ```
 
-1. In [Bluefold](https://bluefold-ai.github.io/bluefold/#download), choose **Home → Open folder…** and open the new `paper-demo` folder. The web client started with `bluefold open` works too.
+1. In [Loopomi](https://bluefold-ai.github.io/bluefold/#download), choose **Home → Open folder…** and open the new `paper-demo` folder. The web client started with `loopomi open` works too.
 2. Select **Verify change** under **Planned change**. You can also open **Monitor → Q01 · greedy · fail → Verify change**. The change plan cites the paper. Four correct answers (25%) would beat the baseline of three. The candidate clears this goal with no regressions.
 3. In **Regression**, compare `greedy` with `vote-5`. Check **Evidence and usage** for total tokens. **Review report** still blocks release. Eight failures remain and runtime status is unknown.
 4. Change the sample count with `--k 3` or `--k 7`. Choose a new output folder for every replay. The script refuses to replace an existing folder.
 
-For a linked citation in the desktop app, add `--save-paper`. This optional step looks up arXiv 2203.11171v4 online and saves the record to your Bluefold library. Open **Research → Library** to read it. The default replay includes the reference as text and leaves your library alone.
+For a linked citation in the desktop app, add `--save-paper`. This optional step looks up arXiv 2203.11171v4 online and saves the record to your Loopomi library. Open **Research → Library** to read it. The default replay includes the reference as text and leaves your library alone.
 
 ```sh
 python examples/paper-to-experiment/replay.py ./linked-demo --save-paper
 ```
 
-[replay.py](replay.py) reconstructs a single model span per greedy answer, labels it with the reference integer, saves the change plan and scores the vote as an answer-only candidate through the [Bluefold API](../../docs/api.md#agent-eval). The spans carry the observed token counts. Runtime status, prices and elapsed times remain unknown.
+[replay.py](replay.py) reconstructs a single model span per greedy answer, labels it with the reference integer, saves the change plan and scores the vote as an answer-only candidate through the [Loopomi API](../../docs/api.md#agent-eval). The spans carry the observed token counts. Runtime status, prices and elapsed times remain unknown.
 
 ## Run on a remote GPU
 
@@ -49,17 +49,17 @@ Use a hosted model or [forward a private GPU server over SSH](../../docs/remote-
 2. Preview the full request count. A dry run makes no network calls and does not require a key.
 
 ```sh
-python examples/paper-to-experiment/record.py team/model remote.json --base-url https://gpu.example.org/v1 --key-env BLUEFOLD_GPU_KEY --dry-run
+python examples/paper-to-experiment/record.py team/model remote.json --base-url https://gpu.example.org/v1 --key-env LOOPOMI_GPU_KEY --dry-run
 ```
 
 3. Remove `--dry-run` to submit **128 requests**. The provider may charge for them. The server receives the system instruction, a worked example, each question, the model ID and sampling settings. Reference answers stay on the client. The default timeout is 120 seconds per request. Change it with `--timeout`.
 
 ```sh
-python examples/paper-to-experiment/record.py team/model remote.json --base-url https://gpu.example.org/v1 --key-env BLUEFOLD_GPU_KEY
+python examples/paper-to-experiment/record.py team/model remote.json --base-url https://gpu.example.org/v1 --key-env LOOPOMI_GPU_KEY
 ```
 
 4. In the [interactive demo](https://bluefold-ai.github.io/bluefold/paper/), choose **Load recording** and select `remote.json`. The browser scores the file on this device. It accepts the original 16 questions in order, with seven samples each. Share links are disabled for imported data. Review your model ID and the results before sharing an exported report.
-5. For a desktop comparison, install Bluefold as above and run `python examples/paper-to-experiment/replay.py ./remote-demo --recording remote.json`. You can use this path with custom questions too.
+5. For a desktop comparison, install Loopomi as above and run `python examples/paper-to-experiment/replay.py ./remote-demo --recording remote.json`. You can use this path with custom questions too.
 
 Each run writes a new file only after all calls succeed. If a request fails, check the connection and usage before starting over. Providers can differ in sampling defaults and seed handling. Remote results can differ from the bundled example.
 

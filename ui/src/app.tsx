@@ -110,7 +110,7 @@ function ProjectDialog({ kind, onDone, next }: { kind: "new" | "open" | null; on
         <form className="grid gap-5" onSubmit={event => { event.preventDefault(); void run(async () => { await call(fresh ? "make_project" : "open_project", fresh ? { name: text } : { folder: text }); onDone(); go(...next) }) }}>
           <DialogHeader>
             <DialogTitle>{fresh ? "New project" : "Open a folder"}</DialogTitle>
-            <DialogDescription>{fresh ? "Bluefold saves traces, labels and runs in a local project under your home folder." : "Choose an existing project or an empty folder."}</DialogDescription>
+            <DialogDescription>{fresh ? "Loopomi saves traces, labels and runs in a local project under your home folder." : "Choose an existing project or an empty folder."}</DialogDescription>
           </DialogHeader>
           <Field>
             <FieldLabel htmlFor="project">{fresh ? "Name" : "Folder"}</FieldLabel>
@@ -265,7 +265,7 @@ export function App() {
   const breadcrumb = page === "tools" ? reports.find(r => r.id === detail)?.title
     : page === "code" ? { agent: undefined, training: "Post-training", inference: "Inference" }[workspace]
     : page === "home" || page === "experiments" || page === "baseline" || page === "training-review" || page === "benchmark" ? undefined : page === "inference" && detail ? (detail === "live" ? "Live monitor" : "Saved comparison") : page === "cycle" ? (detail === "workflow" ? "Workflow verification" : detail === "test" ? "Test prompt" : detail === "experiment" ? "Prompt experiment" : detail === "results" ? "Experiment results" : stageFor(detail).title) : page === "regression" && detail?.startsWith("case-") ? "Verify change" : page === "eval" && detail ? "Trace" : fromEval ? "From Eval" : page === "improve" && detail === "from" ? route[2] : detail
-  useEffect(() => { document.title = `${breadcrumb ?? pages[page] ?? "Bluefold"} · Bluefold` }, [page, route])
+  useEffect(() => { document.title = `${breadcrumb ?? pages[page] ?? "Loopomi"} · Loopomi` }, [page, route])
   useEffect(() => { window.scrollTo(0, 0) }, [page, route[1], route[2]])
 
   if (platformProblem || (problem && !projects)) return <main className="mx-auto grid min-h-dvh max-w-lg place-items-center p-6"><ProblemNote problem={platformProblem ?? problem} className="w-full" /></main>
@@ -302,7 +302,7 @@ export function App() {
           <UpdatePill toolbar />
         </header>
         <div className="workspace flex min-h-[calc(100dvh-var(--bar-height))]">
-          <Sidebar label="Bluefold" className="sticky top-(--bar-height) h-[calc(100dvh-var(--bar-height))] w-(--sidebar-size) p-2 data-collapsed:w-[49px]">
+          <Sidebar label="Loopomi" className="sticky top-(--bar-height) h-[calc(100dvh-var(--bar-height))] w-(--sidebar-size) p-2 data-collapsed:w-[49px]">
             <WorkspaceNav workspace={workspace} page={page} detail={detail} focus={cycleFocus} runs={runs?.length ?? 0} />
             <SidebarFooter>
               {!windows && <Activity runs={runs ?? []} />}

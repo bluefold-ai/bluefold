@@ -48,7 +48,7 @@ assert (saved["inputTokens"], saved["outputTokens"]) == (1700, 40)
 assert "SENSITIVE_" not in json.dumps([trace, saved, api.traces(project), api.trace(project, saved["id"])])
 assert b"SENSITIVE_" not in (Path(project) / "eval" / "traces.sqlite3").read_bytes()
 `], options)
-  backend = spawn(join(root, ".venv/bin/bluefold"), ["open", "--no-browser", "--port", "0"], options)
+  backend = spawn(join(root, ".venv/bin/loopomi"), ["open", "--no-browser", "--port", "0"], options)
   const address = await new Promise((resolve, reject) => {
     let text = ""
     backend.stdout.on("data", chunk => {

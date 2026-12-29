@@ -81,7 +81,7 @@ function Curves({ project, run }: { project: string; run: Run }) {
   return (
     <div className="grid min-w-0 gap-4">
       <p className="flex min-w-0 items-center gap-1 text-sm"><span className="min-w-0 font-mono text-xs [overflow-wrap:anywhere]">{made.folder}</span><CopyButton value={made.folder} label="Copy the folder" size="icon-xs" /></p>
-      <Commands label="Tool for curves" commands={made.commands} note={c => c.sends ? `This uploads the numbers of the run to ${c.tool}, with your account there. Bluefold itself sends nothing.` : "Stays on this computer."} />
+      <Commands label="Tool for curves" commands={made.commands} note={c => c.sends ? `This uploads the numbers of the run to ${c.tool}, with your account there. Loopomi itself sends nothing.` : "Stays on this computer."} />
     </div>
   )
 }
@@ -92,7 +92,7 @@ export function Elsewhere({ project, run }: { project: string; run: Run }) {
   const ours = run.origin === "made here"
   if (!ours) return null
   return (
-    <Panel title="Use it in other tools" description="Bluefold prepares the files and the commands, and uploads nothing. You run the commands in a terminal.">
+    <Panel title="Use it in other tools" description="Loopomi prepares the files and the commands, and uploads nothing. You run the commands in a terminal.">
       <Tabs value={tab} onValueChange={setTab} className="gap-4">
         <TabsList variant="line"><TabsTrigger value="serve">Serve it</TabsTrigger><TabsTrigger value="evaluate">Evaluate it</TabsTrigger><TabsTrigger value="curves">Show its curves</TabsTrigger></TabsList>
         <TabsContent value="serve"><Serve project={project} run={run} /></TabsContent>

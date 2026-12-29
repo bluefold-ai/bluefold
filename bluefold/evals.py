@@ -61,7 +61,7 @@ def deepeval(path, given):
         question = case.get("input")
         put(file, series, str(case.get("order", n)), 0, scores, shown(case.get("actualOutput")), content=key(question), text=shown(question), right=shown(case.get("expectedOutput")))
     if given.get("conversationalTestCases"):
-        file.notes.append("Conversations were left out. Bluefold compares single questions")
+        file.notes.append("Conversations were left out. Loopomi compares single questions")
     file.series = [series]
     return file
 

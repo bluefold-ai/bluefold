@@ -8,7 +8,7 @@ from pathlib import Path
 import pyarrow as pa
 import pyarrow.parquet as pq
 
-from bluefold import api
+from loopomi import api
 
 
 def check(folder):

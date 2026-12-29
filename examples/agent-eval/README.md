@@ -38,7 +38,7 @@ Choose **Check repeatability**. Use [trials.jsonl](trials.jsonl) and three attem
 - At least one of three attempts passes on every case, giving 100%.
 - All three attempts pass on five cases, giving 62.5%.
 
-If a case has more than the selected number of attempts, Bluefold averages over the possible groups of that size without replacement. Every eligible case has equal weight. Cases with no trials, unverified trials or too few trials are reported separately. Changed, missing or excluded cases can bias conclusions. Keep a fixed suite and inspect the coverage.
+If a case has more than the selected number of attempts, Loopomi averages over the possible groups of that size without replacement. Every eligible case has equal weight. Cases with no trials, unverified trials or too few trials are reported separately. Changed, missing or excluded cases can bias conclusions. Keep a fixed suite and inspect the coverage.
 
 ## Apply this to training
 

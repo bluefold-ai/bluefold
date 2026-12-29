@@ -45,8 +45,8 @@ function ServerForm({ close, onAdded }: { close: () => void; onAdded: () => void
         </Field>
         <Field>
           <FieldLabel htmlFor="server-key">Key environment variable</FieldLabel>
-          <Input id="server-key" name="key_env" maxLength={128} pattern="BLUEFOLD_GPU_[A-Z0-9_]+" title="Start with BLUEFOLD_GPU_ and use uppercase letters, digits or underscores." spellCheck={false} autoCapitalize="none" aria-describedby="server-key-help" placeholder="BLUEFOLD_GPU_KEY" />
-          <FieldDescription id="server-key-help">Optional. Set the variable before starting Bluefold. Enter only its name, beginning with <code>BLUEFOLD_GPU_</code>. Never paste the secret.</FieldDescription>
+          <Input id="server-key" name="key_env" maxLength={128} pattern="(?:LOOPOMI|BLUEFOLD)_GPU_[A-Z0-9_]+" title="Start with LOOPOMI_GPU_ and use uppercase letters, digits or underscores." spellCheck={false} autoCapitalize="none" aria-describedby="server-key-help" placeholder="LOOPOMI_GPU_KEY" />
+          <FieldDescription id="server-key-help">Optional. Set the variable before starting Loopomi. Enter only its name, beginning with <code>LOOPOMI_GPU_</code>. Never paste the secret.</FieldDescription>
         </Field>
       </fieldset>
       <ProblemNote problem={save.problem} />
@@ -91,7 +91,7 @@ function ServerRow({ server, onAsked }: { server: Agent; onAsked: () => void }) 
         <Button size="sm" variant="outline" disabled={busy || forget.going || (!selected && !ready)} onClick={() => choose(selected ? null : server)}>{selected ? "Deselect" : "Select"}</Button>
         <Button size="sm" variant="ghost" disabled={!ready || forget.going} loading={test.going} onClick={sendTest}><PlugZap aria-hidden="true" />Test it</Button>
         <ForgetResource name={server.name} disabled={selected || busy || test.going} loading={forget.going}
-          description="This removes the saved connection from Bluefold. The server will keep running."
+          description="This removes the saved connection from Loopomi. The server will keep running."
           forget={() => void forget.run(async () => {
             await call("forget_model_server", { agent: server.id })
             discover(true)

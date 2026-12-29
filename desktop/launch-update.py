@@ -23,14 +23,14 @@ def contents(wheel, digest, version):
         data = source.read(LIMIT + 1)
     if len(data) > LIMIT or hashlib.sha256(data).hexdigest() != digest:
         raise ValueError("The update checksum did not match")
-    metadata = f"bluefold-{version}.dist-info"
+    metadata = f"loopomi-{version}.dist-info"
     files = {}
     with zipfile.ZipFile(io.BytesIO(data)) as archive:
         if len(archive.filelist) > 4096 or sum(item.file_size for item in archive.filelist) > LIMIT:
             raise ValueError("The update is too large")
         for item in archive.filelist:
             parts = item.orig_filename.split("/")
-            if (len(parts) < 2 or parts[0] not in ("bluefold", metadata)
+            if (len(parts) < 2 or parts[0] not in ("bluefold", "loopomi", metadata)
                     or any(not re.fullmatch(r"[a-zA-Z0-9_@-][a-zA-Z0-9_@.-]*", p) or p.endswith(".") for p in parts)
                     or stat.S_IFMT(item.external_attr >> 16) not in (0, stat.S_IFREG)):
                 raise ValueError("Unexpected update entry")
@@ -77,7 +77,7 @@ def install(base, digest, files):
 
 def main(wheel, digest, version, base):
     installed = install(Path(base), digest, contents(Path(wheel), digest, version))
-    # -I ignores ambient import paths. Bluefold's detached workers use the
+    # -I ignores ambient import paths. Loopomi's detached workers use the
     # same interpreter with -m, so give them only this verified package path.
     sys.path.insert(0, str(installed))
     os.environ.update(PYTHONPATH=str(installed), PYTHONDONTWRITEBYTECODE="1")

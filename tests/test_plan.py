@@ -67,7 +67,7 @@ def test_a_whole_improvement_without_an_agent(new, place, by_rows):
     assert (session["agent"], session["agentName"], session["best"]) == ("fixed", "Fixed plan", "run-0003")
     assert [r["changed"] for r in session["rounds"]] == ([{"epochs": 2.0}, {"epochs": 4.0}] if by_rows else [{"maxSteps": 20}, {"maxSteps": 40}]) and [r["settings"]["maxSteps"] for r in api.runs(".")] == [10, 20, 40]
     assert "had not risen" in session["rounds"][0]["reason"] and "The runs are used up. run-0003 did best, with 20 of 30 practice answers right." in session["sentence"]
-    assert api.sent_to_agent(".", session["id"], 1)["sent"] == "Nothing was sent. The fixed plan is part of Bluefold."
+    assert api.sent_to_agent(".", session["id"], 1)["sent"] == "Nothing was sent. The fixed plan is part of Loopomi."
     # The same runs give the same plan, and what was tried is not tried again.
     task = done(api.improve(".", "run-0003", runs=1))
     assert api.runs(".")[-1]["settings"]["maxSteps"] == 80 and task["state"] == "done"

@@ -225,7 +225,7 @@ def training_workflow(project, run):
     made = row["origin"] == "made here"
     recipe = dict(framework=_TOOLS.get(row["tool"]), method={"sft": "SFT", "dpo": "DPO"}.get(row["method"]),
                   tuning="LoRA" if made else None, settings=_numbers(row["settings"], _NUMBERS),
-                  signals=["Bluefold job settings"] if made else [], notes=[])
+                  signals=["Loopomi job settings"] if made else [], notes=[])
     report = _report(recipe, points, row)
     if made:
         report["trialOptions"] = training_trial.options(project, row)

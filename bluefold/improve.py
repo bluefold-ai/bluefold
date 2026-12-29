@@ -1,6 +1,6 @@
-"""Your own agent plans the next runs, or a fixed plan does, and Bluefold trains them.
+"""Your own agent plans the next runs, or a fixed plan does, and Loopomi trains them.
 
-The agent proposes settings and says why. Bluefold checks them, makes the run, trains it, answers the practice questions
+The agent proposes settings and says why. Loopomi checks them, makes the run, trains it, answers the practice questions
 and shows the agent the numbers. This goes on until the runs or the minutes are used up, you stop it, or the agent says
 that another run is not worth it.
 
@@ -54,7 +54,7 @@ def origin(project, run):
     made = project.made(run)
     spec = read_json(project.folder(run) / "job.json")
     if made["origin"] != "made here" or not spec:
-        raise Problem(f"{run} was made elsewhere, so Bluefold cannot make another one like it", "not_supported")
+        raise Problem(f"{run} was made elsewhere, so Loopomi cannot make another one like it", "not_supported")
     return made, spec
 
 
@@ -167,7 +167,7 @@ def message(project, run, left, minutes, goal, examples, id=None, refused=None):
             facts["pairedPracticeChanges"] = pairs
     ranges = [f"- {s['name']}: {s['text']} From {s['min']:g}" + (f" to {s['max']:g}." if s["max"] is not None else ".") for s in CHANGES]
     parts = [
-        "Propose the settings of the next training run. You do not start anything yourself: Bluefold trains the run you propose, asks the model the practice questions, "
+        "Propose the settings of the next training run. You do not start anything yourself: Loopomi trains the run you propose, asks the model the practice questions, "
         "and shows you the numbers next time.",
         "What counts: the most right answers on the practice questions; if two runs have the same number, the lower practice loss. "
         "The best run is later checked once on test questions. You never see those, and nobody chooses with them.",
@@ -453,7 +453,7 @@ def work(task, root, id):
         for _ in range(3):
             task.tell(f"{name} is planning run {n} of {s['runs']}", at_once=True)
             if s["agent"] == agents.FIXED:
-                write(here / "sent.txt", "Nothing was sent. The fixed plan is part of Bluefold.")
+                write(here / "sent.txt", "Nothing was sent. The fixed plan is part of Loopomi.")
                 said = dict(answer=fixed(project, run), inputTokens=None, outputTokens=None, seconds=0.0, fenced=None, model=None)
             else:
                 text = message(project, run, s["runs"] - n + 1, left(), s["goal"], s["examples"], id, refused)

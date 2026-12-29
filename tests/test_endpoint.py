@@ -44,7 +44,7 @@ def test_a_run_answers_like_an_openai_model(window, run, place):  # noqa: F811
     # A system message in the question stands instead of the run's own.
     code, said = to(window, dict(model=names[0], messages=[dict(role="developer", content="Shout"), dict(role="user", content="a")]))
     assert code == 200 and said["choices"][0]["message"]["content"] == "SYSTEM A"
-    # Nothing of these questions stays in Bluefold's folder.
+    # Nothing of these questions stays in Loopomi's folder.
     assert not list((files.home() / "tasks").glob("ask-*"))
 
 

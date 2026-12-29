@@ -315,7 +315,7 @@ try {
   await button("Edit code").click()
   await page.waitForURL("**/#/code")
   await preview()
-  // An edit made outside Bluefold between review and apply must survive both apply and discard.
+  // An edit made outside Loopomi between review and apply must survive both apply and discard.
   const external = original + "\n# Edited in another window\n"
   writeFileSync(source, external)
   await apply.click()

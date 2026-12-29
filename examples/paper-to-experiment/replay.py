@@ -1,4 +1,4 @@
-"""Score recorded answers in a new Bluefold Eval project without calling a model."""
+"""Score recorded answers in a new Loopomi Eval project without calling a model."""
 
 import argparse
 import json
@@ -9,7 +9,7 @@ from typing import Annotated
 
 from pydantic import BaseModel, Field, ValidationError
 
-from bluefold import api
+from loopomi import api
 
 RECORDING = Path(__file__).resolve().parents[2] / "site/paper/recording.js"
 PAPER = "2203.11171v4"
@@ -111,11 +111,11 @@ def replay(project, recording, k, save_paper=False):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("project", type=Path, help="New folder to open in Bluefold")
+    parser.add_argument("project", type=Path, help="New folder to open in Loopomi")
     parser.add_argument("--recording", type=Path, default=RECORDING, help="Use another recording (.json or .js)")
     parser.add_argument("--k", type=int, choices=(3, 5, 7), default=5, help="Vote over the first k samples (default 5)")
     parser.add_argument("--save-paper", action="store_true",
-                        help="Look up the article online, save it in your Bluefold library and attach the citation")
+                        help="Look up the article online, save it in your Loopomi library and attach the citation")
     args = parser.parse_args(argv)
     project = args.project.expanduser().absolute()
     try:
@@ -135,7 +135,7 @@ def main(argv=None):
     print(f"{score['fixed']} fixed, {score['regressed']} regressed")
     met = score.get("goal", {}).get("status") == "met"
     print("Goal met" if met else "Goal missed")
-    print(f"Open {project} in Bluefold and choose Regression in the sidebar.")
+    print(f"Open {project} in Loopomi and choose Regression in the sidebar.")
 
 
 if __name__ == "__main__":

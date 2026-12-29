@@ -1,6 +1,6 @@
-"""What Bluefold itself asked of every agent: one line for each question, only on this computer.
+"""What Loopomi itself asked of every agent: one line for each question, only on this computer.
 
-A plan's own numbers count everything the user does with it. These are only the questions Bluefold sent. The text of a
+A plan's own numbers count everything the user does with it. These are only the questions Loopomi sent. The text of a
 question is not in here.
 """
 

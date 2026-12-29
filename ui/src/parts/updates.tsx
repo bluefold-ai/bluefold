@@ -104,11 +104,11 @@ function describe({ phase, kind, failed }: UpdateState, training: boolean) {
       : "Download in the background. Open the installer when you’re ready."
     case "ready": case "opened": case "revealed":
       if (training) return "Wait for local training to finish or stop the run first. Your download is saved."
-      if (phase === "revealed") return kind === "appimage" ? "Quit Bluefold and replace your old AppImage with the downloaded file." : "Open the downloaded file in the folder to finish installing."
-      if (phase === "opened") return kind === "dmg" ? "Quit Bluefold, drag it to Applications and reopen it from there." : "Follow the installer steps, then reopen Bluefold."
+      if (phase === "revealed") return kind === "appimage" ? "Quit Loopomi and replace your old AppImage with the downloaded file." : "Open the downloaded file in the folder to finish installing."
+      if (phase === "opened") return kind === "dmg" ? "Quit Loopomi, drag it to Applications and reopen it from there." : "Follow the installer steps, then reopen Loopomi."
       if (kind === "restart") return "Save your work before restarting. You can also update later."
-      if (kind === "windows") return "Save your work and stop local training. Bluefold will quit when the installer opens."
-      if (kind === "appimage") return "Quit Bluefold before replacing your current AppImage."
+      if (kind === "windows") return "Save your work and stop local training. Loopomi will quit when the installer opens."
+      if (kind === "appimage") return "Quit Loopomi before replacing your current AppImage."
       return "Save your work and stop local training before installing."
     case "error": return failed === "downloading" ? "Check your connection and free space, then try the download again."
       : failed === "applying" ? "Check for updates again to verify the download. Your current version is unchanged."
@@ -117,7 +117,7 @@ function describe({ phase, kind, failed }: UpdateState, training: boolean) {
 }
 
 const titles = {
-  idle: "Updates", checking: "Checking for updates…", current: "Bluefold is up to date",
+  idle: "Updates", checking: "Checking for updates…", current: "Loopomi is up to date",
   available: "Update available", downloading: "Downloading update", ready: "Ready to install",
   applying: "Verifying update…", opened: "Installer opened", revealed: "Download located", error: "Update unavailable",
 }
@@ -149,7 +149,7 @@ export function UpdateDetails({ minimize }: { minimize?: () => void }) {
       <img alt="" src="/icon.svg" className="size-9 rounded-lg border border-border bg-background p-0.5" />
       <div role="status" className="min-w-0 flex-1">
         <div className="font-semibold">{title}</div>
-        <div className="text-xs text-muted-foreground tabular-nums">Bluefold {notes ? version : state.current}
+        <div className="text-xs text-muted-foreground tabular-nums">Loopomi {notes ? version : state.current}
           {notes && size && !ready ? " · " + (size / 1048576).toFixed(1) + " MB" : ""}</div>
       </div>
       {minimize && <Button size="icon-xs" variant="ghost" className="-mt-1 -mr-1 text-muted-foreground"
@@ -202,7 +202,7 @@ export function UpdatePill({ toolbar = false }: { toolbar?: boolean }) {
     </Popover.Trigger>
     <Popover.Portal>
       <Popover.Content align={toolbar ? "end" : "start"} side={toolbar ? "bottom" : "top"} sideOffset={8} collisionPadding={8}
-        aria-label="Bluefold update" className={cn(menuPanel, "max-h-(--radix-popover-content-available-height) w-80 max-w-[calc(100vw-1rem)] bg-popover p-4")}>
+        aria-label="Loopomi update" className={cn(menuPanel, "max-h-(--radix-popover-content-available-height) w-80 max-w-[calc(100vw-1rem)] bg-popover p-4")}>
         <UpdateDetails minimize={() => setOpen(false)} />
       </Popover.Content>
     </Popover.Portal>

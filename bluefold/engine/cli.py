@@ -1,4 +1,4 @@
-"""The bluefold command. Everything it does goes through api.py."""
+"""The loopomi command. Everything it does goes through api.py."""
 
 import argparse
 import json
@@ -68,7 +68,7 @@ def follow(a, task):
                 break
             task = api.task(task["id"], 0.3)
     except KeyboardInterrupt:
-        print(f"\nStopped watching. It goes on. End it with: bluefold tasks cancel {task['id']}", file=sys.stderr)
+        print(f"\nStopped watching. It goes on. End it with: loopomi tasks cancel {task['id']}", file=sys.stderr)
         sys.exit(130)
     if last:
         print(f"\r{'':70}\r", end="", file=sys.stderr, flush=True)
@@ -79,12 +79,12 @@ def follow(a, task):
 
 def cmd_tools(a):
     if a.action in ("install", "remove") and not (a.tool or a.run):
-        raise Problem(f"Which tool? For example: bluefold tools {a.action} trl")
+        raise Problem(f"Which tool? For example: loopomi tools {a.action} trl")
     if a.action == "install":
         tool = a.tool or api.run(a.project, a.run)["tool"]
         task = api.install(tool, a.project, a.run) if a.run else api.install(tool)
         if a.detach:
-            return show_json(task) if a.json else print(f"Installing. Follow it with: bluefold tasks watch {task['id']}")
+            return show_json(task) if a.json else print(f"Installing. Follow it with: loopomi tasks watch {task['id']}")
         if not a.json:
             print(f"Installing {tool}. This can take a few minutes.")
         done = follow(a, task)
@@ -95,7 +95,7 @@ def cmd_tools(a):
     rows = [r for r in api.tools() if a.kind in (None, r["kind"])]
     if a.json:
         return show_json(rows)
-    table(rows, [("Tool", lambda r: r["id"]), ("For", lambda r: r["kind"]), ("Version", lambda r: r["version"]), ("What Bluefold does", lambda r: r["label"]),
+    table(rows, [("Tool", lambda r: r["id"]), ("For", lambda r: r["kind"]), ("Version", lambda r: r["version"]), ("What Loopomi does", lambda r: r["label"]),
                  ("Installed", lambda r: human(r["size"]) if r["installed"] else "older version" if r["versions"] else "no" if r["installable"] else None),
                  ("Runs here", lambda r: ", ".join(m for m, x in r["runs"].items() if x["canRun"])),
                  ("Methods", lambda r: ", ".join(r["methods"])), ("Hardware", lambda r: r["hardware"]), ("Licence", lambda r: r["license"]), ("", lambda r: " ".join(filter(None, (r["what"], r["note"])))), ("Link", lambda r: r["link"])])
@@ -106,7 +106,7 @@ def cmd_tools(a):
 
 def cmd_models(a):
     if a.action != "list" and not a.name:
-        raise Problem(f"Which model? For example: bluefold models {a.action} " + ("FOLDER" if a.action == "add" else "HuggingFaceTB/SmolLM2-135M-Instruct"))
+        raise Problem(f"Which model? For example: loopomi models {a.action} " + ("FOLDER" if a.action == "add" else "HuggingFaceTB/SmolLM2-135M-Instruct"))
     if a.action == "add":
         found = api.add_model(a.name, a.as_)
         return show_json(found) if a.json else print(f"Added {found['name']}, revision {found['revision']}")
@@ -123,21 +123,21 @@ def cmd_models(a):
             return show_json(about) if a.json else print("Nothing was downloaded. To download it, add --yes")
         task = api.download(a.name, about["revision"])
         if a.detach:
-            return show_json(task) if a.json else print(f"Downloading. Follow it with: bluefold tasks watch {task['id']}")
+            return show_json(task) if a.json else print(f"Downloading. Follow it with: loopomi tasks watch {task['id']}")
         found = follow(a, task)
         return show_json(found) if a.json else print(f"Downloaded to {found['folder']}")
     rows = api.models()
     if a.json:
         return show_json(rows)
     if not rows:
-        return print("No models on this computer yet. Add one with: bluefold models add FOLDER")
+        return print("No models on this computer yet. Add one with: loopomi models add FOLDER")
     table(rows, [("Model", lambda r: r["name"]), ("Size", lambda r: human(r["size"])), ("Licence", lambda r: r["license"]), ("Chat template", lambda r: "yes" if r["chatTemplate"] else "no"),
                  ("From", lambda r: r["from"]), ("Revision", lambda r: r["revision"])])
 
 
 def cmd_tasks(a):
     if a.action != "list" and not a.id:
-        raise Problem("Which task? See: bluefold tasks")
+        raise Problem("Which task? See: loopomi tasks")
     if a.action == "watch":
         result = follow(a, api.task(a.id))
         return show_json(result) if a.json else print("Done")
@@ -229,7 +229,7 @@ def cmd_new(a):
     if tools.TOOLS[a.tool]["label"] == tools.EXPORTS:
         print(f"  Config: {made['configCheck']}\n  This job's pinned packages are for NVIDIA cards. Copy the folder to such a computer and run: bash run.sh")
     else:
-        print(f"  Next: bluefold run {name}" + (f" --on {a.on}" if getattr(a, "on", None) else ""))
+        print(f"  Next: loopomi run {name}" + (f" --on {a.on}" if getattr(a, "on", None) else ""))
     if made["testQuestionsUsed"]:
         print("  These test questions were already used, so they cannot be released to this run.")
 
@@ -238,7 +238,7 @@ def cmd_set_test(a):
     result = api.set_test(a.project, a.run, a.test)
     if a.json:
         return show_json(result)
-    print(f"{a.run} has {result['rows']} test questions, kept back until: bluefold release {a.run}")
+    print(f"{a.run} has {result['rows']} test questions, kept back until: loopomi release {a.run}")
     if result["ignored"]:
         print(f"  Ignored in the file: {', '.join(result['ignored'])}")
 
@@ -298,16 +298,16 @@ def watch(a, name):
 def cmd_run(a):
     api.start(a.project, a.run)
     if a.detach:
-        return show_json(dict(run=a.run, started=True)) if a.json else print(f"{a.run} started. Follow it with: bluefold watch {a.run}")
+        return show_json(dict(run=a.run, started=True)) if a.json else print(f"{a.run} started. Follow it with: loopomi watch {a.run}")
     try:
         status = watch(a, a.run)
     except KeyboardInterrupt:
-        print(f"\nStopped watching. The run goes on. End it with: bluefold stop {a.run}", file=sys.stderr)
+        print(f"\nStopped watching. The run goes on. End it with: loopomi stop {a.run}", file=sys.stderr)
         return 130
     if status["state"] != "finished":
         return 1
     if not a.json:
-        print(f"Next: bluefold answer {a.run}")
+        print(f"Next: loopomi answer {a.run}")
 
 
 def cmd_watch(a):
@@ -335,7 +335,7 @@ def cmd_release(a):
     if a.json:
         return show_json(result)
     print(f"{result['questions']} test questions released to {a.run}. They are now used and cannot be released again.")
-    print(f"Next: bluefold answer {a.run} --test")
+    print(f"Next: loopomi answer {a.run} --test")
 
 
 def cmd_import(a):
@@ -345,7 +345,7 @@ def cmd_import(a):
         result = api.import_job(a.project, a.job)
     elif a.to:
         if not a.answers or a.metrics or a.adapter:
-            raise Problem("--to adds an answers file to a run: bluefold import --to RUN --answers FILE [--part test]")
+            raise Problem("--to adds an answers file to a run: loopomi import --to RUN --answers FILE [--part test]")
         result = api.import_answers(a.project, a.to, a.answers, a.part)
     else:
         result = api.import_run(a.project, a.metrics, a.adapter, a.answers, a.part, a.name or "", a.data_set)
@@ -374,7 +374,7 @@ def cmd_runs(a):
     if a.json:
         return show_json([known_only(r) for r in rows])
     if not rows:
-        return print("No runs yet. Start with: bluefold new")
+        return print("No runs yet. Start with: loopomi new")
     result = lambda r: api.practice_text(r["practiceLoss"]) if r["practiceLoss"] else None  # noqa: E731
     score = lambda r: next((f"{x['matches']} of {x['rows']}" if not x.get("note") else "too few" for k, x in r["answers"].items() if k == "practice"), None)  # noqa: E731
     loss = lambda r: f"{r['practiceLossBefore']:.3g} to {r['practiceLossAfter']:.3g}" if r["practiceLossAfter"] is not None and r["practiceLossBefore"] is not None else None  # noqa: E731
@@ -403,8 +403,8 @@ def cmd_compare(a):
     except Problem as e:
         e.exit = NOT_COMPARED  # 1 would look like a verdict
         raise
-    except Exception as e:  # noqa: BLE001 - neither may a mistake in Bluefold
-        failed = Problem(f"Something in Bluefold went wrong ({type(e).__name__})", "tool_failed", detail=str(e))
+    except Exception as e:  # noqa: BLE001 - neither may a mistake in Loopomi
+        failed = Problem(f"Something in Loopomi went wrong ({type(e).__name__})", "tool_failed", detail=str(e))
         failed.exit = NOT_COMPARED
         raise failed from e
     if a.json:
@@ -432,7 +432,7 @@ def cmd_comparisons(a):
     if a.json:
         return show_json(rows)
     if not rows:
-        return print("No comparisons yet. Start with: bluefold compare OLD NEW")
+        return print("No comparisons yet. Start with: loopomi compare OLD NEW")
     table(rows, [("Comparison", lambda r: r["id"]), ("Verdict", lambda r: r["verdict"]), ("Better", lambda r: r["better"]), ("Worse", lambda r: r["worse"]), ("Same", lambda r: r["same"]),
                  ("Old", lambda r: Path(r["old"]["file"]).name if "old" in r else None), ("New", lambda r: Path(r["new"]["file"]).name if "new" in r else None)])
 
@@ -451,7 +451,7 @@ def parser():
     common = argparse.ArgumentParser(add_help=False)
     common.add_argument("--json", action="store_true", help="print JSON")
     common.add_argument("--project", default=".", help="project folder (default: this folder)")
-    p = argparse.ArgumentParser(prog="bluefold", description="Run post-training tools and keep every run.")
+    p = argparse.ArgumentParser(prog="loopomi", description="Run post-training tools and keep every run.")
     p.add_argument("--version", action="version", version=api.version())
     sub = p.add_subparsers(required=True, metavar="command")
     known = list(tools.ADAPTERS)
@@ -464,7 +464,7 @@ def parser():
     def files(s):
         s.add_argument("--train", type=Path, required=True, help="training rows (JSON Lines or CSV)")
         s.add_argument("--practice", type=Path, required=True, help="practice rows, used to choose between versions")
-        s.add_argument("--test", type=Path, help="test rows, kept back until bluefold release. They can come later: bluefold set-test")
+        s.add_argument("--test", type=Path, help="test rows, kept back until loopomi release. They can come later: loopomi set-test")
         s.add_argument("--method", default="sft", choices=["sft", "dpo"])
 
     def model(s):
@@ -525,7 +525,7 @@ def parser():
         default = "" if x["default"] is None else f" (default {'yes' if x['default'] is True else format(x['default'], 'g')})"
         s.add_argument(flag(x["name"]), dest=x["name"], type={"whole": int, "number": float, "yes_no": yes_no}[x["type"]], help=x["text"].replace("%", "%%") + default)
     s.add_argument("--tag", help="a name of your own for this run. The same tag again returns the same run")
-    s.add_argument("--note", help="a note to yourself, shown in bluefold runs --json")
+    s.add_argument("--note", help="a note to yourself, shown in loopomi runs --json")
 
     s = add("run", cmd_run, "start training and follow it")
     s.add_argument("run")
@@ -534,14 +534,14 @@ def parser():
     s.add_argument("run")
     s.add_argument("--once", action="store_true", help="show the status and all metrics once")
     add("stop", cmd_stop, "stop a run").add_argument("run")
-    s = add("set-test", cmd_set_test, "give a run its test questions, or other ones, until bluefold release")
+    s = add("set-test", cmd_set_test, "give a run its test questions, or other ones, until loopomi release")
     s.add_argument("run")
     s.add_argument("--test", type=Path, required=True)
     s = add("limit", cmd_limit, "change the time limit of a run, also while it trains")
     s.add_argument("run")
     s.add_argument("minutes", type=float, nargs="?")
     s.add_argument("--none", action="store_true", help="no limit")
-    s = add("answer", cmd_answer, "answer the practice questions, or the test questions after bluefold release")
+    s = add("answer", cmd_answer, "answer the practice questions, or the test questions after loopomi release")
     s.add_argument("run")
     s.add_argument("--test", action="store_true", help="answer the released test questions")
     s.add_argument("--base", action="store_true", help="answer with the model as it was before training")
@@ -572,7 +572,7 @@ def parser():
 
 
 # What to type next, for errors that have an answer on the command line.
-HINTS = {"not_installed": "bluefold tools install NAME"}
+HINTS = {"not_installed": "loopomi tools install NAME"}
 
 
 def main(argv=None):
@@ -585,7 +585,7 @@ def main(argv=None):
             show_json(e.as_dict())
         else:
             more = "".join(f"\n  {x}" for x in ((e.detail or "").splitlines()[-6:] + ([e.link] if e.link else []) + ([f"Try: {HINTS[e.code]}"] if e.code in HINTS else [])))
-            print(f"bluefold: {e}{more}", file=sys.stderr)
+            print(f"loopomi: {e}{more}", file=sys.stderr)
         return getattr(e, "exit", 1)
 
 

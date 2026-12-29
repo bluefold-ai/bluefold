@@ -1,6 +1,6 @@
 ---
 name: Propose an improvement
-about: Discuss a small change to Bluefold or suggest a roadmap item before writing code.
+about: Discuss a small change to Loopomi or suggest a roadmap item before writing code.
 labels: enhancement
 ---
 

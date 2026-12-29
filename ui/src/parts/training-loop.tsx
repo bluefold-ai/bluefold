@@ -63,7 +63,7 @@ function ReviewLoop({ config, recipient, disabled, onStart }: {
       {data && <>
         <section aria-label="Training destination" className="grid gap-1">
           <p className="font-medium">{destination(data.target)}</p>
-          {data.target ? <p>Each job transfers its configuration, {count(data.trainRows, "training row")} and {count(data.practiceRows, "practice example")} over SSH. Bluefold may install the trainer and download the model there. GPU charges may apply.</p> : <p>Bluefold collects missing practice answers locally before the first trial.</p>}
+          {data.target ? <p>Each job transfers its configuration, {count(data.trainRows, "training row")} and {count(data.practiceRows, "practice example")} over SSH. Loopomi may install the trainer and download the model there. GPU charges may apply.</p> : <p>Loopomi collects missing practice answers locally before the first trial.</p>}
           {data.needsReference && <p className="text-warning">One additional reference run trains first on this GPU. Its measurements can change the initial choices below. The same time limit covers all jobs.</p>}
           {config.reading_draft && <p>Start {config.reading_draft} first. Try only the step limits below, in order. Stop on a clean gain or incomplete evidence.</p>}
           <p className="text-muted-foreground">The final test stays private. Each trial writes a separate configuration and keeps the baseline intact.</p>
@@ -87,7 +87,7 @@ function ReviewLoop({ config, recipient, disabled, onStart }: {
         </section>}
         {data.candidates.length > 0 && <label className="flex items-start gap-2">
           <input className="mt-1" type="checkbox" disabled={action.going} checked={approved} onChange={e => setApproved(e.target.checked)} />
-          <span>I approve {data.target ? "transfers and training on " + data.target.name : "local training"}{guided && " and the agent requests above"}. Bluefold may start each job automatically within this budget.</span>
+          <span>I approve {data.target ? "transfers and training on " + data.target.name : "local training"}{guided && " and the agent requests above"}. Loopomi may start each job automatically within this budget.</span>
         </label>}
         <ProblemNote problem={action.problem} />
       </>}

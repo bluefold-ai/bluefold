@@ -17,7 +17,7 @@ from .test_chip_and_thinking import QWEN
 
 HERE = Path(__file__).parent
 T4 = ["--dtype", "float32", "--bf16", "false", "--fp16", "true"]
-NOTE = "This NVIDIA card is older than bfloat16, so Bluefold trained in float16."
+NOTE = "This NVIDIA card is older than bfloat16, so Loopomi trained in float16."
 NONE = "This job needs an NVIDIA card. PyTorch finds none on this computer."
 GEMM = "RuntimeError: gemm input type at::BFloat16 and output type float is only supported for CUDA devices with compute capability 8.0 or higher"
 

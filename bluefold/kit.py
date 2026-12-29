@@ -1,4 +1,4 @@
-"""Bring Bluefold, its tools and models to a computer without internet, on a USB drive or in any other folder.
+"""Bring Loopomi, its tools and models to a computer without internet, on a USB drive or in any other folder.
 
 `pack` makes the folder on a computer with internet. On the other one, which has to be of the same kind, install.sh in
 that folder installs everything and downloads nothing. The folder holds plain files only, because many drives keep no
@@ -39,7 +39,7 @@ FORMAT = "bluefold-kit-1"
 PIP = "pip==26.3.1"  # uv has no command that only downloads packages
 
 INSTALL = """#!/bin/sh
-# Installs Bluefold, its tools and its models from this folder. Nothing is downloaded.
+# Installs Loopomi, its tools and its models from this folder. Nothing is downloaded.
 set -eu
 here=$(cd "$(dirname "$0")" && pwd)
 if [ "$(uname -s) $(uname -m)" != "@KIND@" ]; then
@@ -52,19 +52,19 @@ cp "$here/uv" "$temp/uv"
 chmod +x "$temp/uv"
 export UV_CACHE_DIR="$temp/cache" UV_NO_PROGRESS=1 UV_NO_CONFIG=1
 "$temp/uv" python install --no-bin --mirror "file://$here/python" @PYTHON@
-"$temp/uv" tool install --offline --no-index --find-links "$here/wheels" --managed-python --python @PYTHON@ --force "bluefold==@VERSION@"
-bluefold="$("$temp/uv" tool dir --bin)/bluefold"
-"$bluefold" unpack "$here"
-echo "Start Bluefold with: $bluefold"
+"$temp/uv" tool install --offline --no-index --find-links "$here/wheels" --managed-python --python @PYTHON@ --force "loopomi==@VERSION@"
+loopomi="$("$temp/uv" tool dir --bin)/loopomi"
+"$loopomi" unpack "$here"
+echo "Start Loopomi with: $loopomi"
 """
 
-README = """Bluefold @VERSION@ for a computer without internet
+README = """Loopomi @VERSION@ for a computer without internet
 
 This folder is for @SYSTEM@. Copy it to the other computer, open a terminal there and run:
 
   sh install.sh
 
-It installs Bluefold and what is listed in kit.json, and downloads nothing.
+It installs Loopomi and what is listed in kit.json, and downloads nothing.
 A drive formatted as FAT32 cannot hold files over 4 GB. exFAT can.
 """
 
@@ -100,12 +100,12 @@ def unpack(folder):
     folder = Path(folder).expanduser().absolute()
     made = read_json(folder / "kit.json")
     if not made or made.get("format") != FORMAT:
-        raise Problem(f"{folder} holds no complete Bluefold kit", "not_found")
+        raise Problem(f"{folder} holds no complete Loopomi kit", "not_found")
     if made["computer"] != kind():
         raise Problem(f"This kit was made for {made['computer']}, and this computer is {kind()}", "not_supported")
     for t in made["tools"]:
         if t["lock"] != sha(tools.lock(t["tool"])):
-            raise Problem(f"This kit was made with Bluefold {made['bluefold']}, which uses other packages. Install Bluefold from the kit as well: sh install.sh", "changed")
+            raise Problem(f"This kit was made with Loopomi {made['bluefold']}, which uses other packages. Install Loopomi from the kit as well: sh install.sh", "changed")
         if why := tools.can_run(t["tool"]):
             raise Problem(why, "not_supported")
     return tasks.begin("unpack", dict(folder=str(folder)), dict(what="unpack", folder=str(folder)), id=f"unpack-{uuid.uuid4().hex[:8]}")
@@ -133,8 +133,8 @@ def packing(task, folder, tools_, models_):
         (folder / "uv").chmod(0o755)
         wheels = folder / "wheels"
         wheels.mkdir()
-        task.tell("Downloading the packages of Bluefold")
-        fetch_wheels(task, wheels, [str(own_wheel(wheels))], env, "Bluefold")
+        task.tell("Downloading the packages of Loopomi")
+        fetch_wheels(task, wheels, [str(own_wheel(wheels))], env, "Loopomi")
         for tool in tools_:
             task.tell(f"Downloading the packages of {tools.TOOLS[tool]['name']}")
             fetch_wheels(task, wheels, ["--require-hashes", "--no-deps", "-r", str(tools.lock(tool))], env, tools.TOOLS[tool]["name"])
@@ -215,26 +215,27 @@ def fetch_wheels(task, folder, what, env, name):
 
 
 def own_wheel(folder):
-    """Bluefold itself as a package, made from the files that are running now.
+    """Loopomi itself as a package, made from the files that are running now.
     https://packaging.python.org/en/latest/specifications/binary-distribution-format/"""
-    dist, rows = metadata.distribution("bluefold"), []
-    info = f"bluefold-{dist.version}.dist-info"
-    target = folder / f"bluefold-{dist.version}-py3-none-any.whl"
+    dist, rows = metadata.distribution("loopomi"), []
+    info = f"loopomi-{dist.version}.dist-info"
+    target = folder / f"loopomi-{dist.version}-py3-none-any.whl"
     with zipfile.ZipFile(target, "w", zipfile.ZIP_DEFLATED) as z:
 
         def put(name, data):
             z.writestr(name, data)
             rows.append(f"{name},sha256={base64.urlsafe_b64encode(hashlib.sha256(data).digest()).rstrip(b'=').decode()},{len(data)}")
 
-        here = Path(__file__).parent
-        for f in sorted(here.rglob("*")):
-            if f.is_file() and "__pycache__" not in f.parts and f.name != ".DS_Store":
-                put(f"bluefold/{f.relative_to(here).as_posix()}", f.read_bytes())
+        root = Path(__file__).parent.parent
+        for package in ("bluefold", "loopomi"):
+            for f in sorted((root / package).rglob("*")):
+                if f.is_file() and "__pycache__" not in f.parts and f.name != ".DS_Store":
+                    put(f.relative_to(root).as_posix(), f.read_bytes())
         licenses = [f"licenses/{name}" for name in dist.metadata.get_all("License-File") or []]
         for name in ("METADATA", "entry_points.txt", *licenses):
             if (text := dist.read_text(name)) is not None:
                 put(f"{info}/{name}", text.encode())
-        put(f"{info}/WHEEL", b"Wheel-Version: 1.0\nGenerator: bluefold\nRoot-Is-Purelib: true\nTag: py3-none-any\n")
+        put(f"{info}/WHEEL", b"Wheel-Version: 1.0\nGenerator: loopomi\nRoot-Is-Purelib: true\nTag: py3-none-any\n")
         z.writestr(f"{info}/RECORD", "\n".join([*rows, f"{info}/RECORD,,"]) + "\n")
     return target
 

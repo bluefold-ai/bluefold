@@ -436,7 +436,7 @@ export function AgentFields({ task, label, disabled, defer = false, triggerRef }
           {selected && profileName(selected) && <>
             <span>Account</span>
             <AccountPicker agent={selected} disabled={disabled || busy} />
-            <p className={cn(hint, "col-span-2")}>Account changes apply to new requests across Bluefold.</p>
+            <p className={cn(hint, "col-span-2")}>Account changes apply to new requests across Loopomi.</p>
           </>}
           {selected && reading.data?.takesModel !== false && <>
             <span>Model</span>
@@ -456,7 +456,7 @@ export function AgentFields({ task, label, disabled, defer = false, triggerRef }
               <Button type="button" size="sm" disabled={disabled || busy || task.checkingSignIn} onClick={() => task.loginClaude(account)}>Sign in to Claude Code</Button>
             </>}
           </div>
-          : pendingLogin ? <p role="status" className={hint}>Could not confirm the {title} sign-in. {preference?.agent === "claude" ? "Bluefold will retry automatically." : "Refresh to check again."}</p>
+          : pendingLogin ? <p role="status" className={hint}>Could not confirm the {title} sign-in. {preference?.agent === "claude" ? "Loopomi will retry automatically." : "Refresh to check again."}</p>
           : stale ? <p role="status" className={hint}>{title}{names.model && " · " + names.model} is unavailable. Refresh or choose another agent or model.</p>
           : agents && !ready.length ? <p className={hint}>Sign in to an agent or start a model server, then refresh.</p>
           : selected?.offline ? <p className={hint}>Local model</p>

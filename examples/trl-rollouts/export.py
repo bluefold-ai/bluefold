@@ -1,4 +1,4 @@
-"""Convert one trusted TRL completion table to a local Bluefold rollout audit."""
+"""Convert one trusted TRL completion table to a local Loopomi rollout audit."""
 
 import argparse
 import json

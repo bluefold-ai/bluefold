@@ -114,7 +114,7 @@ def _snapshot(p, run, history, reasons):
     ended = next((e for e in reversed(events) if e.get("event") in ("ended", "state")), {})
     result = dict(run=run, fields={}, rows=[], ended=ended, events=events)
     if made.get("origin") != "made here" or not made.get("jobSha"):
-        reasons.append(f"{run} has no verifiable Bluefold job. Choose a run created in this project.")
+        reasons.append(f"{run} has no verifiable Loopomi job. Choose a run created in this project.")
         return result
     try:
         result["fields"], result["rows"] = _inputs(p, made)

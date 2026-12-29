@@ -78,8 +78,9 @@ def test_site_release_links():
     base = f"https://github.com/bluefold-ai/bluefold/releases/download/v{version}/"
     links = set(re.findall(r'href="([^"]+/releases/download/[^"]+)"', html))
     expected = {base + "SHA256SUMS"}
+    brand = "Bluefold" if version in ("0.2.3", "0.2.4") else "Loopomi"
     for suffix in ("mac-arm64.dmg", "mac-x64.dmg", "win-x64.exe", "linux-x64.AppImage", "linux-x64.deb"):
-        expected.add(base + f"Bluefold-{version}-{suffix}")
+        expected.add(base + f"{brand}-{version}-{suffix}")
     assert links == expected
     readme = (root / "README.md").read_text(encoding="utf-8")
     assert all(link in readme for link in links)
@@ -93,42 +94,123 @@ def test_site_release_links():
     assert f"[Release notes]({notes})" in readme
 
 
+def test_inference_recording_and_local_experiment():
+    """Flag recordings that need a retake if the offline workload changes."""
+    from statistics import median
+
+    root = Path(__file__).resolve().parents[1]
+    home = (root / "site/index.html").read_text(encoding="utf-8")
+    sweep = api.benchmark_example({"goal": "goodput"}, refine=True)["optimization"]
+    assert sweep["recommendation"] == {"level": 3, "side": "before"}
+    loads = {row["level"]: row["summary"] for row in sweep["levels"]}
+    assert loads[4]["before"]["latePasses"] == 2
+    assert loads[4]["after"]["passed"] == 7
+    assert loads[3]["before"]["inBudgetPasses"] == 8
+    rates = [loads[n]["before"]["goodputPerSecond"] for n in (2, 3)]
+    assert f"{rates[0]:.2f} to {rates[1]:.2f}" in home
+    assert f'{loads[4]["after"]["requestsPerSecond"]:.2f} requests per second' in home
+
+    recording = json.loads((root / "examples/inference/prefix-cache/results.json").read_text(encoding="utf-8"))
+    rows = recording["rows"]
+    assert len(rows) == recording["cases"] == 24
+    assert all(row["full_ids"] == row["reuse_ids"] for row in rows)
+    for mode in ("full", "reuse"):
+        times = [ms for row in rows for ms in row[mode + "_ms"]]
+        assert len(times) == recording["rounds"] * len(rows) == 72
+        assert median(times) == pytest.approx(recording["summary"][mode + "_median_ms"], abs=.001)
+        assert f"{median(times):.1f} ms" in home
+
+
 def test_workspace_tour():
-    """Keep the four desktop steps and their screenshots in sync with the README."""
+    """Keep the homepage, interactive demos and desktop tour in sync with the README."""
     from html.parser import HTMLParser
 
     class Tour(HTMLParser):
         def __init__(self):
             super().__init__()
             self.views = {}
-            self.workflows = {}
+            self.workflows = []
+            self.tabs = []
+            self.in_tabs = False
+            self.panels = []
+            self.videos = []
             self.current = None
 
         def handle_starttag(self, tag, attrs):
             fields = dict(attrs)
+            if fields.get("class") == "paths":
+                self.in_tabs = True
+            if self.in_tabs and tag == "a":
+                self.tabs.append(fields["href"])
+            if fields.get("class") == "path":
+                self.panels.append(fields["id"])
+            if tag == "video":
+                self.videos.append((self.panels[-1], fields))
+            if fields.get("class") == "showcase":
+                self.current = fields["id"]
             if tag == "details" and "data-view" in fields:
                 self.views[fields["id"]] = fields["data-view"]
-            if tag == "article" and fields.get("class") == "path":
-                self.current = fields["id"]
+                if "open" in fields:
+                    self.current = fields["id"]
             if tag == "img" and self.current:
                 assert fields.get("alt")
-                self.workflows[self.current] = fields["src"]
+                self.workflows.append((self.current, fields["src"]))
 
         def handle_endtag(self, tag):
-            if tag == "article":
+            if tag == "div":
+                self.in_tabs = False
+            if tag == "section":
                 self.current = None
 
     root = Path(__file__).resolve().parents[1]
     tour = Tour()
-    tour.feed((root / "site/index.html").read_text(encoding="utf-8"))
+    home = (root / "site/index.html").read_text(encoding="utf-8")
+    tour.feed(home)
     readme = (root / "README.md").read_text(encoding="utf-8")
-    assert set(tour.workflows) == {"connect", "train", "inference", "research"}
-    for src in tour.workflows.values():
+    title = "Build better inference, models, and agents."
+    tagline = "An open-source desktop agent to optimize inference, fine-tune models, and verify agent changes."
+    assert f"<title>Loopomi — {title}</title>" in home
+    assert f'<h1 id="headline">{title}</h1>' in home
+    assert f'<h2 align="center">{title}</h2>' in readme
+    assert f'<meta name="description" content="{tagline}">' in home
+    assert f"<p>{tagline}</p>" in home
+    assert f'<p align="center">{tagline}</p>' in readme
+
+    base = "https://bluefold-ai.github.io/bluefold/"
+    assert tour.panels == ["inference", "models", "example"]
+    assert tour.tabs == [f"#{panel}" for panel in tour.panels]
+    links = [readme.index(base + tab) for tab in tour.tabs]
+    assert links == sorted(links)
+    assert f"](docs/pictures/inference-debug.gif)]({base}#inference)" in readme
+    assert (root / "docs/pictures/inference-debug.gif").read_bytes().startswith(b"GIF89a")
+    assert [panel for panel, _ in tour.videos] == tour.panels
+    for panel, fields in tour.videos:
+        name = "agents" if panel == "example" else panel
+        assert {"muted", "playsinline", "aria-label"} <= fields.keys()
+        for key, extension in [("src", "mp4"), ("poster", "webp")]:
+            assert fields[key] == f"assets/demo/{name}.{extension}"
+            assert (root / "site" / fields[key]).stat().st_size > 0
+    assert 'id="playback"' in home
+    for lab in ("sampling", "overlap", "refund-comparison", "prefix-cache"):
+        assert f'id="{lab}"' in home
+    assert tour.workflows == [
+        ("serving", "assets/dark/inference.png"),
+        ("train", "assets/dark/training.png"),
+        ("connect", "assets/dark/connect.png"),
+        ("research", "assets/dark/research.png"),
+    ]
+    for panel, src in tour.workflows:
+        assert f'href="{base}#{panel}"><img src="site/{src}"' in readme
         assert (root / "site" / src).is_file()
         assert f"](site/{src})" in readme
+    previews = {Path(src).stem for _, src in tour.workflows} | set(tour.views.values())
+    for name in previews:
+        for width in (750, 1250):
+            assert (root / f"site/assets/preview/{name}-{width}.webp").is_file()
     steps = ["evaluate", "diagnose", "improve", "verify"]
-    assert list(tour.views)[:4] == steps
+    assert list(tour.views)[:5] == ["connect", *steps]
     for step, view in tour.views.items():
+        assert (root / f"site/assets/dark/{view}.png").is_file()
         image = f"site/assets/{view}.png"
         assert (root / image).is_file()
         if step in steps:
@@ -274,6 +356,48 @@ def test_labs_recorded_results():
     assert read_page(site / "labs/index.html").table_rows == expected
 
 
+@pytest.mark.skipif(not shutil.which("node"), reason="Browser scoring runs in JavaScript")
+def test_inference_replay():
+    """Replaying a tie in reverse must preserve the selected samples and their cost."""
+    site = Path(__file__).resolve().parents[1] / "site"
+    script = """
+        const assert = require("node:assert/strict")
+        global.window = {}
+        require("./paper/recording.js")
+        require("./paper/experiment.js")
+        const data = window.bluefoldRecording
+        const { compareBudget, score, compareOrder } = window.bluefoldExperiment
+        const initial = JSON.stringify(data)
+        for (const [k, tokens, hits, reversedHits] of [[3, 10273, 8, 5], [5, 17220, 8, 10], [7, 24167, 9, 8]]) {
+            const study = score(data, k)
+            const normal = compareBudget(data, k)
+            const reverse = compareBudget(data, k, true)
+            assert.equal(normal.total, study.after.totalTokens)
+            assert.equal(normal.correct, study.after.pass)
+            assert.equal(reverse.correct, compareOrder(study).pass)
+            assert.deepEqual([normal.total, normal.correct, normal.original], [tokens, hits, 8])
+            assert.deepEqual([reverse.total, reverse.correct, reverse.original], [tokens, reversedHits, 10])
+            assert.equal(normal.baseline, 17220)
+            assert.equal(reverse.baseline, normal.baseline)
+            normal.rows.forEach((row, i) => {
+                const other = reverse.rows[i]
+                assert.equal(other.tokens, row.tokens)
+                assert.deepEqual(other.answers, [...row.answers].reverse())
+                assert.equal(other.id, row.id)
+                assert.equal(other.orderChanged, row.answer !== other.answer)
+            })
+        }
+        const example = compareBudget(data, 3).rows[7]
+        assert.deepEqual(example.answers, [null, 70, 56])
+        assert.equal(example.tied, true)
+        assert.equal(example.answer, 70)
+        assert.equal(compareBudget(data, 3, true).rows[7].answer, 56)
+        assert.equal(JSON.stringify(data), initial)
+        assert.throws(() => compareBudget(data, 4), RangeError)
+    """
+    subprocess.run(["node", "-e", script], cwd=site, check=True, timeout=10)
+
+
 def test_community_links():
     """Check the contributor paths without contacting GitHub."""
     from urllib.parse import parse_qs, urlsplit
@@ -290,7 +414,7 @@ def test_community_links():
     assert {"#connect", "#train", "#inference", "#research"} <= page.links
     repo = "https://github.com/bluefold-ai/bluefold/"
     hero = ("Star on GitHub", repo.rstrip("/"))
-    result = ("Star Bluefold on GitHub", repo.rstrip("/"))
+    result = ("Star Loopomi on GitHub", repo.rstrip("/"))
     assert hero in page.star_links and result in page.star_links
     assert paper.star_links.count(result) == 2  # Sample vote and reversed order.
     assert {repo + "blob/main/ROADMAP.md", repo + "issues/1", repo + "issues/4"} <= page.links

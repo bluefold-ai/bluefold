@@ -20,7 +20,7 @@ const place = realpathSync(mkdtempSync(join(tmpdir(), "bluefold-clicks-")))
 if (pictures) mkdirSync(pictures, { recursive: true })
 
 const env = { ...process.env, HOME: place, BLUEFOLD_HOME: process.env.BLUEFOLD_HOME ?? join(homedir(), ".bluefold"), HF_HOME: process.env.HF_HOME ?? join(homedir(), ".cache/huggingface") }
-const program = spawn(join(root, ".venv/bin/bluefold"), ["open", "--no-browser", "--port", "0", "--project", join(place, "first")], { cwd: place, env })
+const program = spawn(join(root, ".venv/bin/loopomi"), ["open", "--no-browser", "--port", "0", "--project", join(place, "first")], { cwd: place, env })
 const address = await new Promise((resolve, reject) => {
   let said = ""
   program.stdout.on("data", data => { said += data; const found = said.match(/open at (http:\S+)/); if (found) resolve(found[1]); else if (/already open/.test(said)) reject(new Error("A window is open already. Close it first")) })
@@ -97,7 +97,7 @@ try {
   if (pictures) await page.screenshot({ path: join(pictures, "failed.png"), fullPage: true })
 }
 clearInterval(watch)
-for (const folder of [join(place, "first"), join(place, "Bluefold/Shop mail")]) await page.evaluate(folder => fetch("/api/forget_project", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ folder }) }), folder).catch(() => {})
+for (const folder of [join(place, "first"), join(place, "Loopomi/Shop mail")]) await page.evaluate(folder => fetch("/api/forget_project", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ folder }) }), folder).catch(() => {})
 await browser.close()
 program.removeAllListeners("exit")
 program.kill("SIGINT")

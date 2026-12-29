@@ -7,7 +7,7 @@ function bindUpdateSettings(web, origin, updates, checkbox) {
   }
   function handle(channel, action) {
     web.ipc.handle(channel, (event, ...args) => {
-      if (event.sender !== web || !trusted(event.senderFrame)) throw Error("Unavailable outside Bluefold")
+      if (event.sender !== web || !trusted(event.senderFrame)) throw Error("Unavailable outside Loopomi")
       return action(...args)
     })
   }

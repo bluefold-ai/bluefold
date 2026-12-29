@@ -72,7 +72,7 @@ export function EnvironmentCheck({ inventory, change }: {
     <p className="text-xs leading-5 text-muted-foreground [overflow-wrap:anywhere]">
       {remote ? "Connect to " + (machine?.host ?? "the saved host") + " over SSH and look up known commands on its PATH. No package scan." :
         venv ? "Check commands and Python package directory names in one virtual or Conda environment." :
-        "Check commands on Bluefold’s PATH and packages in active Python environments."} No tool is launched or installed.
+        "Check commands on Loopomi’s PATH and packages in active Python environments."} No tool is launched or installed.
     </p>
     {inventory && <p role="status" className="text-xm">{inventory.commands.length} commands · {inventory.scannedPackages ? inventory.packages.length + " packages" : "Packages unchecked"}
       {inventory.partial && " · Partial results"} <span className="text-muted-foreground">· Matches do not verify versions or readiness.</span></p>}

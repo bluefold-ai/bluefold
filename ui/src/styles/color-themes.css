@@ -16,7 +16,7 @@
   --nav-icon: #626c79;
 }
 /* Before preferences load, the root has a mode but no palette. Keep the
-   Bluefold swatch independent of the palette currently on the window. */
+   Loopomi swatch independent of the palette currently on the window. */
 :root.dark:not([data-color-theme]),
 :root.dark[data-color-theme="bluefold"],
 .dark .theme-swatch[data-color-theme="bluefold"] {

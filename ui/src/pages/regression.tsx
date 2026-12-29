@@ -244,7 +244,7 @@ function NewVersion({ project, selectedRun, baseline, versions, runs, onClose, o
         <DialogHeader>
           <DialogTitle>Score a new version</DialogTitle>
           <DialogDescription className="[overflow-wrap:anywhere]">
-            Compare answers against {baseline} by exact match, ignoring outer whitespace. Bluefold saves responses as labels in this project. It does not upload raw logs or replay tool calls.
+            Compare answers against {baseline} by exact match, ignoring outer whitespace. Loopomi saves responses as labels in this project. It does not upload raw logs or replay tool calls.
           </DialogDescription>
         </DialogHeader>
         <ProblemNote problem={loadProblem} />
@@ -255,7 +255,7 @@ function NewVersion({ project, selectedRun, baseline, versions, runs, onClose, o
             const url = URL.createObjectURL(new Blob([inputs + "\n"], { type: "application/x-ndjson" }))
             const a = document.createElement("a")
             a.href = url
-            a.download = "bluefold-inputs.jsonl"
+            a.download = "loopomi-inputs.jsonl"
             a.click()
             setTimeout(() => URL.revokeObjectURL(url), 30000)
           }}>Save inputs as JSONL</Button>
@@ -290,7 +290,7 @@ function NewVersion({ project, selectedRun, baseline, versions, runs, onClose, o
             <CheckGuide />
           </details>
           <Input id="score-file" type="file" accept=".jsonl,.ndjson" disabled={act.going} onChange={e => { setFile(e.target.files?.[0] ?? null); act.clear() }} />
-            {windows && <FieldDescription>To test a locally trained model, open Bluefold in WSL2.</FieldDescription>}
+            {windows && <FieldDescription>To test a locally trained model, open Loopomi in WSL2.</FieldDescription>}
           </Field>}
         </>}
         {task && act.going && !ended(task.state) && <TaskLine task={task} onCancel={() => setTask(null)} />}

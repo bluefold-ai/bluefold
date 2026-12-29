@@ -42,7 +42,7 @@ def test_preview_is_transient_import_is_structural_and_dedup_preserves_labels(tm
     original = source.read_bytes()
     snapshot, = keys()
     preview = api.preview_session("codex", snapshot)
-    assert api.projects() == [] and not (tmp_path / "Bluefold").exists()
+    assert api.projects() == [] and not (tmp_path / "Loopomi").exists()
     assert "private-" not in json.dumps(preview)
     result = api.import_sessions("codex", [snapshot], new_project="Lab", name="Checkout", version="v1")
     project = result["project"]
@@ -52,7 +52,7 @@ def test_preview_is_transient_import_is_structural_and_dedup_preserves_labels(tm
     trace = api.trace(project, trace_id)
     assert all(trace[key] == value for key, value in preview.items())
     assert trace["status"] == "ok" and trace["outcome"] == "unknown" and trace["toolErrors"] == 1
-    db = (tmp_path / "Bluefold/Lab/eval/traces.sqlite3").read_bytes()
+    db = (tmp_path / "Loopomi/Lab/eval/traces.sqlite3").read_bytes()
     assert all(item not in db for item in [b"private-", b"rollout-test", b"/personal/", b"repo"])
     assert api.discover_sessions("codex", project)["sessions"][0]["traceId"] == trace_id
     labelled = api.label_trace(project, trace_id, trace["revision"], "Task", "expected", "wrong", "regression")
@@ -74,7 +74,7 @@ def test_changed_during_review_aborts_entire_import_without_creating_destination
         file.write(b'{"type":"turn_context"}\n')
     with pytest.raises(Problem, match="changed"):
         api.import_sessions("codex", ids, new_project="Stale")
-    assert api.projects() == [] and not (tmp_path / "Bluefold").exists()
+    assert api.projects() == [] and not (tmp_path / "Loopomi").exists()
 
 
 def test_batch_requires_one_group_and_one_destination(tmp_path):

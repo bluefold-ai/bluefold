@@ -258,7 +258,7 @@ def split(project, file, method="sft"):
     practice, test = sizes(len(rows))
     parts = dict(test=rows[:test], practice=rows[test : test + practice], train=rows[test + practice :])
     if len(parts["train"]) > MOST:
-        notes.append(f"{len(parts['train']) - MOST:,} training rows were left out, because Bluefold reads at most {MOST:,}")
+        notes.append(f"{len(parts['train']) - MOST:,} training rows were left out, because Loopomi reads at most {MOST:,}")
         parts["train"] = parts["train"][:MOST]
     if test < ENOUGH:
         notes.append(f"With {test} test questions the last check can never be sure. It needs at least {ENOUGH}, so bring {4 * ENOUGH} examples or more")

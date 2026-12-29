@@ -72,7 +72,7 @@ def _on(url, site):
 
 def _get(url, allowed, limit):
     """One public file and its headers. `allowed` says where a redirect may lead."""
-    headers = {"User-Agent": f"Bluefold/{__version__} (+https://github.com/bluefold-ai/bluefold)", "Accept-Encoding": "gzip"}
+    headers = {"User-Agent": f"Loopomi/{__version__} (+https://github.com/bluefold-ai/bluefold)", "Accept-Encoding": "gzip"}
     data, deadline = bytearray(), time.monotonic() + 20
     with urllib.request.build_opener(_Redirects(allowed)).open(urllib.request.Request(url, headers=headers), timeout=10) as answer:
         while part := answer.read1(65536):

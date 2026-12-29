@@ -130,7 +130,7 @@ function Review({ project, trace, rows, current, back }: Props & { current: stri
           <Message title="Candidate" body={data.after} />
         </div>
       </details>
-      <p className="text-muted-foreground">Each instruction gets one text-only request. Bluefold saves both sets of answers and instructions locally. No tools are replayed.</p>
+      <p className="text-muted-foreground">Each instruction gets one text-only request. Loopomi saves both sets of answers and instructions locally. No tools are replayed.</p>
       <Approval key={JSON.stringify([data.stamp, name])} label="Experiment" action="Run experiment"
         description={`Send both requests for ${count(data.count, "case")} to`} busy={act.going} ready={ready}
         send={agent => void act.run(async () => {
@@ -208,7 +208,7 @@ export function PromptExperiment({ project, trace, rows, finding }: Props) {
   return <div className="mx-auto grid w-full min-w-0 max-w-workspace gap-4 pb-6 text-xm [overflow-wrap:anywhere]">
     <PageHeader title="Prompt experiment" description={trace.name + " · " + trace.version + (trace.example ? " · Simulated" : "")}
       actions={<Button variant="ghost" size="sm" asChild><a href={at("cycle", "improve", trace.id)}>Back to Improve</a></Button>} />
-    {windows ? <p>Open Bluefold in WSL 2 to run an agent experiment.</p> : trace.use !== "regression" || trace.changeHarness || trace.changeKind && trace.changeKind !== "prompt" ?
+    {windows ? <p>Open Loopomi in WSL 2 to run an agent experiment.</p> : trace.use !== "regression" || trace.changeHarness || trace.changeKind && trace.changeKind !== "prompt" ?
       <p>Choose a regression case with a prompt plan or no existing plan. <a href={at("eval", trace.id)} className="underline">Review case</a></p>
       : <Editor project={project} trace={trace} rows={rows} finding={finding} />}
   </div>

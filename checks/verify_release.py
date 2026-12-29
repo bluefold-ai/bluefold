@@ -31,7 +31,7 @@ class ReleaseRedirect(HTTPRedirectHandler):
 
 
 def fetch(url):
-    request = Request(url, headers={"User-Agent": "Bluefold-release-check", "Cache-Control": "no-cache"})
+    request = Request(url, headers={"User-Agent": "Loopomi-release-check", "Cache-Control": "no-cache"})
     return build_opener(ReleaseRedirect()).open(request, timeout=60)
 
 
@@ -48,8 +48,13 @@ def retry(label, operation, delays=(2, 5, 10)):
             time.sleep(pause)
 
 
+def release_brand(version):
+    # The public installer and its signed patch predate the rename.
+    return "Bluefold" if version in ("0.2.3", "0.2.4") else "Loopomi"
+
+
 def installers(version):
-    return {f"Bluefold-{version}-{target}" for target in TARGETS}
+    return {f"{release_brand(version)}-{version}-{target}" for target in TARGETS}
 
 
 def stable(url, version):
@@ -68,8 +73,8 @@ def latest(version, release_sha=None, *, desktop=None):
     if release_sha is not None and release.get("target_commitish") != release_sha:
         raise ValueError("Published release points to another commit")
     sizes = {} if desktop else dict.fromkeys(installers(version), 1024 * MIB)
-    sizes[f"bluefold-{version}-py3-none-any.whl"] = 64 * MIB
-    sizes.update({"SHA256SUMS": 65536, "Bluefold-update.json": 65536})
+    sizes[f"{release_brand(version).lower()}-{version}-py3-none-any.whl"] = 64 * MIB
+    sizes.update({"SHA256SUMS": 65536, f"{release_brand(version)}-update.json": 65536})
     assets = release.get("assets")
     if not isinstance(assets, list) or len(assets) != len(sizes):
         raise ValueError(f"Expected exactly {len(sizes)} assets")

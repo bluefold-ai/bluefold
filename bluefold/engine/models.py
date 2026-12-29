@@ -265,7 +265,7 @@ class SameHost(urllib.request.HTTPRedirectHandler):
 
 
 def fetch(url, start=0, page=None):
-    req = urllib.request.Request(url, headers={"User-Agent": f"bluefold/{__version__}"})
+    req = urllib.request.Request(url, headers={"User-Agent": f"loopomi/{__version__}"})
     host = urllib.parse.urlsplit(url)
     if (key := token()) and (host.scheme == "https" or host.hostname in ("127.0.0.1", "localhost")):
         req.add_unredirected_header("Authorization", f"Bearer {key}")
@@ -303,7 +303,7 @@ SEARCH_LIMIT = 32
 
 def _public_models(query, timeout):
     params = urllib.parse.urlencode(dict(search=query, filter="safetensors", sort="downloads", direction=-1, limit=SEARCH_LIMIT, expand="library_name"))
-    request = urllib.request.Request(f"{endpoint()}/api/models?{params}", headers={"User-Agent": f"bluefold/{__version__}"})
+    request = urllib.request.Request(f"{endpoint()}/api/models?{params}", headers={"User-Agent": f"loopomi/{__version__}"})
     try:
         with urllib.request.urlopen(request, timeout=timeout) as response:
             body = response.read(256_001)
@@ -402,9 +402,9 @@ def info(name, revision=None):
                         raise ValueError("hash")
                     files.append(dict(name=f["rfilename"], size=int(f["size"]), hash=hash_, kind=kind))
         except (ValueError, KeyError, TypeError, Problem) as e:
-            raise Problem("The model server gave an answer Bluefold does not understand", "tool_failed", detail=str(e)) from None
+            raise Problem("The model server gave an answer Loopomi does not understand", "tool_failed", detail=str(e)) from None
     if not any(f["name"].endswith(".safetensors") for f in files):
-        raise Problem("This model has no safetensors files, so Bluefold cannot use it", "not_supported", link=page)
+        raise Problem("This model has no safetensors files, so Loopomi cannot use it", "not_supported", link=page)
     ready = complete(model_folder(name, commit)) or complete(model_folder(name, commit, cache()))
     blobs = home() / "models" / ("models--" + name.replace("/", "--")) / "blobs"
     size = sum(f["size"] for f in files)

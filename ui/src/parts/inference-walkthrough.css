@@ -1,0 +1,47 @@
+.walkthrough {
+  display: grid;
+  grid-template-columns: minmax(0, .94fr) minmax(0, 1.06fr);
+  border-block: 1px solid var(--border);
+  min-height: 440px;
+  font-size: 14px;
+  line-height: 1.55;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: normal;
+}
+.walk-trace, .walk-evidence { padding: 24px clamp(16px, 2vw, 32px); min-width: 0; }
+.walk-trace { display: flex; flex-direction: column; gap: 16px; padding-left: 0; }
+.walk-question { align-self: flex-end; max-width: 95%; background: var(--muted); border-radius: 12px; padding: 11px 15px; }
+.walk-trace li { position:relative; padding-block: 7px; }
+.walk-trace li+li::before { content:""; position:absolute; left:7px; top:-6px; height:12px; border-left:1px solid var(--border); }
+.walk-message { min-height: 68px; }
+.walk-evidence { background: color-mix(in srgb, var(--muted) 36%, transparent); border-left:1px solid var(--border); }
+.walk-scene { display:flex; flex-direction:column; min-height:100%; }
+.walk-scene h3 { font-size:17px; font-weight:500; letter-spacing:-.025em; }
+.walk-scene h3+p { color:var(--muted-foreground); margin-top:4px; }
+.walk-finding { margin-top:auto; padding-top:17px; border-top:1px solid var(--border); font-weight:500; }
+.walk-plot { position: relative; height: 172px; margin: 42px 20px 52px 50px; font-size:12px; white-space:nowrap; }
+.walk-grid { position: absolute; width:100%; border-top:1px solid var(--border); }
+.walk-grid span { position:absolute; right:100%; transform:translate(-28px,-50%); color:var(--muted-foreground); }
+.walk-mark { position:absolute; transform:translate(-50%,-50%); border:2px solid; background:var(--background); width:10px; height:10px; border-radius:50%; }
+.walk-plot .text-success b { transform:translate(-50%,24%); }
+.walk-mark b { position:absolute; left:50%; transform:translate(-50%,-115%); font-weight:530; font-size:13px; }
+@container (width < 720px) {
+  .walkthrough { grid-template-columns:minmax(0,1fr); }
+  .walk-trace { gap:10px; padding-right:0; }
+  .walk-trace li { padding-block:4px; }
+  .walk-trace li+li::before { height:8px; top:-4px; }
+  .walk-message { min-height:0; }
+  .walk-evidence { border:0; border-top:1px solid var(--border); min-height:390px; }
+  .walk-finding { margin-top:18px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .walk-scene, .walk-message { animation: walk-appear .27s ease-out both; }
+  .walk-plot svg { animation: walk-draw .85s ease-out both; }
+  .walk-mark { animation: walk-appear .3s .45s ease-out both; }
+  .walk-bar { transform-origin: left; animation: walk-measure .6s ease-out both; }
+  .walk-check, .walk-scene tbody tr { animation: walk-appear .4s ease-out both; }
+  .walk-finding, .walk-message { animation-delay: 1.28s; animation-duration:.38s; }
+  @keyframes walk-measure { from { transform:scaleX(0) } to { transform:scaleX(1) } }
+  @keyframes walk-appear { from { opacity:0 } to { opacity:1 } }
+  @keyframes walk-draw { from { clip-path:inset(-5px 100% -5px -5px) } to { clip-path:inset(-5px) } }
+}

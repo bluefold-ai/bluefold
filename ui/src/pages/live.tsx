@@ -28,8 +28,8 @@ function Collector() {
       </CollapsibleTrigger>
       <CollapsibleContent>
         <div className="grid min-w-0 gap-3 pt-3 text-sm text-pretty text-muted-foreground">
-          <p>In a Python environment with Bluefold installed, replace the example paths, case name and version. Use an existing project folder.</p>
-          <CodeBlock title="Example command" label="Collector command" wrap code={'python -m bluefold.trace_watch --project "~/Bluefold/Support" --path "~/logs/refund.jsonl" --name "Refund lookup" --version v2'} />
+          <p>In a Python environment with Loopomi installed, replace the example paths, case name and version. Use an existing project folder.</p>
+          <CodeBlock title="Example command" label="Collector command" wrap code={'python -m loopomi.trace_watch --project "~/Loopomi/Support" --path "~/logs/refund.jsonl" --name "Refund lookup" --version v2'} />
           <p>This command saves new completed turns in the project until you press Ctrl+C. Add <code>--once</code> to import completed records already in the file and exit. Keep the original logs private.</p>
         </div>
       </CollapsibleContent>
@@ -93,7 +93,7 @@ export function LivePage({ project, ensureProject, onSaved }: Props) {
 
   return (
     <div className="grid min-w-0 gap-7">
-      <PageHeader title="Live trace" actions={<Button variant="ghost" size="sm" asChild><a href={at("eval")}><ArrowLeft />Back to monitor</a></Button>} description={`Follow one local agent log every ${liveRefresh === 1 ? "second" : liveRefresh + " seconds"} while this page is open. Bluefold hides message text, commands and identifiers. Nothing is saved until you choose to keep a snapshot.`} />
+      <PageHeader title="Live trace" actions={<Button variant="ghost" size="sm" asChild><a href={at("eval")}><ArrowLeft />Back to monitor</a></Button>} description={`Follow one local agent log every ${liveRefresh === 1 ? "second" : liveRefresh + " seconds"} while this page is open. Loopomi hides message text, commands and identifiers. Nothing is saved until you choose to keep a snapshot.`} />
       <div className={path ? "grid min-w-0 gap-3 bg-background sm:sticky sm:top-(--bar-height) sm:z-10" : "grid min-w-0 gap-3"}>
         {!path ? (
           <form onSubmit={e => { e.preventDefault(); setPath(text.trim()) }}>

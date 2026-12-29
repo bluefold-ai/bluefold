@@ -3,7 +3,7 @@ const crypto = require("node:crypto")
 const fs = require("node:fs")
 const path = require("node:path")
 const { isDeepStrictEqual, parseArgs } = require("node:util")
-const { names, validateManifest, verifyManifest } = require("./update-feed.cjs")
+const { names, manifestName, releaseRuntime, validateManifest, verifyManifest } = require("./update-feed.cjs")
 
 const usage = "node desktop/sign-update.cjs --dir DIR (--key FILE | --verify) [--patch --version X.Y.Z] [--runtime N] [--assets FILE]"
 
@@ -93,8 +93,8 @@ async function main() {
   if (!values.dir || values.assets === "" || Boolean(values.key) === Boolean(values.verify)) throw Error(usage)
   const version = values.version ?? require("./package.json").version
   if (values.runtime !== undefined && !/^[1-9]\d*$/.test(values.runtime)) throw Error("Invalid runtime number.")
-  const runtime = values.runtime === undefined ? require("./update-runtime.json").runtime : Number(values.runtime)
-  const output = path.join(values.dir, "Bluefold-update.json")
+  const runtime = values.runtime === undefined ? releaseRuntime(version) : Number(values.runtime)
+  const output = path.join(values.dir, manifestName(version))
   const pinned = crypto.createPublicKey(readSmall(path.join(__dirname, "update-public.pem")))
   if (values.patch && (!values.version || runtime < 5)) throw Error("A patch requires an explicit version and a compatible desktop.")
   const manifest = await release(values.dir, version, runtime, values.assets, values.patch ? 2 : 1)

@@ -57,27 +57,27 @@ def check_base(desktop):
         raise ValueError("Changes to dependencies or packaging require a full release")
     init = Path("bluefold/__init__.py").read_text(encoding="utf-8")
     if f'__version__ = "{patch}"' not in init.splitlines():
-        raise ValueError("The Bluefold source version differs from the patch version")
+        raise ValueError("The Loopomi source version differs from the patch version")
     return patch
 
 
 def check_wheel(wheel, patch):
-    if wheel.name != f"bluefold-{patch}-py3-none-any.whl" or not wheel.is_file() or wheel.is_symlink():
+    if wheel.name != f"loopomi-{patch}-py3-none-any.whl" or not wheel.is_file() or wheel.is_symlink():
         raise ValueError("Expected the release's universal Python wheel")
     launcher = runpy.run_path("desktop/launch-update.py")
     with wheel.open("rb") as f:
         digest = hashlib.file_digest(f, "sha256").hexdigest()
     files = launcher["contents"](wheel, digest, patch)
-    info = Path(f"bluefold-{patch}.dist-info")
+    info = Path(f"loopomi-{patch}.dist-info")
     metadata = BytesParser().parsebytes(files[info / "METADATA"], headersonly=True)
     tags = BytesParser().parsebytes(files[info / "WHEEL"], headersonly=True)
-    if (metadata["Name"] != "bluefold" or metadata["Version"] != patch
+    if (metadata["Name"] != "loopomi" or metadata["Version"] != patch
             or tags["Root-Is-Purelib"] != "true" or tags.get_all("Tag") != ["py3-none-any"]):
         raise ValueError("Invalid patch wheel metadata")
 
     # Include the built UI in this check. No additional or missing modules.
-    expected = {Path(p) for p in git("ls-tree", "-r", "--name-only", "-z", "HEAD", "--", "bluefold").split("\0") if p}
-    if expected != {p for p in files if p.parts[0] == "bluefold"}:
+    expected = {Path(p) for p in git("ls-tree", "-r", "--name-only", "-z", "HEAD", "--", "bluefold", "loopomi").split("\0") if p}
+    if expected != {p for p in files if p.parts[0] in ("bluefold", "loopomi")}:
         raise ValueError("The patch package file list differs from the checkout")
     for path in expected:
         if path.suffix.lower() in {".pyd", ".dll", ".dylib", ".so", ".exe"}:

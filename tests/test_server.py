@@ -16,7 +16,7 @@ from bluefold.engine import Problem
 def window(place, monkeypatch):
     web = place / "web"
     (web / "assets").mkdir(parents=True)
-    (web / "index.html").write_text("<title>Bluefold</title>")
+    (web / "index.html").write_text("<title>Loopomi</title>")
     (web / "assets/app-1.js").write_text("1")
     (place / "secret.txt").write_text("secret")
     monkeypatch.setattr(server, "WEB", web)
@@ -55,7 +55,7 @@ def test_the_key_in_the_address_becomes_a_cookie(window):
     code, _, headers = ask(window, "GET", f"/?key={window.key}", key=False)
     assert code == 303 and headers["Location"] == "/" and "HttpOnly" in headers["Set-Cookie"] and "SameSite=Strict" in headers["Set-Cookie"]
     code, text, headers = ask(window, "GET", "/")
-    assert code == 200 and "<title>Bluefold" in text
+    assert code == 200 and "<title>Loopomi" in text
     assert "script-src 'self'" in headers["Content-Security-Policy"] and headers["Cache-Control"] == "no-store" and headers["Referrer-Policy"] == "no-referrer"
     assert ask(window, "GET", "/assets/app-1.js")[2]["Content-Type"].startswith("text/javascript")
     assert ask(window, "GET", "/", key=False)[0] == ask(window, "GET", "/?key=wrong", key=False)[0] == 403

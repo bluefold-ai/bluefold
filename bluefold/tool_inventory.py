@@ -49,7 +49,7 @@ _CHECKS = {
 }
 
 # Tools with no engine installation record. The action names resolve to reviewed
-# Bluefold workflows. A code action prepares a request, never a process launch.
+# Loopomi workflows. A code action prepares a request, never a process launch.
 _EXTRA = [
     ("aiperf", "NVIDIA AIPerf", "serve", "Compare serving throughput and latency from profile_export_aiperf.json.", "aiperf", "aiperf", "serving"),
     ("triton-server", "NVIDIA Triton Inference Server", "serve", "Inspect request, queue and execution metrics from the server exporter.", "tritonserver", "", "live prometheus"),

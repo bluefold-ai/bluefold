@@ -13,7 +13,7 @@ const env = { PATH: "/usr/bin:/bin", HOME: place, BLUEFOLD_HOME: join(place, ".b
 const screens = process.argv[2]
 if (screens) mkdirSync(screens, {recursive: true})
 const python = join(root, ".venv/bin/python")
-const backend = spawn(join(root, ".venv/bin/bluefold"), ["open", "--no-browser", "--port", "0"], {cwd: place, env})
+const backend = spawn(join(root, ".venv/bin/loopomi"), ["open", "--no-browser", "--port", "0"], {cwd: place, env})
 let browser, page
 try {
   const address = await new Promise((resolve, reject) => {

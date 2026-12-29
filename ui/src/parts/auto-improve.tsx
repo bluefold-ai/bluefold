@@ -32,7 +32,7 @@ const selectStyle = "h-8 min-w-0 rounded-md border border-input bg-field-surface
 
 function Examples({ rows, change, busy }: { rows: Task[]; change: (rows: Task[]) => void; busy: boolean }) {
   return <>
-    <p className="text-muted-foreground">Add a task that fails and one that should keep working. Bluefold compares the text of each answer exactly.</p>
+    <p className="text-muted-foreground">Add a task that fails and one that should keep working. Loopomi compares the text of each answer exactly.</p>
     {rows.map((row, i) => <div key={i} className="grid min-w-0 items-start gap-2 @xl:grid-cols-[1fr_1fr_auto]">
       {(["prompt", "expected"] as const).map(field => <label key={field} className="grid min-w-0 gap-1">
         {(field === "prompt" ? "Task " : "Expected answer ") + (i + 1)}

@@ -1,4 +1,4 @@
-"""Client preferences are shared within a Bluefold home and never contain user text."""
+"""Client preferences are shared within a Loopomi home and never contain user text."""
 
 import errno
 import json

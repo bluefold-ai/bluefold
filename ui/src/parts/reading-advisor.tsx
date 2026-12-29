@@ -76,10 +76,10 @@ function Advisor({ project, lane, request }: Context & { request: Request }) {
       toggle(false)
     })
   }
-  return <section ref={panel} aria-label={plan ? "Bluefold suggestion" : "Bluefold assessment"} data-reviewing={open}
+  return <section ref={panel} aria-label={plan ? "Loopomi suggestion" : "Loopomi assessment"} data-reviewing={open}
     className="peer/advisor grid min-w-0 gap-1.5 border-l-2 border-action pl-3 text-xm leading-relaxed [overflow-wrap:anywhere]">
     <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-      <p className="mr-auto font-medium">Bluefold · {plan?.reviewBaseline ? "Check the baseline first"
+      <p className="mr-auto font-medium">Loopomi · {plan?.reviewBaseline ? "Check the baseline first"
         : plan ? setting[lane] + " " + plan.value : outcome && verdict[outcome.status]}</p>
       {!open && "plan" in request && request.current !== request.plan.value &&
         <Button type="button" size="xs" variant="link" onClick={() => request.apply(request.plan.value)}>Use {request.plan.value}</Button>}
@@ -100,7 +100,7 @@ function Advisor({ project, lane, request }: Context & { request: Request }) {
     </details>}
     {open && <div className="grid min-w-0 gap-2 border-t pt-2">
       {"plan" in request && "quote" in request.excerpt ? <>
-        <p>Share this passage and the Bluefold suggestion, including the evidence below.</p>
+        <p>Share this passage and the Loopomi suggestion, including the evidence below.</p>
         <blockquote dir="auto" className="max-h-24 overflow-auto whitespace-pre-wrap border-l-2 pl-2">{request.excerpt.quote}</blockquote>
         <div className={note}>
           {request.plan.facts.map(f => <p key={f}>{f}</p>)}

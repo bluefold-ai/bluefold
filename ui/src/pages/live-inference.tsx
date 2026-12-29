@@ -133,7 +133,7 @@ function Connect({ start }: { start: (monitor: Monitor) => void }) {
       </div>
       {server && !gpuOnly && <p>{server.address} · {server.model}</p>}
       {ssh && !gpuOnly && <label className="grid max-w-sm gap-1">Key variable (optional)
-        <Input placeholder="BLUEFOLD_GPU_KEY" autoComplete="off" value={variable} onChange={e => { setVariable(e.target.value); setAuth(false) }} />
+        <Input placeholder="LOOPOMI_GPU_KEY" autoComplete="off" value={variable} onChange={e => { setVariable(e.target.value); setAuth(false) }} />
       </label>}
       {keyEnv && !gpuOnly && <Check label={"Send " + keyEnv + " to the engine metrics and metadata paths"} checked={auth} change={setAuth} />}
       {server && !server.local ? <p className="text-xs text-muted-foreground">To measure GPUs behind a hosted URL, connect to the worker over SSH.</p> :

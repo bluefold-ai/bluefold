@@ -101,15 +101,15 @@ def prepare(version):
     Path("CHANGELOG.md").write_text(f"## {version}\n\nTest release.\n")
     table = "| Platform | Installer |\n| --- | --- |\n"
     for suffix in SUFFIXES:
-        table += f"| {suffix} | [Package]({DOWNLOAD}{DESKTOP}/Bluefold-{DESKTOP}-{suffix}) |\n"
-    Path("README.md").write_text(table + f"\n[Wheel]({DOWNLOAD}{version}/bluefold-{version}-py3-none-any.whl)\n")
+        table += f"| {suffix} | [Package]({DOWNLOAD}{DESKTOP}/Loopomi-{DESKTOP}-{suffix}) |\n"
+    Path("README.md").write_text(table + f"\n[Wheel]({DOWNLOAD}{version}/loopomi-{version}-py3-none-any.whl)\n")
 
 
 def packages(version):
-    wheel = Path("incoming/release-wheel") / f"bluefold-{version}-py3-none-any.whl"
+    wheel = Path("incoming/release-wheel") / f"loopomi-{version}-py3-none-any.whl"
     paths = [wheel]
     if version == DESKTOP:
-        paths.extend(Path("incoming/client-" + suffix.split("-")[0]) / f"Bluefold-{version}-{suffix}" for suffix in SUFFIXES)
+        paths.extend(Path("incoming/client-" + suffix.split("-")[0]) / f"Loopomi-{version}-{suffix}" for suffix in SUFFIXES)
     for file in paths:
         file.parent.mkdir(parents=True, exist_ok=True)
         file.write_bytes(file.name.encode())
@@ -141,8 +141,8 @@ def test_patch_must_advance_in_same_series(offline, monkeypatch, version):
     ("bluefold/__init__.py", PATCH, DESKTOP),
     ("pyproject.toml", PATCH, DESKTOP),
     ("CHANGELOG.md", PATCH, DESKTOP),
-    ("README.md", f"v{DESKTOP}/Bluefold-", f"v{PATCH}/Bluefold-"),
-    ("README.md", f"v{PATCH}/bluefold-", f"v{DESKTOP}/bluefold-"),
+    ("README.md", f"v{DESKTOP}/Loopomi-", f"v{PATCH}/Loopomi-"),
+    ("README.md", f"v{PATCH}/loopomi-", f"v{DESKTOP}/loopomi-"),
 ])
 def test_patch_metadata_must_match_both_versions(offline, monkeypatch, filename, old, new):
     prepare(PATCH)
@@ -177,8 +177,8 @@ def test_promotion_rehashes_exact_packages_and_stages_only_those_files(offline, 
     assert draft["draft"] and draft["tag_name"] == "v" + version
     assert draft["target_commitish"] == os.environ["GITHUB_SHA"]
     assert {a["name"] for a in draft["assets"]} == {p.name for p in paths} | {"SHA256SUMS"}
-    assert DOWNLOAD + DESKTOP + "/Bluefold-" in draft["body"]
-    assert DOWNLOAD + version + "/bluefold-" in draft["body"]
+    assert DOWNLOAD + DESKTOP + "/Loopomi-" in draft["body"]
+    assert DOWNLOAD + version + "/loopomi-" in draft["body"]
     assert ("Settings" in draft["body"]) == (version == PATCH)
     paths[-1].write_bytes(b"replaced")
     assert "Packages differ" in run("verify", fail=True)
@@ -202,7 +202,7 @@ def test_reject_package_set_for_other_build_mode(offline, version):
     if version == PATCH:
         extra = Path("incoming/client-mac-arm64")
         extra.mkdir()
-        (extra / f"Bluefold-{DESKTOP}-mac-arm64.dmg").write_bytes(b"unwanted installer")
+        (extra / f"Loopomi-{DESKTOP}-mac-arm64.dmg").write_bytes(b"unwanted installer")
     else:
         for directory in Path("incoming").glob("client-*"):
             shutil.rmtree(directory)

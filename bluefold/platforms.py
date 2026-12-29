@@ -7,7 +7,7 @@ import time
 from .engine import Problem
 
 WINDOWS = os.name == "nt"
-WINDOWS_TRAINING = "For training and local models on Windows, open Bluefold in WSL2. The Windows app can prepare data, read logs and compare evaluations."
+WINDOWS_TRAINING = "For training and local models on Windows, open Loopomi in WSL2. The Windows app can prepare data, read logs and compare evaluations."
 
 
 def require_training():

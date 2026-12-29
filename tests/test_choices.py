@@ -473,7 +473,7 @@ def test_in_the_terminal(programs_, capsys):  # noqa: F811
         return capsys.readouterr().out
 
     say(programs_, **CLAUDE)
-    assert "No requests from Bluefold" in said("usage")
+    assert "No requests from Loopomi" in said("usage")
     agents.ask("claude", "?", agents.HELLO, use="review")
     out = said("models", "claude")
     assert "Big 2 (default)" in out and "low, medium, high, xhigh, max" in out and "--agent claude --model ID --effort LEVEL" in out

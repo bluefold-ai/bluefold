@@ -2,9 +2,9 @@
   "name": "bluefold-desktop",
   "version": "0.2.3",
   "private": true,
-  "description": "Build better agents and models. Trace failures, turn research into experiments and verify changes on the same tasks.",
+  "description": "An open-source desktop agent to optimize inference, fine-tune models and verify agent changes.",
   "main": "main.cjs",
-  "author": "Bluefold",
+  "author": "Loopomi",
   "license": "Apache-2.0",
   "homepage": "https://github.com/bluefold-ai/bluefold",
   "scripts": {

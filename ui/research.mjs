@@ -666,7 +666,7 @@ try {
       assert.equal(await composer.inputValue(), expected.question)
       assert.equal(await assistant.locator("blockquote").textContent(), expected.quote)
     }
-    await failOnce({ error: "Bluefold can’t use this version of Gemini CLI." }, { ...firstRequest, agent: "gemini" }, () => send.click())
+    await failOnce({ error: "Loopomi can’t use this version of Gemini CLI." }, { ...firstRequest, agent: "gemini" }, () => send.click())
     assert.doesNotMatch(await alert.innerText(), /--skip-trust|substring not found|exit code/)
     assert.match(await alert.getByRole("link", { name: "How to update" }).getAttribute("href"), /^https:\/\/geminicli\.com\//)
     await page.emulateMedia({ colorScheme: "dark" })
@@ -1328,7 +1328,7 @@ try {
   if (live) await page.reload()
   else {
     // Drop both the renderer and the server's in-memory preview cache. Only the
-    // local Bluefold home survives, just as when reopening without a connection.
+    // local Loopomi home survives, just as when reopening without a connection.
     await page.goto("about:blank")
     await stopServer()
     const before = calls.length

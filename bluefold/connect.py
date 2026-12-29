@@ -1,4 +1,4 @@
-"""Explicit local session imports. Discovery never creates a Bluefold project."""
+"""Explicit local session imports. Discovery never creates a Loopomi project."""
 
 from . import projects, session_discovery, traces
 from .engine import Problem

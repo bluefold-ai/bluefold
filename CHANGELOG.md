@@ -1,5 +1,10 @@
 # Changes
 
+## Unreleased
+
+- Bluefold is now **Loopomi**. Source installs include the `loopomi` command and Python API. Existing projects, settings and the `bluefold` command continue to work.
+- The published desktop installers and 0.2.4 update still use the Bluefold name. The new desktop name will ship in a full installer.
+
 ## 0.2.4
 
 - **Ask about the open paper or post.** The [reading assistant](docs/research.md) includes the title and available abstract or summary. Summarizing an open blog post also draws on the article itself. Preview or remove the context before sending, or select a passage to focus on it.

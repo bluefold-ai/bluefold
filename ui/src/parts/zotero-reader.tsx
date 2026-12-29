@@ -37,7 +37,7 @@ export function ZoteroReader() {
         {collections ? "Reload collections" : "Load collections"}
       </Button>} />
     {!collections && <p className="max-w-2xl text-xs leading-5 text-muted-foreground">
-      In Zotero, open Settings → Advanced and allow other applications on this computer to communicate with Zotero. Bluefold reads your personal library over loopback on port 23119.
+      In Zotero, open Settings → Advanced and allow other applications on this computer to communicate with Zotero. Loopomi reads your personal library over loopback on port 23119.
     </p>}
     {collections && <div className="flex min-w-0 flex-wrap items-center gap-2">
       {collection && <Button size="xs" variant="outline" disabled={action.going} onClick={() => {

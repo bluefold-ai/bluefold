@@ -98,7 +98,7 @@ def _dataset(o):
     if len(set(columns.values())) != len(fields):
         raise Problem("Each dataset role needs a different column.")
     parts = ["train", "validation"] if o.validation else ["train"]
-    info = {"bluefold_" + part: dict(file_name=part + ".jsonl", formatting="alpaca", ranking=ranking, columns=columns)
+    info = {"loopomi_" + part: dict(file_name=part + ".jsonl", formatting="alpaca", ranking=ranking, columns=columns)
             for part in parts}
     example = {columns[key]: value for key, value in fields.items()}
     return info, example
@@ -110,7 +110,7 @@ def _settings(o):
         model_name_or_path=o.model, model_revision=o.revision, trust_remote_code=False,
         stage="dpo" if o.method in _LOSSES else o.method, do_train=True,
         finetuning_type="full" if o.tuning == "full" else "lora",
-        dataset_dir=".", dataset="bluefold_train", template=o.template, cutoff_len=o.length,
+        dataset_dir=".", dataset="loopomi_train", template=o.template, cutoff_len=o.length,
         output_dir=f"outputs/{o.method}-{o.tuning}", overwrite_output_dir=False,
         report_to="none", logging_steps=1, save_strategy="epoch", seed=o.seed,
         per_device_train_batch_size=o.microBatch, gradient_accumulation_steps=o.accumulation,
@@ -133,7 +133,7 @@ def _settings(o):
         settings.update(quantization_bit=4, quantization_method="bnb", quantization_type="nf4",
                         double_quantization=True, upcast_layernorm=True)
     if o.validation:
-        settings.update(eval_dataset="bluefold_validation", do_eval=True, eval_strategy="epoch", per_device_eval_batch_size=1)
+        settings.update(eval_dataset="loopomi_validation", do_eval=True, eval_strategy="epoch", per_device_eval_batch_size=1)
     return settings
 
 
@@ -179,7 +179,7 @@ def training_recipe(options):
     command = f"CUDA_VISIBLE_DEVICES={devices} NPROC_PER_NODE={o.devices} llamafactory-cli train train.json"
     data = "train.jsonl and validation.jsonl" if o.validation else "train.jsonl"
     steps = [
-        f"Bluefold {o.method.upper()} recipe for LLaMA-Factory {_VERSION}",
+        f"Loopomi {o.method.upper()} recipe for LLaMA-Factory {_VERSION}",
         f"Use a separate Linux CUDA environment with llamafactory=={_VERSION} and compatible PyTorch drivers.",
         "Unpack in a fresh directory. Reusing an output directory can resume an existing checkpoint.",
         f"Supply {data} beside dataset_info.json. Use one JSON object per line as shown in schema.example.jsonl.",
@@ -189,7 +189,7 @@ def training_recipe(options):
         f"Nominal batch size per update is {batch} across {o.devices} GPU(s). Adjust device IDs for your host.",
         "Review train.json. From the extracted directory run the following command to start the external job.",
         command,
-        f"After launch, use Watch in Bluefold to inspect logs in {config['output_dir']}.",
+        f"After launch, use Watch in Loopomi to inspect logs in {config['output_dir']}.",
         f"https://github.com/hiyouga/LlamaFactory/tree/v{_VERSION}/examples",
     ]
 
@@ -198,5 +198,5 @@ def training_recipe(options):
 
     files = {"train.json": formatted(config), "dataset_info.json": formatted(catalog),
              "schema.example.jsonl": json.dumps(example) + "\n", "README.md": "\n\n".join(steps) + "\n"}
-    return dict(version=_VERSION, files=files, archive=_zip(files), filename=f"bluefold-{o.method}-{o.tuning}.zip",
+    return dict(version=_VERSION, files=files, archive=_zip(files), filename=f"loopomi-{o.method}-{o.tuning}.zip",
                 command=command, batch=batch, updates=updates, warnings=notes, data=data)

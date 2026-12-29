@@ -1,34 +1,101 @@
 <h1 align="center">
-  <a href="https://bluefold-ai.github.io/bluefold/"><img src="site/icon.svg" width="44" alt="" valign="middle"></a> Bluefold
+  <a href="https://bluefold-ai.github.io/bluefold/"><img src="site/icon.svg" alt="" width="56" valign="middle"></a> Loopomi
 </h1>
 
-<p align="center">An open-source agent to fine-tune models, optimize inference, and build better agents.</p>
-
 <p align="center">
-  <strong><a href="https://bluefold-ai.github.io/bluefold/#download">Download Bluefold</a></strong>
-  &nbsp;·&nbsp; <a href="https://bluefold-ai.github.io/bluefold/labs/">Try a demo</a>
-  &nbsp;·&nbsp; <a href="docs/desktop.md">Docs</a>
+  <a href="https://github.com/bluefold-ai/bluefold/releases/latest"><img src="https://img.shields.io/github/v/release/bluefold-ai/bluefold?label=release&amp;color=3576b8" alt="Latest release"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache_2.0-3576b8" alt="Apache 2.0 license"></a>
+  <a href="docs/desktop.md"><img src="https://img.shields.io/badge/macOS_%C2%B7_Windows_%C2%B7_Linux-334760" alt="macOS, Windows and Linux"></a>
 </p>
 
-[![Bluefold compares two inference endpoints. The faster one misses a refund the baseline handled correctly.](site/assets/inference.png)](https://bluefold-ai.github.io/bluefold/#inference)
+<h2 align="center">Build better inference, models, and agents.</h2>
 
-<p align="center"><sub>Simulated benchmark · The faster endpoint handled 144 requests per second but missed one of eight refunds.</sub></p>
+<p align="center">An open-source desktop agent to optimize inference, fine-tune models, and verify agent changes.</p>
 
-## Did the change help?
+<h3 align="center">
+  <a href="https://bluefold-ai.github.io/bluefold/#download">Download</a>
+  &nbsp;·&nbsp; <a href="https://bluefold-ai.github.io/bluefold/#inference">Watch the demo&nbsp;→</a>
+</h3>
 
-Run both versions on the same tasks. See which answers changed, how long they took, and what they cost.
+[![Loopomi investigates a simulated inference workload. It compares BF16 and INT4 replies, traces two late requests and tests concurrency 3.](docs/pictures/inference-debug.gif)](https://bluefold-ai.github.io/bluefold/#inference)
 
-| Workspace | Try it in your browser | Use your own data |
-| --- | --- | --- |
-| **Inference** | [Can three votes match five with 40% fewer tokens?](https://bluefold-ai.github.io/bluefold/paper/?k=3) | [Benchmark two endpoints](docs/workflows.md#optimize-inference) |
-| **Post-training** | [Do the test prompts reuse training templates?](https://bluefold-ai.github.io/bluefold/labs/template-overlap/) | [Fine-tune a model](docs/workflows.md#try-fine-tuning) |
-| **Agent evaluation** | [Did the fix still help under a two-second deadline?](https://bluefold-ai.github.io/bluefold/#example) | [Connect a Python agent](docs/connect.md) |
+## Can we handle more requests under 250 ms without losing a correct answer?
 
-Run experiments manually or with [Codex, Claude Code, or a local model](docs/reference.md#your-agent-your-own-sign-in).
+[Watch Loopomi investigate](https://bluefold-ai.github.io/bluefold/#inference) eight simulated refund requests in the desktop app.
 
-## Download Bluefold 0.2.4
+1. **Which answer changed?** Loopomi pairs the replies for RF-001. The refund cleared. BF16 says `settled`, but the faster INT4 endpoint says `pending`.
+2. **Where did BF16 slow down?** At concurrency 4, Loopomi flags two correct but late replies. RF-004 took 255 ms and RF-006 took 251 ms.
+3. **What should we test?** Loopomi tests concurrency 3 with the same endpoints, cases and deadline.
+4. **Did it work?** All eight replies are correct and on time. Goodput rises from **12.50 to 14.29 answers/s** compared with concurrency 2.
 
-Install desktop 0.2.3 below, then open **Settings → Updates** to get 0.2.4.
+[Reproduce the benchmark in Loopomi](https://bluefold-ai.github.io/bluefold/llm-inference-benchmark/) · [Inspect a local prefix-cache experiment](https://bluefold-ai.github.io/bluefold/#prefix-cache)
+
+This offline demo was recorded before Bluefold became Loopomi. On macOS and Linux, **Ask my agent** lets you review your own benchmark metrics with [Codex, Claude Code, or a local model](docs/reference.md#your-agent-your-own-sign-in). Loopomi shows the exact message before you approve it.
+
+<table>
+<tr>
+<td width="48%" valign="middle">
+
+### Optimize inference
+
+Benchmark two endpoints locally or over SSH. Adjust the P95 latency limit, compare cost per correct answer, and rerun the sweep to see if the same configuration wins.
+
+[Benchmark a server](docs/remote-gpu.md#run-an-inference-benchmark) · [Inspect GPU metrics](docs/remote-gpu.md#monitor-a-running-server)
+
+</td>
+<td width="52%">
+  <a href="https://bluefold-ai.github.io/bluefold/#serving"><img src="site/assets/dark/inference.png" width="100%" alt="The simulated INT4 endpoint passes seven of eight tasks at three loads. The BF16 baseline passes all eight."></a>
+</td>
+</tr>
+<tr>
+<td valign="middle">
+
+### Fine-tune models
+
+In one trial, the model classified all 40 test messages correctly but only 13 of 20 reworded messages. Check for shared templates, run SFT or DPO with LoRA, and compare answers case by case.
+
+[Watch Loopomi compare checkpoints](https://bluefold-ai.github.io/bluefold/#models) · [Train a model](docs/workflows.md#try-fine-tuning)
+
+</td>
+<td>
+  <a href="https://bluefold-ai.github.io/bluefold/#train"><img src="site/assets/dark/training.png" width="100%" alt="Validation loss rises after step 60 as training loss keeps falling in a simulated LoRA run."></a>
+</td>
+</tr>
+<tr>
+<td valign="middle">
+
+### Verify agent changes
+
+The simulated refund agent improved from 6/8 to 7/8. With a two-second deadline, both versions score 4/8. Trace the failed calls, test a prompt change, and catch regressions in CI.
+
+[Watch Loopomi test a fix](https://bluefold-ai.github.io/bluefold/#example) · [Connect your agent](docs/connect.md) · [Run in CI](examples/regression-ci/)
+
+</td>
+<td>
+  <a href="https://bluefold-ai.github.io/bluefold/#connect"><img src="site/assets/dark/connect.png" width="100%" alt="A receipt lookup fails and the retry succeeds. The final answer still needs verification."></a>
+</td>
+</tr>
+<tr>
+<td valign="middle">
+
+### Turn research into experiments
+
+In a recorded Qwen2.5 1.5B run, three samples per vote used **40.3% fewer tokens** than five. Both scored **8/16**. [Reverse the order](https://bluefold-ai.github.io/bluefold/paper/?k=3&q=Q08#order) to see how ties change the result.
+
+[Compare sampling budgets](https://bluefold-ai.github.io/bluefold/#sampling) · [Start your own study](docs/research.md#deep-research)
+
+</td>
+<td>
+  <a href="https://bluefold-ai.github.io/bluefold/#research"><img src="site/assets/dark/research.png" width="100%" alt="A retry policy study with highlighted evidence from two example sources."></a>
+</td>
+</tr>
+</table>
+
+<a name="download-bluefold-024"></a>
+
+## Download the desktop app
+
+**Loopomi was previously called Bluefold.** The current installers and the 0.2.4 update still carry the Bluefold name. Install Bluefold 0.2.3 below, then open **Settings → Updates** to get 0.2.4. For the Loopomi development build, [run from source](#command-line).
 
 | Platform | Installer |
 | --- | --- |
@@ -36,29 +103,34 @@ Install desktop 0.2.3 below, then open **Settings → Updates** to get 0.2.4.
 | Windows x64 | [Installer](https://github.com/bluefold-ai/bluefold/releases/download/v0.2.3/Bluefold-0.2.3-win-x64.exe) |
 | Linux x64 | [AppImage](https://github.com/bluefold-ai/bluefold/releases/download/v0.2.3/Bluefold-0.2.3-linux-x64.AppImage) · [Debian / Ubuntu](https://github.com/bluefold-ai/bluefold/releases/download/v0.2.3/Bluefold-0.2.3-linux-x64.deb) |
 
-[Desktop setup](docs/desktop.md) · [In-app updates](docs/desktop.md#updating-bluefold) · [Python wheel](https://github.com/bluefold-ai/bluefold/releases/download/v0.2.4/bluefold-0.2.4-py3-none-any.whl) · [Installer checksums](https://github.com/bluefold-ai/bluefold/releases/download/v0.2.3/SHA256SUMS) · [Release notes](https://github.com/bluefold-ai/bluefold/releases/tag/v0.2.4)
+[Desktop setup](docs/desktop.md) · [In-app updates](docs/desktop.md#updating-loopomi) · [Python wheel](https://github.com/bluefold-ai/bluefold/releases/download/v0.2.4/bluefold-0.2.4-py3-none-any.whl) · [Installer checksums](https://github.com/bluefold-ai/bluefold/releases/download/v0.2.3/SHA256SUMS) · [Release notes](https://github.com/bluefold-ai/bluefold/releases/tag/v0.2.4)
 
-The macOS app has an ad hoc signature and lacks notarization. The Windows installer is unsigned. See [installation and update instructions](docs/desktop.md#updating-bluefold) or use the [CLI](#command-line).
+The macOS app has an ad hoc signature and lacks notarization. The Windows installer is unsigned. See [installation and update instructions](docs/desktop.md#updating-loopomi) or use the [CLI](#command-line).
 
 <details>
 <summary>Training, updates, and older installations</summary>
 
 Local training on macOS requires Apple silicon. On Windows, use [WSL 2](docs/desktop.md#train-with-wsl-2) for training and agent calls.
 
-Open **Settings → Updates** and choose **Download**. Finish training and save your work before restarting. Legacy builds from the previous 0.2.0–0.6.0 series need [one manual install](docs/desktop.md#updating-bluefold).
+Open **Settings → Updates** and choose **Download**. Finish training and save your work before restarting. Legacy builds from the previous 0.2.0–0.6.0 series need [one manual install](docs/desktop.md#updating-loopomi).
 
 </details>
 
 <a name="turn-failures-into-tests"></a>
+<a name="test-your-own-agent"></a>
 
-## Test your own agent
+## Try your own workload
 
-[Import saved responses](docs/eval.md#start-with-your-own-results) or choose **Home → Manual → Open sample project** to try eight refund cases offline. [Run the same checks in CI](examples/regression-ci/).
+- **Inference** · [Compare vLLM, SGLang, or AIPerf reports](docs/serving-results.md) or [benchmark a remote GPU](docs/remote-gpu.md#run-an-inference-benchmark).
+- **Models** · [Check your dataset](docs/post-training.md#check-data-before-training), [open training logs](docs/post-training.md#open-your-own-run), or [compare MLflow and W&B exports](docs/training-integrations.md#compare-mlflow-and-wb).
+- **Agents** · [Import saved responses](docs/eval.md#start-with-your-own-results) or [receive OpenTelemetry traces](docs/connect.md#receive-traces).
 
 <details>
 <summary>Explore the desktop app</summary>
 
-[Trace a tool call](site/assets/connect.png) · [Inspect training](site/assets/training.png) · [Read a paper](site/assets/research.png)
+[Benchmark inference](site/assets/dark/inference.png) · [Inspect training](site/assets/dark/training.png) · [Trace a tool call](site/assets/dark/connect.png) · [Read a paper](site/assets/dark/research.png)
+
+Choose **Home → Manual → Open sample project** to investigate eight simulated refunds offline.
 
 [Evaluate](site/assets/score.png) → [Diagnose](site/assets/diagnose.png) → [Improve](site/assets/improve.png) → [Verify](site/assets/verify.png)
 
@@ -66,10 +138,16 @@ Open **Settings → Updates** and choose **Download**. Finish training and save 
 
 ## Command line
 
-Install with [uv](https://docs.astral.sh/uv/getting-started/installation/) and Git.
+To run Loopomi from this checkout, install [uv](https://docs.astral.sh/uv/getting-started/installation/) and run this command in the repository root.
 
 ```sh
-uv tool install git+https://github.com/bluefold-ai/bluefold.git@v0.2.4
+uv run loopomi
+```
+
+For the published Bluefold 0.2.4 release, use the original command name.
+
+```sh
+uv tool install https://github.com/bluefold-ai/bluefold/releases/download/v0.2.4/bluefold-0.2.4-py3-none-any.whl
 bluefold
 ```
 

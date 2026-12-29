@@ -176,7 +176,7 @@ export function StartPage({ project, onChange, onCreated, onFiles }: {
           </dl>
           {!running && <div className="flex flex-wrap items-center gap-3">
             <Button loading={action.going} onClick={start}>Start training</Button>
-            {(!here || !tool.installed) && <p className="text-xm text-muted-foreground">Bluefold downloads missing files before training.</p>}
+            {(!here || !tool.installed) && <p className="text-xm text-muted-foreground">Loopomi downloads missing files before training.</p>}
           </div>}
         </> : <p role="status" className="text-xm text-muted-foreground">Checking local requirements…</p>}
       {running && (task ? <TaskLine task={task} onCancel={() => setId(null)} /> : <p role="status">Preparing the run…</p>)}

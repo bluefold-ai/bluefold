@@ -227,7 +227,7 @@ export function ConnectPage(props: Props & { onCreated: () => void }) {
     </div>
     <div className="flex items-start gap-2 text-xm leading-5 text-muted-foreground">
       <LockKeyhole aria-hidden className="mt-0.5 size-3.5 shrink-0" />
-      <p>Bluefold imports steps, timing, status, token counts and links between calls. It excludes messages, commands, arguments and paths. Nothing is sent to an assistant.</p>
+      <p>Loopomi imports steps, timing, status, token counts and links between calls. It excludes messages, commands, arguments and paths. Nothing is sent to an assistant.</p>
     </div>
     {data && <p role="status" className="text-xs text-muted-foreground">
       {data.sessions.length ? count(data.sessions.length, "session") + " found." : "No sessions found."}
@@ -236,7 +236,7 @@ export function ConnectPage(props: Props & { onCreated: () => void }) {
     </p>}
     {data?.sessions.length ? <Sessions key={props.project?.folder} {...props} data={data} provider={provider} action={action} /> :
       <div className="grid gap-1.5 border-y border-border py-4 text-xm text-muted-foreground">
-        <h2 className="font-medium text-foreground">{data ? "Check your session history" : "Where Bluefold looks"}</h2>
+        <h2 className="font-medium text-foreground">{data ? "Check your session history" : "Where Loopomi looks"}</h2>
         <p className="leading-5">{provider === "codex" ? "Codex rollouts in ~/.codex/sessions or CODEX_HOME/sessions." : "Claude Code sessions in ~/.claude/projects or CLAUDE_CONFIG_DIR/projects."}</p>
         <p>{data ? "Check that the agent saved a session under this user account, then refresh." : "Choose Find sessions to group up to 100 recent sessions by project."}</p>
       </div>}

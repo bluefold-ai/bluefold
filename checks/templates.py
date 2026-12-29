@@ -1,8 +1,8 @@
 """The thinking switch against every chat template that TRL 1.20.0 brings along. No model, no training, a few seconds.
 
-python checks/templates.py       Needs: bluefold tools install trl
+python checks/templates.py       Needs: loopomi tools install trl
 
-1. Bluefold and Transformers must make the same text from each template. 2. With the switch set, a question ends as it does with
+1. Loopomi and Transformers must make the same text from each template. 2. With the switch set, a question ends as it does with
 the switch passed by hand, also when MLX-LM passes true. 3. A question must stay the beginning of the question with its answer,
 or `answer.py --check` would stop a run.
 """
@@ -48,7 +48,7 @@ for name, (template, rows) in theirs.items():
     made, state = thinking.settle(template, TOKENS, False)
     switch = next((n for n, i in (("enable_thinking", 1), ("thinking", 3)) if rows[i] != rows[i + 1]), None)
     if (state == "off") != bool(switch) or not state and made != template:
-        bad.append(f"{name}: switch {switch}, but Bluefold says {state}")
+        bad.append(f"{name}: switch {switch}, but Loopomi says {state}")
     if state:
         off.append(name)
         want = rows[GIVEN.index({switch: False})]

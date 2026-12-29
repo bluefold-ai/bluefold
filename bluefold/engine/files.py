@@ -16,7 +16,9 @@ from ..platforms import WINDOWS, lock_file
 
 def home():
     """Where installed tools, models and tasks are kept."""
-    return Path(os.environ.get("BLUEFOLD_HOME") or Path.home() / ".bluefold").absolute()
+    # The desktop and detached workers pin BLUEFOLD_HOME for profile isolation.
+    override = os.environ.get("BLUEFOLD_HOME") or os.environ.get("LOOPOMI_HOME")
+    return Path(override or Path.home() / ".bluefold").absolute()
 
 
 def awake():

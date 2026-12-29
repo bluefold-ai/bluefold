@@ -1,4 +1,4 @@
-"""The first run in one step, project folders, and the commands that Bluefold adds to the engine's."""
+"""The first run in one step, project folders, and the commands that Loopomi adds to the engine's."""
 
 import json
 from pathlib import Path
@@ -20,7 +20,7 @@ def files(place):
 
 @pytest.fixture
 def mine(capsys):
-    """Bluefold's whole command, with JSON."""
+    """Loopomi's whole command, with JSON."""
 
     def call(*args):
         capsys.readouterr()
@@ -74,7 +74,7 @@ def test_projects(place, monkeypatch, new):
     monkeypatch.setenv("HOME", str(place / "me"))
     (place / "me").mkdir()
     made = api.make_project("Support mail")
-    assert made == dict(name="Support mail", folder=str(place / "me/Bluefold/Support mail")) and Path(made["folder"]).is_dir()
+    assert made == dict(name="Support mail", folder=str(place / "me/Loopomi/Support mail")) and Path(made["folder"]).is_dir()
     (Path(made["folder"]) / "x").write_text("x")
     for name in ("Support mail", "../up", "", "a/b", "."):
         with pytest.raises(Problem):

@@ -37,7 +37,7 @@ export function observedEndpoint({ target, reviewedHost, reviewedModel, metricsU
   if (server && choices.servers.some(s => s.id === server && s.ready && s.model === reviewedModel &&
       s.address.replace(/\/v1$/, "") + "/metrics" === metricsURL)) return { server }
   if (computer && port && choices.computers.some(c => c.name === computer && (!reviewedHost || c.host === reviewedHost))) {
-    return { computer, port, model: model ?? "", keyEnv: keyEnv && /^BLUEFOLD_GPU_[A-Z0-9_]{1,115}$/.test(keyEnv) ? keyEnv : null }
+    return { computer, port, model: model ?? "", keyEnv: keyEnv && /^(?:LOOPOMI|BLUEFOLD)_GPU_[A-Z0-9_]{1,115}$/.test(keyEnv) ? keyEnv : null }
   }
   if (localPort && model) {
     const matches = choices.servers.filter(s => s.ready && s.address === "http://127.0.0.1:" + localPort + "/v1" && s.model === model)

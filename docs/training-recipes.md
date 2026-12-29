@@ -1,6 +1,6 @@
 # Build a LLaMA-Factory training recipe
 
-In **Post-training**, select **Build recipe** from Home or New run. The builder exports settings for [LLaMA-Factory 0.9.5](https://github.com/hiyouga/LlamaFactory/releases/tag/v0.9.5). Generate and review a bundle locally, then run it on your own Linux CUDA host. Generation leaves the current run untouched. Bluefold does not launch the trainer, fetch weights, upload examples or send a request to an agent.
+In **Post-training**, select **Build recipe** from Home or New run. The builder exports settings for [LLaMA-Factory 0.9.5](https://github.com/hiyouga/LlamaFactory/releases/tag/v0.9.5). Generate and review a bundle locally, then run it on your own Linux CUDA host. Generation leaves the current run untouched. Loopomi does not launch the trainer, fetch weights, upload examples or send a request to an agent.
 
 ## Choose the objective
 
@@ -32,7 +32,7 @@ The nominal batch is the GPU count times the batch per GPU times the number of a
 ```python
 import base64
 from pathlib import Path
-from bluefold import api
+from loopomi import api
 
 recipe = api.training_recipe({
     "model": "Qwen/Qwen3-4B-Instruct-2507",

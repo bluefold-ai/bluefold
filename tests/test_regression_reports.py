@@ -51,6 +51,9 @@ def test_invalid_input_replaces_green_reports(files, capsys):
     run(capsys, 0, args)
     md, xml = Path("out/review.md"), Path("out/ci.xml")
     assert "PASSED" in md.read_text() and ET.parse(xml).getroot().get("errors") == "0"
+    # A workflow can reuse the output files it generated before the rename.
+    for path in (md, xml):
+        path.write_bytes(path.read_bytes().replace(b"Loopomi regression", b"Bluefold regression"))
     Path("next").write_text("PRIVATE-invalid")
     run(capsys, 2, args)
     assert "INVALID" in md.read_text() and "PASSED" not in md.read_text()
@@ -64,9 +67,9 @@ def test_reports_do_not_overwrite_inputs_or_each_other(files, capsys):
     known = Path("ref").read_bytes()
     run(capsys, 2, files + ["--markdown", "ref"])
     run(capsys, 2, files + ["--markdown", "review", "--junit", "./review"])
-    Path("review.md").write_text("# Bluefold regression guide\n", encoding="utf-8")
+    Path("review.md").write_text("# Loopomi regression guide\n", encoding="utf-8")
     run(capsys, 2, files + ["--markdown", "review.md"])
-    assert Path("review.md").read_text() == "# Bluefold regression guide\n"
+    assert Path("review.md").read_text() == "# Loopomi regression guide\n"
     run(capsys, 2, files + ["--markdown", "review", "--junit", "ref/bad"])
     assert not Path("review").exists() and Path("ref").read_bytes() == known
     assert {p.name for p in Path().glob(".tmp*")} == set()

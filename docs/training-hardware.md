@@ -24,7 +24,7 @@ The reader accepts training tags with or without a `train/` prefix. It keeps val
 | Processing rate | `tokens_per_second`, `perf/throughput`, `samples_per_second` | Tokens/s, tokens/s/GPU and samples/s stay separate |
 | Timing | `step_time`, `timing_s/step`, `timing_s/data`, `timing_s/communication` | Seconds. Explicit `step_time_ms`, `data_time_ms` and `communication_time_ms` are also accepted |
 
-For [Trackio 0.45.1](https://github.com/gradio-app/trackio/blob/trackio%400.45.1/trackio/gpu.py), Bluefold reads available GPU samples from the local SQLite system metrics table. Automatic collection depends on the trainer environment, NVML and the optional `nvidia-ml-py` package. Some pinned environments do not include it. Each sample is attached once to a subsequent training loss record within ten seconds in the same run. Inspect **Sample age** to see the offset. Multi-device readings are omitted from this single-device mapping. Hardware counters can include unrelated processes.
+For [Trackio 0.45.1](https://github.com/gradio-app/trackio/blob/trackio%400.45.1/trackio/gpu.py), Loopomi reads available GPU samples from the local SQLite system metrics table. Automatic collection depends on the trainer environment, NVML and the optional `nvidia-ml-py` package. Some pinned environments do not include it. Each sample is attached once to a subsequent training loss record within ten seconds in the same run. Inspect **Sample age** to see the offset. Multi-device readings are omitted from this single-device mapping. Hardware counters can include unrelated processes.
 
 ## Check one change
 

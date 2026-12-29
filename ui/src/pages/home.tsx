@@ -100,7 +100,7 @@ export function HomePage({ research, project, onSample }: Props) {
   const compact = !!history.length || assisted
   return <div className={cn("@container mx-auto grid w-full grid-cols-1 gap-7", history.length ? "max-w-workspace" : welcome)}>
     <header className="flex flex-wrap items-center justify-between gap-3">
-      <h1 className="text-page font-semibold tracking-tight">{windows ? "Bluefold for Windows" : "Bluefold"}</h1>
+      <h1 className="text-page font-semibold tracking-tight">{windows ? "Loopomi for Windows" : "Loopomi"}</h1>
       {!windows && <SegmentedControl aria-label="Work mode" value={mode} onValueChange={setMode}>
         <SegmentedControlItem value="manual">Manual</SegmentedControlItem>
         <SegmentedControlItem value="agent">Agent</SegmentedControlItem>
@@ -153,7 +153,7 @@ export function HomePage({ research, project, onSample }: Props) {
         <Launch icon={Upload} page="import" title="Import a trace" detail={compact ? undefined : "Inspect a saved runtime log"} />
       </div>
     </section>
-    {windows && <p className="text-xm text-muted-foreground">For training and agent reviews, choose Bluefold → Restart with WSL 2 in the desktop app.</p>}
+    {windows && <p className="text-xm text-muted-foreground">For training and agent reviews, choose Loopomi → Restart with WSL 2 in the desktop app.</p>}
   </div>
 }
 

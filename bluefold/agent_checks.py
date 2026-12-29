@@ -43,7 +43,7 @@ _running: dict[str, threading.Event] = {}
 
 def _project(project):
     if project is not None and (not isinstance(project, str) or project not in {p["folder"] for p in projects.listing()}):
-        raise Problem("Choose an open Bluefold project.")
+        raise Problem("Choose an open Loopomi project.")
 
 
 def _inspect(root, entry):

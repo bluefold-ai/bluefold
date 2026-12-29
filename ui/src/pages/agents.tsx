@@ -71,7 +71,7 @@ export default function AgentsPage() {
       </section>}
       {!remoteDefault && remote}
       {questions && questions.agents.length > 0 && <section className="grid gap-2">
-        <SectionHeader title="Requests from Bluefold" description={`Last ${questions.days} days on this computer. Your provider may count other usage.`} />
+        <SectionHeader title="Requests from Loopomi" description={`Last ${questions.days} days on this computer. Your provider may count other usage.`} />
         <Table>
           <TableHeader><TableRow><TableHead>Agent</TableHead><TableHead>Model</TableHead><TableHead className="text-right">Requests</TableHead><TableHead className="text-right">Tokens in</TableHead><TableHead className="text-right">Tokens out</TableHead></TableRow></TableHeader>
           <TableBody>

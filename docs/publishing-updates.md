@@ -13,7 +13,7 @@ The [update index](../site/updates.json) has two version fields. `version` ident
 
 For either type, update `version` in `site/updates.json`, `pyproject.toml` and `bluefold/__init__.py`, the first `## X.Y.Z` entry in `CHANGELOG.md`, and the application links in the README and desktop guide (wheel, CLI tag and release notes). Review the built UI in `bluefold/web/`. A release tag must be `vX.Y.Z` at the reviewed commit.
 
-**Full desktop.** Set `desktop` to the same version. Update `desktop/package.json`, both root versions in its lockfile, the installer links, installer checksums link and website text. Increase [the runtime number](../desktop/update-runtime.json) for changes to Electron, native libraries, the interpreter, bundled dependencies, WSL, the updater or other files required outside the wheel. This makes older desktops offer the installer. The published build uses `npm run build:release`. Keep the published ID and profile name stable. A plain `npm run build` produces [Bluefold Dev](../CONTRIBUTING.md#desktop-builds).
+**Full desktop.** Set `desktop` to the same version. Update `desktop/package.json`, both root versions in its lockfile, the installer links, installer checksums link and website text. Increase [the runtime number](../desktop/update-runtime.json) for changes to Electron, native libraries, the interpreter, bundled dependencies, WSL, the updater or other files required outside the wheel. This makes older desktops offer the installer. The published build uses `npm run build:release`. Keep the published ID and profile name stable. A plain `npm run build` produces [Loopomi Dev](../CONTRIBUTING.md#desktop-builds).
 
 **Application patch.** Change only the patch number within the same major and minor series. Keep `desktop`, the desktop package and lockfile, runtime, installer links and installer checksums at the current full release. The universal wheel contains the complete UI and Python service, so a user can skip intermediate patches. Use a full release if the application needs a different runtime or new dependencies.
 
@@ -63,7 +63,7 @@ If downloading every installer to the signing machine is impractical, use `--ass
 
 ## Sign offline
 
-Use a trusted, reviewed checkout and Node.js 24. Keep the existing Ed25519 private key in a protected file outside the repository and release directory. Restrict access to the signing account, using mode `0600` on Unix. Keep a secure backup. Never put the key in a build artifact, shared folder, CI job or commit. Only the [public key](../desktop/update-public.pem) ships in Bluefold. Changing it requires a migration plan for clients that already trust the previous key.
+Use a trusted, reviewed checkout and Node.js 24. Keep the existing Ed25519 private key in a protected file outside the repository and release directory. Restrict access to the signing account, using mode `0600` on Unix. Keep a secure backup. Never put the key in a build artifact, shared folder, CI job or commit. Only the [public key](../desktop/update-public.pem) ships in Loopomi. Changing it requires a migration plan for clients that already trust the previous key.
 
 Run from the repository root. The key argument is a path to a PEM file.
 
@@ -74,11 +74,11 @@ node desktop/sign-update.cjs --dir "$dir" --key /path/to/private-signing-key.pem
 node desktop/sign-update.cjs --dir "$dir" --verify
 ```
 
-The tool reads the checkout's desktop version and runtime by default. Use `--version X.Y.Z` and `--runtime N` only to reproduce the metadata of a specific build. It checks the signing key against the pinned public key and verifies the signature using the same code as the desktop app. It refuses to overwrite an existing `Bluefold-update.json`. If verification fails, stop and inspect the inputs before preparing a new draft.
+The tool reads the checkout's desktop version and runtime by default. Use `--version X.Y.Z` and `--runtime N` only to reproduce the metadata of a specific build. It checks the signing key against the pinned public key and verifies the signature using the same code as the desktop app. It refuses to overwrite an existing `Loopomi-update.json`. If verification fails, stop and inspect the inputs before preparing a new draft.
 
 ## Publish and check
 
-Transfer only the signed manifest back to the release machine. Confirm the release is still a draft and upload `Bluefold-update.json` beside the five installers, wheel and `SHA256SUMS`. Compare the uploaded manifest with the signed copy and check the six package digests again. Publish as the latest stable release.
+Transfer only the signed manifest back to the release machine. Confirm the release is still a draft and upload `Loopomi-update.json` beside the five installers, wheel and `SHA256SUMS`. Compare the uploaded manifest with the signed copy and check the six package digests again. Publish as the latest stable release.
 
 Download the public manifest and packages into a fresh directory and run `node desktop/sign-update.cjs --dir /path/to/downloads --verify` from the matching checkout. For 0.0.1, test the manual installation with a disposable profile containing a runtime 1 update. For subsequent releases, test **Check for Updates** from a previous desktop in this series. Verify the version after restarting and the ability to start again offline.
 

@@ -98,7 +98,7 @@ export function AgentRow({ a, onAsked, open, setOpen }: { a: Agent; onAsked: () 
   const showModel = isDefault && ready && data?.takesModel !== false
   const load = program && !data && !reading.problem && <Button size="sm" variant="outline" loading={asking} className="justify-self-start" onClick={() => void read(program, "all")}>Load models and usage</Button>
   const setup = !ready && !browser && !signIn && !uncertain && !accounts && a.link
-  const hint = uncertain ? a.id === "claude" ? "Bluefold couldn’t confirm your sign-in. It will check again automatically." : a.name + " didn’t return a clear sign-in status. Check again in Agents."
+  const hint = uncertain ? a.id === "claude" ? "Loopomi couldn’t confirm your sign-in. It will check again automatically." : a.name + " didn’t return a clear sign-in status. Check again in Agents."
     : a.kind === "server" && !ready && !a.note ? "Start the server with a model, then refresh agents." : a.note
   const facts = [a.version && `Version ${a.version}`, models.length > 0 && program && count(models.length, "model"), a.kind === "program" && (!ready || !a.account) && a.plans, hint].filter(Boolean)
   const canExpand = accounts || browser || ready || !!facts.length || !!signIn && !isDefault
@@ -147,7 +147,7 @@ export function AgentRow({ a, onAsked, open, setOpen }: { a: Agent; onAsked: () 
     <div id={details} hidden={!open} className="grid min-w-0 gap-3 pb-3 sm:pl-8">
       {!isDefault && signIn && <SignIn command={signIn} />}
       {browser && !pending && <div className="grid min-w-0 gap-1.5">
-        <p className="text-xs leading-5 text-muted-foreground">Claude Code signs in separately from Claude Desktop. Approve access in your browser and Bluefold will reconnect automatically.</p>
+        <p className="text-xs leading-5 text-muted-foreground">Claude Code signs in separately from Claude Desktop. Approve access in your browser and Loopomi will reconnect automatically.</p>
         {a.signIn && <TerminalFallback command={a.signIn} label="Copy sign-in command" customConfig={a.customConfig && !namedProfile}
           busy={busy || checkingSignIn} check={() => discover(true, a.id)} />}
       </div>}

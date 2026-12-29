@@ -39,7 +39,7 @@ def test_every_tool_says_what_bluefold_does_with_it():
 
 def test_tools_in_a_terminal(run_cli):
     text = run_cli("tools")
-    assert all(id in text for id in catalog.ORDER) and "bluefold tools show" in text
+    assert all(id in text for id in catalog.ORDER) and "loopomi tools show" in text
     text = run_cli("tools", "--kind", "serve")
     assert "vllm" in text and "promptfoo" not in text
     text = run_cli("tools", "show", "wandb")

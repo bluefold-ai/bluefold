@@ -37,7 +37,7 @@ def suggest_trial(trials, choices, direction):
     try:
         import optuna
     except ImportError:
-        raise Problem("The Python backend needs the optional bluefold[search] extra to propose trials.", "not_installed") from None
+        raise Problem("The Python backend needs the optional loopomi[search] extra to propose trials.", "not_installed") from None
     sampler = optuna.samplers.TPESampler(seed=42, n_startup_trials=2)
     study = optuna.create_study(direction=direction, sampler=sampler)
     dist = optuna.distributions.CategoricalDistribution(choices)

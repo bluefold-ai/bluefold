@@ -18,8 +18,8 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 HERE = Path(__file__).resolve().parent
-WINDOWS_WHEEL = r"C:\Users\someone\Bluefold app\update.whl"
-WINDOWS_PATH = r"C:\Program Files\Bluefold\resources\linux-runtime.tar.gz"
+WINDOWS_WHEEL = r"C:\Users\someone\Loopomi app\update.whl"
+WINDOWS_PATH = r"C:\Program Files\Loopomi\resources\linux-runtime.tar.gz"
 
 
 def mock(path, body):
@@ -50,7 +50,7 @@ def launch(command, env, home, version=None):
                 client.request("GET", "/", headers={"Cookie": cookie})
                 page = client.getresponse()
                 body = page.read()
-                assert page.status == 200 and b"<title>Bluefold</title>" in body
+                assert page.status == 200 and b"<title>Loopomi</title>" in body
                 assert (b"updated WSL page" in body) == bool(version)
             finally:
                 client.close()
@@ -95,7 +95,7 @@ esac""")
     # the authenticated package should supply the new UI and handshake.
     version = "9.8.7"
     package = base / f"runtime-{digest}/lib/python3.12/site-packages/bluefold"
-    wheel = home / "Bluefold app.whl"
+    wheel = home / "Loopomi app.whl"
     with zipfile.ZipFile(wheel, "w", zipfile.ZIP_DEFLATED) as archive:
         for source in package.rglob("*"):
             if source.is_file() and "__pycache__" not in source.parts:
@@ -106,7 +106,7 @@ esac""")
                 if name == "bluefold/web/index.html":
                     data += b"<!-- updated WSL page -->"
                 archive.writestr(name, data)
-        archive.writestr(f"bluefold-{version}.dist-info/METADATA", f"Name: bluefold\nVersion: {version}\n")
+        archive.writestr(f"loopomi-{version}.dist-info/METADATA", f"Name: loopomi\nVersion: {version}\n")
     env.update(WHEEL=str(wheel), WINDOWS_WHEEL=WINDOWS_WHEEL)
     update = [*command, digest, (HERE / "launch-update.py").read_text(encoding="utf-8"), WINDOWS_WHEEL]
     wheel_hash = hashlib.sha256(wheel.read_bytes()).hexdigest()
@@ -123,6 +123,6 @@ if __name__ == "__main__":
     args = parser.parse_args()
     if sys.platform != "linux":
         parser.error("Run on Linux with an archive built for this CPU")
-    with tempfile.TemporaryDirectory(prefix="Bluefold WSL ") as folder:
+    with tempfile.TemporaryDirectory(prefix="Loopomi WSL ") as folder:
         exercise(args.archive.resolve(strict=True), Path(folder))
     print("Verified checksum rejection, cold and cached starts, wheel update, rollback, handshake, UI and shutdown.")

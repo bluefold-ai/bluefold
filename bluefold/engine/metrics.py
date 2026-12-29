@@ -296,7 +296,7 @@ def read(path):
             elif raw and all("step" in r and "timestamp" in r for r in raw):
                 kind, (total, rows) = "Grad metrics.jsonl", grad(raw)
             elif raw and all("step" in r for r in raw):
-                kind, (total, rows) = "Bluefold metrics.jsonl", ours(raw)
+                kind, (total, rows) = "Loopomi metrics.jsonl", ours(raw)
             else:
                 raise Problem(f"{path.name}: no known metrics. Supported: LlamaFactory, ms-swift, Grad, Hugging Face trainer_state.json")
     except FileNotFoundError:

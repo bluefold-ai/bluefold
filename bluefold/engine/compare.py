@@ -11,7 +11,7 @@ from . import Problem, results
 from .evidence import ENOUGH, LUCK, needed, paired
 from .files import digest, lines, now, read_json, sha, write, write_json
 
-CANNOT_KNOW = "Bluefold did not hold these questions back. It can't tell whether they were used to train or choose this model."
+CANNOT_KNOW = "Loopomi did not hold these questions back. It can't tell whether they were used to train or choose this model."
 
 
 def differs(a, b):
@@ -175,7 +175,7 @@ def compare(project, old, new=None, metric=None, task=None, model=None, new_metr
             notes.append(f"The file says that a {'lower' if higher else 'higher'} score is better. You said the opposite, and that was used")
     whole = results.kind(a, a_metric) == results.kind(b, b_metric) == "right_wrong"
     if not ways and lower_is_better is None and a.metrics[a_metric] is None:
-        notes.append("The files do not say whether a higher score is better. Bluefold took it as better")
+        notes.append("The files do not say whether a higher score is better. Loopomi took it as better")
 
     pairs, only_old, only_new, by = pair(list(a.questions.values()), list(b.questions.values()))
     if not pairs:
@@ -185,9 +185,9 @@ def compare(project, old, new=None, metric=None, task=None, model=None, new_metr
     word = "group" if grouped else "question"
     found = judge(units, 1 if higher else -1, whole, word)
     if by == "id":
-        notes.append("Not both files hold the questions, so they were paired by ID. Bluefold could not check that the questions are the same")
+        notes.append("Not both files hold the questions, so they were paired by ID. Loopomi could not check that the questions are the same")
     if not all(p.right is not None and q.right is not None for p, q in pairs):
-        notes.append("Not both files hold the right answers, so Bluefold could not check that both were scored against the same ones")
+        notes.append("Not both files hold the right answers, so Loopomi could not check that both were scored against the same ones")
     if only_old or only_new:
         notes.append(f"Left out: {plural(len(only_old))} only in the old file and {len(only_new)} only in the new one")
     if found["missing"]:

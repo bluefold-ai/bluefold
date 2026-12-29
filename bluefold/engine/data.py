@@ -107,7 +107,7 @@ def read(path, needs=("response",), ignored=None):
             first = e.errors()[0]
             raise Problem(f"{path.name}, row {n}: {'.'.join(map(str, first['loc']))} {first['msg']}") from None
         except (ValueError, TypeError, AttributeError, KeyError) as e:
-            unknown = f". Columns Bluefold does not know: {', '.join(sorted(ignored))}" if ignored else ""
+            unknown = f". Columns Loopomi does not know: {', '.join(sorted(ignored))}" if ignored else ""
             raise Problem(f"{path.name}, row {n}: {e}{unknown}") from None
         row.id = row.id or digest(row.question)[:16]
         if row.id in ids:

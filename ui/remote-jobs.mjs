@@ -10,7 +10,7 @@ import { chromium } from "playwright"
 
 const root = fileURLToPath(new URL("../", import.meta.url))
 const home = realpathSync(mkdtempSync(join(tmpdir(), "bluefold-remote-")))
-const backend = spawn(join(root, ".venv/bin/bluefold"), ["open", "--no-browser", "--port", "0"], {
+const backend = spawn(join(root, ".venv/bin/loopomi"), ["open", "--no-browser", "--port", "0"], {
   cwd: home, env: { HOME: home, BLUEFOLD_HOME: join(home, ".bluefold"), PATH: "/usr/bin:/bin", UV_OFFLINE: "1" },
 })
 let browser, page

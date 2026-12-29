@@ -45,7 +45,7 @@ job = api.run_workflow(**params, stamp=preview["stamp"], approved=True)
 result = api.task(job["id"], wait=30)
 assert result["state"] == "done", result
 `], options)
-  backend = spawn(join(root, ".venv/bin/bluefold"), ["open", "--no-browser", "--port", "0"], options)
+  backend = spawn(join(root, ".venv/bin/loopomi"), ["open", "--no-browser", "--port", "0"], options)
   const address = await new Promise((resolve, reject) => {
     let text = ""
     backend.stdout.on("data", chunk => {

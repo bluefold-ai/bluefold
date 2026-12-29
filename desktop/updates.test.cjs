@@ -29,7 +29,7 @@ function fixture(t, { version = "1.1.0", bundled = "1.0.0", generation = runtime
     const desktop = schema === 2 ? bundled : version
     if (url.endsWith("/latest")) return Response.json({ tag_name: "v" + desktop, draft: false, prerelease: false })
     if (url.endsWith("/updates.json")) return Response.json({ desktop, version })
-    if (url.endsWith("Bluefold-update.json")) return new Response(raw)
+    if (url.endsWith("Loopomi-update.json")) return new Response(raw)
     return new Response(network.broken ? "invalid" : bytes)
   })
   const open = () => new UpdateStore(root, bundled, publicKey)
@@ -53,8 +53,8 @@ function fixture(t, { version = "1.1.0", bundled = "1.0.0", generation = runtime
 test("0.0.1 ignores both active and pending packages signed for the previous release series", t => {
   const f = fixture(t, { version: "0.6.0", generation: 1, bundled: "0.0.1" })
   const dir = fs.mkdtempSync(path.join(f.root, "package-"))
-  fs.writeFileSync(path.join(dir, "Bluefold-update.json"), f.raw)
-  fs.writeFileSync(path.join(dir, "bluefold-0.6.0-py3-none-any.whl"), f.bytes)
+  fs.writeFileSync(path.join(dir, "Loopomi-update.json"), f.raw)
+  fs.writeFileSync(path.join(dir, "loopomi-0.6.0-py3-none-any.whl"), f.bytes)
   const id = path.basename(dir)
   f.store.save({ active: id, pending: id, automatic: true })
   const boot = f.open().boot()
@@ -82,10 +82,10 @@ test("a patch only downloads the signed wheel after approval and restarts offlin
   assert.deepEqual(f.requests, [
     "https://api.github.com/repos/bluefold-ai/bluefold/releases/latest",
     "https://bluefold-ai.github.io/bluefold/updates.json",
-    root + "Bluefold-update.json"
+    root + "Loopomi-update.json"
   ])
   await f.controller.download()
-  assert.equal(f.requests[3], root + "bluefold-0.2.123-py3-none-any.whl")
+  assert.equal(f.requests[3], root + "loopomi-0.2.123-py3-none-any.whl")
   f.network.offline = true
   assert.deepEqual(f.installs, [])
   const offline = f.createController(f.open())
@@ -124,7 +124,7 @@ test("check, download and restart require separate actions and ignore duplicate 
   assert.ok(!f.open().boot().update, "an ordinary restart cannot install a download")
   await c.download()
   assert.equal(f.requests.length, 3)
-  assert.match(f.requests[2], /bluefold-1\.1\.0-py3-none-any\.whl$/)
+  assert.match(f.requests[2], /loopomi-1\.1\.0-py3-none-any\.whl$/)
 
   const applying = c.apply()
   assert.deepEqual(c.snapshot(), { ...available, phase: "applying", busy: true })
@@ -303,8 +303,8 @@ test("a runtime change selects the signed native installer for the platform", as
   for (const [platform, arch, image, end] of [
     ["darwin", "arm64", "", "mac-arm64.dmg"], ["darwin", "x64", "", "mac-x64.dmg"],
     ["win32", "x64", "", "win-x64.exe"], ["linux", "x64", "", "linux-x64.deb"],
-    ["linux", "x64", "/local/Bluefold.AppImage", "linux-x64.AppImage"]
-  ]) assert.equal(chooseFile(f.manifest, platform, arch, image).name, "Bluefold-1.1.0-" + end)
+    ["linux", "x64", "/local/Loopomi.AppImage", "linux-x64.AppImage"]
+  ]) assert.equal(chooseFile(f.manifest, platform, arch, image).name, "Loopomi-1.1.0-" + end)
   assert.throws(() => chooseFile(f.manifest, "linux", "arm64"))
   await f.controller.check()
   const file = chooseFile(f.manifest)
@@ -407,7 +407,7 @@ test("a failed update preference save leaves Settings and the native checkbox un
   assert.deepEqual(f.requests, [])
 })
 
-test("only the current Bluefold main frame can read or change update settings", t => {
+test("only the current Loopomi main frame can read or change update settings", t => {
   const f = settings(t)
   const frame = f.web.mainFrame, url = frame.url
   for (const value of [undefined, 1, "true", {}, null]) {
@@ -416,7 +416,7 @@ test("only the current Bluefold main frame can read or change update settings", 
   function denied() {
     for (const action of ["read-updates", "set-automatic", "check-updates",
       "download-update", "cancel-update", "apply-update"]) {
-      assert.throws(() => f.invoke(action, true), /outside Bluefold/)
+      assert.throws(() => f.invoke(action, true), /outside Loopomi/)
     }
   }
   f.event.sender = {}

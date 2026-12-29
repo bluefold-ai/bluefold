@@ -6,15 +6,15 @@
   <meta name="page-type" content="software">
   <meta name="site-kind" content="software">
   <meta name="theme-color" content="#fdfdfb">
-  <title>LLM self-consistency experiment with Qwen | Bluefold Labs</title>
+  <title>LLM self-consistency experiment with Qwen | Loopomi Labs</title>
   <meta name="description" content="Compare 3, 5 and 7 samples on 16 recorded Qwen math problems. Count tokens, inspect tied votes and see why reversing the order changes exact matches.">
   <link rel="canonical" href="https://bluefold-ai.github.io/bluefold/paper/">
-  <meta property="og:title" content="Can five answers beat one? A Bluefold experiment">
+  <meta property="og:title" content="Can five answers beat one? A Loopomi experiment">
   <meta property="og:description" content="Try self-consistency on 16 math problems. See when voting helps and how many extra tokens it takes.">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://bluefold-ai.github.io/bluefold/paper/">
   <meta property="og:image" content="https://bluefold-ai.github.io/bluefold/paper/share.png">
-  <meta property="og:image:alt" content="Bluefold compares a single answer with five votes on 16 arithmetic problems.">
+  <meta property="og:image:alt" content="Loopomi compares a single answer with five votes on 16 arithmetic problems.">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="../icon.svg" type="image/svg+xml">
   <link rel="preload" href="../assets/plex-sans.woff2" as="font" type="font/woff2" crossorigin>
@@ -28,20 +28,20 @@
   <header>
     <div class="wrap">
       <a class="skip" href="#main">Skip to experiment</a>
-      <a class="brand" href="../"><img src="../icon.svg" width="32" height="32" alt="">Bluefold</a>
+      <a class="brand" href="../"><img src="../icon.svg" width="32" height="32" alt="">Loopomi</a>
       <nav aria-label="Main">
         <a href="../labs/">Labs</a>
         <a href="#method">Method</a>
         <a class="film" href="walkthrough.mp4">Watch demo</a>
         <a href="https://github.com/bluefold-ai/bluefold/tree/main/examples/paper-to-experiment">Run locally <span aria-hidden="true">↗</span></a>
-        <a href="../#download">Download Bluefold</a>
+        <a href="../#download">Download Loopomi</a>
       </nav>
     </div>
   </header>
   <main id="main">
     <section class="lab wrap" data-enter>
       <div class="intro">
-        <div class="eyebrow">Bluefold Labs · Inference</div>
+        <div class="eyebrow">Loopomi Labs · Inference</div>
         <h1>Can <span id="number">five</span> answers <em>beat one?</em></h1>
         <p><a href="https://arxiv.org/abs/2203.11171v4">Wang et al. <span aria-hidden="true">↗</span></a> call this method <strong>self-consistency</strong>. Sample several solutions and choose the most frequent answer. Can voting improve the score without losing any correct answers?</p>
         <p>Replay 16 math problems with answers from <strong id="model">Qwen2.5 1.5B Instruct</strong>. Your browser reads the recording locally.</p>
@@ -107,13 +107,13 @@
           </div>
         </div>
         <div class="tools">
-          <a id="save" download="bluefold-vote-5.md">Save report <span aria-hidden="true">↓</span></a>
-          <a id="data" download="bluefold-recording.json">Get data <span aria-hidden="true">↓</span></a>
+          <a id="save" download="loopomi-vote-5.md">Save report <span aria-hidden="true">↓</span></a>
+          <a id="data" download="loopomi-recording.json">Get data <span aria-hidden="true">↓</span></a>
           <button id="share">Copy link</button>
           <button id="reset" hidden>Reset demo</button>
           <a class="star-link" href="https://github.com/bluefold-ai/bluefold">
             <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path id="star" d="M12 2.5 15 8.6 21.8 9.6 16.9 14.4 18 21.1 12 17.9 6 21.1 7.1 14.4 2.2 9.6 9 8.6Z"/></svg>
-            Star Bluefold on GitHub
+            Star Loopomi on GitHub
           </a>
           <span class="sr" id="notice" role="status"></span>
         </div>
@@ -177,9 +177,9 @@
       <div class="actions">
         <a class="primary" href="https://github.com/bluefold-ai/bluefold">
           <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><use href="#star"/></svg>
-          Star Bluefold on GitHub
+          Star Loopomi on GitHub
         </a>
-        <a class="outline" href="../#download">Download Bluefold <span aria-hidden="true">↓</span></a>
+        <a class="outline" href="../#download">Download Loopomi <span aria-hidden="true">↓</span></a>
       </div>
     </section>
     <section id="method">
@@ -196,7 +196,7 @@
           <details>
             <summary>Read the source paper</summary>
             <p><a href="https://arxiv.org/abs/2203.11171v4">Self-Consistency Improves Chain of Thought Reasoning in Language Models</a> by Xuezhi Wang et al., ICLR 2023. Section 2 describes how to sample solutions and aggregate final answers.</p>
-            <p>In Bluefold, open <strong>Research</strong>, look up <code>2203.11171v4</code> and save the paper. Choose <strong>Add to study</strong> to compare it with a second source in <a href="../#research">Deep research</a>. Check the claims and define what would count as a win before testing a proposed change.</p>
+            <p>In Loopomi, open <strong>Research</strong>, look up <code>2203.11171v4</code> and save the paper. Choose <strong>Add to study</strong> to compare it with a second source in <a href="../#research">Deep research</a>. Check the claims and define what would count as a win before testing a proposed change.</p>
           </details>
           <details>
             <summary>Check the experiment design</summary>
@@ -210,7 +210,7 @@
             <p>A correct vote can come from just one parsed answer. This measures formatting as well as arithmetic. These 16 questions and one set of draws cannot establish a general improvement or reproduce the paper’s benchmarks.</p>
           </details>
           <details>
-            <summary>Reproduce the study in Bluefold</summary>
+            <summary>Reproduce the study in Loopomi</summary>
             <p>Use the <a href="https://github.com/bluefold-ai/bluefold/tree/main/examples/paper-to-experiment">Python example</a> to create an Eval project with the same answers and a change plan. You can also collect new answers with a local GGUF model or a remote GPU server. Choose <strong>Load recording</strong> to open the resulting JSON file for these same 16 problems.</p>
             <p>Would a stricter vote still help? Require two matching answers and count abstentions. <a href="https://github.com/bluefold-ai/bluefold/issues/new?template=experiment.yml">Propose a follow-up on GitHub <span aria-hidden="true">↗</span></a></p>
           </details>

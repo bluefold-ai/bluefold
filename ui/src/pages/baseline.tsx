@@ -75,7 +75,7 @@ export default function BaselinePage({ inference, project, ensureProject, onSave
       {!!notes.length && <p>{notes.join(" · ")}</p>}
       {checks > identified && <p className="text-xs text-warning">{count(checks - identified, "verdict")} without check identity. Include check.id and check.fingerprint on both versions to verify changes.</p>}
       <ResultsPreview rows={rows} />
-      <p className="text-muted-foreground">Bluefold saves inputs, answers, IDs and measurements in {project ? "this project" : "a new local project"}. Remove private text first. No tools will run.</p>
+      <p className="text-muted-foreground">Loopomi saves inputs, answers, IDs and measurements in {project ? "this project" : "a new local project"}. Remove private text first. No tools will run.</p>
       <div className="flex flex-wrap items-end gap-3">
         <label className="grid min-w-0 flex-1 basis-48 gap-1.5 font-medium">{inference ? "Version name" : "Baseline version"}
           <Input maxLength={40} required placeholder="e.g. support-v1" value={version} onChange={e => setVersion(e.target.value)} disabled={action.going} />
@@ -87,7 +87,7 @@ export default function BaselinePage({ inference, project, ensureProject, onSave
       {!rows.length && <p>Each line needs <code>id</code>, <code>prompt</code>, <code>expected</code> and <code>response</code>.</p>}
       <details className="min-w-0">
         <summary className="w-fit cursor-pointer font-medium focus-ring">Example JSONL and optional fields</summary>
-        <p className="mt-2">Keep IDs stable across versions. Bluefold trims outer whitespace before comparing answers.</p>
+        <p className="mt-2">Keep IDs stable across versions. Loopomi trims outer whitespace before comparing answers.</p>
         <pre className="my-2 overflow-auto rounded-md bg-muted p-3 text-xs">{'{"id":"R1","prompt":"Refund with no receipt?","expected":"unknown","response":"settled"}\n{"id":"R2","prompt":"Receipt confirms settlement.","expected":"settled","response":"settled"}'}</pre>
         <p className="text-muted-foreground">Optional fields include <code>verdict</code> (pass, fail or unknown), <code>capped</code> (true for truncation), <code>durationMs</code>, <code>generationMs</code>, <code>costUsd</code>, <code>inputTokens</code> and <code>outputTokens</code>. A failed check overrides a matching answer. Set <code>simulated</code> to true on every row for examples.</p>
         <CheckGuide />

@@ -19,7 +19,7 @@ function handshake(line, version) {
 function persistentRuntime(folder, data) {
   const digest = crypto.createHash("sha256")
     .update(fs.readFileSync(path.join(folder, "bluefold-runtime.json")))
-    .update(fs.readFileSync(path.join(folder, "lib/python3.12/site-packages", "bluefold-" + require("./package.json").version + ".dist-info", "RECORD")))
+    .update(fs.readFileSync(path.join(folder, "lib/python3.12/site-packages", "loopomi-" + require("./package.json").version + ".dist-info", "RECORD")))
     .digest("hex")
   const base = path.join(data, "bluefold")
   const cached = path.join(base, "runtime-" + digest)
@@ -134,7 +134,7 @@ function start(resources, wsl, version, disconnected, update, own) {
         resolve(received.url)
       } catch {
         stop()
-        reject(Error("Bluefold could not verify the local service."))
+        reject(Error("Loopomi could not verify the local service."))
       }
     })
   })

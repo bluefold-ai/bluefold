@@ -63,7 +63,7 @@ try {
       if (match) resolve(match[1])
     })
     backend.on("error", reject)
-    backend.once("exit", () => reject(Error("Could not start Bluefold")))
+    backend.once("exit", () => reject(Error("Could not start Loopomi")))
   })
   browser = await chromium.launch()
   page = await browser.newPage({ viewport: { width: 1250, height: 850 }, userAgent: "Mozilla/5.0 (Macintosh) BluefoldDesktop/test" })

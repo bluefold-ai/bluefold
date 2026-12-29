@@ -1,7 +1,7 @@
 """Tools for the rest of the job: judging, watching, data and serving, and training tools we only list.
 
 Name, version, licence, hardware and purpose were read on each project's own pages on 2026-12-23: the README at the link,
-and PyPI, npm or the releases page for the version. lm-eval, Inspect and promptfoo have the version whose files Bluefold reads.
+and PyPI, npm or the releases page for the version. lm-eval, Inspect and promptfoo have the version whose files Loopomi reads.
 """
 
 GITHUB = "https://github.com/"

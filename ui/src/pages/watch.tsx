@@ -51,7 +51,7 @@ function Choose() {
           })}>Choose folder</Button>}
           <Button type="submit" className="h-field" disabled={!text.trim()}><FolderOpen aria-hidden="true" />Open</Button></div>
         <ProblemNote problem={choose.problem} />
-        <p className="text-xs leading-5 text-muted-foreground">Bluefold reads logs and nearby training configs or scripts locally. It does not run code, edit files or connect to a GPU.</p>
+        <p className="text-xs leading-5 text-muted-foreground">Loopomi reads logs and nearby training configs or scripts locally. It does not run code, edit files or connect to a GPU.</p>
         <details className="text-xm text-muted-foreground">
           <summary className="w-fit cursor-pointer focus-ring">Supported training logs</summary>
           <p className="mt-1">TensorBoard, MLflow, Trackio, trainer_state.json, or JSON and CSV rows with a step number. Open a DeepSpeed or Megatron-LM console log as a .log or .txt file. Other supported logs include those from verl, OpenRLHF, NeMo RL, LlamaFactory, ms-swift, Axolotl and TRL.</p>

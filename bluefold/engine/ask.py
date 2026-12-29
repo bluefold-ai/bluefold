@@ -32,7 +32,7 @@ def subject(model=None, revision=None, project=None, run=None, base=False, tool=
         runs = [t for t in ("mlx-lm", "trl", *tools.ADAPTERS) if tools.TOOLS[t]["label"] == tools.RUNS]
         able = runs if tool is None else [t for t in runs if t == tool]
         if not able:
-            raise Problem(f"Bluefold does not answer with {tools.known(tool)['name']}", "not_supported")
+            raise Problem(f"Loopomi does not answer with {tools.known(tool)['name']}", "not_supported")
         found = next((t for t in able if tools.can_run(t) is None and tools.ready(t)), None)
         if not found:
             raise Problem("Install TRL or MLX-LM first" if tool is None else f"Install {tools.known(tool)['name']} first", "not_installed")
@@ -44,7 +44,7 @@ def subject(model=None, revision=None, project=None, run=None, base=False, tool=
         made = project.made(run)
         job = read_json(folder / "job.json")
         if not job or made["origin"] != "made here":
-            raise Problem(f"{run} was made elsewhere, so Bluefold does not know how to load it", "not_supported")
+            raise Problem(f"{run} was made elsewhere, so Loopomi does not know how to load it", "not_supported")
         name, commit, source = models.here(job["base"]["model"], job["base"]["revision"])
         if think and job.get("thinking") == "off":
             raise Problem(f"{run} was trained without thinking, so it answers without it. Ask the model by its name, or make a run with thinking")

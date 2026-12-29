@@ -12,7 +12,7 @@ const home = realpathSync(mkdtempSync(join(tmpdir(), "bluefold-inference-local-"
 const screens = process.argv[2]
 if (screens) mkdirSync(screens, { recursive: true })
 const env = { HOME: home, BLUEFOLD_HOME: join(home, ".bluefold"), PATH: "/usr/bin:/bin", UV_OFFLINE: "1" }
-const backend = spawn(join(root, ".venv/bin/bluefold"), ["open", "--no-browser", "--port", "0"], { cwd: home, env })
+const backend = spawn(join(root, ".venv/bin/loopomi"), ["open", "--no-browser", "--port", "0"], { cwd: home, env })
 let browser, page
 try {
   const address = await new Promise((resolve, reject) => {
@@ -30,6 +30,7 @@ try {
     "client_preferences", "set_client_preferences", "benchmark_example"])
   browser = await chromium.launch()
   page = await browser.newPage({ viewport: { width: 1250, height: 850 } })
+  await page.clock.install()
   page.setDefaultTimeout(13000)
   page.on("pageerror", error => errors.push(error.message))
   await page.route("**/*", route => {
@@ -71,6 +72,55 @@ try {
   assert.equal(await button("Verify recommendation").count(), 0)
   await shot("example")
   const dialog = page.getByRole("dialog")
+
+  // Advance reading time only. Each step waits for the real offline API results.
+  await button("Watch investigation").click()
+  const investigation = role("region", "Inference investigation")
+  const activeStep = investigation.locator('[aria-current="step"]')
+  const advance = async (step, title) => {
+    await page.clock.fastForward(6000)
+    await heading(title)
+    assert.equal(await activeStep.innerText(), step)
+  }
+  await heading("Throughput by concurrency")
+  await button("Pause").click()
+  await page.clock.fastForward(6000)
+  assert.equal(await activeStep.innerText(), "Compare serving speeds")
+  await investigation.getByText("INT4 serves 24.32 requests/s at load 4.").waitFor()
+  await investigation.getByText("7/8 correct on INT4 vs. 8/8 on BF16").waitFor()
+  await button("Resume").click()
+  await advance("Check answer changes", "RF-001 · Answer regression")
+  assert.deepEqual(await investigation.locator("code").allTextContents(), ["settled", "settled", "pending"])
+  await advance("Trace slow requests", "BF16 · Request timing")
+  await investigation.getByText(/RF-004 and RF-006 finish late/).waitFor()
+  await investigation.getByText("First token · 246 ms and 244 ms").waitFor()
+  await advance("Test an intermediate load", "Test concurrency 3")
+  await investigation.getByRole("row", { name: /4 255 ms 6\/8 11\.86/ }).waitFor()
+  await advance("Verify the result", "BF16 · Concurrency 3")
+  await investigation.getByText("14.29 correct answers/s within 250 ms").waitFor()
+  await investigation.getByText("8/8 correct · P95 189 ms · 0 regressions").waitFor()
+  await button("Replay").waitFor()
+  await button("Back to results").click()
+  await heading("Baseline at concurrency 2")
+
+  // Keep agent discovery in the browser. The test backend never sees a provider or an analysis request.
+  const discovery = new URL("/api/agents", address).href
+  await page.route(discovery, route => route.fulfill({ json: [] }))
+  allowed.add("benchmark_advisor_preview")
+  await button("Ask my agent").click()
+  await heading("Review this sweep")
+  const evidence = role("table", "Sweep evidence")
+  await evidence.getByRole("row", { name: /Baseline · 4 8 \/ 8 2 0 255 ms 15\.81 11\.86/ }).waitFor()
+  await evidence.getByRole("row", { name: /Candidate · 4 7 \/ 8 0 1 166 ms 24\.32/ }).waitFor()
+  await dialog.getByText("Exact message").click()
+  assert.doesNotMatch(await dialog.locator("pre").innerText(), /RF-001|settled|pending|Receipt 8B|INT4|BF16/)
+  assert.equal(await button("Analyze sweep").isDisabled(), true)
+  await button("Close").click()
+  await dialog.waitFor({ state: "hidden" })
+  allowed.delete("benchmark_advisor_preview")
+  await page.unroute(discovery)
+  assert.equal(calls.filter(name => name === "benchmark_advisor_preview").length, 1)
+
   await button("Explore metrics").click()
   await dialog.getByText("Baseline · 8/8 measured", {exact:true}).waitFor()
   await dialog.getByText("165 ms", {exact:true}).first().waitFor()
@@ -149,7 +199,7 @@ try {
   assert.equal(calls.filter(name => name === "benchmark_example").length, exampleCalls)
   assert.ok(!existsSync(join(env.BLUEFOLD_HOME, "projects.json")))
   assert.deepEqual(errors, [])
-  console.log("Offline inference passed. Checked goodput, a regression, a refined load, limits and local vLLM timings.")
+  console.log("Offline inference passed. Checked investigation playback, agent preview, goodput, a regression, a refined load, limits and local vLLM timings.")
 } catch (error) {
   if (page) console.error((await page.locator("body").innerText()).slice(-1400))
   throw error

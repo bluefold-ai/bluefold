@@ -65,13 +65,13 @@ function Setup({ project, trace }: { project: string; trace: Trace }) {
     <ProblemNote problem={list.problem ?? action.problem} />
     {!list.data && !list.problem ? <p role="status">Checking workflows…</p> : !options?.length ? <section className="grid min-w-0 gap-3">
       {patch && !list.problem && <p>No workflow accepts harness patches. Enable this option only for a program that implements <code>{patch.op}</code>.</p>}
-      <p>Add a trusted test program to <code>~/.bluefold/workflows.json</code> on the computer running Bluefold. Use absolute paths and a test account.</p>
+      <p>Add a trusted test program to <code>~/.bluefold/workflows.json</code> on the computer running Loopomi. Use absolute paths and a test account.</p>
       <CodeBlock label="Workflow configuration" title="workflows.json" code={JSON.stringify({ support: {
         name: "Support staging", command: ["/path/to/python", "/path/to/check.py"], harness: patch ? true : undefined
       } }, null, 2)} />
       {patch ? <p>Read <code>task</code>, <code>instruction</code> and <code>patch</code> as one JSON object from standard input. Apply the patch once. Return <code>response</code> and the exact patch in <code>appliedPatch</code> as JSON within 60 seconds.</p> :
         <p>Read one JSON object from standard input with <code>task</code> and <code>instruction</code>. Print one JSON object with <code>response</code>. Each process has 60 seconds.</p>}
-      {trace.example && patch?.op === "limit_retries" && <p>The Bluefold repository includes an offline refund example in <code>examples/harness_workflow/refund.py</code>.</p>}
+      {trace.example && patch?.op === "limit_retries" && <p>The Loopomi repository includes an offline refund example in <code>examples/harness_workflow/refund.py</code>.</p>}
       <Button size="sm" variant="outline" className="justify-self-start" onClick={list.reload}>Refresh workflows</Button>
     </section> : <>
       {patch && <p className="text-muted-foreground">Only workflows configured for harness patches are shown. Choose one that supports <code>{patch.op}</code>.</p>}
@@ -102,7 +102,7 @@ function Setup({ project, trace }: { project: string; trace: Trace }) {
           {packet.patch && <section aria-label="Harness patch" className="grid min-w-0 gap-2">
             <h3 className="font-medium">Harness patch</h3>
             <pre className="max-h-48 overflow-auto whitespace-pre-wrap rounded-md bg-muted p-3 text-xs">{JSON.stringify(packet.patch, null, 2)}</pre>
-            <p className="text-muted-foreground">The instruction describes this single change. Bluefold checks that the program reports the same patch on every run. Verify the behavior independently.</p>
+            <p className="text-muted-foreground">The instruction describes this single change. Loopomi checks that the program reports the same patch on every run. Verify the behavior independently.</p>
           </section>}
           <h3 className="font-medium">Task inputs · {packet.count}</h3>
           <ol tabIndex={0} aria-label="Workflow inputs" className="grid max-h-56 list-decimal gap-1.5 overflow-auto rounded-md border bg-muted/30 py-2 pr-3 pl-8 text-muted-foreground focus-ring-inset">{packet.inputs.map((s, i) => <li className="whitespace-pre-wrap" key={i}>{s}</li>)}</ol>
@@ -126,7 +126,7 @@ export default function Workflow({ project, trace }: { project: string; trace: T
     <PageHeader title="Workflow verification" description={trace.name + " · " + trace.version + (trace.example ? " · Sample tasks" : "")}
       actions={<Button asChild variant="ghost" size="sm"><a href={at("cycle", "verify", trace.id)}>Back to Verify</a></Button>} />
     {trace.changeReading && <ReadingMethod source={trace.changeReading} />}
-    {windows ? <p>Open Bluefold in WSL 2 to run a workflow.</p> : !trace.changeKind || trace.use !== "regression" ?
+    {windows ? <p>Open Loopomi in WSL 2 to run a workflow.</p> : !trace.changeKind || trace.use !== "regression" ?
       <p>Choose a regression case with a plan in Improve.</p> : <Setup key={trace.id + ":" + trace.revision} project={project} trace={trace} />}
   </div>
 }

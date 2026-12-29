@@ -209,7 +209,7 @@ class Runner:
     def run(self, task, instruction, *, check=None, patch=None, include_coverage=False):
         """Execute a fresh process for one case. No reference or previous answer is supplied."""
         if platforms.WINDOWS:
-            raise Problem("Open Bluefold in WSL 2 to run a local workflow.", "not_supported")
+            raise Problem("Open Loopomi in WSL 2 to run a local workflow.", "not_supported")
         if check is not None:
             check()
         if configured(self.id) != self:

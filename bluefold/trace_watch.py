@@ -155,8 +155,8 @@ def _collect(args):
 
 
 def main(argv=None):
-    parser = argparse.ArgumentParser(description="Save new completed traces from one local log while the Bluefold window is closed.")
-    parser.add_argument("--project", required=True, help="Existing Bluefold project folder")
+    parser = argparse.ArgumentParser(description="Save new completed traces from one local log while the Loopomi window is closed.")
+    parser.add_argument("--project", required=True, help="Existing Loopomi project folder")
     parser.add_argument("--path", required=True, help="Full path to a JSONL event stream or OTLP JSON file")
     parser.add_argument("--name", required=True, help="Name to show in Eval")
     parser.add_argument("--version", required=True, help="Agent version to show in Eval")

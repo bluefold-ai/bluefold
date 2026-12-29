@@ -115,7 +115,7 @@ def test_wins_and_average_must_agree(place):
     assert compare.judge(list(zip(old, new, strict=True)), 1, False)["verdict"] == "uncertain"
     found = two(place, old, new, "score")
     assert found["why"] == "average" and "says the opposite" in found["sentence"] and found["gain"] is None and found["needed"] is None
-    assert any("Bluefold took it as better" in n for n in found["notes"])
+    assert any("Loopomi took it as better" in n for n in found["notes"])
     assert two(place, [0.1 + 0.2] * 40, [0.3] * 40, "score")["same"] == 40  # a rounding error is no difference
     less = two(place, [2.0] * 40, [1.0] * 40, "score", lower_is_better=True)
     assert less["verdict"] == "better" and less["higherIsBetter"] is False and less["before"] == 2
@@ -237,7 +237,7 @@ def test_tables(place):
     with pytest.raises(Problem, match="the new one: v1, v2$") as e:
         api.compare(place / "four.json", project="p")
     assert e.value.detail == "v1\nv2"
-    # What `answers` gives for a run of Bluefold: `right` is the right answer, `matches` the verdict.
+    # What `answers` gives for a run of Loopomi: `right` is the right answer, `matches` the verdict.
     (place / "r.json").write_text(json.dumps([dict(id=str(i), question="q" + str(i), right="BILLING", response="x", matches=False) for i in range(3)]))
     assert results.read(place / "r.json").series[0].questions["0"].right == "BILLING"
     for text, message in (("id,correct\n1,maybe\n", "row 1: 'maybe' is neither"), ("a,b\n1,2\n", "It has: a, b"), ("id,correct\n1,yes\n1,no\n", "twice"), ("id,correct\n", "no rows|needs a column"),
@@ -255,7 +255,7 @@ def test_tables(place):
 
 
 def test_a_right_answer_of_yes_or_no_is_not_the_verdict(place):
-    """What `answers` gives for a run of Bluefold on a yes/no task."""
+    """What `answers` gives for a run of Loopomi on a yes/no task."""
     for name, good in (("old", 0), ("new", 20)):
         (place / f"{name}.json").write_text(json.dumps([dict(id=str(i), question=f"q{i}", right="yes" if i % 2 else "no", response="x", matches=i < good) for i in range(40)]))
     found = api.compare(place / "old.json", place / "new.json", project="p")

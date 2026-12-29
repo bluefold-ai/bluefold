@@ -33,7 +33,7 @@ def test_training_recipe_archive(method, stage, loss, tuning, tmp_path, monkeypa
     assert not list(workspace.iterdir())
     assert result["version"] == "0.9.5"
     assert api.training_recipe(BASE | options) == result
-    assert result["filename"] == f"bluefold-{method}-{tuning}.zip"
+    assert result["filename"] == f"loopomi-{method}-{tuning}.zip"
     with ZipFile(io.BytesIO(base64.b64decode(result["archive"], validate=True))) as archive:
         assert set(archive.namelist()) == {"train.json", "dataset_info.json", "README.md", "schema.example.jsonl"}
         assert {name: archive.read(name).decode() for name in archive.namelist()} == result["files"]
@@ -76,9 +76,9 @@ def test_batch_plan_and_objective_overrides():
     assert config["learning_rate"] == 0.00003 and config["lr_scheduler_type"] == "linear"
     assert config["warmup_ratio"] == 0.03 and config["cutoff_len"] == 512 and config["seed"] == 123
     assert config["lora_rank"] == 16 and config["lora_alpha"] == 32 and config["lora_dropout"] == 0.2
-    assert list(catalog) == ["bluefold_train"] and "eval_dataset" not in config
+    assert list(catalog) == ["loopomi_train"] and "eval_dataset" not in config
     assert set(example) == {"question", "winner", "loser"}
-    assert catalog["bluefold_train"]["columns"] == {"prompt": "question", "chosen": "winner", "rejected": "loser"}
+    assert catalog["loopomi_train"]["columns"] == {"prompt": "question", "chosen": "winner", "rejected": "loser"}
 
 
 def test_optional_objective_controls():

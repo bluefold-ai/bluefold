@@ -32,7 +32,7 @@ const PaperText = lazy(() => import("@/parts/paper-text").catch(() => ({
     .map(s => [s.heading, ...s.paragraphs].join("\n\n")).join("\n\n")}</div>),
 })))
 
-// PDF.js and Defuddle are large, so they are only loaded when something is opened. After an update of Bluefold, a window that is still open asks for a file that is gone.
+// PDF.js and Defuddle are large, so they are only loaded when something is opened. After an update of Loopomi, a window that is still open asks for a file that is gone.
 const Pdf = lazy<typeof import("@/parts/pdf").default>(() => import("@/parts/pdf").catch(() => ({
   default: ({ lead }) => <div className="flex items-center gap-1 px-3 py-1.5 text-xm">{lead}<span role="alert" className="shrink-0">Reload the window to read this paper.</span></div>,
 })))
@@ -40,7 +40,7 @@ const Article = lazy<typeof import("@/parts/post").default>(() => import("@/part
 
 export function ResearchNotice({ local }: { local?: boolean }) {
   return <p className="text-xs leading-5 text-muted-foreground">
-    {local ? "Local model." : "Your provider may charge for reviews."} Your agent gets only the topic, titles, IDs, dates and abstracts. Bluefold leaves notes, project files and full articles out of the request.
+    {local ? "Local model." : "Your provider may charge for reviews."} Your agent gets only the topic, titles, IDs, dates and abstracts. Loopomi leaves notes, project files and full articles out of the request.
   </p>
 }
 
@@ -74,7 +74,7 @@ function StudyGuide({ guide }: { guide: Guide }) {
     <blockquote className="border-l-2 border-border pl-4 text-muted-foreground">“{guide.evidence}”</blockquote>
     <div><h3 className="font-medium">Experiment to try</h3><p className="reading-copy">{guide.experiment}</p></div>
     <div><h3 className="font-medium">What to verify</h3><p className="reading-copy">{guide.limitation}</p></div>
-    <p className="text-xs text-muted-foreground">Bluefold checked that the excerpt occurs in the abstract. The agent’s interpretation and proposed experiment need independent verification.</p>
+    <p className="text-xs text-muted-foreground">Loopomi checked that the excerpt occurs in the abstract. The agent’s interpretation and proposed experiment need independent verification.</p>
   </section>
 }
 
@@ -486,7 +486,7 @@ export function PostReader({ project, post, saved, back, refresh, save, anchor, 
         <p ref={summary} data-reading-text="" className="reading-copy">{post.summary}</p>
         <Button size="sm" className="mt-5" variant="outline" onClick={() => setShowSummary(false)}>Read full post</Button>
       </>}
-      {!showSummary && page && <Suspense><Article offline={cached} html={page} id={post.id} url={post.url} failed={<p className="text-sm">Bluefold found no article in this page. Use Original to read it in the browser.</p>} /></Suspense>}
+      {!showSummary && page && <Suspense><Article offline={cached} html={page} id={post.id} url={post.url} failed={<p className="text-sm">Loopomi found no article in this page. Use Original to read it in the browser.</p>} /></Suspense>}
     </ReadingPane>
     {asking}
   </div>

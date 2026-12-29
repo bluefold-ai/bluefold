@@ -66,7 +66,7 @@ export function RepeatTrials({ project, baseline, strict, close }: { project: st
       }}>
         <DialogHeader>
           <DialogTitle>Check repeatability</DialogTitle>
-          <DialogDescription className="[overflow-wrap:anywhere]">Use independent runs of one configuration. Reset the environment each time. Bluefold compares each response to the reference in {baseline} without saving your trial file.</DialogDescription>
+          <DialogDescription className="[overflow-wrap:anywhere]">Use independent runs of one configuration. Reset the environment each time. Loopomi compares each response to the reference in {baseline} without saving your trial file.</DialogDescription>
         </DialogHeader>
         <Field>
           <FieldLabel htmlFor="trial-file">Trials file</FieldLabel>

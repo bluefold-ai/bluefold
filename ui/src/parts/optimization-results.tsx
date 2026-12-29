@@ -1,3 +1,4 @@
+import { BenchmarkAdvisor } from "./benchmark-advisor"
 import { useState } from "react"
 import { Check, ChevronDown } from "lucide-react"
 import { SectionHeader } from "@/components/ui/page-header"
@@ -348,6 +349,7 @@ export function OptimizationResults({ data: original, names, stale, reviewSweep,
         labels[best.side] + " at concurrency " + best.level : "No recommendation"}
         actions={data.complete && !stale && !editing && <>
           {review && <Button variant="ghost" size="sm" disabled={busy} onClick={() => apply()}>Restore original</Button>}
+          <BenchmarkAdvisor project={props.project} id={props.id} settings={settings} busy={busy} />
           <Button size="sm" variant="outline" disabled={busy} onClick={() => edit(true)}>Adjust limits</Button>
           {best && reviewSweep && <Button size="sm" disabled={busy} onClick={() => reviewSweep(settings)}>Verify recommendation</Button>}
         </>}

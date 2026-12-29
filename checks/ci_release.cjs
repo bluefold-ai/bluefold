@@ -2,7 +2,7 @@
 const assert = require("node:assert/strict")
 const { execFileSync } = require("node:child_process")
 const fs = require("node:fs")
-const { names, validateManifest, newer } = require("../desktop/update-feed.cjs")
+const { names, validateManifest, newer, manifestName } = require("../desktop/update-feed.cjs")
 const index = fs.readFileSync(require.resolve("../site/updates.json"))
 assert.ok(index.length <= 1024, "The desktop limits the update index to 1 KiB.")
 const feed = JSON.parse(index.toString("utf8"))
@@ -61,11 +61,11 @@ function notes() {
   return [
     changes.replaceAll("](docs/", "](" + docs),
     "[Workflow guide](" + docs + "eval.md) · [Desktop guide](" + docs + "desktop.md)",
-    ...(patch ? ["Install from **Settings → Updates** and restart Bluefold. New users can install the desktop below first.",
+    ...(patch ? ["Install from **Settings → Updates** and restart Loopomi. New users can install the desktop below first.",
       "[Desktop checksums](" + installers + "SHA256SUMS)"] : []),
     "### Download" + (patch ? " · Desktop " + desktop : ""),
     table + "\n| Python | [Wheel](" + download + packages[0] + ") |",
-    "[" + (patch ? "Wheel SHA-256" : "SHA-256 checksums") + "](" + download + "SHA256SUMS) · [Signed update manifest](" + download + "Bluefold-update.json)"
+    "[" + (patch ? "Wheel SHA-256" : "SHA-256 checksums") + "](" + download + "SHA256SUMS) · [Signed update manifest](" + download + manifestName(version) + ")"
   ].join("\n\n")
 }
 
@@ -114,7 +114,7 @@ function stage(body, { paths, files }) {
   const matches = api("releases?per_page=100", "--paginate", "--slurp").flat().filter(r => r.tag_name === tag)
   assert.ok(matches.length <= 1, "Ambiguous GitHub release")
   const draft = matches[0] || JSON.parse(gh(["api", "repos/" + repo + "/releases", "--method", "POST", "--input", "-"],
-    JSON.stringify({ tag_name: tag, target_commitish: sha, name: "Bluefold " + version, body, draft: true })))
+    JSON.stringify({ tag_name: tag, target_commitish: sha, name: "Loopomi " + version, body, draft: true })))
   function missing() {
     const release = api("releases/" + draft.id)
     assert.ok(release.draft && !release.prerelease && release.tag_name === tag && release.target_commitish === sha,
@@ -159,7 +159,7 @@ if (command === "validate") {
   if (!main && process.env.GITHUB_EVENT_NAME !== "workflow_dispatch") checkTag()
   if (process.env.GITHUB_OUTPUT) fs.appendFileSync(process.env.GITHUB_OUTPUT, "build=" + build + "\n")
   if (!build) console.log("Running checks only. No new release to prepare.")
-  console.log("Bluefold", version, patch ? "application patch" : "desktop", "runtime", runtime)
+  console.log("Loopomi", version, patch ? "application patch" : "desktop", "runtime", runtime)
 } else if (command === "checksums") collect(false)
 else if (command === "verify") collect(true)
 else if (command === "draft") stage(notes(), collect(true))

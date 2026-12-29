@@ -44,7 +44,7 @@ def _counts(report):
 
 
 def text(report):
-    lines = ["Bluefold regression  " + report["status"].upper(), _counts(report), ""]
+    lines = ["Loopomi regression  " + report["status"].upper(), _counts(report), ""]
     for label, a, b in _metrics(report):
         if a != "n/a" or b != "n/a":
             lines.append(f"{label:<22} {a} -> {b}")
@@ -65,8 +65,8 @@ def text(report):
 
 def markdown(report):
     if report["status"] == "invalid":
-        return "# Bluefold regression\n\n**INVALID**\n\nCheck the inputs and regression policy before retrying.\n"
-    lines = ["# Bluefold regression", "", f"**{report['status'].upper()}**", "", _counts(report), "",
+        return "# Loopomi regression\n\n**INVALID**\n\nCheck the inputs and regression policy before retrying.\n"
+    lines = ["# Loopomi regression", "", f"**{report['status'].upper()}**", "", _counts(report), "",
              "| Measure | Baseline | Candidate |", "| --- | ---: | ---: |"]
     lines.extend(f"| {label} | {a} | {b} |" for label, a, b in _metrics(report))
     if any(report[side]["attempts"] > 1 for side in ("before", "after")):
@@ -83,11 +83,11 @@ def markdown(report):
 
 def junit(report):
     checks = report.get("checks", [dict(id="input", status="inconclusive", message="Invalid inputs or policy.")])
-    suite = ET.Element("testsuite", name="Bluefold regression", tests=str(len(checks)),
+    suite = ET.Element("testsuite", name="Loopomi regression", tests=str(len(checks)),
                        failures=str(sum(c["status"] == "failed" for c in checks)),
                        errors=str(sum(c["status"] == "inconclusive" for c in checks)))
     for check in checks:
-        test = ET.SubElement(suite, "testcase", classname="bluefold.regression", name=check["id"])
+        test = ET.SubElement(suite, "testcase", classname="loopomi.regression", name=check["id"])
         if check["status"] != "passed":
             tag = "failure" if check["status"] == "failed" else "error"
             ET.SubElement(test, tag, type=check["status"], message=check["message"])
@@ -115,11 +115,13 @@ def save(report, args):
         if path.exists() and path.stat().st_size:
             # Rerunning CI in the same directory can replace a previous report.
             # A typo must not replace a project file or an unrelated document.
-            prefix = (b"# Bluefold regression\n\n**" if render is markdown else
-                      b'<testsuite name="Bluefold regression" tests="')
+            prefix = (b"# Loopomi regression\n\n**" if render is markdown else
+                      b'<testsuite name="Loopomi regression" tests="')
             with path.open("rb") as file:
-                if file.read(len(prefix)) != prefix:
-                    raise Problem("Choose new output files or existing Bluefold reports.")
+                # Keep CI reruns working with reports produced before the rename.
+                legacy = prefix.replace(b"Loopomi", b"Bluefold")
+                if not file.read(max(len(prefix), len(legacy))).startswith((prefix, legacy)):
+                    raise Problem("Choose new output files or existing Loopomi reports.")
         protected.append(path)
         outputs.append((path, data))
     # Stage every file before replacing any previous result. A missing or

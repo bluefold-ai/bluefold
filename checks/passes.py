@@ -37,7 +37,7 @@ def follow(tool, minutes):
 def check(tool):
     row, looks, rows, end = follow(tool, 30)
     assert row["state"] == "finished" and row["settings"]["epochs"] == 20 and row["step"] == row["totalSteps"] == 200, row
-    # With so few rows the practice loss may rise a little at the end, and Bluefold says so. That is not about the time.
+    # With so few rows the practice loss may rise a little at the end, and Loopomi says so. That is not about the time.
     others = {w for x in looks for w in x["warnings"]}
     assert not any("limit" in w for w in others) and not any(x["state"] == "stalled" for x in looks), (others, looks)
     assert [r["step"] for r in rows if "loss" in r] == list(range(1, 201)), rows

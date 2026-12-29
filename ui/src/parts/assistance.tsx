@@ -182,7 +182,7 @@ export function PromptTrial({ project, trace, versions }: { project: string; tra
   useEffect(() => { approve("") }, [token])
   const ready = preview.data && target && !versions.includes(target) && active && token === consent
   return <section className="grid min-w-0 gap-4 text-xm" aria-label="Prompt simulation">
-    <p>Try the saved instruction on recorded inputs. Bluefold submits one text request to the selected agent. It scores the returned answers locally, without replaying the original tools.</p>
+    <p>Try the saved instruction on recorded inputs. Loopomi submits one text request to the selected agent. It scores the returned answers locally, without replaying the original tools.</p>
     <label className="flex flex-wrap items-center gap-2">Inputs
       <select className="h-7 rounded-md border border-border bg-background px-2" disabled={act.going} value={scope}
         onChange={e => { setScope(e.target.value); approve(""); act.clear() }}>

@@ -1,4 +1,4 @@
-"""Merge reviewed Bluefold branches. Run from the target checkout. See CONTRIBUTING.md."""
+"""Merge reviewed Loopomi branches. Run from the target checkout. See CONTRIBUTING.md."""
 
 import argparse
 import os
@@ -87,7 +87,7 @@ def no_untracked():
 
 
 def finish(sync, push):
-    require(pending().is_file() and pending().read_text() == merge_id(), "No matching Bluefold merge in progress.")
+    require(pending().is_file() and pending().read_text() == merge_id(), "No matching Loopomi merge in progress.")
     base, incoming = revision("HEAD"), revision("MERGE_HEAD")
     if push:
         require(not sync and base == revision("refs/remotes/origin/main"), "Push requires main based on origin/main.")

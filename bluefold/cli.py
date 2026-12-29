@@ -1,4 +1,4 @@
-"""The bluefold command. The engine's commands, with the parts Bluefold adds. Everything goes through api.py."""
+"""The loopomi command. The engine's commands, with the parts Loopomi adds. Everything goes through api.py."""
 
 import argparse
 import shlex
@@ -36,11 +36,11 @@ def cmd_run(a):
         return cli.cmd_run(a)
     api.start(a.project, a.run, on=a.on)
     if a.detach:
-        return show_json(dict(run=a.run, started=True)) if a.json else print(f"{a.run} goes to {a.on}. Follow it with: bluefold watch {a.run}")
+        return show_json(dict(run=a.run, started=True)) if a.json else print(f"{a.run} goes to {a.on}. Follow it with: loopomi watch {a.run}")
     try:
         status = cli.watch(a, a.run)
     except KeyboardInterrupt:
-        print(f"\nStopped watching. The run goes on. End it with: bluefold stop {a.run}", file=sys.stderr)
+        print(f"\nStopped watching. The run goes on. End it with: loopomi stop {a.run}", file=sys.stderr)
         return 130
     return int(status["state"] != "finished")
 
@@ -58,14 +58,14 @@ def cmd_new(a):
     if chosen and not a.json:
         print(f"With {tool['name']}. Choose another tool with --tool", flush=True)
     if not a.json and not a.on and not tool["installed"] and tool["runs"].get(a.method, {}).get("canRun"):
-        print(f"First: bluefold tools install {a.tool}", flush=True)
+        print(f"First: loopomi tools install {a.tool}", flush=True)
     return cli.cmd_new(a)
 
 
 def cmd_answer(a):
     cli.cmd_answer(a)
     if not a.json and not a.test and not a.base:
-        print(f"Next: bluefold improve {a.run}")
+        print(f"Next: loopomi improve {a.run}")
 
 
 def cmd_sample(a):
@@ -75,9 +75,9 @@ def cmd_sample(a):
         platforms.require_training()
         tool = a.tool or (first_tool() or {}).get("id")
         if not tool:
-            raise Problem("No training tool runs on this computer. Use your own graphics card: bluefold computers", "not_supported")
+            raise Problem("No training tool runs on this computer. Use your own graphics card: loopomi computers", "not_supported")
         done = follow(a, api.begin(a.project, tool=tool, **found))
-        return show_json(done) if a.json else print(f"{done['run']} has started with {tool}. Follow it with: bluefold watch {done['run']}")
+        return show_json(done) if a.json else print(f"{done['run']} has started with {tool}. Follow it with: loopomi watch {done['run']}")
     folder = Path(a.folder)
     folder.mkdir(parents=True, exist_ok=True)
     for part, file in found["files"].items():
@@ -87,7 +87,7 @@ def cmd_sample(a):
     if a.json:
         return show_json(dict(folder=str(folder), **found))
     print(f"Three files in {folder}: 220 training, 40 practice and 40 test rows, all made up\n"
-          f"  Try them with: bluefold new --train {folder}/train.jsonl --practice {folder}/practice.jsonl --test {folder}/test.jsonl \\\n"
+          f"  Try them with: loopomi new --train {folder}/train.jsonl --practice {folder}/practice.jsonl --test {folder}/test.jsonl \\\n"
           f"    --model {found['model']} --revision {found['revision']} \\\n    --system \"{found['system']}\" --epochs 1 --learning-rate 0.001 --max-new-tokens 8")  # fmt: skip
 
 
@@ -107,11 +107,11 @@ def cmd_agent_models(a):
     known = {m["id"]: m for m in found["models"]}
     table(list(known.values()), [("Model", lambda m: m["id"]), ("Name", lambda m: m["name"] + (" (default)" if m["default"] else "")), ("Effort", lambda m: ", ".join(e["level"] for e in m["efforts"]) or None)])
     own = any(e["model"] for m in found["models"] for e in m["efforts"])
-    print("\nChoose one with: bluefold improve RUN --agent " + a.agent + " --model ID" + ("\nEach effort has an id of its own, with its word in the place of the one above. All of them: bluefold agents models " + a.agent + " --json" if own else " --effort LEVEL" if any(m["efforts"] for m in found["models"]) else ""))
+    print("\nChoose one with: loopomi improve RUN --agent " + a.agent + " --model ID" + ("\nEach effort has an id of its own, with its word in the place of the one above. All of them: loopomi agents models " + a.agent + " --json" if own else " --effort LEVEL" if any(m["efforts"] for m in found["models"]) else ""))
 
 
 def cmd_agent_usage(a):
-    """How much of the plan is used, as the agent reports it, and what Bluefold itself asked."""
+    """How much of the plan is used, as the agent reports it, and what Loopomi itself asked."""
     found, own = api.agent_choices(a.agent, refresh="usage") if a.agent else None, api.agent_questions()
     if a.json:
         return show_json(dict(plan=found, bluefold=own))
@@ -125,15 +125,15 @@ def cmd_agent_usage(a):
         print()
     rows = [dict(m, agent=x["name"]) for x in own["agents"] if a.agent in (None, x["agent"]) for m in x["models"]]
     if not rows:
-        return print(f"No requests from Bluefold in the last {own['days']} days")
-    print(f"Requests from Bluefold in the last {own['days']} days")
+        return print(f"No requests from Loopomi in the last {own['days']} days")
+    print(f"Requests from Loopomi in the last {own['days']} days")
     table(rows, [("Agent", lambda r: r["agent"]), ("Model", lambda r: r["model"] or "default"), ("Requests", lambda r: r["questions"]), ("Tokens", tokens)])
 
 
 def cmd_servers(a):
     if a.action == "forget":
         if not a.name:
-            raise Problem("Give the agent ID from bluefold servers")
+            raise Problem("Give the agent ID from loopomi servers")
         api.forget_model_server(a.name)
         return show_json({"forgotten": a.name}) if a.json else print("Removed the saved connection.")
     if a.action == "add":
@@ -148,11 +148,11 @@ def cmd_servers(a):
         if a.json:
             return show_json(rows)
     if not rows:
-        return print("No saved model servers. Use bluefold servers add --help to connect one.")
+        return print("No saved model servers. Use loopomi servers add --help to connect one.")
     table(rows, [("Agent ID", lambda r: r["id"]), ("Name", lambda r: r["name"]),
                  ("Model", lambda r: r["models"][0]), ("Base URL", lambda r: r["address"]),
                  ("Key variable", lambda r: r["keyEnv"]), ("Status", lambda r: r["note"] or "Configured")])
-    print(f"To send a test request, run bluefold agents test {rows[0]['id']}")
+    print(f"To send a test request, run loopomi agents test {rows[0]['id']}")
 
 
 def cmd_agents(a):
@@ -160,11 +160,11 @@ def cmd_agents(a):
         return cmd_agent_usage(a)
     if a.action == "models":
         if not a.agent:
-            raise Problem("Which agent? For example: bluefold agents models claude")
+            raise Problem("Which agent? For example: loopomi agents models claude")
         return cmd_agent_models(a)
     if a.action == "test":
         if not a.agent:
-            raise Problem("Which agent? For example: bluefold agents test claude")
+            raise Problem("Which agent? For example: loopomi agents test claude")
         said = api.test_agent(a.agent, a.model, a.effort)
         return show_json(said) if a.json else print(f"{a.agent} answered in {said['seconds']:g} seconds" + (f" with {said['model']}" if said["model"] else "") + (". This system cannot close folders to it" if said["fenced"] is False else ""))
     rows = api.agents()
@@ -175,18 +175,18 @@ def cmd_agents(a):
                  ("Signed in", lambda r: signed[r["signedIn"]] if r["installed"] and r["kind"] == "program" else None), ("Offline", lambda r: "yes" if r["offline"] else "no"),
                  ("Paid by", lambda r: r["account"] if r["installed"] else None), ("Tested by us", lambda r: r["tested"] or "no"),
                  ("Next step", lambda r: r["link"] if not r["installed"] else r["signIn"] if r["signedIn"] is False else r["note"] if r["kind"] == "server" else None)])  # fmt: skip
-    print("\nOffline: works without internet, and nothing is sent to anybody. The others get settings, losses and counts, and Bluefold never sees your login.")
+    print("\nOffline: works without internet, and nothing is sent to anybody. The others get settings, losses and counts, and Loopomi never sees your login.")
 
 
 def cmd_tools(a):
-    """The engine installs and removes. The list and `show` say how each tool and Bluefold work together."""
+    """The engine installs and removes. The list and `show` say how each tool and Loopomi work together."""
     if a.action in ("install", "remove") or a.json and a.action == "list":
         return cli.cmd_tools(a)
     rows = api.tools()
     if a.action == "show":
         t = next((t for t in rows if t["id"] == a.tool), None)
         if not t:
-            raise Problem(f"Which tool? One of: {', '.join(t['id'] for t in rows)}" if not a.tool else f"No tool named {a.tool}. bluefold tools lists them", "not_found")
+            raise Problem(f"Which tool? One of: {', '.join(t['id'] for t in rows)}" if not a.tool else f"No tool named {a.tool}. loopomi tools lists them", "not_found")
         if a.json:
             return show_json(t)
         print(" ".join(filter(None, (t["name"], t["version"]))) + f": {t['label']}\n  {t['what']}\n  {' '.join(filter(None, (t['how'], t['connect'])))}")
@@ -195,9 +195,9 @@ def cmd_tools(a):
                 print(f"  {name}: {value}")
         return None
     rows = [t for t in rows if a.kind in (None, t["kind"])]
-    table(rows, [("Tool", lambda t: t["id"]), ("For", lambda t: t["kind"]), ("Version", lambda t: t["version"]), ("What Bluefold does", lambda t: t["label"]),
+    table(rows, [("Tool", lambda t: t["id"]), ("For", lambda t: t["kind"]), ("Version", lambda t: t["version"]), ("What Loopomi does", lambda t: t["label"]),
                  ("Installed", lambda t: cli.human(t["size"]) if t["installed"] else "older version" if t["versions"] else "no" if t["installable"] else None)])  # fmt: skip
-    print("\nHow one of them works with Bluefold: bluefold tools show lm-eval")
+    print("\nHow one of them works with Loopomi: loopomi tools show lm-eval")
 
 
 def cmd_merge(a):
@@ -206,7 +206,7 @@ def cmd_merge(a):
     if not found:
         task = api.merge(a.project, a.run)
         if a.detach:
-            return show_json(task) if a.json else print(f"Started. Follow it with: bluefold tasks watch {task['id']}")
+            return show_json(task) if a.json else print(f"Started. Follow it with: loopomi tasks watch {task['id']}")
         found = follow(a, task)
     if a.json:
         return show_json(found)
@@ -252,7 +252,7 @@ def cmd_carry_on(a):
 
 def follow_improvement(a, task):
     if a.detach:
-        return show_json(task) if a.json else print(f"Started. Follow it with: bluefold tasks watch {task['id']}")
+        return show_json(task) if a.json else print(f"Started. Follow it with: loopomi tasks watch {task['id']}")
     told, shown = 0, not a.json and sys.stderr.isatty()
     line = lambda text="": shown and print(f"\r{text:70}" + ("" if text else "\r"), end="", file=sys.stderr, flush=True)  # noqa: E731
     try:
@@ -269,9 +269,9 @@ def follow_improvement(a, task):
             time.sleep(1)
         result = follow(a, api.task(task["id"]))
     except KeyboardInterrupt:
-        print(f"\nStopped watching. It goes on. End it with: bluefold tasks cancel {task['id']}", file=sys.stderr)
+        print(f"\nStopped watching. It goes on. End it with: loopomi tasks cancel {task['id']}", file=sys.stderr)
         return 130
-    return show_json(result) if a.json else print(result["outcome"] + (f"\nNext: bluefold verdict {result['best']}" if result["best"] else ""))
+    return show_json(result) if a.json else print(result["outcome"] + (f"\nNext: loopomi verdict {result['best']}" if result["best"] else ""))
 
 
 def cmd_improvements(a):
@@ -291,7 +291,7 @@ def cmd_improvements(a):
     if a.json:
         return show_json(rows)
     if not rows:
-        return print("No improvements yet. Start with: bluefold improve RUN")
+        return print("No improvements yet. Start with: loopomi improve RUN")
     table(rows, [("Improvement", lambda r: r["id"]), ("State", lambda r: r["state"]), ("Agent", lambda r: r["agentName"]), ("From", lambda r: r["startingRun"]),
                  ("Runs", lambda r: len([x for x in r["rounds"] if x["run"]])), ("Best", lambda r: r["best"]), ("Made", lambda r: r["createdAt"][:16])])  # fmt: skip
 
@@ -312,7 +312,7 @@ def cmd_verdict(a):
 
 def cmd_computers(a):
     if a.action != "list" and not a.name or a.action == "add" and not a.host:
-        raise Problem("For example: bluefold computers add mybox me@192.168.1.20" if a.action == "add" else f"Which computer? For example: bluefold computers {a.action} mybox")
+        raise Problem("For example: loopomi computers add mybox me@192.168.1.20" if a.action == "add" else f"Which computer? For example: loopomi computers {a.action} mybox")
     if a.action == "forget":
         found = api.forget_computer(a.name)
         return show_json(found) if a.json else print(f"{a.name} is forgotten here. Nothing on it was changed")
@@ -320,7 +320,7 @@ def cmd_computers(a):
     if a.json:
         return show_json(rows if a.action == "list" else rows[0])
     if not rows:
-        return print("No computers yet. Add one you can reach with ssh: bluefold computers add mybox me@192.168.1.20")
+        return print("No computers yet. Add one you can reach with ssh: loopomi computers add mybox me@192.168.1.20")
     table(rows, [("Name", lambda r: r["name"]), ("Address", lambda r: r["host"]), ("System", lambda r: r["system"]), ("Cards", lambda r: ", ".join(f"{c['name']} {c['memory'] / 1024:.0f} GB" for c in r["cards"]) or "none"),
                  ("Free space", lambda r: cli.human(r["free"])), ("Seen", lambda r: r["seenAt"][:16]), ("", lambda r: r["trouble"])])  # fmt: skip
 
@@ -342,8 +342,8 @@ def cmd_split(a):
           + "".join(f"  {n}\n" for n in made["notes"]), end="")  # fmt: skip
     here, small = next((m["name"] for m in api.models() if m["chatTemplate"]), None), api.sample()["model"]
     if not here:
-        print(f"First: bluefold models download {small} --yes     (a very small one, or any other base model)")
-    print("Next: bluefold new " + " ".join(f"--{k} {shlex.quote(v)}" for k, v in files.items()) + (" --method dpo" if a.method == "dpo" else "") + f" --model {here or small}")
+        print(f"First: loopomi models download {small} --yes     (a very small one, or any other base model)")
+    print("Next: loopomi new " + " ".join(f"--{k} {shlex.quote(v)}" for k, v in files.items()) + (" --method dpo" if a.method == "dpo" else "") + f" --model {here or small}")
 
 
 def cmd_pack(a):
@@ -360,7 +360,7 @@ def cmd_unpack(a):
 
 def parser():
     p = cli.parser()
-    p.description = "Build better agents and models. Run experiments, evaluate agents and fine-tune models. Run bluefold without a command to open the app."
+    p.description = "Build better agents and models. Run experiments, evaluate agents and fine-tune models. Run loopomi without a command to open the app."
     sub = next(x for x in p._actions if isinstance(x, argparse._SubParsersAction))
     regression_cli.register(sub)
     common = argparse.ArgumentParser(add_help=False)
@@ -373,7 +373,7 @@ def parser():
         return s
 
     for name in ("new", "run"):
-        sub.choices[name].add_argument("--on", metavar="COMPUTER", help="train on a computer of your own, see: bluefold computers")
+        sub.choices[name].add_argument("--on", metavar="COMPUTER", help="train on a computer of your own, see: loopomi computers")
     sub.choices["run"].set_defaults(call=cmd_run)
     sub.choices["answer"].set_defaults(call=cmd_answer)
     sub.choices["new"].set_defaults(call=cmd_new, tool=None)
@@ -399,7 +399,7 @@ def parser():
     s.add_argument("name", nargs="?", help="display name to add, or agent ID to forget")
     s.add_argument("--base-url", help="HTTPS API base or local SSH forward, including /v1")
     s.add_argument("--model", help="model ID on the server")
-    s.add_argument("--key-env", help="optional environment variable name beginning with BLUEFOLD_GPU_")
+    s.add_argument("--key-env", help="optional environment variable name beginning with LOOPOMI_GPU_ (legacy BLUEFOLD_GPU_ is also supported)")
     s = add("agents", cmd_agents, "plan runs with a fixed plan, a coding agent, or a local or remote model")
     s.add_argument("action", nargs="?", choices=["list", "models", "usage", "test"], default="list", help="models: which ones it offers. usage: how much of your plan is used. Both ask the agent's own program")
     s.add_argument("agent", nargs="?")
@@ -407,17 +407,17 @@ def parser():
     s.add_argument("--effort", choices=LEVELS, help="how hard it thinks, if the model can choose")
     s = add("improve", cmd_improve, "plan the next runs from the numbers so far, and train them")
     s.add_argument("run", help="the run to start from")
-    s.add_argument("--agent", default="fixed", help="who plans, see: bluefold agents (default: a fixed plan without AI, which works offline)")
+    s.add_argument("--agent", default="fixed", help="who plans, see: loopomi agents (default: a fixed plan without AI, which works offline)")
     s.add_argument("--runs", type=int, default=3, help="at most this many new runs (default 3)")
     s.add_argument("--minutes", type=float, default=60, help="for all of them together (default 60)")
     s.add_argument("--goal", default="", help="what matters to you, in your own words. It is sent to the agent")
     s.add_argument("--examples", type=int, default=0, help="also send up to this many practice questions with their answers, and your system prompt (default 0)")
-    s.add_argument("--model", help="a model of that agent, see: bluefold agents models AGENT")
+    s.add_argument("--model", help="a model of that agent, see: loopomi agents models AGENT")
     s.add_argument("--effort", choices=LEVELS, help="how hard it thinks, if the model can choose")
     s.add_argument("--on", metavar="COMPUTER", help="train on a computer of your own")
     s.add_argument("--detach", action="store_true", help="return at once")
     s = add("carry-on", cmd_carry_on, "go on with an improvement that was stopped or interrupted")
-    s.add_argument("id", help="see: bluefold improvements")
+    s.add_argument("id", help="see: loopomi improvements")
     s.add_argument("--detach", action="store_true", help="return at once")
     s = add("improvements", cmd_improvements, "what agents have planned in this project, and what they were sent")
     s.add_argument("id", nargs="?")
@@ -441,7 +441,7 @@ def parser():
     s = add("split", cmd_split, "one file of examples (OpenAI, ShareGPT, Alpaca, Label Studio, Argilla, CSV and others) into training, practice and test")
     s.add_argument("file")
     s.add_argument("--method", choices=["sft", "dpo"], default="sft")
-    s = add("pack", cmd_pack, "make a folder that brings Bluefold, tools and models to a computer without internet")
+    s = add("pack", cmd_pack, "make a folder that brings Loopomi, tools and models to a computer without internet")
     s.add_argument("folder", help="a new folder, for example on a USB drive")
     s.add_argument("--tool", action="append", default=[], help="a training tool to bring. Repeat it for more")
     s.add_argument("--model", action="append", default=[], metavar="NAME[@REVISION]", help="a base model to bring. Repeat it for more")

@@ -51,7 +51,7 @@ def bare():
 
 def install():
     """An empty BLUEFOLD_HOME: cancel, two processes at once, a caller that disappears, remove."""
-    home = Path(tempfile.mkdtemp(prefix="bluefold check ")) / "Bluefold 主页"
+    home = Path(tempfile.mkdtemp(prefix="bluefold check ")) / "Loopomi 主页"
     try:
         view = lambda id: py(f"print(json.dumps(api.task({id!r})))", home)  # noqa: E731
         start = lambda tool, die="": py(f"print(json.dumps(api.install({tool!r}))){die}", home, **bare())  # noqa: E731

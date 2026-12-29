@@ -183,7 +183,7 @@ export default function NewRunPage({ project, runs, onChange, fromEval, fromFile
 
   const examples = (
     <>
-      <Part_ title="Data source" text={<>Bluefold saves a project copy and keeps the original data intact.{!windows && <span className="mt-2 block"><a href={at("examples")} className="underline underline-offset-2">Review Eval examples</a></span>}</>}>
+      <Part_ title="Data source" text={<>Loopomi saves a project copy and keeps the original data intact.{!windows && <span className="mt-2 block"><a href={at("examples")} className="underline underline-offset-2">Review Eval examples</a></span>}</>}>
         <div className="flex flex-wrap items-center justify-between gap-2">
           <Select disabled={reading.going} value={kind} onValueChange={next => reset(next)}>
             <SelectTrigger aria-label="Data source" className="w-full sm:w-60"><SelectValue /></SelectTrigger>
@@ -396,7 +396,7 @@ export default function NewRunPage({ project, runs, onChange, fromEval, fromFile
           <div className="flex flex-wrap items-center gap-3">
             <Button loading={beginning.going} disabled={!ready} onClick={() => start(true)}>{exportsJobs(tool) && !computer ? "Make the job" : "Start training"}</Button>
             {!exportsJobs(tool) && <Button variant="ghost" disabled={!ready || beginning.going} onClick={() => start(false)}>Prepare for later</Button>}
-            <span className="min-w-0 flex-1 basis-64 text-xm text-muted-foreground [overflow-wrap:anywhere]">{missing ?? (first.length ? `Requires internet. Bluefold ${first.join(" and ")}.` : `${count(rows ?? 0, "row")} · ${shortModel(model?.name ?? null)}`)}{!one && audit.data?.ready && !files?.test && " No test file for final verification."}</span>
+            <span className="min-w-0 flex-1 basis-64 text-xm text-muted-foreground [overflow-wrap:anywhere]">{missing ?? (first.length ? `Requires internet. Loopomi ${first.join(" and ")}.` : `${count(rows ?? 0, "row")} · ${shortModel(model?.name ?? null)}`)}{!one && audit.data?.ready && !files?.test && " No test file for final verification."}</span>
           </div>
         )}
       </div>

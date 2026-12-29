@@ -38,7 +38,7 @@ function Source({ name, history, update }: { name: string; history?: History; up
         <option value="file">Local export</option><option value="local">Local MLflow API</option>
       </select>
     </div>
-    {local && <p>Read this run and its metric history from http://127.0.0.1:5000. Confirm this is your MLflow server. Bluefold sends the run ID and metric keys without credentials.</p>}
+    {local && <p>Read this run and its metric history from http://127.0.0.1:5000. Confirm this is your MLflow server. Loopomi sends the run ID and metric keys without credentials.</p>}
     <Input aria-label={name + (local ? " run ID" : " file")} autoComplete="off" spellCheck={false}
       placeholder={local ? "MLflow run ID" : "~/mlflow.db or ~/history.csv"} value={value} disabled={action.going} onChange={e => reset(e.target.value)} />
     <div className="flex flex-wrap gap-2">

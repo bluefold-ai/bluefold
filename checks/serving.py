@@ -1,4 +1,4 @@
-"""One whole model in the programs that serve it, with the commands that Bluefold prints, word for word.
+"""One whole model in the programs that serve it, with the commands that Loopomi prints, word for word.
 
     python checks/serving.py PROJECT RUN
 
@@ -7,9 +7,9 @@ answers differently after every rounding. What is on the PATH is tried, and the 
 
     ollama          gets a folder of its own for its models, and is closed afterwards
     llama-server    also needs LLAMA_CPP, the folder with llama.cpp's source code, and a `python` that has the packages of its converter
-    mlx_lm.server   Bluefold's own MLX-LM is used if there is none on the PATH
+    mlx_lm.server   Loopomi's own MLX-LM is used if there is none on the PATH
 
-Every answer has to be the same as in Bluefold. Files these programs could not read were found this way, and by no other test.
+Every answer has to be the same as in Loopomi. Files these programs could not read were found this way, and by no other test.
 """
 
 import json
@@ -78,7 +78,7 @@ def compared(name, answer):
     want = {r["id"]: r["response"].strip() for r in rows("answers/practice.jsonl")}
     asked = {r["id"]: r["input"] if isinstance(r["input"], list) else [dict(role="user", content=r["input"])] for r in rows("questions/practice.jsonl")}
     same = sum(answer(turns).strip() == want[i] for i, turns in asked.items())
-    print(f"{name}: {same} of {len(asked)} practice answers are the same as in Bluefold", flush=True)
+    print(f"{name}: {same} of {len(asked)} practice answers are the same as in Loopomi", flush=True)
     return same == len(asked)
 
 

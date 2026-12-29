@@ -1,4 +1,4 @@
-"""Exercise the SQLite example end to end, including the external checks supplied to Bluefold."""
+"""Exercise the SQLite example end to end, including the external checks supplied to Loopomi."""
 
 import json
 import runpy

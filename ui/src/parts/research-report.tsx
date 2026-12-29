@@ -112,7 +112,7 @@ function download(report: ResearchReport) {
   const url = URL.createObjectURL(new Blob([lines.join("\n") + "\n"], { type: "text/markdown;charset=utf-8" }))
   const link = document.createElement("a")
   link.href = url
-  link.download = "bluefold-research.md"
+  link.download = "loopomi-research.md"
   link.click()
   setTimeout(() => URL.revokeObjectURL(url), 30000)
 }

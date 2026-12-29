@@ -1,6 +1,6 @@
-# Bluefold code of conduct
+# Loopomi code of conduct
 
-Everyone is welcome to ask a question, test an example or review a change. This applies to issues, pull requests and other Bluefold community spaces.
+Everyone is welcome to ask a question, test an example or review a change. This applies to issues, pull requests and other Loopomi community spaces.
 
 - Discuss the behavior you observed. Explain disagreements with a specific example and give the other person room to respond.
 - Respect people’s time, experience and right to decline an invitation. Harassment, discrimination, threats and personal attacks are unacceptable.
@@ -8,4 +8,4 @@ Everyone is welcome to ask a question, test an example or review a change. This 
 
 If a conversation crosses a line, use the report option on the GitHub comment or profile. Avoid reposting harmful material. Maintainers may hide comments, lock a thread or limit participation to protect contributors.
 
-For a security issue in Bluefold itself, use [private vulnerability reporting](SECURITY.md).
+For a security issue in Loopomi itself, use [private vulnerability reporting](SECURITY.md).

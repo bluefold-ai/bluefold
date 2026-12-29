@@ -40,7 +40,7 @@ for name in ("RF-018", "RF-014"):
         other = cases[name, "1.8"]
         api.record_iteration(project, plan["id"], plan["revision"], other["id"], other["revision"], "revise", "PRIVATE_DECISION")
 `], { cwd: place, env })
-const backend = spawn(join(root, ".venv/bin/bluefold"), ["open", "--no-browser", "--port", "0"], { cwd: place, env })
+const backend = spawn(join(root, ".venv/bin/loopomi"), ["open", "--no-browser", "--port", "0"], { cwd: place, env })
 let browser, page
 try {
   const address = await new Promise((resolve, reject) => {
