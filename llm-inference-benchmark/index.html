@@ -4,13 +4,13 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>LLM inference benchmark for latency and cost | Bluefold</title>
-  <meta name="description" content="Benchmark LLM inference across two endpoints. Compare P95 latency, throughput, and cost per correct answer, then see why the faster endpoint missed a refund.">
+  <meta name="description" content="Follow a simulated Bluefold investigation. Compare BF16 and INT4 replies, trace two late requests and test a new concurrency level under a 250 ms deadline.">
   <link rel="canonical" href="https://bluefold-ai.github.io/bluefold/llm-inference-benchmark/">
   <meta property="og:type" content="article">
   <meta property="og:url" content="https://bluefold-ai.github.io/bluefold/llm-inference-benchmark/">
   <meta property="og:title" content="LLM inference benchmark for latency and cost | Bluefold">
-  <meta property="og:description" content="Benchmark LLM inference across two endpoints. Compare P95 latency, throughput, and cost per correct answer, then see why the faster endpoint missed a refund.">
-  <meta property="og:image" content="https://bluefold-ai.github.io/bluefold/assets/inference.png">
+  <meta property="og:description" content="Follow a simulated Bluefold investigation. Compare BF16 and INT4 replies, trace two late requests and test a new concurrency level under a 250 ms deadline.">
+  <meta property="og:image" content="https://bluefold-ai.github.io/bluefold/assets/dark/inference.png">
   <meta property="og:image:alt" content="Benchmark results at concurrency 1, 2, and 4. The faster INT4 endpoint loses RF-001 at every load.">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="../icon.svg" type="image/svg+xml">
@@ -23,9 +23,9 @@
       "@type": "TechArticle",
       "datePublished": "2026-12-28",
       "headline": "How to benchmark LLM inference",
-      "description": "Benchmark LLM inference across two endpoints. Compare P95 latency, throughput, and cost per correct answer, then see why the faster endpoint missed a refund.",
+      "description": "Follow a simulated Bluefold investigation. Compare BF16 and INT4 replies, trace two late requests and test a new concurrency level under a 250 ms deadline.",
       "url": "https://bluefold-ai.github.io/bluefold/llm-inference-benchmark/",
-      "image": "https://bluefold-ai.github.io/bluefold/assets/inference.png",
+      "image": "https://bluefold-ai.github.io/bluefold/assets/dark/inference.png",
       "author": {"@type": "Organization", "name": "Bluefold", "url": "https://github.com/bluefold-ai"}
     }
   </script>
@@ -47,42 +47,45 @@
       <div class="opening">
         <div>
           <h1>How to benchmark <em>LLM inference</em></h1>
-          <p>One endpoint served 144 requests per second. The other served 83. The slower one was the only one to get all eight refunds right.</p>
-          <a class="outline" href="../assets/inference.png">View the benchmark results <span aria-hidden="true">→</span></a>
+          <p>Can we handle more requests under 250 ms without losing a correct answer?</p>
+          <a class="outline" href="../#inference">Watch Bluefold investigate <span aria-hidden="true">→</span></a>
         </div>
         <div class="results">
           <table>
-            <caption>Simulated endpoints · Four concurrent requests</caption>
-            <thead><tr><th scope="col">Metric</th><th scope="col">BF16</th><th scope="col">INT4</th></tr></thead>
+            <caption>Simulated replies · Concurrency 4</caption>
+            <thead><tr><th scope="col">Case</th><th scope="col">BF16</th><th scope="col">INT4</th></tr></thead>
             <tbody>
-              <tr><th scope="row">Throughput (req/s)</th><td>83.10</td><td>144.32</td></tr>
-              <tr><th scope="row">P95 latency (ms)</th><td>48.29</td><td>28.49</td></tr>
-              <tr><th scope="row">Correct answers</th><td>8/8</td><td>7/8</td></tr>
+              <tr><th scope="row">RF-001</th><td>settled · 215 ms</td><td><strong class="regressed">pending</strong> · 140 ms</td></tr>
+              <tr><th scope="row">RF-004</th><td>settled · <strong class="regressed">255 ms</strong></td><td>settled · 166 ms</td></tr>
+              <tr><th scope="row">RF-006</th><td>pending · <strong class="regressed">251 ms</strong></td><td>pending · 163 ms</td></tr>
             </tbody>
           </table>
-          <p>These numbers illustrate a decision on synthetic data. Real throughput depends on the model, server, hardware, and workload.</p>
+          <p>Bluefold flags three of eight cases. INT4 gets one refund wrong. BF16 returns two correct answers late.</p>
         </div>
       </div>
       <div class="method">
         <div>
-          <h2>Define what must stay correct</h2>
-          <p>In this LLM inference benchmark, the minimum pass rate is 80%. The faster endpoint scores 87.5%, yet it fails RF-001 at every load. The reference endpoint got that case right. Preserving every reference pass rules out the faster option.</p>
-          <p>To try the same idea without a model server, set a <strong>2 s</strong> deadline in the <a href="../#example">recorded refund demo</a>. Both versions now get four of eight answers right on time.</p>
-          <h2>Run the same workload at several loads</h2>
-          <p>The <a href="https://github.com/bluefold-ai/bluefold/blob/main/docs/remote-gpu.md#optimize-inference">development build</a> includes <strong>Inference → Optimize inference</strong>. Connect two deployed model endpoints. The BF16 and INT4 labels describe the variants you provide. Bluefold leaves their weights unchanged.</p>
+          <h2>Which answer changed?</h2>
+          <p>In the <a href="../#inference">desktop recording</a>, Bluefold pairs the replies for <strong>RF-001</strong>. The record says the refund cleared. BF16 answers <strong>settled</strong>. INT4 answers <strong>pending</strong> at every load. Its 7/8 score clears the 85% minimum, but it loses a case the baseline passed.</p>
+          <h2>Where did BF16 slow down?</h2>
+          <p>Bluefold traces two requests as concurrency rises from 2 to 4. RF-004 goes from 155 to 255 ms. RF-006 goes from 165 to 251 ms. Those two misses explain why raw throughput rises while goodput falls from 12.50 to 11.86 correct, on-time answers per second.</p>
+          <h2>What happens between those loads?</h2>
+          <p>Bluefold tests concurrency 3. It replays the same eight prompts on both simulated endpoints with the same 250 ms deadline.</p>
+          <p>This time RF-004 finishes in 188 ms and RF-006 in 166 ms. All eight answers are correct and on time. Goodput reaches <strong>14.29/s</strong>, up 14.3% from concurrency 2.</p>
+          <p>To reproduce the numbers offline, open <strong>Inference → Explore example</strong> in Bluefold. Under <strong>Adjust limits</strong>, choose <strong>Highest goodput</strong> and select <strong>Recalculate</strong>. Inspect the paired replies at concurrency 4, then select <strong>Try concurrency 3</strong>.</p>
+          <h2>Test your own endpoints</h2>
+          <p>Open <strong>Inference → Optimize inference</strong>. Connect two deployed endpoints <a href="https://github.com/bluefold-ai/bluefold/blob/main/docs/remote-gpu.md#optimize-inference">locally or over SSH</a>. The BF16 and INT4 labels describe the variants you provide. Bluefold leaves their weights unchanged.</p>
           <ol>
-            <li>Use the same prompts and grading rules for each endpoint. Record the hardware, model revision, cache state, and rates.</li>
-            <li>Try concurrency levels 1, 2, and 4. With eight cases, one repeat, and one warmup per endpoint per level, the preview should show 54 requests. Review the destinations and potential charges before running.</li>
-            <li>Use the baseline at the lowest concurrency as the reference. Compare the same cases at each load. Check P95 latency for slow replies and time to first token for streaming responsiveness.</li>
+            <li>Choose a representative workload with reference answers. Record the model revision, hardware, cache state and rates for each endpoint.</li>
+            <li>Set a latency limit and try concurrency 1, 2 and 4. Eight cases, one repeat and one warmup per endpoint at each load produce 54 requests. Review the destinations and potential charges before running.</li>
+            <li>Check lost answers and compare P95 latency, time to first token for streaming requests, and cost per pass. Bluefold divides the cost of all measured attempts, including failures, by the number of correct answers.</li>
+            <li>Choose <strong>Verify recommendation</strong> to preview a second sweep. Check that the same setting wins again before changing your deployment.</li>
           </ol>
-          <h2>Calculate cost per successful task</h2>
-          <p>Divide the cost of all measured attempts, including failures, by the number of correct answers. For example, a batch costing $0.14 with seven correct answers costs $0.02 per pass. With zero passes the metric is undefined.</p>
-          <p>Choose <strong>Adjust limits → Recalculate</strong> to test another latency target on saved measurements. Repeat the best settings on representative traffic before changing a deployment.</p>
-          <p>For a different way to cut token use, <a href="../paper/?k=3">compare three samples with five</a> on a recorded Qwen run in Bluefold Labs.</p>
+          <p>To explore token use, <a href="../#sampling">compare three samples with five</a> on a recorded Qwen run.</p>
         </div>
         <figure>
-          <a href="../assets/inference.png"><img src="../assets/inference.png" width="1250" height="820" alt="Benchmark results at concurrency 1, 2, and 4. The faster INT4 endpoint loses RF-001 at every load."></a>
-          <figcaption>The baseline at concurrency four has the lowest estimated cost per pass among qualifying settings. Select the image for the full results.</figcaption>
+          <a href="../assets/dark/inference.png"><img src="../assets/dark/inference.png" width="1250" height="820" alt="Benchmark results at concurrency 1, 2, and 4. The faster INT4 endpoint loses RF-001 at every load."></a>
+          <figcaption>Bluefold’s offline example recommends BF16 at concurrency 2 before testing 3. These simulated results illustrate the comparison. Measure your own workload before deploying.</figcaption>
         </figure>
       </div>
     </article>

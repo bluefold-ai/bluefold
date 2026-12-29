@@ -23,12 +23,12 @@ nav .nav-download svg{width:15px}
 nav .nav-download:hover,.primary:hover{color:#111;background:#dedfe2}
 .skip:focus{position:absolute;background:var(--paper);padding:10px;z-index:2}
 .hero{padding:64px 0 0;text-align:center}
-.hero>.wrap{padding-block:clamp(24px,2.9vw,48px) clamp(28px,3vw,48px)}
+.hero>.wrap{padding-block:clamp(14px,1.5vw,25px) clamp(19px,1.75vw,28px)}
 .whats-new{display:inline-flex;align-items:center;min-height:44px;gap:7px;color:#b7bbc4;font-size:13px;letter-spacing:0}
 .whats-new span{font-size:14px;color:var(--link)}
 .hero h1{font-size:clamp(38px,4.55vw,66px);text-wrap:balance;font-weight:440;line-height:1.08;letter-spacing:-.024em;margin:3px auto 0}
-.hero p{max-width:700px;font-size:clamp(17px,1.4vw,20px);line-height:1.5;letter-spacing:0;margin:22px auto 0;text-wrap:balance}
-.actions{align-items:start;gap:12px;margin-top:30px;flex-wrap:nowrap;font-size:14px}
+.hero p{max-width:850px;font-size:clamp(17px,1.4vw,20px);line-height:1.5;letter-spacing:0;margin:16px auto 0;text-wrap:balance}
+.actions{align-items:start;gap:12px;margin-top:24px;flex-wrap:nowrap;font-size:14px}
 .actions .primary,.actions .outline{height:45px;min-height:45px;justify-content:center;gap:8px;padding:0 16px;min-width:190px;border-radius:8px;font-weight:510;white-space:nowrap}
 .outline{border-color:#36383c}
 .outline:hover{background:#1d1e20}
@@ -44,19 +44,45 @@ nav .nav-download:hover,.primary:hover{color:#111;background:#dedfe2}
 #install>a{display:inline-flex;min-height:44px;align-items:center}
 
 #workflows{padding:0 0 clamp(40px,4vw,64px);scroll-margin-top:14px}
-#workflows>.wrap{width:min(91%,1310px)}
+#workflows>.wrap{width:min(91%,1100px)}
 .paths{display:flex;align-items:center;margin:0 auto 17px;width:fit-content;max-width:100%;border:1px solid #ffffff14;border-radius:12px;background:#17181a;padding:4px;gap:1px}
 .paths a{display:block;min-width:106px;text-align:center;padding:7px clamp(12px,1.15vw,21px);line-height:18px;font-size:13px;letter-spacing:0;white-space:nowrap;font-weight:460;color:var(--muted);border-radius:8px}
 .paths a:hover{color:#fff;text-decoration:none;background:#222326}
 .paths a[aria-current]{background:#2c2d30;color:white;box-shadow:inset 0 1px #ffffff08,0 1px 2px #0002}
 .path{scroll-margin-top:78px}
-.path:not([hidden])+.path:not([hidden]){margin-top:40px}
+.path video{display:block;width:100%;aspect-ratio:61/38;object-fit:contain;background:#1c1d20;border-radius:13px;box-shadow:0 0 0 1px #ffffff20,0 20px 60px -20px #000a}
+.paths a{position:relative;overflow:hidden}
+.paths a[aria-current]::after{content:"";position:absolute;left:0;bottom:0;height:2px;width:var(--played,0%);background:var(--link)}
+#playback{margin-inline:3px;padding:0;width:32px;height:32px;border:0;border-radius:50%;background:transparent;color:var(--muted)}
+#playback svg{display:block;margin:auto}
+#playback:hover{background:#2c2d30;color:white}
+.film-note{display:flex;align-items:baseline;justify-content:space-between;gap:18px;margin-top:16px;min-height:48px;color:#c3c7ce;font-size:15px}
+#film-link{flex:none;color:var(--muted);font-size:13px}
+#labs,#prefix-cache{border-top:1px solid var(--rule)}
+#labs>summary,#prefix-cache>summary{padding-block:24px;font-size:17px}
+#prefix-cache div.wrap{padding-bottom:36px}
+#prefix-cache p{max-width:78ch;margin:0 0 16px}
+.notebook{padding-block:38px;scroll-margin-top:18px}
+@media (max-width:700px){
+  .film-note{font-size:14px;min-height:90px;display:block}
+  #film-link{display:block;width:fit-content;margin-top:6px}
+  /* Keep the evidence legible at phone widths. The uncropped recording is linked below. */
+  .path{position:relative;overflow:hidden;aspect-ratio:1;border-radius:10px;box-shadow:0 0 0 1px #ffffff20}
+  .path video{position:absolute;max-width:none;border-radius:0;aspect-ratio:auto}
+  #inference video{width:239.5%;left:-133.4%;top:-28.4%}
+  @media(prefers-reduced-motion:no-preference){
+    #inference video{transition:left .46s ease-in-out}
+    #inference.task video{left:-37.9%}
+  }
+  #models video{width:202%;left:-33.5%;top:-16%}
+  #example video{width:169%;left:-34.5%;top:-2.5%}
+}
 .path-copy{text-align:center;margin:36px auto 0}
 .path-copy h3{font-size:clamp(23px,2vw,31px);font-weight:510;line-height:1.22}
 .path-copy p{max-width:62ch;margin:12px auto 6px;text-wrap:balance}
 .path-copy a,.detail a{display:inline-flex;align-items:center;gap:6px;min-height:44px;font-size:14px;font-weight:500}
 .path-copy a{margin-inline:12px}
-.path-image,.path>.demo{
+.path-image,.notebook>.demo{
   border-radius:14px;border:1px solid #ffffff1a;overflow:hidden;background:var(--surface);
   box-shadow:0 0 0 5px #0b0c0d,0 0 0 7px #26272a,0 -34px 105px -12px #a1bbff09,0 28px 90px -32px #000e;
 }
@@ -117,7 +143,7 @@ nav .nav-download:hover,.primary:hover{color:#111;background:#dedfe2}
   .whats-new span,.path-copy a span{transition:transform .16s}
   .whats-new:hover span,.path-copy a:hover span{transform:translateX(3px)}
   .paths a,.nav a{transition:background .16s,color .16s}
-  .path:not([hidden])>.demo{animation:unfold .35s ease-out both}
+  .notebook>.demo{animation:unfold .35s ease-out both}
   #trace li{animation:unfold .26s ease-out both}
   #trace li:nth-child(2){animation-delay:.07s}
   #trace li:nth-child(3){animation-delay:.14s}
@@ -152,7 +178,7 @@ nav .nav-download:hover,.primary:hover{color:#111;background:#dedfe2}
   .nav-download::before{content:"";position:absolute;inset:5px 0;z-index:-1;background:var(--ink);border-radius:8px}
   .nav nav a[href="#serving"]{display:none}
   .hero{padding-top:57px}
-  .hero>.wrap{padding-block:24px 27px}
+  .hero>.wrap{padding-block:14px 19px}
   .hero h1{font-size:clamp(27px,7.8vw,44px);max-width:21ch;line-height:1.08}
   .hero p{max-width:440px;font-size:16px;line-height:1.5;margin-top:17px}
   .actions{margin-top:23px;gap:10px}
@@ -165,7 +191,7 @@ nav .nav-download:hover,.primary:hover{color:#111;background:#dedfe2}
   .path-copy{margin-top:24px}
   .path-copy p{font-size:15px}
   .path-copy a{display:flex;justify-content:center}
-  .path-image,.path>.demo{border-radius:10px;box-shadow:0 0 0 3px var(--paper),0 0 0 4px var(--rule)}
+  .path-image,.notebook>.demo{border-radius:10px;box-shadow:0 0 0 3px var(--paper),0 0 0 4px var(--rule)}
   .window-bar{min-height:42px;gap:7px;padding:0 14px;font-size:12px}
   .window-bar i{width:9px;height:9px;box-shadow:14px 0 #ffbe3d,28px 0 #2fc746;margin-right:30px}
   .sample-label{font-size:11px}

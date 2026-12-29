@@ -48,7 +48,7 @@
         <div>
           <h1>AI agent evaluation <em>beyond the pass rate</em></h1>
           <p>The refund agent improved from 6/8 to 7/8. Would you ship it? Check the three answers that changed before you decide.</p>
-          <a class="outline" href="../#example">Try the eight refunds <span aria-hidden="true">→</span></a>
+          <a class="outline" href="../#refund-comparison">Try the eight refunds <span aria-hidden="true">→</span></a>
         </div>
         <div class="results">
           <table>
@@ -66,7 +66,7 @@
       <div class="method">
         <div>
           <h2>Trace the two identical replies</h2>
-          <p>Open the <a href="../#example">browser demo</a> and select <strong>RF-018</strong>. Both receipt lookups returned HTTP 503. Version 1.7 still said “settled.” Version 1.8 correctly returned “unknown” because it had no receipt.</p>
+          <p>Open the <a href="../#refund-comparison">browser demo</a> and select <strong>RF-018</strong>. Both receipt lookups returned HTTP 503. Version 1.7 still said “settled.” Version 1.8 correctly returned “unknown” because it had no receipt.</p>
           <p>Now select <strong>RF-012</strong>. The agent also changed its answer to “unknown” here, but this time the lookup returned a receipt confirming settlement. An evaluation that checks only the original failure would miss this regression.</p>
           <h2>Test a more specific rule</h2>
           <p>Try the instruction “Return unknown when both receipt lookups fail. If a receipt exists, report its status.” The demo compares two recorded versions. To see whether your own prompt works, run it on fresh inputs as well as the saved cases.</p>

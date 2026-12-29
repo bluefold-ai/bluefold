@@ -13,7 +13,7 @@
   <meta property="og:type" content="website">
   <meta property="og:description" content="An open-source desktop agent to optimize inference, fine-tune models, and verify agent changes.">
   <meta property="og:image" content="https://bluefold-ai.github.io/bluefold/assets/bluefold.png">
-  <meta property="og:image:alt" content="Bluefold — Build better inference, models, and agents. Qwen sampling comparison in Bluefold.">
+  <meta property="og:image:alt" content="Bluefold — Build better inference, models, and agents. Bluefold investigates a simulated inference workload.">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta name="twitter:card" content="summary_large_image">
@@ -87,14 +87,173 @@
       </div>
     </section>
     <section id="workflows" aria-labelledby="workflows-title">
-      <div class="wrap" id="labs">
-        <h2 id="workflows-title" class="sr">Explore Bluefold</h2>
-        <div class="paths" role="navigation" aria-label="Try a workflow">
-          <a href="#inference">Inference</a>
+      <div class="wrap">
+        <h2 id="workflows-title" class="sr">Watch Bluefold work</h2>
+        <div class="paths" role="navigation" aria-label="Desktop recordings">
+          <a href="#inference" aria-current="location">Inference</a>
           <a href="#models">Models</a>
           <a href="#example">Agents</a>
+          <button id="playback" type="button" aria-label="Pause recordings" hidden>
+            <svg aria-hidden="true" width="15" height="15" viewBox="0 0 16 16" fill="currentColor"><path d="M4 2h3v12H4zM10 2h3v12h-3z"/></svg>
+          </button>
         </div>
-        <section id="inference" class="path" aria-labelledby="inference-title">
+        <section id="inference" class="path" aria-labelledby="inference-question">
+          <h3 id="inference-question" class="sr">Can we serve more requests under 250 ms without losing a correct answer?</h3>
+          <video muted playsinline preload="none" poster="assets/demo/inference.webp"
+                 src="assets/demo/inference.mp4" aria-label="Bluefold compares BF16 and INT4, catches a wrong refund status, traces two late requests and retests BF16 at concurrency 3. All eight replies arrive on time and match their references.">
+            <a href="assets/demo/inference.mp4">Watch the inference recording</a>
+          </video>
+        </section>
+        <section id="models" class="path" aria-labelledby="models-question" hidden>
+          <h3 id="models-question" class="sr">Which checkpoint should we keep if training loss keeps falling?</h3>
+          <video muted playsinline preload="none" poster="assets/demo/models.webp"
+                 src="assets/demo/models.mp4" aria-label="Bluefold compares training and validation curves. From step 60 to step 120, training loss falls from 0.91 to 0.48 while validation loss rises from 1.07 to 1.26.">
+            <a href="assets/demo/models.mp4">Watch the models recording</a>
+          </video>
+        </section>
+        <section id="example" class="path" aria-labelledby="agents-question" hidden>
+          <h3 id="agents-question" class="sr">Why did the agent confirm a refund after two failed lookups?</h3>
+          <video muted playsinline preload="none" poster="assets/demo/agents.webp"
+                 src="assets/demo/agents.mp4" aria-label="Bluefold replays two HTTP 503 errors, tests an instruction to return unknown without a receipt and reviews three simulated rounds. All 24 checks pass, with limited evidence.">
+            <a href="assets/demo/agents.mp4">Watch the agents recording</a>
+          </video>
+        </section>
+        <div class="film-note">
+          <span id="commentary"></span>
+          <a id="film-link" href="assets/demo/inference.mp4" aria-label="Open inference recording">Full video <span aria-hidden="true">↗</span></a>
+        </div>
+        <noscript><a href="assets/demo/inference.mp4">Watch inference</a> · <a href="assets/demo/models.mp4">Watch models</a> · <a href="assets/demo/agents.mp4">Watch agents</a></noscript>
+      </div>
+    </section>
+    <section id="serving" class="showcase" aria-labelledby="serving-title">
+      <div class="wrap">
+        <div class="feature-text">
+          <div class="eyebrow">Inference</div>
+          <h2 id="serving-title">Why did the faster endpoint lose?</h2>
+          <p>At concurrency 4, INT4 serves 24.32 requests per second but gets a refund wrong. BF16 gets all eight right, yet two arrive late. Bluefold tests the missing point between 2 and 4 concurrent requests.</p>
+          <ul>
+            <li><strong>Compare two endpoints.</strong> Measure throughput, P95 latency and cost per correct answer locally or over SSH. You can also <a href="https://github.com/bluefold-ai/bluefold/blob/main/docs/serving-results.md">import vLLM, SGLang or AIPerf reports</a>.</li>
+            <li><strong>Trace the delay.</strong> RF-004 spends 246 of its 255 ms waiting for the first token. On your own server, check queue depth, GPU activity and kernel timings to investigate why.</li>
+            <li><strong>Test one change.</strong> At concurrency 3, BF16 answers all eight correctly within 250 ms. Goodput rises from 12.50 to 14.29 correct answers per second in this simulation.</li>
+          </ul>
+          <div class="feature-links">
+            <a href="llm-inference-benchmark/">Run a benchmark <span aria-hidden="true">→</span></a>
+            <a href="https://github.com/bluefold-ai/bluefold/blob/main/docs/remote-gpu.md">Use a remote GPU <span aria-hidden="true">↗</span></a>
+            <a href="https://github.com/bluefold-ai/bluefold/blob/main/docs/kernel-profiling.md">Profile a kernel <span aria-hidden="true">↗</span></a>
+          </div>
+        </div>
+        <a class="path-image" href="assets/dark/inference.png">
+          <img width="1250" height="820" loading="lazy" src="assets/dark/inference.png"
+               srcset="assets/preview/inference-750.webp 750w, assets/preview/inference-1250.webp 1250w"
+               sizes="(max-width: 920px) 90vw, 675px" alt="Open the simulated inference benchmark. The faster endpoint misses RF-001, passing seven of eight cases.">
+        </a>
+      </div>
+    </section>
+    <details id="prefix-cache">
+      <summary class="wrap">Local experiment · How much time does a shared prefix save?</summary>
+      <div class="wrap">
+        <p>In a separate MLX benchmark on an M4 Pro, reusing a 1,093-token prefix cut median time to first token from <strong>142.1 ms to 13.0 ms</strong>. Building the cache took 141.9 ms once. Qwen2.5 0.5B (4-bit) produced identical tokens for all 24 synthetic requests.</p>
+        <p>We ran each request three times per mode, one at a time, outside the desktop app. These model timings exclude tokenization, queueing and network latency.</p>
+        <div class="feature-links">
+          <a href="https://github.com/bluefold-ai/bluefold/tree/main/examples/inference/prefix-cache">Reproduce the experiment <span aria-hidden="true">↗</span></a>
+          <a href="https://github.com/bluefold-ai/bluefold/blob/main/examples/inference/prefix-cache/results.json">Inspect the timings <span aria-hidden="true">↗</span></a>
+        </div>
+      </div>
+    </details>
+    <section id="train" class="showcase" aria-labelledby="train-title">
+      <div class="wrap">
+        <div class="feature-text">
+          <div class="eyebrow">Models · Post-training</div>
+          <h2 id="train-title">Which checkpoint should you keep?</h2>
+          <p>In this simulated LoRA run, training loss keeps falling after step 60. Validation loss climbs from 1.07 to 1.26. Compare the answers before spending another GPU hour.</p>
+          <ul>
+            <li><strong>Check the data.</strong> Look for duplicated prompts and shared templates. Keep an independent test set for the final decision.</li>
+            <li><strong>Fine-tune a model.</strong> Run SFT or DPO with TRL, LlamaFactory or ms-swift. On Apple silicon, you can also run SFT with MLX-LM.</li>
+            <li><strong>Compare checkpoints.</strong> Check which answers changed. Compare loss curves from <a href="https://github.com/bluefold-ai/bluefold/blob/main/docs/training-integrations.md#compare-mlflow-and-wb">MLflow or W&amp;B exports</a>.</li>
+          </ul>
+          <div class="feature-links">
+            <a href="llm-fine-tuning/">Try fine-tuning <span aria-hidden="true">→</span></a>
+            <a href="https://github.com/bluefold-ai/bluefold/blob/main/docs/post-training.md">Inspect a run <span aria-hidden="true">↗</span></a>
+            <a href="labs/template-overlap/">Check the split <span aria-hidden="true">→</span></a>
+          </div>
+        </div>
+        <a class="path-image" href="assets/dark/training.png">
+          <img width="1250" height="820" loading="lazy" src="assets/dark/training.png"
+               srcset="assets/preview/training-750.webp 750w, assets/preview/training-1250.webp 1250w"
+               sizes="(max-width: 920px) 90vw, 675px" alt="Open full training report. The simulated LoRA run shows validation loss rising after step 60.">
+        </a>
+      </div>
+    </section>
+    <section id="desktop" class="tint" aria-labelledby="workspace-title">
+     <div class="wrap">
+      <div class="section-head">
+        <div><div class="eyebrow">Agents · Evaluation</div>
+          <h2 id="workspace-title">Which fix broke a passing case?</h2>
+        </div>
+        <p>In the simulated refund project, the score rises from 6/8 to 7/8. Follow the evidence from a failed tool call to the new regression in RF-012.</p>
+      </div>
+      <div class="tour">
+        <div class="choices">
+          <details name="tour" id="connect" open data-view="connect">
+            <summary><span aria-hidden="true">01</span>Trace a run</summary>
+            <p>Connect a Python function, import an OpenTelemetry trace or open a saved Codex or Claude Code session. A successful retry tells you the tool worked. Check the final answer too.</p>
+            <a href="https://github.com/bluefold-ai/bluefold/blob/main/docs/connect.md">Connect your agent <span aria-hidden="true">↗</span></a>
+          </details>
+          <details name="tour" id="evaluate" data-view="score">
+            <summary><span id="suite" aria-hidden="true">02</span>Evaluate</summary>
+            <p>Open the sample refund project. Version 1.7 passed six of eight cases. RF-018 failed after a tool error. RF-014 returned the wrong status. With RF-018 selected, choose <strong>Diagnose selected case</strong>.</p>
+            <a href="https://github.com/bluefold-ai/bluefold/blob/main/docs/eval.md#keep-a-regression-suite">Build your own test set <span aria-hidden="true">↗</span></a>
+          </details>
+          <details name="tour" id="diagnose" data-view="diagnose">
+            <summary><span aria-hidden="true">03</span>Diagnose</summary>
+            <p>Why did <code>settled</code> pass on RF-011 but fail on RF-018? RF-011 had a receipt. Both lookups failed on RF-018, so the expected answer was <code>unknown</code>.</p>
+            <a href="https://github.com/bluefold-ai/bluefold/blob/main/docs/eval.md#harness-diagnostics">Inspect the tool calls <span aria-hidden="true">↗</span></a>
+          </details>
+          <details name="tour" id="improve" data-view="improve">
+            <summary><span id="plan" aria-hidden="true">04</span>Improve</summary>
+            <p>Choose <strong>Plan a targeted change</strong>. Select <strong>Prompt</strong> and enter “Return unknown when both refund lookups fail.” Set an 85% pass goal and save the change.</p>
+            <a href="#experiment">Try a prompt experiment <span aria-hidden="true">↓</span></a>
+          </details>
+          <details name="tour" id="verify" data-view="verify">
+            <summary><span aria-hidden="true">05</span>Verify</summary>
+            <p>Choose <strong>Verify change</strong>. Version 1.8 passed 7/8 but broke RF-012. The comparison uses recorded answers. Run a prompt experiment to test your own change.</p>
+            <a href="#refund-comparison">Compare all eight cases <span aria-hidden="true">↓</span></a>
+            <a href="#stability">Check repeatability <span aria-hidden="true">↓</span></a>
+          </details>
+          <details id="more-views">
+            <summary>Experiments and history</summary>
+            <details name="tour" id="experiment" data-view="experiment">
+              <summary>Compare two prompts</summary>
+              <p>Use <strong>Improve → Prompt experiment</strong> to test your own instruction. Review both prompts and the inputs before sending them to your chosen agent.</p>
+              <a href="https://github.com/bluefold-ai/bluefold/blob/main/docs/eval.md#compare-two-prompts">Run a fresh comparison <span aria-hidden="true">↗</span></a>
+            </details>
+            <details name="tour" id="history" data-view="repeat">
+              <summary>Decision history</summary>
+              <p>Open <strong>Evidence → Repeat</strong> to see why you kept, revised or reverted a change. Pick up the next investigation from a regression.</p>
+              <a href="https://github.com/bluefold-ai/bluefold/blob/main/docs/eval.md#record-a-decision">Record a decision <span aria-hidden="true">↗</span></a>
+            </details>
+          </details>
+        </div>
+        <a id="preview" href="assets/dark/connect.png" aria-label="Open the full execution trace">
+          <img id="view" src="assets/dark/connect.png"
+               srcset="assets/preview/connect-750.webp 750w, assets/preview/connect-1250.webp 1250w"
+               sizes="(max-width: 860px) 90vw, 730px" loading="lazy" width="1250" height="820" alt="The second receipt lookup succeeded. The final answer still needs verification.">
+        </a>
+      </div>
+      <div class="entry-points">
+        <strong>Have your own data?</strong>
+        <a href="#connect">Connect an agent</a>
+        <a href="ai-agent-evaluation/">Evaluate your agent</a>
+        <a href="https://github.com/bluefold-ai/bluefold/blob/main/docs/regression.md">Check regressions in CI</a>
+        <a href="https://github.com/bluefold-ai/bluefold/blob/main/docs/eval.md#start-with-your-own-results">Import agent results</a>
+        <a href="#history">Review experiment history</a>
+      </div>
+     </div>
+    </section>
+    <details id="labs">
+      <summary class="wrap">Bluefold Labs · Explore the sample data</summary>
+      <div class="wrap">
+        <section id="sampling" class="notebook" aria-labelledby="inference-title">
           <div class="demo" id="vote-preview">
             <div class="window-bar">
               <i aria-hidden="true"></i>
@@ -155,7 +314,7 @@
             <a href="#serving">Benchmark your server <span aria-hidden="true">↓</span></a>
           </div>
         </section>
-        <section id="models" class="path" aria-labelledby="models-title">
+        <section id="overlap" class="notebook" aria-labelledby="models-title">
           <div class="demo" id="overlap-preview">
             <div class="window-bar">
               <i aria-hidden="true"></i>
@@ -197,7 +356,7 @@
             <a href="#train">Train and compare models <span aria-hidden="true">↓</span></a>
           </div>
         </section>
-        <section id="example" class="path" aria-labelledby="comparison-title">
+        <section id="refund-comparison" class="notebook" aria-labelledby="comparison-title">
           <noscript>Enable JavaScript to compare the cases, or <a href="https://github.com/bluefold-ai/bluefold#test-your-own-agent">follow the walkthrough on GitHub</a>.</noscript>
           <div class="demo" hidden>
             <div class="window-bar">
@@ -247,126 +406,9 @@
             <a href="#stability">Test repeatability <span aria-hidden="true">↓</span></a>
           </div>
         </section>
-        <div class="examples-note">
-          <span>All three demos run in your browser. No account or GPU required.</span>
-          <a href="labs/">Bluefold Labs <span aria-hidden="true">→</span></a>
-        </div>
+        <div class="examples-note"><a href="labs/">All experiments <span aria-hidden="true">→</span></a></div>
       </div>
-    </section>
-    <section id="serving" class="showcase" aria-labelledby="serving-title">
-      <div class="wrap">
-        <div class="feature-text">
-          <div class="eyebrow">Inference</div>
-          <h2 id="serving-title">Which server would you deploy?</h2>
-          <p>In this simulation, INT4 serves 147 requests per second against BF16’s 79 at the same load. It also misses a refund that BF16 gets right at every load.</p>
-          <ul>
-            <li><strong>Benchmark two endpoints.</strong> Measure throughput, P95 latency and cost per correct answer locally or over SSH. You can also <a href="https://github.com/bluefold-ai/bluefold/blob/main/docs/serving-results.md">import vLLM, SGLang or AIPerf reports</a>.</li>
-            <li><strong>Find the bottleneck.</strong> Compare queue depth with GPU activity. Inspect a saved Nsight profile to see which kernels take time.</li>
-            <li><strong>Verify a change.</strong> Set quality and latency limits, vary concurrency and rerun the same workload. Check every lost answer.</li>
-          </ul>
-          <div class="feature-links">
-            <a href="llm-inference-benchmark/">Run a benchmark <span aria-hidden="true">→</span></a>
-            <a href="https://github.com/bluefold-ai/bluefold/blob/main/docs/remote-gpu.md">Use a remote GPU <span aria-hidden="true">↗</span></a>
-            <a href="https://github.com/bluefold-ai/bluefold/blob/main/docs/kernel-profiling.md">Profile a kernel <span aria-hidden="true">↗</span></a>
-          </div>
-        </div>
-        <a class="path-image" href="assets/dark/inference.png">
-          <img width="1250" height="820" loading="lazy" src="assets/dark/inference.png"
-               srcset="assets/preview/inference-750.webp 750w, assets/preview/inference-1250.webp 1250w"
-               sizes="(max-width: 920px) 90vw, 675px" alt="Open the simulated inference benchmark. The faster endpoint misses RF-001, passing seven of eight cases.">
-        </a>
-      </div>
-    </section>
-    <section id="train" class="showcase" aria-labelledby="train-title">
-      <div class="wrap">
-        <div class="feature-text">
-          <div class="eyebrow">Models · Post-training</div>
-          <h2 id="train-title">Which checkpoint should you keep?</h2>
-          <p>In this simulated LoRA run, training loss keeps falling after step 60. Validation loss climbs from 1.07 to 1.26. Compare the answers before spending another GPU hour.</p>
-          <ul>
-            <li><strong>Check the data.</strong> Look for duplicated prompts and shared templates. Keep an independent test set for the final decision.</li>
-            <li><strong>Fine-tune a model.</strong> Run SFT or DPO with TRL, LlamaFactory or ms-swift. On Apple silicon, you can also run SFT with MLX-LM.</li>
-            <li><strong>Compare checkpoints.</strong> Check which answers changed. Compare loss curves from <a href="https://github.com/bluefold-ai/bluefold/blob/main/docs/training-integrations.md#compare-mlflow-and-wb">MLflow or W&amp;B exports</a>.</li>
-          </ul>
-          <div class="feature-links">
-            <a href="llm-fine-tuning/">Try fine-tuning <span aria-hidden="true">→</span></a>
-            <a href="https://github.com/bluefold-ai/bluefold/blob/main/docs/post-training.md">Inspect a run <span aria-hidden="true">↗</span></a>
-            <a href="labs/template-overlap/">Check the split <span aria-hidden="true">→</span></a>
-          </div>
-        </div>
-        <a class="path-image" href="assets/dark/training.png">
-          <img width="1250" height="820" loading="lazy" src="assets/dark/training.png"
-               srcset="assets/preview/training-750.webp 750w, assets/preview/training-1250.webp 1250w"
-               sizes="(max-width: 920px) 90vw, 675px" alt="Open full training report. The simulated LoRA run shows validation loss rising after step 60.">
-        </a>
-      </div>
-    </section>
-    <section id="desktop" class="tint" aria-labelledby="workspace-title">
-     <div class="wrap">
-      <div class="section-head">
-        <div><div class="eyebrow">Agents · Evaluation</div>
-          <h2 id="workspace-title">Which fix broke a passing case?</h2>
-        </div>
-        <p>In the simulated refund project, the score rises from 6/8 to 7/8. Follow the evidence from a failed tool call to the new regression in RF-012.</p>
-      </div>
-      <div class="tour">
-        <div class="choices">
-          <details name="tour" id="connect" open data-view="connect">
-            <summary><span aria-hidden="true">01</span>Trace a run</summary>
-            <p>Connect a Python function, import an OpenTelemetry trace or open a saved Codex or Claude Code session. A successful retry tells you the tool worked. Check the final answer too.</p>
-            <a href="https://github.com/bluefold-ai/bluefold/blob/main/docs/connect.md">Connect your agent <span aria-hidden="true">↗</span></a>
-          </details>
-          <details name="tour" id="evaluate" data-view="score">
-            <summary><span id="suite" aria-hidden="true">02</span>Evaluate</summary>
-            <p>Open the sample refund project. Version 1.7 passed six of eight cases. RF-018 failed after a tool error. RF-014 returned the wrong status. With RF-018 selected, choose <strong>Diagnose selected case</strong>.</p>
-            <a href="https://github.com/bluefold-ai/bluefold/blob/main/docs/eval.md#keep-a-regression-suite">Build your own test set <span aria-hidden="true">↗</span></a>
-          </details>
-          <details name="tour" id="diagnose" data-view="diagnose">
-            <summary><span aria-hidden="true">03</span>Diagnose</summary>
-            <p>Why did <code>settled</code> pass on RF-011 but fail on RF-018? RF-011 had a receipt. Both lookups failed on RF-018, so the expected answer was <code>unknown</code>.</p>
-            <a href="https://github.com/bluefold-ai/bluefold/blob/main/docs/eval.md#harness-diagnostics">Inspect the tool calls <span aria-hidden="true">↗</span></a>
-          </details>
-          <details name="tour" id="improve" data-view="improve">
-            <summary><span id="plan" aria-hidden="true">04</span>Improve</summary>
-            <p>Choose <strong>Plan a targeted change</strong>. Select <strong>Prompt</strong> and enter “Return unknown when both refund lookups fail.” Set an 85% pass goal and save the change.</p>
-            <a href="#experiment">Try a prompt experiment <span aria-hidden="true">↓</span></a>
-          </details>
-          <details name="tour" id="verify" data-view="verify">
-            <summary><span aria-hidden="true">05</span>Verify</summary>
-            <p>Choose <strong>Verify change</strong>. Version 1.8 passed 7/8 but broke RF-012. The comparison uses recorded answers. Run a prompt experiment to test your own change.</p>
-            <a href="#example">Compare all eight cases <span aria-hidden="true">↑</span></a>
-            <a href="#stability">Check repeatability <span aria-hidden="true">↓</span></a>
-          </details>
-          <details id="more-views">
-            <summary>Experiments and history</summary>
-            <details name="tour" id="experiment" data-view="experiment">
-              <summary>Compare two prompts</summary>
-              <p>Use <strong>Improve → Prompt experiment</strong> to test your own instruction. Review both prompts and the inputs before sending them to your chosen agent.</p>
-              <a href="https://github.com/bluefold-ai/bluefold/blob/main/docs/eval.md#compare-two-prompts">Run a fresh comparison <span aria-hidden="true">↗</span></a>
-            </details>
-            <details name="tour" id="history" data-view="repeat">
-              <summary>Decision history</summary>
-              <p>Open <strong>Evidence → Repeat</strong> to see why you kept, revised or reverted a change. Pick up the next investigation from a regression.</p>
-              <a href="https://github.com/bluefold-ai/bluefold/blob/main/docs/eval.md#record-a-decision">Record a decision <span aria-hidden="true">↗</span></a>
-            </details>
-          </details>
-        </div>
-        <a id="preview" href="assets/dark/connect.png" aria-label="Open the full execution trace">
-          <img id="view" src="assets/dark/connect.png"
-               srcset="assets/preview/connect-750.webp 750w, assets/preview/connect-1250.webp 1250w"
-               sizes="(max-width: 860px) 90vw, 730px" loading="lazy" width="1250" height="820" alt="The second receipt lookup succeeded. The final answer still needs verification.">
-        </a>
-      </div>
-      <div class="entry-points">
-        <strong>Have your own data?</strong>
-        <a href="#connect">Connect an agent</a>
-        <a href="ai-agent-evaluation/">Evaluate your agent</a>
-        <a href="https://github.com/bluefold-ai/bluefold/blob/main/docs/regression.md">Check regressions in CI</a>
-        <a href="https://github.com/bluefold-ai/bluefold/blob/main/docs/eval.md#start-with-your-own-results">Import agent results</a>
-        <a href="#history">Review experiment history</a>
-      </div>
-     </div>
-    </section>
+    </details>
     <details id="stability">
       <summary class="wrap">Does the same fix hold up over three runs?</summary>
       <section class="study" aria-labelledby="study-title">
@@ -401,7 +443,7 @@
           </div>
           <div class="report-links">
             <a id="report" href="#stability" download="review.md">Save report (.md) <span aria-hidden="true">↓</span></a>
-            <a href="#example">Compare versions <span aria-hidden="true">↑</span></a>
+            <a href="#refund-comparison">Compare versions <span aria-hidden="true">↑</span></a>
             <a class="star-link" href="https://github.com/bluefold-ai/bluefold">
               <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><use href="#star"/></svg>
               Star Bluefold on GitHub

@@ -165,7 +165,7 @@
       pick.addEventListener("click", () => {
         inspect(row)
         if (inline.matches) {
-          const detail = document.querySelector("#example .detail")
+          const detail = document.querySelector("#refund-comparison .detail")
           detail.focus({ preventScroll: true })
           detail.scrollIntoView({ block: "nearest" })
         }
@@ -191,7 +191,7 @@
     })
   }
   render()
-  document.querySelector("#example .demo").hidden = false
+  document.querySelector("#refund-comparison .demo").hidden = false
 
   const captions = {
     connect: "The second receipt lookup succeeded. The final answer still needs verification.",
@@ -237,14 +237,84 @@
 
   const paths = [...document.querySelectorAll(".path")]
   const links = [...document.querySelectorAll(".paths a")]
-  function showPath(active) {
-    for (const path of paths) path.hidden = path !== active
+  const playback = get("playback")
+  const motion = matchMedia("(prefers-reduced-motion: reduce)")
+  const narration = {
+    inference: [
+      [0, "Bluefold compares BF16 and INT4 on eight simulated refunds."],
+      [4, "INT4 is faster, but it calls a completed refund “pending.”"],
+      [8.6, "Two BF16 replies miss 250 ms. Most of that time goes into waiting for the first token."],
+      [13.3, "BF16 meets the deadline at concurrency 2 and misses twice at 4. Bluefold tests 3."],
+      [17, "All eight answers are correct and on time. Goodput rises from 12.50 to 14.29 per second."],
+    ],
+    models: [
+      [0, "Bluefold inspects a simulated fine-tuning run for signs of overfitting."],
+      [3.1, "From step 60 to 120, training loss falls while validation loss climbs."],
+      [9.1, "Bluefold checks both readings at the same steps. Step 60 has the lower validation loss."],
+    ],
+    example: [
+      [0, "Bluefold replays a simulated refund. Both lookups fail, yet the agent reports success."],
+      [6.5, "Bluefold tests a rule to return “unknown” when the receipt is missing."],
+      [10.8, "The revised agent faces the same eight cases in three simulated rounds."],
+      [13.6, "All 24 checks pass. Bluefold still flags the limited evidence."],
+    ],
+  }
+  let active, visible = false, paused = motion.matches
+  function syncPlayback() {
+    const video = active.querySelector("video")
+    playback.setAttribute("aria-label", paused ? "Play recordings" : "Pause recordings")
+    playback.querySelector("path").setAttribute("d", paused ? "M4 2v12l10-6z" : "M4 2h3v12H4zM10 2h3v12h-3z")
+    if (paused || !visible || document.hidden) return video.pause()
+    video.play().catch(error => {
+      if (error.name === "AbortError" || active.querySelector("video") !== video) return
+      paused = true
+      syncPlayback()
+    })
+  }
+  function updateFrame(path) {
+    if (path !== active) return
+    const video = path.querySelector("video")
+    // Start phone playback on the task, then bring the evidence pane into view.
+    if (path.id === "inference") path.classList.toggle("task", !motion.matches && video.currentTime < 1.9)
+    const cues = narration[path.id]
+    const cue = cues.filter(([start]) => start <= video.currentTime).pop()
+    if (get("commentary").textContent !== cue[1]) get("commentary").textContent = cue[1]
+    const value = video.duration ? video.currentTime / video.duration : 0
+    links[paths.indexOf(path)].style.setProperty("--played", value * 100 + "%")
+  }
+  function showPath(next) {
+    for (const path of paths) {
+      path.hidden = path !== next
+      if (path.hidden) path.querySelector("video").pause()
+    }
     for (const link of links) {
-      if (link.hash === "#" + active.id) link.setAttribute("aria-current", "location")
+      if (link.hash === "#" + next.id) link.setAttribute("aria-current", "location")
       else link.removeAttribute("aria-current")
     }
+    const video = next.querySelector("video")
+    if (video.currentTime) video.currentTime = 0
+    active = next
+    get("film-link").href = video.src
+    get("film-link").setAttribute("aria-label", "Open " + links[paths.indexOf(next)].textContent + " recording")
+    updateFrame(next)
+    syncPlayback()
+  }
+  for (const [i, path] of paths.entries()) {
+    const video = path.querySelector("video")
+    video.addEventListener("timeupdate", () => updateFrame(path))
+    video.addEventListener("ended", () => {
+      if (path === active) showPath(paths[(i + 1) % paths.length])
+    })
   }
   showPath(paths.find(path => "#" + path.id === location.hash) || paths[0])
+  playback.hidden = false
+  playback.addEventListener("click", () => { paused = !paused; syncPlayback() })
+  motion.addEventListener("change", () => { paused = motion.matches; updateFrame(active); syncPlayback() })
+  document.addEventListener("visibilitychange", syncPlayback)
+  new IntersectionObserver(([entry]) => {
+    visible = entry.isIntersecting
+    syncPlayback()
+  }).observe(get("workflows"))
 
   // Keep existing demo links useful, including direct visits and browser history.
   function reveal(id) {
@@ -260,7 +330,7 @@
       if (more.contains(target)) more.open = true
       target.open = true
       if (target.dataset.view) showView(target)
-      const scope = target.dataset.view && !inline.matches ? get("desktop") : target
+      const scope = target.dataset.view && !inline.matches ? get("desktop") : get(id).closest(".notebook") || target
       scope.scrollIntoView({ block: "start" })
     }
   }
