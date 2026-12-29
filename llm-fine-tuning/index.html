@@ -5,12 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>How to spot overfitting in LLM fine-tuning | Yoomi</title>
   <meta name="description" content="Use a simulated LoRA run to spot overfitting during LLM fine-tuning. Read training and validation loss, then compare two models on the same 40 receipts.">
-  <link rel="canonical" href="https://bluefold-ai.github.io/bluefold/llm-fine-tuning/">
+  <link rel="canonical" href="https://bluefold-ai.github.io/yoomi/llm-fine-tuning/">
   <meta property="og:type" content="article">
-  <meta property="og:url" content="https://bluefold-ai.github.io/bluefold/llm-fine-tuning/">
+  <meta property="og:url" content="https://bluefold-ai.github.io/yoomi/llm-fine-tuning/">
   <meta property="og:title" content="How to spot overfitting in LLM fine-tuning | Yoomi">
   <meta property="og:description" content="Use a simulated LoRA run to spot overfitting during LLM fine-tuning. Read training and validation loss, then compare two models on the same 40 receipts.">
-  <meta property="og:image" content="https://bluefold-ai.github.io/bluefold/assets/training.png">
+  <meta property="og:image" content="https://bluefold-ai.github.io/yoomi/assets/training.png">
   <meta property="og:image:alt" content="Yoomi’s simulated LoRA run shows validation loss rising from 1.07 to 1.26 as training loss falls.">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="../icon.svg" type="image/svg+xml">
@@ -24,8 +24,8 @@
       "datePublished": "2026-12-28",
       "headline": "How to spot overfitting in LLM fine-tuning",
       "description": "Use a simulated LoRA run to spot overfitting during LLM fine-tuning. Read training and validation loss, then compare two models on the same 40 receipts.",
-      "url": "https://bluefold-ai.github.io/bluefold/llm-fine-tuning/",
-      "image": "https://bluefold-ai.github.io/bluefold/assets/training.png",
+      "url": "https://bluefold-ai.github.io/yoomi/llm-fine-tuning/",
+      "image": "https://bluefold-ai.github.io/yoomi/assets/training.png",
       "author": {"@type": "Organization", "name": "Yoomi", "url": "https://github.com/bluefold-ai"}
     }
   </script>
@@ -38,7 +38,7 @@
       <nav aria-label="Main">
         <a href="../#guides">Guides</a>
         <a href="../#download">Download</a>
-        <a href="https://github.com/bluefold-ai/bluefold">GitHub <span aria-hidden="true">↗</span></a>
+        <a href="https://github.com/bluefold-ai/yoomi">GitHub <span aria-hidden="true">↗</span></a>
       </nav>
     </div>
   </header>
@@ -76,8 +76,8 @@
             <li>Review individual answers that changed from correct to incorrect. Include reworded questions to check whether the model learned more than the original phrasing.</li>
           </ol>
           <h2>Inspect the five fixes and one regression</h2>
-          <p>In the <a href="https://github.com/bluefold-ai/bluefold/blob/main/docs/post-training.md#inspect-a-run-without-training">development build</a>, choose <strong>Compare example answers → Regressed → RF-030</strong>. In this separate simulation, the shorter run improves from 30/40 to 34/40. But the bank is still processing RF-030 and the shorter run says “settled.”</p>
-          <p>Decide whether that error is acceptable before using the shorter schedule. For your own trial, <a href="https://github.com/bluefold-ai/bluefold/blob/main/docs/post-training.md#open-your-own-run">open your training logs</a> and record the cases you need to preserve.</p>
+          <p>In the <a href="https://github.com/bluefold-ai/yoomi/blob/main/docs/post-training.md#inspect-a-run-without-training">development build</a>, choose <strong>Compare example answers → Regressed → RF-030</strong>. In this separate simulation, the shorter run improves from 30/40 to 34/40. But the bank is still processing RF-030 and the shorter run says “settled.”</p>
+          <p>Decide whether that error is acceptable before using the shorter schedule. For your own trial, <a href="https://github.com/bluefold-ai/yoomi/blob/main/docs/post-training.md#open-your-own-run">open your training logs</a> and record the cases you need to preserve.</p>
           <p>Could familiar wording explain a high score? <a href="../labs/template-overlap/">Check the training and test sets for shared templates</a> in Yoomi Labs.</p>
         </div>
         <figure>
@@ -92,7 +92,7 @@
       <strong>Related guides</strong>
       <a href="../ai-agent-evaluation/">AI agent evaluation</a>
       <a href="../llm-inference-benchmark/">LLM inference benchmarks</a>
-      <a href="https://github.com/bluefold-ai/bluefold">Star Yoomi on GitHub <span aria-hidden="true">↗</span></a>
+      <a href="https://github.com/bluefold-ai/yoomi">Star Yoomi on GitHub <span aria-hidden="true">↗</span></a>
     </div>
   </footer>
 </body>
