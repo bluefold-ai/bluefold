@@ -103,6 +103,12 @@ def test_inference_recording_and_local_experiment():
     sweep = api.benchmark_example({"goal": "goodput"}, refine=True)["optimization"]
     assert sweep["recommendation"] == {"level": 3, "side": "before"}
     loads = {row["level"]: row["summary"] for row in sweep["levels"]}
+    refund = api.benchmark_example(case=0, level=4)
+    assert refund["before"]["status"] == "passed" and refund["after"]["status"] == "failed"
+    for page in (home, (root / "README.md").read_text(encoding="utf-8")):
+        assert f'{refund["before"]["elapsedMs"]} ms to {refund["after"]["elapsedMs"]} ms' in page
+        for side in ("before", "after"):
+            assert refund[side]["response"] in page
     assert loads[4]["before"]["latePasses"] == 2
     assert loads[4]["after"]["passed"] == 7
     assert loads[3]["before"]["inBudgetPasses"] == 8
@@ -168,18 +174,34 @@ def test_workspace_tour():
     tour.feed(home)
     readme = (root / "README.md").read_text(encoding="utf-8")
     title = "AI builds it. Yoomi makes it better."
-    tagline = "An open-source agent for inference optimization, model improvement, and agent evaluation."
+    tagline = "An open-source desktop agent to benchmark inference, compare models, and catch agent regressions."
+    desktop_tagline = "An open-source agent for inference optimization, model improvement, and agent evaluation."
     assert f"<title>Yoomi — {title}</title>" in home
     heading = home.split('<h1 id="headline">', 1)[1].split('</h1>', 1)[0]
     assert heading.replace("<span>", "").replace("</span>", "") == title
-    assert f'<h2 align="center">{title}</h2>' in readme
     assert title in (root / "ui/src/pages/home.tsx").read_text(encoding="utf-8")
-    assert f'content="{title} {tagline}"' in (root / "ui/index.html").read_text(encoding="utf-8")
-    assert json.loads((root / "desktop/package.json").read_text(encoding="utf-8"))["description"] == tagline
+    assert f'content="{title} {desktop_tagline}"' in (root / "ui/index.html").read_text(encoding="utf-8")
+    assert json.loads((root / "desktop/package.json").read_text(encoding="utf-8"))["description"] == desktop_tagline
     assert (root / "site/icon.svg").read_bytes() == (root / "ui/public/icon.svg").read_bytes()
     assert f'<meta name="description" content="{tagline}">' in home
+    assert f'<meta property="og:description" content="{tagline}">' in home
     assert f"<p>{tagline}</p>" in home
     assert f'<p align="center">{tagline}</p>' in readme
+    assert f'alt="Yoomi — {title}"' in readme
+    assert 'src="docs/brand/readme.png"' in readme
+    profile = (root / "docs/brand/organization.md").read_text(encoding="utf-8")
+    assert title in profile and tagline in profile
+    assert 'src="assets/loop.svg"' in home and (root / "site/assets/loop.svg").is_file()
+    for path, width, height in (
+        ("docs/brand/avatar.png", 800, 800),
+        ("docs/brand/readme.png", 1600, 420),
+        ("docs/brand/github.png", 1280, 640),
+        ("site/assets/yoomi.png", 1200, 630),
+    ):
+        png = (root / path).read_bytes()
+        assert png[:8] == b"\x89PNG\r\n\x1a\n"
+        assert int.from_bytes(png[16:20], "big") == width
+        assert int.from_bytes(png[20:24], "big") == height
 
     base = "https://yoomi-labs.github.io/yoomi/"
     assert tour.panels == ["inference", "models", "example"]

@@ -1,36 +1,34 @@
 <h1 align="center">
-  <a href="https://yoomi-labs.github.io/yoomi/"><img src="site/icon.svg" alt="" width="56" valign="middle"></a> Yoomi
+  <a href="https://yoomi-labs.github.io/yoomi/"><img src="docs/brand/readme.png" width="100%" alt="Yoomi — AI builds it. Yoomi makes it better."></a>
 </h1>
 
+<p align="center">An open-source desktop agent to benchmark inference, compare models, and catch agent regressions.</p>
+
 <p align="center">
-  <a href="https://github.com/yoomi-labs/yoomi/releases/latest"><img src="https://img.shields.io/github/v/release/yoomi-labs/yoomi?label=release&amp;color=3576b8" alt="Latest release"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache_2.0-3576b8" alt="Apache 2.0 license"></a>
-  <a href="docs/desktop.md"><img src="https://img.shields.io/badge/macOS_%C2%B7_Windows_%C2%B7_Linux-334760" alt="macOS, Windows and Linux"></a>
+  <strong><a href="#download-the-desktop-app">Download</a></strong>
+   ·  <a href="https://yoomi-labs.github.io/yoomi/#inference">Demo</a>
+   ·  <a href="docs/desktop.md">Docs</a>
+   ·  <a href="CONTRIBUTING.md">Contribute</a>
 </p>
 
-<h2 align="center">AI builds it. Yoomi makes it better.</h2>
+## Would you ship the faster endpoint?
 
-<p align="center">An open-source agent for inference optimization, model improvement, and agent evaluation.</p>
+A refund cleared. In this simulation, INT4 cut the response time from **215 ms to 140 ms** but changed the answer from `settled` to `pending`. Watch Yoomi catch the mistake and test a different fix on the same eight requests.
 
-<h3 align="center">
-  <a href="https://yoomi-labs.github.io/yoomi/#download">Download</a>
-  &nbsp;·&nbsp; <a href="https://yoomi-labs.github.io/yoomi/#inference">Watch the demo&nbsp;→</a>
-</h3>
+[![Yoomi compares BF16 and INT4, traces two late replies and tests concurrency 3 on eight simulated refunds.](docs/pictures/inference-debug.gif)](https://yoomi-labs.github.io/yoomi/#inference)
 
-[![Yoomi investigates a simulated inference workload. It compares BF16 and INT4 replies, traces two late requests and tests concurrency 3.](docs/pictures/inference-debug.gif)](https://yoomi-labs.github.io/yoomi/#inference)
+Yoomi keeps BF16 and checks where it loses time. At concurrency 4, two correct replies miss the 250 ms deadline. At 3, **all eight arrive on time and match their references**. Compared with concurrency 2, goodput rises from 12.50 to 14.29 correct answers per second.
 
-## Can we serve more requests under 250 ms without getting an answer wrong?
+[Inspect the replies](https://yoomi-labs.github.io/yoomi/llm-inference-benchmark/) · [Reproduce the benchmark](https://yoomi-labs.github.io/yoomi/llm-inference-benchmark/#reproduce) · [See a local prefix-cache experiment](https://yoomi-labs.github.io/yoomi/#prefix-cache)
 
-Your coding agent suggests switching from BF16 to INT4. Would you deploy it? [Watch Yoomi compare the two](https://yoomi-labs.github.io/yoomi/#inference) on eight simulated refund requests.
+<details>
+<summary>About this recording and using your own agent</summary>
 
-1. **Which answer changed?** Yoomi pairs the replies for RF-001. The refund cleared. BF16 says `settled`, but the faster INT4 endpoint says `pending`.
-2. **Where did BF16 slow down?** At concurrency 4, Yoomi flags two correct but late replies. RF-004 took 255 ms and RF-006 took 251 ms.
-3. **What should we test?** Yoomi tests concurrency 3 with the same endpoints, cases and deadline.
-4. **Did it work?** All eight replies are correct and on time. Goodput rises from **12.50 to 14.29 answers/s** compared with concurrency 2.
+The recording uses Yoomi 0.2.5 with simulated traffic. On macOS and Linux, **Ask my agent** lets you review your benchmark metrics with [Codex, Claude Code, or a local model](docs/reference.md#your-agent-your-own-sign-in). Yoomi shows the exact message before you approve it.
 
-[Reproduce the benchmark in Yoomi](https://yoomi-labs.github.io/yoomi/llm-inference-benchmark/) · [Inspect a local prefix-cache experiment](https://yoomi-labs.github.io/yoomi/#prefix-cache)
+</details>
 
-This recording uses Yoomi 0.2.5 with simulated traffic. On macOS and Linux, **Ask my agent** lets you review your own benchmark metrics with [Codex, Claude Code, or a local model](docs/reference.md#your-agent-your-own-sign-in). Yoomi shows the exact message before you approve it.
+## What can you test?
 
 <table>
 <tr>
