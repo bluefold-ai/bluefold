@@ -1,3 +1,4 @@
+import { ProjectResearch } from "@/parts/project-research"
 import { useNativeWindows } from "@/platform"
 import { useEffect, useRef, useState } from "react"
 import { matching, NoMatches, RecordSearch } from "@/parts/model-review"
@@ -62,6 +63,7 @@ export default function RunPage({ project, name, runs, onChange }: { project: st
         <PageHeader
           title={name}
           actions={<>
+            {state === "finished" && run.origin === "made here" && !run.exported && <ProjectResearch project={project} lane="training" baseline={run.run} />}
             {state === "finished" && run.origin === "made here" && <Button asChild variant="outline"><a href={compareRuns(run, runs)}>Compare runs</a></Button>}
             {!windows && state === "ready" && run.origin === "made here" && !run.exported && <Button loading={act.going} onClick={() => act.run(async () => { await call("start", { project, run: name }); again() })}><Play aria-hidden="true" />Start training</Button>}
             {!windows && going(run.state) && <Button variant="outline" loading={act.going} onClick={() => act.run(async () => { await call("stop", { project, run: name }); again() })}><Square aria-hidden="true" />Stop</Button>}
@@ -76,7 +78,7 @@ export default function RunPage({ project, name, runs, onChange }: { project: st
         {run.reason && run.note && <p className="max-w-[72ch] text-sm text-pretty text-muted-foreground">{run.note}</p>}
         {round ? <p className="max-w-[72ch] border-l-2 border-gray-alpha-300 pl-3 text-sm text-pretty">{round.reason} <a className="whitespace-nowrap text-muted-foreground underline underline-offset-2" href={at("improve", round.session.id)}>Planned by {round.session.agentName}</a></p>
           : run.userNote && <p className="max-w-[72ch] text-sm text-pretty">{run.userNote}</p>}
-        {run.tag?.startsWith("trial/") && <TrainingMethod project={project} run={run.run} />}
+        {(run.tag?.startsWith("trial/") || run.tag?.startsWith("improve-")) && <TrainingMethod project={project} run={run.run} ready={run.state === "ready"} />}
       </div>
       <ProblemNote problem={act.problem} />
       {run.warnings?.map(w => <Alert key={w} variant="warning"><AlertDescription>{w}</AlertDescription></Alert>)}

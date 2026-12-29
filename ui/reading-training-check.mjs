@@ -4,8 +4,10 @@ import assert from "node:assert/strict"
 export const trainingSetup = `
 def setup_reading_training(project):
     from bluefold import api
-    from bluefold.engine.files import home, lines, write, write_json
+    from bluefold.engine import tools
+    from bluefold.engine.files import home, lines, sha, write, write_json
     from bluefold.engine.project import Project
+    write_json(tools.folder("trl") / "installed.json", {"lock": sha(tools.lock("trl"))})
     model = home() / "models/models--test--receipt/snapshots" / ("b" * 40)
     model.mkdir(parents=True, exist_ok=True)
     write_json(model / "config.json", {})
@@ -51,9 +53,23 @@ export async function checkReadingTraining(page, shot) {
   assert.equal(draft.settings.maxSteps, 80)
   assert.ok(!JSON.stringify(draft).includes(quote))
   const source = page.getByRole("region", { name: "Research method" })
-  await source.locator("summary").click()
+  await source.locator("summary").filter({ hasText: "Reading method" }).click()
   await source.getByText(quote, { exact: true }).waitFor()
   await shot("reading-training-draft")
+  await source.getByText("Auto training with a budget").click()
+  const preview = page.waitForResponse("**/api/training_loop_preview")
+  await source.getByRole("button", { name: "Preview training loop" }).click()
+  const request = (await preview).request().postDataJSON()
+  assert.equal(request.reading_draft, run)
+  assert.deepEqual(request.values, [80])
+  const start = dialog.getByRole("button", { name: "Start auto training" })
+  await start.waitFor()
+  assert.ok(await start.isDisabled())
+  await dialog.getByRole("checkbox").check()
+  assert.ok(await start.isEnabled())
+  await shot("reading-training-budget")
+  await dialog.getByRole("button", { name: "Back to settings" }).click()
+  await dialog.waitFor({ state: "hidden" })
   await source.getByRole("button", { name: "Open in reader", exact: true }).click()
   await paragraph.waitFor()
   await page.waitForFunction(value => [...(CSS.highlights.get("bluefold-evidence") ?? [])]

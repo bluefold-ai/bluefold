@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { ArrowLeft, ArrowRight, BookOpen, Bot, CheckCircle2, FlaskConical } from "lucide-react"
 import { call, useAction, useCall, type Project } from "@/api"
 import { Button } from "@/components/ui/button"
@@ -22,7 +22,7 @@ import { changeKinds, changeMetrics, taskOutcome, type Trace, type TraceSummary 
 import { useNativeWindows } from "@/platform"
 import { at } from "@/route"
 
-type Props = { project: string | null; excerpt: ExcerptInput; close: () => void }
+type Props = { project: string | null; excerpt: ExcerptInput; close: () => void; initial?: { lane: ReadingLane; baseline: string; signal: string } }
 type Draft = { kind: keyof typeof changeKinds; note: string; metric: keyof typeof changeMetrics; target: string }
 type Preview = Draft & Omit<ReadingSource, "excerpt"> & { threshold: number | null; methodMatched: boolean }
 type Review = { row: TraceSummary; preview: Preview }
@@ -135,11 +135,12 @@ function Proposal({ excerpt, project, goal, editGoal, busy, generate, back }: {
   </>
 }
 
-export default function ReadingExperiment({ project, excerpt, close }: Props) {
+export default function ReadingExperiment({ project, excerpt, close, initial }: Props) {
   const windows = useNativeWindows()
-  const suggested = suggestReadingLane(excerpt.quote)
+  const suggested = initial?.lane ?? suggestReadingLane(excerpt.quote)
   const [lane, setLane] = useState<ReadingLane>(suggested ?? "agent")
-  const [retry, setRetry] = useState(suggested === "agent")
+  const [retry, setRetry] = useState(initial ? initial.signal === "retry" : suggested === "agent")
+  const initialCase = useRef(initial?.lane === "agent" && !retry ? initial.baseline : undefined)
   const [saving, setSaving] = useState(false)
   const [saved, setSaved] = useState(false)
   const casePlan = lane === "agent" && !retry
@@ -193,6 +194,12 @@ export default function ReadingExperiment({ project, excerpt, close }: Props) {
       setThreshold(preview.threshold?.toString() ?? "")
     })
   }
+  useEffect(() => {
+    if (!initialCase.current || !failures || !casePlan) return
+    const row = failures.find(item => item.id === initialCase.current)
+    initialCase.current = undefined
+    if (row && !row.changeKind) choose(row)
+  }, [cases.data, casePlan])
   function edit(changes: Partial<Draft>) {
     if (!draft) return
     setChanged(true)
@@ -261,14 +268,15 @@ export default function ReadingExperiment({ project, excerpt, close }: Props) {
                   <option value="retry">Change the tool retry limit</option>
                 </select>
               </label>}
-              {suggested === lane && !casePlan && <p className={small}>Suggested because the passage mentions {methods[lane].match}.</p>}
+              {suggested === lane && !casePlan && <p className={small}>{initial ? "Check this method against the selected project result." : `Suggested because the passage mentions ${methods[lane].match}.`}</p>}
             </div>
           </>}
           {!project ? <>
             <p>Open a project from the Projects menu to choose a baseline. You can save the passage in Highlights first.</p>
             <DialogFooter><Button variant="outline" onClick={close}>Back to reading</Button></DialogFooter>
           </>
-            : !casePlan ? <Lane project={project} excerpt={excerpt} close={close} setBusy={setSaving} onSaved={() => setSaved(true)} />
+            : !casePlan ? <Lane project={project} excerpt={excerpt} close={close} setBusy={setSaving} onSaved={() => setSaved(true)}
+              initialBaseline={initial?.lane === lane ? initial.baseline : undefined} />
             : !review || !draft ? <>
               <div className="grid gap-2">
                 {!cases.data && !cases.problem && <p role="status">Loading project cases…</p>}

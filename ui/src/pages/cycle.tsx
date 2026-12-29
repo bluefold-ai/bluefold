@@ -1,3 +1,4 @@
+import { ProjectResearch } from "@/parts/project-research"
 import { ReportLink } from "@/parts/report-link"
 import { ReadingMethod } from "@/parts/reading-source"
 import { lazy, Suspense, useState, type ReactNode } from "react"
@@ -178,6 +179,8 @@ function Diagnose({ project, trace, rows, research }: { project: string; trace: 
     <AutomaticDiagnosis key={trace.id + ":" + trace.revision} project={project} trace={trace} rows={rows} />
     <section className="grid min-w-0 gap-3 border-t border-border pt-4 text-xm">
       <SectionHeader title="Local checks" className="items-center" actions={<>
+        {!trace.changeKind && trace.use === "regression" && taskOutcome(trace) === "fail" &&
+          <ProjectResearch project={project} lane="agent" baseline={trace.id} />}
         {!!trace.findings.length && <Button variant="ghost" size="sm" aria-expanded={expanded} onClick={() => expand(!expanded)}>
           {expanded ? "Hide findings" : "Show " + count(trace.findings.length, "finding")}
         </Button>}

@@ -1,0 +1,45 @@
+import assert from "node:assert/strict"
+
+// Reuse the private loopback endpoint from inferenceSetup. A first step of two
+// leaves a valid second probe on either side of the proposed load.
+export async function checkReadingLoop(page, shot) {
+  const quote = "Measure throughput at higher request concurrency."
+  const paragraph = page.locator(".post").getByText(quote, { exact: true })
+  const assistant = page.getByRole("complementary", { name: "Reading assistant" })
+  const dialog = page.getByRole("dialog")
+  await paragraph.selectText()
+  await assistant.getByRole("button", { name: "Try in project", exact: true }).click()
+  await dialog.getByRole("combobox", { name: "New concurrency" }).selectOption("3")
+  await dialog.getByRole("button", { name: "Save benchmark draft" }).click()
+  await dialog.getByRole("link", { name: "Review requests" }).click()
+  const automatic = page.getByRole("checkbox", { name: /Automatically adjust concurrency/ })
+  assert.equal(await automatic.isChecked(), false)
+  await automatic.check()
+  const approve = page.getByRole("checkbox", { name: /I approve sending these prompts for all rounds/ })
+  const run = page.getByRole("button", { name: "Start automatic comparisons" })
+  await approve.check()
+  await page.getByRole("spinbutton", { name: "Maximum rounds" }).fill("2")
+  await page.getByText(/Up to 2 rounds · 32 requests · 384 output tokens/).waitFor()
+  assert.ok(await run.isDisabled())
+  await approve.check()
+  await shot("reading-loop-approval")
+  const launched = page.waitForRequest("**/api/run_reading_loop")
+  await run.click()
+  const request = (await launched).postDataJSON()
+  assert.deepEqual(request.budget, { limit: 4, rounds: 2, seconds: 300 })
+  assert.ok(request.approved)
+  await page.getByRole("heading", { name: "Benchmark results" }).waitFor()
+  const second = page.getByRole("button", { name: /Round 2 · Load 1 → (2|4)/ })
+  await second.click()
+  assert.equal(await second.getAttribute("aria-pressed"), "true")
+  await page.getByRole("table", { name: "Benchmark measurements" }).getByText(/^Concurrency [24]$/).waitFor()
+  await shot("reading-loop-results")
+  const source = page.getByRole("region", { name: "Research method" })
+  await source.locator("summary").click()
+  await source.getByRole("button", { name: "Open in reader" }).click()
+  await paragraph.waitFor()
+  await page.waitForFunction(value => [...(CSS.highlights.get("bluefold-evidence") ?? [])]
+    .some(range => range.toString() === value), quote)
+  if (await assistant.isVisible()) await assistant.getByRole("button", { name: "Close assistant" }).click()
+  await assistant.waitFor({ state: "hidden" })
+}

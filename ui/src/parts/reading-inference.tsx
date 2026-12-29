@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button"
 import { count } from "@/lib/words"
 import type { Plan } from "@/parts/optimization-setup"
 import type { ReadingLaneProps } from "@/parts/reading-source"
+import { MissingBaseline, ReadingAnalysis } from "@/parts/reading-analysis"
 import { ProblemNote } from "@/parts/state"
 import { useNativeWindows } from "@/platform"
 import { at } from "@/route"
@@ -26,17 +27,18 @@ function suggestedLoad(base: Baseline) {
   return higher.find(n => n >= base.original * 2) ?? higher.at(-1) ?? Math.floor(base.original / 2)
 }
 
-export function ReadingInference({ project, excerpt, close, setBusy, onSaved }: ReadingLaneProps) {
+export function ReadingInference({ project, excerpt, preset, initialBaseline, close, setBusy, onSaved }: ReadingLaneProps) {
   const windows = useNativeWindows()
   const options = useCall<Baseline[]>(windows ? null : "reading_inference_options", { project })
-  const [selected, choose] = useState<string>()
+  const [selected, choose] = useState(initialBaseline)
   const [level, change] = useState<number>()
   const [draft, saved] = useState<Draft>()
   const action = useAction()
-  const base = options.data?.find(row => row.id === selected) ?? options.data?.[0]
-  const concurrency = base && (level && base.levels.includes(level) ? level : suggestedLoad(base))
+  const base = selected ? options.data?.find(row => row.id === selected) : options.data?.find(row => preset == null || row.levels.includes(preset)) ?? options.data?.[0]
+  const concurrency = preset ?? (base && (level && base.levels.includes(level) ? level : suggestedLoad(base)))
+  const conflict = preset != null && base && !base.levels.includes(preset)
   const args = { project, baseline: base?.id, concurrency, excerpt }
-  const preview = useCall<Preview>(base && !draft ? "preview_reading_inference" : null, args)
+  const preview = useCall<Preview>(base && !conflict && !draft ? "preview_reading_inference" : null, args)
   const plan = preview.data
   const problem = options.problem ?? preview.problem ?? action.problem
   function save() {
@@ -57,6 +59,8 @@ export function ReadingInference({ project, excerpt, close, setBusy, onSaved }: 
   if (windows) return <p className={small}>Use WSL 2 to run a benchmark on Windows.</p>
   if (options.problem) return <ProblemNote problem={options.problem}><Button variant="outline" size="sm" onClick={options.reload}>Refresh</Button></ProblemNote>
   if (!options.data) return <p role="status" className={small}>Checking benchmark workloads…</p>
+  if (!base && options.data.length) return <MissingBaseline
+    rows={options.data.map(t => ({ key: t.id, label: t.model + " · " + new Date(t.createdAt).toLocaleString("en") }))} choose={key => { choose(key); change(undefined); action.clear() }} />
   if (!base) return <div className="grid gap-2">
     <p>Finish a benchmark with at least two cases in this project. Its baseline endpoint and workload must still be available.</p>
     <Button asChild variant="outline" className="justify-self-start">
@@ -73,7 +77,8 @@ export function ReadingInference({ project, excerpt, close, setBusy, onSaved }: 
         </select>
       </label>
       <label className="grid min-w-0 gap-1.5">New concurrency
-        <select aria-label="New concurrency" className={select} value={concurrency} onChange={e => { change(Number(e.target.value)); action.clear() }}>
+        <select aria-label="New concurrency" disabled={preset != null} className={select} value={concurrency} onChange={e => { change(Number(e.target.value)); action.clear() }}>
+          {conflict && <option value={preset}>{preset}</option>}
           {base.levels.map(n => <option key={n} value={n}>{n}</option>)}
         </select>
       </label>
@@ -86,8 +91,10 @@ export function ReadingInference({ project, excerpt, close, setBusy, onSaved }: 
         <p className={small}>{count(plan.requests, "request")} · Up to {count(plan.maxOutputTokens, "output token")}
           {plan.optimization.stream && " · Streaming"}{plan.optimization.gpu && " · GPU sampling"}</p>
       </>}
-      {!plan && !problem && <p className={small}>Checking the baseline and passage…</p>}
+      {conflict && <p className="text-xs text-warning">Choose a benchmark with at least {preset} cases and a different baseline concurrency.</p>}
+      {!conflict && !plan && !problem && <p className={small}>Checking the baseline and passage…</p>}
     </div>
+    <ReadingAnalysis project={project} lane="inference" baseline={base.id} value={concurrency} enabled={!!plan} busy={action.going} close={close} />
     <ProblemNote problem={problem} />
     <div className="flex flex-wrap items-center gap-2">
       <p className={small + " mr-auto"}>Saves a local draft. Requests require separate approval.</p>

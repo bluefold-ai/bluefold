@@ -4,11 +4,12 @@ import { call, useAction, useCall } from "@/api"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { count, shortModel } from "@/lib/words"
-import type { ExcerptInput } from "@/parts/excerpt"
-import { MethodSource, type ReadingLaneProps } from "@/parts/reading-source"
+import { MethodSource, type MethodInput, type ReadingLaneProps } from "@/parts/reading-source"
+import { MissingBaseline, ReadingAnalysis } from "@/parts/reading-analysis"
 import { ProblemNote } from "@/parts/state"
 import { useNativeWindows } from "@/platform"
 import { at } from "@/route"
+import { ReadingLoop } from "./training-loop"
 
 type Baseline = { run: string; model: string; steps: number }
 type Preview = {
@@ -16,23 +17,24 @@ type Preview = {
   seed: number; learningRate: number; batch: number; train: number; practice: number
 }
 type Result = { run: string; created: boolean }
-type Link = { baseline: string; excerpt: ExcerptInput; before: number; after: number }
+type Link = { baseline: string; excerpt: MethodInput; before: number; after: number }
 const small = "text-xs leading-5 text-muted-foreground"
 
-export function ReadingTraining({ project, excerpt, close, setBusy, onSaved }: ReadingLaneProps) {
+export function ReadingTraining({ project, excerpt, preset, initialBaseline, close, setBusy, onSaved }: ReadingLaneProps) {
   const windows = useNativeWindows()
   const options = useCall<Baseline[]>(windows ? null : "reading_training_options", { project })
-  const [choice, choose] = useState<string>()
+  const [choice, choose] = useState(initialBaseline)
   const [value, edit] = useState<string>()
   const [result, saved] = useState<Result>()
   const action = useAction()
   const hint = useId()
-  const base = options.data?.find(row => row.run === choice) ?? options.data?.[0]
+  const base = choice ? options.data?.find(row => row.run === choice) : options.data?.find(row => row.steps !== preset) ?? options.data?.[0]
   const starter = base && (base.steps === 1 ? 2 : Math.floor(base.steps / 2))
-  const steps = Number(value ?? starter)
+  const steps = Number(preset ?? value ?? starter)
   const invalid = !Number.isInteger(steps) || steps < 1 || steps > 10_000_000
   const issue = invalid ? "Enter a whole number from 1 to 10,000,000." :
-    steps === base?.steps ? "Choose a different step count to compare." : null
+    steps === base?.steps ? (preset == null ? "Choose a different step count to compare." :
+      "This run already uses the saved limit. Choose a run with a different step count.") : null
   const args = { project, run: base?.run, steps, excerpt }
   const preview = useCall<Preview>(base && !issue && !result ? "preview_reading_training" : null, args)
   const plan = preview.data
@@ -56,6 +58,8 @@ export function ReadingTraining({ project, excerpt, close, setBusy, onSaved }: R
   if (windows) return <p className={small}>Open Bluefold in WSL 2 to prepare a local training run on Windows.</p>
   if (options.problem) return <ProblemNote problem={options.problem}><Button variant="outline" size="sm" onClick={options.reload}>Refresh</Button></ProblemNote>
   if (!options.data) return <p role="status" className={small}>Finding finished training runs…</p>
+  if (!base && options.data.length) return <MissingBaseline
+    rows={options.data.map(t => ({ key: t.run, label: t.run + " · " + shortModel(t.model) }))} choose={key => { choose(key); edit(undefined); action.clear() }} />
   if (!base) return <div className="grid gap-2 text-sm">
     <p>Finish a local training run in this project to use it as a baseline.</p>
     <Button asChild variant="outline" className="justify-self-start">
@@ -76,7 +80,7 @@ export function ReadingTraining({ project, excerpt, close, setBusy, onSaved }: R
       </label>
       <label className="grid min-w-0 gap-1.5 text-xm font-medium">
         New step limit
-        <Input type="number" min={1} max={10000000} step={1} value={value ?? starter}
+        <Input type="number" min={1} max={10000000} step={1} disabled={preset != null} value={preset ?? value ?? starter}
           aria-invalid={!!issue} aria-describedby={hint}
           onChange={e => { edit(e.target.value); action.clear() }} />
       </label>
@@ -93,6 +97,7 @@ export function ReadingTraining({ project, excerpt, close, setBusy, onSaved }: R
       {!issue && !plan && !problem && <p className={small}>Checking the baseline and passage…</p>}
       {issue && <p className={small}>Baseline · {count(base.steps, "step")}</p>}
     </div>
+    <ReadingAnalysis project={project} lane="training" baseline={base.run} value={steps} enabled={!!plan} busy={action.going} close={close} />
     <ProblemNote problem={problem} />
     <div className="flex flex-wrap items-center gap-2">
       <p className={small + " mr-auto"}>Saves a local job and source link. Training starts separately.</p>
@@ -104,11 +109,14 @@ export function ReadingTraining({ project, excerpt, close, setBusy, onSaved }: R
   </section>
 }
 
-export function TrainingMethod({ project, run, baseline }: { project: string; run: string; baseline?: string | null }) {
+export function TrainingMethod({ project, run, baseline, ready }: { project: string; run: string; baseline?: string | null; ready?: boolean }) {
+  const windows = useNativeWindows()
   const { data } = useCall<Link | null>("reading_training_source", { project, run })
   if (!data || (baseline !== undefined && data.baseline !== baseline)) return null
   return <section aria-label="Research method" className="grid min-w-0 gap-1.5 border-l-2 border-action-ink pl-3">
     <p className={small}>Training steps · {data.before} → {data.after} · <a className="underline underline-offset-2 focus-ring" href={at("runs", data.baseline)}>Baseline {data.baseline}</a></p>
     <MethodSource excerpt={data.excerpt} />
+    {ready && !windows && <ReadingLoop key={run} project={project} draft={run} baseline={data.baseline}
+      before={data.before} after={data.after} />}
   </section>
 }

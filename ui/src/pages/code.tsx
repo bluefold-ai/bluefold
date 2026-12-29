@@ -128,7 +128,7 @@ function Workspace({ workspace, task, project, tabs, update, start, close }: {
   start: (next: CodeIntent) => void; close: () => void
 }) {
   const { folder, plan, experiment } = task
-  const [instruction, setInstruction] = useState(experiment?.instruction ?? plan?.instruction ?? "")
+  const [instruction, setInstruction] = useState(task.setting?.instruction ?? experiment?.instruction ?? plan?.instruction ?? "")
   const [selected, select] = useState<string[]>([])
   const [feedback, setFeedback] = useState<Feedback[]>([])
   const [preview, setPreview] = useState<Preview>()
@@ -149,7 +149,12 @@ function Workspace({ workspace, task, project, tabs, update, start, close }: {
   const request = requestText(instruction, feedback)
   const verify = plan?.regression ? at("regression", "case-" + plan.id) : at("cycle", "verify")
   const { data, problem } = useCall<Folder>(task.source && !folder ? "code_project" : null, { path: task.source })
-  useEffect(() => { if (data && !folder) update({ folder: data }) }, [data, folder])
+  useEffect(() => {
+    if (data && !folder) {
+      if (task.setting && data.root === task.source && data.files.includes(task.setting.path)) select([task.setting.path])
+      update({ folder: data })
+    }
+  }, [data, folder, task.source, task.setting])
   function reveal(next: typeof pane) { setPane(next); show(true) }
   function view(path: string) { setSource(path); reveal("source") }
   function toggle(path: string) {
@@ -355,7 +360,7 @@ export default function CodePage({ project, workspace, intent, session }: { proj
     last.current = session
     const existing = [task, ...tasks].find(t => intent.plan ? t.plan?.id === intent.plan.id && t.plan.instruction === intent.plan.instruction :
       !t.plan && intent.source && (t.folder?.root === intent.source || t.source === intent.source))
-    if (existing) setCurrent(existing.id)
+    if (existing && !intent.setting) setCurrent(existing.id)
     else start({ source: task.folder?.root, ...intent })
   }, [session, intent, task, tasks])
   useLayoutEffect(() => { tab.current?.scrollIntoView({ block: "nearest", inline: "nearest" }) }, [current, tasks.length])

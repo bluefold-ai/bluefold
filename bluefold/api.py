@@ -114,6 +114,7 @@ from .preferences import client_preferences, set_client_preferences
 from .profile_reader import profile_reader_preview, read_profile
 from .project_experiments import organize_experiment, project_experiments
 from .prompt_draft import draft_preview, draft_prompt
+from .reading_analysis import reading_analysis
 from .reading_annotations import (
     reading_annotations,
     remove_reading_annotation,
@@ -130,12 +131,20 @@ from .reading_inference import (
     review_reading_inference,
     save_reading_inference,
 )
+from .reading_loop import preview_reading_loop, run_reading_loop
 from .reading_proposal import propose_reading_change
 from .reading_retry import (
     preview_reading_retry,
     reading_retry_options,
     save_reading_retry,
 )
+from .reading_retry_loop import (
+    preview_reading_retry_loop,
+    reading_retry_results,
+    run_reading_retry_loop,
+)
+from .reading_reuse import reading_methods, remove_reading_method, share_reading_method
+from .reading_suggestions import reading_issues, reading_suggestions
 from .reading_training import (
     draft_reading_training,
     preview_reading_training,
@@ -271,6 +280,10 @@ __all__ = [
     "reading_annotations", "save_reading_annotation", "remove_reading_annotation",
     "preview_reading_experiment", "propose_reading_change", "save_reading_experiment",
     "reading_method_history", "reading_retry_options", "preview_reading_retry", "save_reading_retry",
+    "reading_analysis", "reading_methods", "share_reading_method", "remove_reading_method",
+    "preview_reading_loop", "run_reading_loop",
+    "preview_reading_retry_loop", "run_reading_retry_loop", "reading_retry_results",
+    "reading_issues", "reading_suggestions",
     "reading_inference_options", "preview_reading_inference", "save_reading_inference", "review_reading_inference",
     "reading_training_options", "preview_reading_training", "draft_reading_training", "reading_training_source",
     "read_post", "save_post", "saved_posts", "update_post", "remove_post",

@@ -51,6 +51,32 @@ Select up to 4,000 characters in a paper or post and choose **Try in project** i
 
 Saving a draft keeps the selected quote in this project. It does not start a workflow, send benchmark requests or train a model. Open **From this passage** to revisit linked work. On a result, expand **Reading method** and choose **Open in reader** to return to the passage while the source is available.
 
+### Start from a project result
+
+Choose **Find research** in Research or Experiments. Select an unplanned regression failure, a completed benchmark or a finished local training run. You can also start from a supported result in its workspace. Check the measurements and matched words for each passage. A missing tool result, a retrieval error and an incomplete reply lead to different suggestions. Failures without a measured retry open an editable case plan.
+
+Bluefold searches saved text, question excerpts and the last inbox on this device for relevant English or Chinese terms. It shows one matching passage per source. A match tells you what the source discusses. To test whether it helps, choose **Try in project**. The selected result becomes the baseline.
+
+Expand **Project fit and cost** to check the setting, estimated work and proposed diff. You can select a local source folder and a Python, JSON, TOML or YAML file. Bluefold checks simple numeric settings without running or editing the file. When a matching declaration is unambiguous, choose **Review in Code** to prepare a separate task. Check the active configuration before sending. Missing time or price data means the cost is unknown.
+
+### Run a bounded experiment
+
+Start from a saved draft. Review every allowed change and the total budget before approving the first round.
+
+| Workspace | What changes | What to check |
+| --- | --- | --- |
+| Agent | **Explore retry limits automatically** in a compatible workflow. Choose the allowed retry counts, rounds and seconds. | Each round runs against the same regression suite. A lost pass stops the experiment. Additional limits are exploratory and leave the original plan intact. |
+| Inference | **Automatic comparisons** varies concurrency within the approved range. | Review prompts, endpoint, rounds, request and output limits and time. Bluefold stops on a missed quality target or regression. Check throughput alongside p95 latency. |
+| Post-training | **Auto training with a budget** on the ready local draft starts at the planned step count. | Review the minutes and allowed intermediate step counts toward the baseline. Compare practice answers and keep the test set separate. |
+
+Cancel a running task to stop further work. Requests already sent can still incur charges. Resource limits bound the work Bluefold schedules. Price estimates use available measurements and rates. They cannot cap a provider's invoice. Review the results before adopting a change.
+
+### Reuse a tested setting
+
+Open **Reusable methods** in Research or Experiments. Review the evidence and choose **Share setting** to make a verified value available to other projects on this device. Eligible results include kept retry improvements, repeated throughput gains without worse p95 latency, and comparable practice gains without regressions. Sample demonstrations do not qualify.
+
+Only the area and numeric setting are shared. Source passages, prompts, endpoints and project details stay out of this list. Choose **Try here** in another project to review the setting against that project's own baseline. Removing a shared setting leaves existing experiments intact.
+
 ### Plan a change for a failed case
 
 1. In **Try in project**, choose **Agent** and **Plan a change for a failed case**.

@@ -6,7 +6,8 @@ from . import optimization, traces
 from .engine import Problem
 from .engine.api import call
 from .engine.files import digest
-from .reading_experiments import checked_passage, same_passage
+from .reading_experiments import same_passage
+from .reading_reuse import checked_method
 from .repeats import judge
 
 
@@ -35,7 +36,7 @@ def _preview(project, db, id, revision, excerpt, value):
         raise Problem("This case already has a plan. Review it or choose a different failure.", "changed")
     if source["use"] != "regression" or judge(source["outcome"], source.get("verdict")) != "fail":
         raise Problem("Choose a failed regression case with a recorded retry.")
-    selection = checked_passage(excerpt)
+    selection = checked_method(excerpt, "agent", value)
     version = source["version"]
     suite = traces.regression(db, version, summaries=True)
     protected = [name for name, row in suite.items() if judge(row["outcome"], row.get("verdict")) == "pass"]

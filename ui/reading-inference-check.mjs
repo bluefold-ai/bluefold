@@ -49,7 +49,7 @@ export async function checkReadingInference(page, shot) {
   assert.equal(await load.inputValue(), "2")
   await load.selectOption("4")
   await dialog.getByText("Concurrent requests · 1 → 4").waitFor()
-  await dialog.getByText(/16 requests/).waitFor()
+  await dialog.getByText(/16 requests · Up to/).waitFor()
   await shot("reading-inference")
   await button("Save benchmark draft", dialog).click()
   await dialog.getByRole("link", { name: "Review requests" }).click()

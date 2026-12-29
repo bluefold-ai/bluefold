@@ -7,7 +7,8 @@ from .engine import Problem
 from .engine.api import call
 from .engine.files import digest
 from .engine.project import Project
-from .reading_experiments import checked_passage, same_passage
+from .reading_experiments import same_passage
+from .reading_reuse import checked_method
 
 
 def _baselines(p):
@@ -29,7 +30,7 @@ def reading_training_options(project):
 
 
 def _preview(p, run, steps, excerpt):
-    selected = checked_passage(excerpt)
+    selected = checked_method(excerpt, "training", steps)
     baseline = next((item for item in _baselines(p) if item[0]["run"] == run), None)
     if not baseline:
         raise Problem("Choose a finished local training run made in this project.", "not_ready")
@@ -103,3 +104,35 @@ def history(project, excerpt):
             items.append(dict(title=f"Post-training · {run}", detail=f"{link['before']} → {link['after']} steps · {status}",
                               route=route))
     return items
+
+
+def loop_selection(p, baseline, draft, values):
+    """Lock the first local trial and the interval for any follow-ups to the reviewed reading draft."""
+    from . import training_optimization
+    from .engine import job
+
+    method = reading_training_source(p.root, draft)
+    rows = {r["run"]: r for r in p.runs()}
+    base, trial = rows.get(baseline), rows.get(draft)
+    if (not method or not base or not trial or method["baseline"] != baseline or trial["state"] != "ready" or computers.where(p, draft)
+            or method["before"] != base["settings"]["maxSteps"] or method["after"] != trial["settings"]["maxSteps"]
+            or training_optimization._axis(base, trial) != "maxSteps"):
+        raise Problem("Choose a ready, local step draft from this baseline.", "changed")
+    before, after = method["before"], method["after"]
+    low, high = sorted((before, after))
+    if (values[0] != after or any(type(v) is not int or not low < v < high for v in values[1:])
+            or values != sorted(set(values), reverse=after > before)):
+        raise Problem("Start with the draft and use distinct steps toward the baseline.")
+    job.verify(p.folder(draft), p.made(draft)["jobSha"])
+    return dict(draft=draft, stamp=digest([method, p.made(draft)["jobSha"]]))
+
+
+def link_follow_up(p, selection, run, steps):
+    """Only an opaque draft reference travels through the automatic planner."""
+    source = selection["draft"]
+    method = reading_training_source(p.root, source)
+    if not method or selection["stamp"] != digest([method, p.made(source)["jobSha"]]):
+        raise Problem("The source training draft changed. Review the loop again.", "changed")
+    with traces.store(p.root, writing=True) as db:
+        db.execute("INSERT OR IGNORE INTO reading_training VALUES(?,?)",
+                   (p.made(run)["tag"], json.dumps(dict(method, after=steps))))

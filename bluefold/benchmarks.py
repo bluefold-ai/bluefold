@@ -158,7 +158,7 @@ def check_reserved(project, rows):
     return questions
 
 
-def packet(project, config, stamp=None, *, reading_draft=None):
+def packet(project, config, stamp=None, *, reading_draft=None, reading_loop=None):
     """Snapshot only the reviewed text and routing. Never send references, IDs or trace history."""
     from . import benchmark_transport
 
@@ -222,6 +222,8 @@ def packet(project, config, stamp=None, *, reading_draft=None):
         if not isinstance(reading_draft, str) or not re.fullmatch("reading-[0-9a-f]{64}", reading_draft):
             raise Problem(_CHANGED, "not_ready")
         reviewed.append(dict(readingDraft=reading_draft))
+        if reading_loop is not None:
+            reviewed.append(dict(readingLoop=reading_loop))
     if gpu_query:
         reviewed.append(gpu_query)
     if verification:
@@ -278,14 +280,21 @@ def update(db, record):
 
 @call
 def run_benchmark(project, config, stamp, approved=False, reading_draft=None):
+    return _start(project, config, stamp, approved, reading_draft)
+
+
+def _start(project, config, stamp, approved, reading_draft, reading_loop=None):
     if approved is not True or not stamp:
         raise Problem("Review and approve both destinations, inputs and request limits before sending.")
     project = _project(project)
-    preview, config, rows = packet(project, config, stamp, reading_draft=reading_draft)
+    preview, config, rows = packet(project, config, stamp, reading_draft=reading_draft, reading_loop=reading_loop)
     key = "benchmark-" + uuid.uuid4().hex
     record = dict(id=key, createdAt=now(), state="waiting", reason="Starting benchmark", done=0, total=preview["requests"],
                   config=config, before=preview["before"], after=preview["after"], source=digest(rows),
                   names=[r["name"] for r in rows], summary=None, warnings=preview["warnings"])
+    if reading_loop is not None:
+        record["readingLoop"] = dict(settings=reading_loop, rounds=[], best=None, stop=None)
+        record["total"] = reading_loop["maxRequests"]
     if "verification" in preview:
         record["verificationSource"] = preview["verification"]
     with traces.store(project, writing=True) as db:
@@ -438,6 +447,12 @@ def review_optimization(project, id, limits):
 def answer_slot(record, level, attempt):
     """Use a contiguous block of attempts per level in the existing answer store."""
     config = record["config"]
+    if loop := record.get("readingLoop"):
+        level = record["readingMethod"]["concurrency"] if level is None else level
+        levels = [r["level"] for r in loop["rounds"]]
+        if type(level) is not int or level not in levels:
+            raise Problem("Choose a round from this benchmark.")
+        return levels.index(level) * config["repeats"] + attempt
     if "optimization" not in config or "readingMethod" in record:
         if level is not None:
             raise Problem("This comparison already pairs the baseline and candidate.")
@@ -531,6 +546,14 @@ def entries(db, project, *, drafts=True):
         title = f"{entry['before']['model']} → {entry['after']['model']}"
         if method := entry.get("readingMethod"):
             title = f"{entry['before']['model']} · Concurrency {method['original']} → {method['concurrency']}"
+            if loop := entry.get("readingLoop"):
+                title = f"{entry['before']['model']} · Automatic concurrency test"
+                if state == "done":
+                    rounds = len(loop["rounds"])
+                    detail = f"{rounds} round{'s' if rounds != 1 else ''} · {loop['stop']}"
+                    status = "review" if loop["best"] is not None else "attention"
+                    if _current(db, entry) is None:
+                        status, detail = "stale", "The workload changed · Review a fresh run"
             detail = "Research linked · " + detail
         yield dict(id=key, workspace="inference", kind="optimization" if optimizing else "benchmark", status=status, ref=dict(benchmarkId=key),
                    title=title,

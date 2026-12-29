@@ -1,3 +1,5 @@
+import { ReadingReuse } from "@/parts/reading-reuse"
+import { ProjectResearch } from "@/parts/project-research"
 import { useEffect, useRef, useState } from "react"
 import { Archive, ArchiveRestore, ArrowUpRight, ChevronDown, ChevronUp, X, ChevronRight, FlaskConical, Gauge, Layers, Pin, PinOff, Plus, RefreshCw, Search, Upload } from "lucide-react"
 import { call, useAction, useCall } from "@/api"
@@ -174,6 +176,8 @@ export default function ExperimentsPage({ project, scope, focus }: Props) {
     <PageHeader className="items-center [&>div:first-child]:basis-32" title="Experiments" actions={<>
       {showFilters && <span role="status" className="mr-1 text-xs text-muted-foreground tabular-nums">{count(filtered.length, "experiment")}</span>}
       {project && <Button size="icon-sm" variant="ghost" title="Refresh experiments" aria-label="Refresh experiments" onClick={() => { action.clear(); reload() }}><RefreshCw /></Button>}
+      <ProjectResearch project={project} />
+      <ReadingReuse project={project} />
       <NewExperiment project={project} />
     </>} />
     <div className="filter-bar flex min-w-0 flex-wrap items-center gap-3">

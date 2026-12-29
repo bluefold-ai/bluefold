@@ -13,8 +13,9 @@ import { BenchmarkResults, type Summary } from "@/parts/benchmark-results"
 import { VllmReport } from "@/parts/vllm-report"
 import { GpuReadings, type Samples, type SweepExample, OptimizationResults, VerificationResults, type Optimization, type OptimizationView, type Verification } from "@/parts/optimization-results"
 import { defaultPlan, invalidLimit, LevelButtons, Numeric, OptimizationSetup, PlanSummary, sampleHosts, type Plan } from "@/parts/optimization-setup"
-import type { ExcerptInput } from "@/parts/excerpt"
-import { MethodSource } from "@/parts/reading-source"
+import { ProjectResearch } from "@/parts/project-research"
+import { ReadingLoopResults, ReadingLoopReview, type ReadingLoop } from "@/parts/reading-loop"
+import { MethodSource, type MethodInput } from "@/parts/reading-source"
 import { ProblemNote } from "@/parts/state"
 import { useNativeWindows } from "@/platform"
 import { at, go } from "@/route"
@@ -41,9 +42,10 @@ type Preview = {
   stamp: string; cases: { name: string; prompt: string }[]; requests: number; maxOutputTokens: number
   before: Target; after: Target; warnings: string[]; verification?: { choice: NonNullable<Optimization["recommendation"]> }
 }
-type ReadingMethod = { id: string; baseline: string; original: number; concurrency: number; excerpt: ExcerptInput }
+type ReadingMethod = { id: string; baseline: string; original: number; concurrency: number; excerpt: MethodInput }
 type Result = {
   readingMethod?: ReadingMethod
+  readingLoop?: ReadingLoop
   id: string; state: "waiting" | "running" | "done" | "cancelled" | "failed"
   createdAt: string; reason: string; done: number; total: number; names: string[]; stale: boolean; warnings: string[]
   config: Config; before: Target; after: Target; summary: (Summary & Record<"before" | "after", { gpu?: Samples | null }>) | null; optimization?: Optimization | null; verification?: Verification
@@ -157,6 +159,9 @@ function Review({ project, config, preview, edit, method }: {
   project: string; config: Config; preview: Preview; edit: () => void; method?: ReadingMethod
 }) {
   const start = useAction()
+  const [automatic, setAutomatic] = useState(false)
+  const canAdjust = method && preview.requests <= 250 && (method.concurrency > method.original
+    ? Math.min(8, preview.cases.length) - method.original >= 2 : method.original >= 3)
   const choice = preview.verification?.choice
   const [approved, approve] = useState(false)
   function run() {
@@ -169,7 +174,7 @@ function Review({ project, config, preview, edit, method }: {
     })
   }
   return <>
-    <PageHeader title={choice ? "Review verification" : config.refineOf ? "Review next load" : "Review requests"} description={count(preview.requests, "request") + " including warmup · Up to " + count(preview.maxOutputTokens, "output token")}
+    <PageHeader title={choice ? "Review verification" : config.refineOf ? "Review next load" : "Review requests"} description={count(preview.requests, "request") + " including warmup · Up to " + count(preview.maxOutputTokens, "output token") + (automatic ? " per round" : "")}
       actions={<Button variant="outline" disabled={start.going} onClick={edit}>{method ? "All experiments" : choice || config.refineOf ? "Back to results" : "Edit settings"}</Button>} />
     {method && <ResearchLink method={method} />}
     {config.refineOf && <p>Test an intermediate load against the original baseline and both neighboring loads. This sweep creates a separate result.</p>}
@@ -189,14 +194,22 @@ function Review({ project, config, preview, edit, method }: {
       {config.warmup > 0 && <p className="text-xs text-muted-foreground">Warmups repeat the first prompt. Charges can apply even though these replies are excluded from measurements.</p>}
       {preview.warnings.map(w => <p className="text-warning" key={w}>{w}</p>)}
     </section>
-    <label className="flex items-start gap-2">
-      <input type="checkbox" checked={approved} disabled={start.going || !!start.problem} onChange={e => approve(e.target.checked)} className="mt-1 shrink-0" />
-      <span>I approve sending these prompts to {method ? "the same endpoint at both loads" : "both endpoints"}{config.optimization?.gpu && " and running nvidia-smi on the listed hosts"}. Providers may charge for requests. Bluefold saves benchmark replies locally.</span>
-    </label>
-    <ProblemNote problem={start.problem}>{method ? "Reopen the draft in Experiments to check the workload and endpoint again." : choice || config.refineOf ? "Go back and review the sweep again." : "Edit settings and preview the requests again before retrying."}</ProblemNote>
-    <Button className="justify-self-start" disabled={!approved || !!start.problem} loading={start.going} onClick={run}>
-      {method ? "Run comparison" : choice ? "Run verification" : config.optimization ? "Run optimization" : "Run benchmark"}
-    </Button>
+    {method && (canAdjust ? <label className="flex items-start gap-2">
+      <input className="mt-1 shrink-0" type="checkbox" checked={automatic} disabled={start.going}
+        onChange={e => { setAutomatic(e.target.checked); approve(false); start.clear() }} />
+      <span>Automatically adjust concurrency after each comparison</span>
+    </label> : <p className="text-xs text-muted-foreground">Automatic comparisons require two candidate loads in this direction and at most 250 requests per round.</p>)}
+    {automatic && method ? <ReadingLoopReview project={project} method={method} cases={preview.cases.length}
+      requests={preview.requests} timeout={config.timeout} gpu={!!config.optimization?.gpu} action={start} /> : <>
+      <label className="flex items-start gap-2">
+        <input type="checkbox" checked={approved} disabled={start.going || !!start.problem} onChange={e => approve(e.target.checked)} className="mt-1 shrink-0" />
+        <span>I approve sending these prompts to {method ? "the same endpoint at both loads" : "both endpoints"}{config.optimization?.gpu && " and running nvidia-smi on the listed hosts"}. Providers may charge for requests. Bluefold saves benchmark replies locally.</span>
+      </label>
+      <ProblemNote problem={start.problem}>{method ? "Reopen the draft in Experiments to check the workload and endpoint again." : choice || config.refineOf ? "Go back and review the sweep again." : "Edit settings and preview the requests again before retrying."}</ProblemNote>
+      <Button className="justify-self-start" disabled={!approved || !!start.problem} loading={start.going} onClick={run}>
+        {method ? "Run comparison" : choice ? "Run verification" : config.optimization ? "Run optimization" : "Run benchmark"}
+      </Button>
+    </>}
   </>
 }
 
@@ -521,6 +534,7 @@ function Saved({ project, id }: { project: string; id: string }) {
           <ChevronRight aria-hidden className={showSettings ? "rotate-90" : undefined} />Run settings
         </Button>}
         <Button size="sm" variant="ghost" asChild><a href={at("experiments", "inference")}>All experiments</a></Button>
+        {!windows && data.state === "done" && !data.stale && <ProjectResearch project={project} lane="inference" baseline={data.id} />}
         {!windows && !active && !data.readingMethod && <Button size="sm" variant="outline" asChild><a href={at("benchmark", "copy", id)}>Run again</a></Button>}
       </>} />
     {data.readingMethod && <ResearchLink method={data.readingMethod} />}
@@ -534,6 +548,8 @@ function Saved({ project, id }: { project: string; id: string }) {
         <Progress value={data.done} max={data.total} aria-label="Benchmark progress" />
         <p className="text-xs text-muted-foreground">You can reopen this benchmark in Experiments. After cancellation, requests already sent may still finish and incur charges.</p>
       </section>
+      {data.readingLoop && data.readingMethod && <ReadingLoopResults project={project} id={id} loop={data.readingLoop} done={data.done}
+        names={data.names} original={data.readingMethod.original} repeats={data.config.repeats} active stale={data.stale} />}
       <Settings config={data.config} data={data} />
     </> : <>
       {data.state !== "done" && <p className="text-warning">{data.state === "cancelled" ? "Cancelled" : "Failed"} · {data.reason}</p>}
@@ -542,13 +558,15 @@ function Saved({ project, id }: { project: string; id: string }) {
       {!!data.warnings.length && <p className="text-xs leading-5 text-muted-foreground">{data.warnings.join(" ")}</p>}
       {data.verification && data.config.confirmOf && <VerificationResults check={data.verification}
         source={data.config.confirmOf} names={data.names} reference={data.config.concurrency} />}
-      {data.optimization ? <OptimizationResults view={view} setView={setView} reviewSweep={windows ? undefined : reviewSweep} warmup={data.config.warmup} busy={action.going} project={project} id={id} data={data.optimization} names={data.names}
+      {data.readingLoop && data.readingMethod ? <ReadingLoopResults project={project} id={id} loop={data.readingLoop} done={data.done}
+        names={data.names} original={data.readingMethod.original} repeats={data.config.repeats} active={false} stale={data.stale} />
+        : data.optimization ? <OptimizationResults view={view} setView={setView} reviewSweep={windows ? undefined : reviewSweep} warmup={data.config.warmup} busy={action.going} project={project} id={id} data={data.optimization} names={data.names}
         repeats={data.config.repeats} before={data.before.model} after={data.after.model} stale={data.stale} /> :
         data.summary && <BenchmarkResults project={project} id={id} summary={data.summary} names={data.names}
         repeats={data.config.repeats}
         before={data.readingMethod ? "Concurrency " + data.readingMethod.original : data.before.model}
         after={data.readingMethod ? "Concurrency " + data.readingMethod.concurrency : data.after.model} />}
-      {data.readingMethod && data.config.optimization?.gpu && data.summary && <GpuReadings summary={data.summary} />}
+      {!data.readingLoop && data.readingMethod && data.config.optimization?.gpu && data.summary && <GpuReadings summary={data.summary} />}
       <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-3">
         <span className="text-xs text-muted-foreground">Saved locally in this project.</span>
         <AlertDialog>

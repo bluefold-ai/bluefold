@@ -8,6 +8,8 @@ import { fileURLToPath } from "node:url"
 import { chromium } from "playwright"
 import { checkReadingRetry } from "./reading-retry-check.mjs"
 import { checkReadingInference, inferenceSetup } from "./reading-inference-check.mjs"
+import { checkReadingLoop } from "./reading-loop-check.mjs"
+import { checkReadingReuse, reuseSetup } from "./reading-reuse-check.mjs"
 import { checkReadingTraining, trainingSetup } from "./reading-training-check.mjs"
 
 const root = fileURLToPath(new URL("../", import.meta.url))
@@ -17,10 +19,22 @@ if (screens) mkdirSync(screens, { recursive: true })
 const env = { PATH: "/usr/bin:/bin", HOME: home, BLUEFOLD_HOME: join(home, ".bluefold"), UV_OFFLINE: "1", PYTHONPATH: root }
 const backend = spawn(join(root, ".venv/bin/python"), ["-B", "-c", `
 from bluefold import api, blogs, paper_sources, server
+from pathlib import Path
+import sys, json
+source = Path.home() / "source"
+source.mkdir()
+(source / "settings.py").write_text("MAX_RETRIES = 2\\n")
+(source / "serving.toml").write_text("concurrency = 1\\n# private serving notes\\n")
 ${trainingSetup}
+${reuseSetup}
 ${inferenceSetup}
 project = api.make_project("Reading tests")["folder"]
+script = Path(api.__file__).resolve().parent.parent / "examples/harness_workflow/refund.py"
+workflows = Path.home() / ".bluefold" / "workflows.json"
+workflows.parent.mkdir(exist_ok=True)
+workflows.write_text(json.dumps({"test":dict(name="Refund",command=[sys.executable,"-I",str(script)],harness=True)}))
 api.example_traces(project)
+setup_reading_reuse(project)
 setup_reading_training(project)
 setup_inference(project)
 paper_sources.daily = lambda: []
@@ -30,11 +44,13 @@ blogs.page = lambda *args: """<html><body><article><h1>Recovering from tool fail
 <p>When an agent calls an external service, a successful response may confirm only that the request arrived. It does not always mean the action has finished.</p>
 <h2>Test each change separately</h2>
 <p>Limit tool retries after a timeout.</p>
+<p>Verify each answer against trusted evidence.</p>
 <p>Measure throughput at higher request concurrency.</p>
 <p>Reduce training steps to save compute.</p>
 <p>Measure reliability on the same set of problems before and after the change. Keep track of failures alongside successful requests.</p>
 </article></body></html>"""
 post = api.refresh_reading_list()["posts"][0]
+api.save_post(post["id"])
 api.save_research_question("How can we reduce failures?", excerpt=dict(kind="post", sourceId=post["id"], title=post["title"],
     url=post["url"], mode="summary", quote=post["summary"], context="Private surrounding text", section="Summary", page=None))
 server.serve(port=0, browser=False)
@@ -71,6 +87,7 @@ try {
   await page.getByRole("button", { name: "Open reader", exact: true }).click()
   await checkReadingRetry(page, shot)
   await checkReadingInference(page, shot)
+  await checkReadingLoop(page, shot)
   await checkReadingTraining(page, shot)
   await page.getByRole("button", { name: "Back", exact: true }).click()
   await page.getByRole("tab", { name: "Questions" }).click()
@@ -87,8 +104,51 @@ try {
   assert.doesNotMatch(await dialog.innerText(), /Private surrounding text|From this passage/)
   await page.keyboard.press("Escape")
   await dialog.waitFor({ state: "hidden" })
+  await page.goto(address + "#/experiments")
+  await checkReadingReuse(page, shot)
+  await page.getByRole("button", { name: "Find research", exact: true }).click()
+  const matches = page.getByRole("dialog", { name: "Find research" })
+  const result = matches.getByRole("combobox", { name: "Project result" })
+  await result.waitFor()
+  const choices = await result.locator("option").evaluateAll(items => items.map(item => item.value))
+  const failure = choices.find(value => value.startsWith("agent/"))
+  assert.ok(failure)
+  await result.selectOption(failure)
+  await matches.getByText("Verify each answer against trusted evidence.").waitFor()
+  await matches.getByRole("button", { name: "Try in project" }).click()
+  await dialog.getByText("RF-014 · 1.7", { exact: true }).waitFor()
+  await page.keyboard.press("Escape")
+  await dialog.waitFor({ state: "hidden" })
+  await page.getByRole("button", { name: "Find research", exact: true }).click()
+  await result.waitFor()
+  const benchmark = choices.filter(value => value.startsWith("inference/")).at(-1)
+  assert.ok(benchmark)
+  await result.selectOption(choices.find(value => value.startsWith("training/")))
+  await matches.getByText("Reduce training steps to save compute.").waitFor()
+  await result.selectOption(benchmark)
+  await matches.getByText("Measure throughput at higher request concurrency.").waitFor()
+  await shot("reading-recommendations")
+  await page.setViewportSize({ width: 390, height: 800 })
+  await shot("reading-recommendations-390")
+  assert.ok(await matches.evaluate(el => el.scrollWidth <= el.clientWidth))
+  await matches.getByRole("button", { name: "Try in project" }).click()
+  assert.equal(await dialog.getByRole("combobox", { name: "Baseline benchmark" }).inputValue(), benchmark.split("/")[1])
+  await page.setViewportSize({ width: 1250, height: 850 })
+  await dialog.locator("summary").filter({ hasText: "Project fit and cost" }).click()
+  await dialog.getByLabel("Source folder", { exact: true }).fill("~/source")
+  await dialog.getByRole("button", { name: "List files" }).click()
+  await dialog.getByRole("combobox", { name: "Source file" }).selectOption("serving.toml")
+  await dialog.getByRole("button", { name: "Review in Code" }).click()
+  assert.doesNotMatch(await dialog.innerText(), /private serving notes/)
+  await dialog.getByRole("button", { name: "Open Code task" }).click()
+  await dialog.waitFor({ state: "hidden" })
+  await page.getByRole("button", { name: "Remove serving.toml" }).waitFor()
+  const instruction = await page.getByRole("textbox", { name: "Describe a change" }).inputValue()
+  assert.match(instruction, /concurrency is still 1/)
+  assert.doesNotMatch(instruction, /private serving notes|Measure throughput|Recovering from tool failures/)
+  await shot("reading-code-review")
   assert.deepEqual(errors, [])
-  console.log("Passed single-variable project drafts, benchmark approval, history and reading links.")
+  console.log("Passed local recommendations, setting diffs, experiment budgets, reading links, history and method reuse.")
 } catch (error) {
   if (page) console.error((await page.locator("body").innerText()).slice(-1500))
   throw error

@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button"
 import { count } from "@/lib/words"
 import { PatchDetails } from "@/parts/harness-patch"
 import type { ReadingLaneProps } from "@/parts/reading-source"
+import { MissingBaseline, ReadingAnalysis } from "@/parts/reading-analysis"
 import { ProblemNote } from "@/parts/state"
 import type { HarnessPatch, Trace } from "@/parts/trace"
 import { useNativeWindows } from "@/platform"
@@ -18,14 +19,15 @@ type Preview = {
 const small = "text-xs leading-5 text-muted-foreground"
 const select = "h-control-md min-w-0 w-full truncate rounded-md border border-input bg-field-surface px-2 font-normal focus-ring"
 
-export function ReadingRetry({ project, excerpt, close, setBusy, onSaved }: ReadingLaneProps) {
+export function ReadingRetry({ project, excerpt, preset, initialBaseline, close, setBusy, onSaved }: ReadingLaneProps) {
   const windows = useNativeWindows()
-  const [selected, choose] = useState("")
-  const [value, limit] = useState(1)
+  const [selected, choose] = useState(initialBaseline)
+  const [choice, limit] = useState(1)
+  const value = preset ?? choice
   const [saved, setSaved] = useState<Trace>()
   const action = useAction()
   const options = useCall<Case[]>(saved ? null : "reading_retry_options", { project })
-  const row = options.data?.find(item => item.id === selected) ?? options.data?.[0]
+  const row = selected ? options.data?.find(item => item.id === selected) : options.data?.[0]
   const args = { project, id: row?.id, revision: row?.revision, excerpt, value }
   const preview = useCall<Preview>(row ? "preview_reading_retry" : null, args)
   const plan = preview.data
@@ -54,6 +56,9 @@ export function ReadingRetry({ project, excerpt, close, setBusy, onSaved }: Read
     </section>
   }
 
+  if (!row && options.data?.length) return <MissingBaseline
+    rows={options.data.map(t => ({ key: t.id, label: t.name + " · " + t.version }))} choose={key => { choose(key); action.clear() }} />
+
   return <section aria-label="Retry experiment" className="grid min-w-0 gap-3">
     {!options.data && !problem && <p role="status">Checking for failed cases with retries…</p>}
     {!row && options.data && !problem && <>
@@ -71,7 +76,7 @@ export function ReadingRetry({ project, excerpt, close, setBusy, onSaved }: Read
           </select>
         </label>
         <label className="grid min-w-0 gap-1.5">Max retries
-          <select className={select} value={value} onChange={e => { limit(Number(e.target.value)); action.clear() }}>
+          <select className={select} disabled={preset != null} value={value} onChange={e => { limit(Number(e.target.value)); action.clear() }}>
             {[0, 1, 2, 3].map(n => <option key={n} value={n}>{n === 0 ? "0 · No retries" : n}</option>)}
           </select>
         </label>
@@ -90,6 +95,7 @@ export function ReadingRetry({ project, excerpt, close, setBusy, onSaved }: Read
           <PatchDetails patch={plan.patch} />
         </details>
       </div>}
+      <ReadingAnalysis project={project} lane="agent" baseline={row.id} value={value} enabled={!!plan} busy={action.going} close={close} />
       <div className="flex flex-wrap items-center justify-end gap-3">
         <p className={small + " mr-auto"}>Save locally. Running requires approval.</p>
         <Button disabled={!plan || !!problem || action.going} loading={action.going} onClick={save}>Save retry experiment</Button>

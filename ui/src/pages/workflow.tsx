@@ -6,6 +6,7 @@ import { Progress as ProgressBar } from "@/components/ui/progress"
 import { CodeBlock } from "@/components/ui/code-block"
 import { Input } from "@/components/ui/input"
 import { PageHeader, SectionHeader } from "@/components/ui/page-header"
+import { RetryHistory, RetryLoop, RetryResults, type RetryReport } from "@/parts/reading-retry-loop"
 import { ReadingMethod } from "@/parts/reading-source"
 import { ProblemNote } from "@/parts/state"
 import type { HarnessPatch, Trace } from "@/parts/trace"
@@ -18,7 +19,7 @@ type Completed = { version: string; workflowId: string; scored: number }
 const field = "grid min-w-0 gap-1.5 font-medium"
 
 function Progress({ source, id, reset }: { source: string; id: string; reset: () => void }) {
-  const { data: task, problem } = useTask<Completed>(id)
+  const { data: task, problem } = useTask<Completed | RetryReport>(id)
   const cancel = useAction()
   const finished = task && ended(task.state)
   const result = task?.result
@@ -28,7 +29,7 @@ function Progress({ source, id, reset }: { source: string; id: string; reset: ()
     {!finished && !problem && <ProgressBar aria-label="Workflow progress" value={task?.total ? task.done ?? 0 : undefined} max={task?.total ?? undefined} />}
     {!finished && task && <Button size="sm" variant="outline" className="justify-self-start" disabled={cancel.going}
       onClick={() => void cancel.run(async () => { await call("cancel", { id }) })}>Cancel verification</Button>}
-    {result && <Button className="justify-self-start" asChild><a href={at("regression", "case-" + source, result.version)}>Compare with baseline</a></Button>}
+    {result && ("rounds" in result ? <RetryResults report={result} source={source} /> : <Button className="justify-self-start" asChild><a href={at("regression", "case-" + source, result.version)}>Compare with baseline</a></Button>)}
     {finished && <Button className="justify-self-start" variant="ghost" size="sm" onClick={reset}>New verification</Button>}
   </section>
 }
@@ -43,7 +44,9 @@ function Setup({ project, trace }: { project: string; trace: Trace }) {
   const [attempts, repeat] = useState(prefs.workflowAttempts)
   const [job, start] = useState("")
   const action = useAction()
+  const [automatic, enable] = useState(false)
   const patch = trace.changeHarness?.patch
+  const first = trace.changeReading && trace.changeMetric === "correctness" && patch?.op === "limit_retries" ? patch.value : null
   const options = list.data?.filter(w => !patch || w.harness)
   const workflow = selected || options?.[0]?.id || ""
   const args = { project, id: trace.id, revision: trace.revision, workflow, version, attempts }
@@ -55,6 +58,7 @@ function Setup({ project, trace }: { project: string; trace: Trace }) {
   if (job) return <Progress source={trace.id} id={job} reset={() => { edit(); start(""); name("") }} />
   return <>
     <SectionHeader title="Run your workflow" description="Each case runs in a fresh process. Compare its answer and elapsed time with the recorded baseline. Token use, cost and tool totals depend on your program." />
+    {first != null && <RetryHistory project={project} id={trace.id} revision={trace.revision} />}
     <ProblemNote problem={list.problem ?? action.problem} />
     {!list.data && !list.problem ? <p role="status">Checking workflows…</p> : !options?.length ? <section className="grid min-w-0 gap-3">
       {patch && !list.problem && <p>No workflow accepts harness patches. Enable this option only for a program that implements <code>{patch.op}</code>.</p>}
@@ -75,13 +79,19 @@ function Setup({ project, trace }: { project: string; trace: Trace }) {
           </select>
         </label>
         <label className={field}>New version<Input size="sm" className="font-normal" value={version} maxLength={32} onChange={e => name(e.target.value)} placeholder="e.g. support-v2" /></label>
-        <label className={field}>Attempts
+        {first != null && <label className="flex items-center gap-2 sm:col-span-full sm:row-start-2">
+          <input type="checkbox" checked={automatic} onChange={e => { edit(); enable(e.target.checked) }} />
+          Explore retry limits automatically
+        </label>}
+        {!automatic && <label className={field}>Attempts
           <select className="h-7 min-w-0 rounded-md border border-border bg-background px-2 font-normal" value={attempts} onChange={e => repeat(Number(e.target.value))}>
             {[1, 2, 3, 4, 5].map(n => <option key={n} value={n}>{n}</option>)}
           </select>
-        </label>
+        </label>}
       </fieldset>
-      {!packet ? <Button disabled={!version.trim() || !workflow || action.going} className="justify-self-start" loading={action.going}
+      {automatic && first != null ? (version.trim() && workflow ?
+        <RetryLoop key={JSON.stringify([workflow, version])} run={{ project, id: trace.id, revision: trace.revision, workflow, version }} first={first} start={start} />
+        : <p>Enter a new version to review the limits and workflow inputs.</p>) : !packet ? <Button disabled={!version.trim() || !workflow || action.going} className="justify-self-start" loading={action.going}
         onClick={() => void action.run(async () => review(await call<Preview>("workflow_preview", args)))}>Review inputs</Button> :
         <section className="grid min-w-0 gap-4 border-y border-border py-4">
           <SectionHeader title="Instruction" actions={<Button variant="ghost" size="sm" disabled={action.going} onClick={edit}>Edit setup</Button>} />

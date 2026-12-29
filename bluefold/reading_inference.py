@@ -7,7 +7,8 @@ from . import benchmarks, traces
 from .engine import Problem
 from .engine.api import call
 from .engine.files import digest, now
-from .reading_experiments import checked_passage, same_passage
+from .reading_experiments import same_passage
+from .reading_reuse import checked_method
 
 _CHANGED = "The baseline, workload, endpoint or method changed. Review a fresh draft in Research."
 _MISSING = "This draft is no longer in the project. Choose a benchmark in Research."
@@ -75,7 +76,7 @@ def reading_inference_options(project):
 
 def _proposal(project, db, baseline, concurrency, excerpt):
     record = benchmarks.get(db, baseline)
-    return _prepare(project, record, concurrency, checked_passage(excerpt))
+    return _prepare(project, record, concurrency, checked_method(excerpt, "inference", concurrency))
 
 
 @call

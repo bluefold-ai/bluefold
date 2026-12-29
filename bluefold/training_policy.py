@@ -187,7 +187,7 @@ def _rounds(rounds):
             yield item
 
 
-def proposal(project, baseline, goal, setting, values, rounds, *, fresh=False):
+def proposal(project, baseline, goal, setting, values, rounds, *, fresh=False, reading_draft=None):
     """Recompute eligible choices. With fresh=True the destination has no measured reference yet."""
     p = Project(project)
     rows = p.runs()
@@ -202,7 +202,8 @@ def proposal(project, baseline, goal, setting, values, rounds, *, fresh=False):
         report = {}
     else:
         related = training_optimization.related_trials(p, base, rows)
-        tried = {(field, row["settings"][field]) for row, field in related}
+        # The first approved reading trial is already a ready job in this project.
+        tried = {(field, row["settings"][field]) for row, field in related if row["run"] != reading_draft}
         failures = [r["settings"]["batch"] for r, _ in related if r.get("endedBy") == "out_of_memory"]
         attempts = training_optimization.training_optimization(project, baseline)["attempts"] if related else []
         history = [{k: a[k] for k in ("setting", "after", "status", "fixed", "regressed", "paired", "readings") if k in a}

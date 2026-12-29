@@ -1,3 +1,5 @@
+import { ReadingReuse } from "@/parts/reading-reuse"
+import { ProjectResearch } from "@/parts/project-research"
 import type { ExcerptInput } from "@/parts/excerpt"
 import { CaseQuestion } from "@/parts/research-cases"
 import { ReadingDesk, useReadingTabs } from "@/parts/reading-desk"
@@ -422,6 +424,8 @@ export default function ResearchPage({ project, intent, passage, consumed }: {
         <TabsTrigger value="compare">Search &amp; compare</TabsTrigger>
         <TabsTrigger value="deep">Deep research</TabsTrigger>
       </TabsList>
+      <ProjectResearch project={project} openSource={openSource} />
+      <ReadingReuse project={project} />
       {intent && <Button variant="ghost" size="sm" asChild><a href={intent.back}>Return to {intent.back.startsWith("#/home") ? "Home" : intent.back.startsWith("#/eval") ? "case" : "cycle"}</a></Button>}
     </>} />
     {browsing && <TabsContent key={tab} value={tab} className="flex min-h-0 min-w-0 flex-col">

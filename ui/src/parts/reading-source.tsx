@@ -1,20 +1,25 @@
 import { createContext, useContext, type ReactNode } from "react"
 import { ExternalLink } from "lucide-react"
+import type { ReadingLane } from "@/lib/reading-method"
 import { count } from "@/lib/words"
 import type { ExcerptInput } from "@/parts/excerpt"
 
 export const OpenReadingSource = createContext<((excerpt: ExcerptInput) => void) | null>(null)
 
+export type MethodInput = ExcerptInput | { reuse: { lane: ReadingLane; value: number } }
+
 export type ReadingLaneProps = {
   project: string
-  excerpt: ExcerptInput
+  excerpt: MethodInput
+  preset?: number
+  initialBaseline?: string
   close: () => void
   setBusy: (busy: boolean) => void
   onSaved: () => void
 }
 
 export type ReadingSource = {
-  excerpt: ExcerptInput
+  excerpt: MethodInput
   version: string
   count: number
   passes: number
@@ -30,8 +35,17 @@ function original(url: string) {
 }
 
 // The project keeps the passage that informed the plan, even if the library copy changes.
-export function MethodSource({ excerpt, children }: { excerpt: ExcerptInput; children?: ReactNode }) {
+export function MethodSource({ excerpt, children }: { excerpt: MethodInput; children?: ReactNode }) {
   const open = useContext(OpenReadingSource)
+  if ("reuse" in excerpt) {
+    const { lane, value } = excerpt.reuse
+    const label = { agent: "Max retries", inference: "Concurrency", training: "Training steps" }[lane]
+    return <div className="grid gap-1 text-xm">
+      <p>Reused method · {label} {value}</p>
+      <p className="text-xs text-muted-foreground">Verify this setting on the current project’s own baseline.</p>
+      {children}
+    </div>
+  }
   const link = original(excerpt.url)
   const label = excerpt.kind === "paper" ? "arXiv " + excerpt.sourceId : link?.hostname ?? "Blog post"
   const location = excerpt.page ? "PDF · Page " + excerpt.page : excerpt.section
