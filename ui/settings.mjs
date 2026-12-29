@@ -161,6 +161,8 @@ try {
   await field("Text size").selectOption("16")
   assert.equal(await field("Reading width").inputValue(), "wide")
   await field("Reading width").selectOption("compact")
+  const customBackground = panel.getByLabel("Custom background color", { exact: true })
+  await customBackground.fill("#e8e1d3")
   assert.equal(await field("Line spacing").inputValue(), "normal")
   await field("Line spacing").selectOption("relaxed")
   await toggle("Reduce motion").click()
@@ -193,7 +195,7 @@ try {
   await panel.getByText(/pomi → Check for Updates/).waitFor()
   const stored = await saved()
   assert.deepEqual(stored, {theme:"dark", colorTheme:"vscode", font:"inter", codeFont:"courier", fontSize:16, readingWidth:"compact", reduceMotion:true,
-    readingSpacing:"relaxed", openReadingAssistant:false, startPage:"research", researchTab:"library", homeMode:"agent", sidebarCollapsed:true,
+    readingSpacing:"relaxed", readingBackground:"#e8e1d3", openReadingAssistant:false, startPage:"research", researchTab:"library", homeMode:"agent", sidebarCollapsed:true,
     liveRefresh:5, logRefresh:10, workflowAttempts:3, rememberLogs:false, showRecent:false})
   await dismiss()
   await page.evaluate(() => localStorage.clear())
@@ -228,9 +230,11 @@ try {
     await checkWidth(name.toLowerCase() + "-narrow")
   }
   await tab("Appearance").click()
+  assert.equal(await customBackground.inputValue(), "#e8e1d3")
   await button("Restore defaults").click()
   await page.waitForSelector("html:not(.dark)[data-color-theme=bluefold][data-font=system][data-font-size='13'][data-reading-width=wide][data-reading-spacing=normal]")
   assert.equal((await saved()).colorTheme, "bluefold")
+  assert.equal((await saved()).readingBackground, "auto")
   await find.fill("assistant on selection")
   await find.press("Enter")
   assert.equal(await toggle("Open assistant on selection").isChecked(), false)

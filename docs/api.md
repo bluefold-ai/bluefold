@@ -242,6 +242,7 @@ api.set_client_preferences({"theme": None})  # Follow the system while keeping G
 | `readingFont` | `app` or `serif` |
 | `readingWidth` | `compact`, `wide` (default) or `full` |
 | `readingSpacing` | `tight`, `normal` (default) or `relaxed` |
+| `readingBackground` | `auto` (default) or a six-digit RGB color in `#RRGGBB` format, such as `#F7F1E3`. This does not change the app theme. |
 | `openReadingAssistant` | Boolean, defaults to `true`. Open the assistant when text is selected in the reader. |
 | `codeFont` | `system`, `menlo`, `consolas`, `courier` |
 | `reduceMotion`, `sidebarCollapsed`, `showRecent`, `rememberLogs` | Boolean |

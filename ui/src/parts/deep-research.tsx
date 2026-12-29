@@ -329,7 +329,7 @@ export default function DeepResearch(props: Props) {
     <div className="flex flex-wrap items-center justify-between gap-2">
       <Button size="sm" variant="ghost" disabled={busy} onClick={back}><ArrowLeft />Back to research</Button>
       <div className="flex items-center gap-1">
-        <ReadingOptions showWidth={false} />
+        <ReadingOptions report />
         <Button size="sm" variant="outline" disabled={busy} onClick={reset}>New study</Button>
         <Button size="icon-sm" variant="ghost" aria-label="Delete report" title="Delete report" disabled={busy} onClick={() => setConfirm(true)}><Trash2 /></Button>
       </div>

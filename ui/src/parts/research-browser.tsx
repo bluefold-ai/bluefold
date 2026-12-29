@@ -9,6 +9,7 @@ import { useNativeWindows } from "@/platform"
 import { EvidenceButton, type ExcerptInput } from "@/parts/excerpt"
 import { useReadingAssistant } from "@/parts/reading-assistant"
 import { ReadingOptions, progressLabel } from "@/parts/reading-tools"
+import { useReadingPaper } from "@/parts/reading-background"
 import { Citation, type Paper, type Post, type Saved, type SavedPost } from "@/parts/research"
 import "@/styles/research.css"
 
@@ -42,6 +43,7 @@ function status(saved: Saved | SavedPost) {
 
 function Preview({ source, props, back, navigation }: { source: Entry; props: Props; back: () => void; navigation: ReactNode }) {
   const body = useRef<HTMLParagraphElement>(null)
+  const sheet = useReadingPaper()
   const windows = useNativeWindows()
   const saved = props.mine(source)
   const vote = props.ratings?.[source.id]?.vote ?? 0
@@ -66,7 +68,7 @@ function Preview({ source, props, back, navigation }: { source: Entry; props: Pr
         disabled={props.disabled} onClick={() => props.dismiss?.(source.id)}>{props.dismissed ? <ArchiveRestore /> : <Archive />}</Button>}
     </div>
     <div className="reading-layout relative flex min-h-0 flex-1">
-      <div data-reader-overview className="min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-contain">
+      <div {...sheet} data-reader-overview className="min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-contain">
         <article className="reading-column grid gap-5">
           {paper ? <Citation paper={source} more={label} /> : <p className="text-xs leading-5 text-muted-foreground">{[source.published, source.source, ...label].join(" · ")}</p>}
           <h2 className="reading-title">{source.title}</h2>

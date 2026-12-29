@@ -123,4 +123,5 @@
 /* Keep the viewer action out of the article text, search and annotations. */
 .post a[data-image-source]::after { content: attr(aria-label) " ↗"; }
 /* Transparent diagrams often use dark strokes. Keep the backing off inline icons. */
-.dark .post img:not([data-inline]) { background: #fafafa; }
+.dark .reading-scroll:not([data-theme]) .post img:not([data-inline]),
+.reading-scroll[data-theme="dark"] .post img:not([data-inline]) { background: #fafafa; }

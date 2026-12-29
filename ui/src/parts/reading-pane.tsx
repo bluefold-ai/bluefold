@@ -7,6 +7,7 @@ import { wordSuggestions } from "@/lib/completion"
 import { activePane } from "@/parts/reading-desk"
 import { readerMarks, clearEvidence, revealEvidence, type ExcerptInput } from "@/parts/excerpt"
 import { ReadingOptions, type useReadingPlace } from "@/parts/reading-tools"
+import { useReadingPaper } from "@/parts/reading-background"
 
 type Progress = ReturnType<typeof useReadingPlace>
 type Part = { title: string; element: HTMLElement }
@@ -113,6 +114,7 @@ export function ReadingPane({ title, lead, actions, byline, message, aside, prog
 }) {
   const box = useRef<HTMLDivElement>(null)
   const body = useRef<HTMLDivElement>(null)
+  const paper = useReadingPaper()
   const [parts, setParts] = useState<Part[]>([])
   const [current, setCurrent] = useState(-1)
   const [percent, setPercent] = useState(0)
@@ -229,7 +231,7 @@ export function ReadingPane({ title, lead, actions, byline, message, aside, prog
     </div>
     {finding && <Find body={body} remember={remember} close={() => { setFinding(false); box.current?.focus({ preventScroll: true }) }} />}
     <div className="reading-layout relative flex min-h-0 flex-1">
-      <div ref={box} role="region" aria-label={title} tabIndex={0} className="reading-scroll min-w-0 flex-1 overflow-y-auto outline-hidden focus-visible:inset-ring focus-visible:inset-ring-ring/40">
+      <div {...paper} ref={box} role="region" aria-label={title} tabIndex={0} className="reading-scroll min-w-0 flex-1 overflow-y-auto outline-hidden focus-visible:inset-ring focus-visible:inset-ring-ring/40">
         <article className="reading-column">
           <header className="mb-7 grid gap-3">
             <h1 className="reading-title">{title}</h1>

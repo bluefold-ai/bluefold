@@ -203,7 +203,7 @@ input:is([type="checkbox"], [type="radio"]) { accent-color: var(--action); }
 .settings-dialog {
   width: min(710px, 100vw - 2rem);
   max-width: none;
-  height: min(max(660px, 35rem), 100dvh - 2rem);
+  height: min(max(704px, 37rem), 100dvh - 2rem);
   padding: 0;
   overflow: hidden;
   display: block;

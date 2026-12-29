@@ -13,6 +13,7 @@ export type Preferences = {
   fontSize: number
   readingSize: number
   readingFont: "app" | "serif"
+  readingBackground: string
   readingWidth: "compact" | "wide" | "full"
   readingSpacing: "tight" | "normal" | "relaxed"
   openReadingAssistant: boolean
@@ -32,7 +33,7 @@ export type Preferences = {
 
 export const defaults: Preferences = {
   theme: "system", colorTheme: "bluefold", font: "system", fontSize: 13, readingSize: 17, readingFont: "app", readingWidth: "wide",
-  readingSpacing: "normal", openReadingAssistant: true, codeFont: "system", reduceMotion: false,
+  readingSpacing: "normal", readingBackground: "auto", openReadingAssistant: true, codeFont: "system", reduceMotion: false,
   sidebarCollapsed: false, startPage: "home", workspace: "agent", homeMode: "manual", researchTab: "discover",
   showRecent: true, rememberLogs: true, liveRefresh: 2, logRefresh: 5, workflowAttempts: 1,
 }

@@ -12,6 +12,7 @@ import { useMediaQuery } from "@/lib/use-media-query"
 import { useNativeWindows } from "@/platform"
 import { at } from "@/route"
 import { colorThemes, defaults, usePreferences, type Preferences } from "@/parts/preferences"
+import { ReadingBackground } from "@/parts/reading-background"
 import { UpdateDetails, useUpdates } from "@/parts/updates"
 import { AgentSettings } from "@/parts/settings-agents"
 
@@ -102,6 +103,9 @@ function Appearance() {
     <div className="py-1 [&>.settings-row]:py-1!">
       <Choice name="font" label="Interface font" description="Aa Bb Cc · 0123456789" options={[["system", "System default"], ["inter", "Inter"], ["serif", "Serif"], ["mono", "Monospace"]]} />
       <Choice name="fontSize" label="Text size" options={[12, 13, 14, 15, 16].map(size => [size, size + " px" + (size === 13 ? " (default)" : "")])} />
+      <Row label="Reading background" description="Papers, PDFs and blog posts">
+        <div className="w-60 max-w-full"><ReadingBackground compact /></div>
+      </Row>
       <Choice name="readingFont" label="Reading font" description="Papers, blog posts and research reports" options={[["app", "Interface font"], ["serif", "Serif"]]} />
       <Choice name="readingSize" label="Reading size" options={[15, 17, 19, 21, 23].map(size => [size, size + " px" + (size === 17 ? " (default)" : "")])} />
       <Choice name="readingWidth" label="Reading width" options={[["compact", "Compact"], ["wide", "Wide (default)"], ["full", "Full"]]} />
@@ -109,7 +113,7 @@ function Appearance() {
       <Choice name="codeFont" label="Code font" description={<code className="font-mono">run_018 · 1,024 tokens</code>} options={[["system", "System mono"], ["menlo", "Menlo"], ["consolas", "Consolas"], ["courier", "Courier New"]]} />
     </div>
     <Toggle name="reduceMotion" label="Reduce motion" />
-    <Reset keys={["theme", "colorTheme", "font", "fontSize", "readingFont", "readingSize", "readingWidth", "readingSpacing", "codeFont", "reduceMotion"]} />
+    <Reset keys={["theme", "colorTheme", "font", "fontSize", "readingBackground", "readingFont", "readingSize", "readingWidth", "readingSpacing", "codeFont", "reduceMotion"]} />
   </>
 }
 
@@ -186,7 +190,7 @@ type Section = typeof sections[number][0]
 // Search the control names without mounting provider settings or checking for updates.
 function settingsIndex(windows: boolean): Record<Section, string[]> {
   return {
-    Appearance: ["Mode", "Color theme", "Interface font", "Text size", "Reading font", "Reading size", "Reading width", "Line spacing", "Code font", "Reduce motion"],
+    Appearance: ["Mode", "Color theme", "Interface font", "Text size", "Reading background", "Reading font", "Reading size", "Reading width", "Line spacing", "Code font", "Reduce motion"],
     General: ["Open on launch", "Home workspace", ...windows ? [] : ["Default Home mode"], "Research starts in", ...windows ? [] : ["Open assistant on selection"], "Compact sidebar", "Manage workspace"],
     Agents: windows ? ["WSL 2"] : ["Default agent", "Model", "Reasoning effort", "Manage agents"],
     Workflows: ["Live trace refresh", "Training log refresh", ...windows ? [] : ["Workflow attempts"]],
