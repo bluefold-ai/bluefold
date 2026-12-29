@@ -41,6 +41,8 @@ nav .nav-download:hover,.primary:hover{color:#111;background:#dedfe2}
 #install button:hover{color:white}
 #install-links a{display:flex;align-items:center;justify-content:space-between;min-height:50px;border-top:1px solid var(--rule);font-size:16px}
 #install p{font-size:14px;letter-spacing:0;margin:10px 0 6px;text-wrap:pretty}
+#install #install-note{margin:-10px 0 18px}
+.recording-note{font-size:13px;text-align:center;margin-top:4px}
 #install>a{display:inline-flex;min-height:44px;align-items:center}
 
 #workflows{padding:0 0 clamp(40px,4vw,64px);scroll-margin-top:14px}

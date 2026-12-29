@@ -3,15 +3,15 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>How to spot overfitting in LLM fine-tuning | Bluefold</title>
+  <title>How to spot overfitting in LLM fine-tuning | Loopomi</title>
   <meta name="description" content="Use a simulated LoRA run to spot overfitting during LLM fine-tuning. Read training and validation loss, then compare two models on the same 40 receipts.">
   <link rel="canonical" href="https://bluefold-ai.github.io/bluefold/llm-fine-tuning/">
   <meta property="og:type" content="article">
   <meta property="og:url" content="https://bluefold-ai.github.io/bluefold/llm-fine-tuning/">
-  <meta property="og:title" content="How to spot overfitting in LLM fine-tuning | Bluefold">
+  <meta property="og:title" content="How to spot overfitting in LLM fine-tuning | Loopomi">
   <meta property="og:description" content="Use a simulated LoRA run to spot overfitting during LLM fine-tuning. Read training and validation loss, then compare two models on the same 40 receipts.">
   <meta property="og:image" content="https://bluefold-ai.github.io/bluefold/assets/training.png">
-  <meta property="og:image:alt" content="Bluefold’s simulated LoRA run shows validation loss rising from 1.07 to 1.26 as training loss falls.">
+  <meta property="og:image:alt" content="Loopomi’s simulated LoRA run shows validation loss rising from 1.07 to 1.26 as training loss falls.">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="../icon.svg" type="image/svg+xml">
   <link rel="preload" href="../assets/plex-sans.woff2" as="font" type="font/woff2" crossorigin>
@@ -26,7 +26,7 @@
       "description": "Use a simulated LoRA run to spot overfitting during LLM fine-tuning. Read training and validation loss, then compare two models on the same 40 receipts.",
       "url": "https://bluefold-ai.github.io/bluefold/llm-fine-tuning/",
       "image": "https://bluefold-ai.github.io/bluefold/assets/training.png",
-      "author": {"@type": "Organization", "name": "Bluefold", "url": "https://github.com/bluefold-ai"}
+      "author": {"@type": "Organization", "name": "Loopomi", "url": "https://github.com/bluefold-ai"}
     }
   </script>
 </head>
@@ -34,7 +34,7 @@
   <header>
     <div class="wrap">
       <a class="skip" href="#main">Skip to guide</a>
-      <a class="brand" href="../"><img src="../icon.svg" width="32" height="32" alt="">Bluefold</a>
+      <a class="brand" href="../"><img src="../icon.svg" width="32" height="32" alt="">Loopomi</a>
       <nav aria-label="Main">
         <a href="../#guides">Guides</a>
         <a href="../#download">Download</a>
@@ -66,7 +66,7 @@
       <div class="method">
         <div>
           <h2>Find the lowest validation loss</h2>
-          <p>In Bluefold, choose <strong>Home → Analyze training → Explore example</strong>. In a source build, start in the <strong>Post-training</strong> workspace. Open <strong>Validate</strong> and use <strong>Replay steps</strong> to inspect the simulated supervised fine-tuning run.</p>
+          <p>In Loopomi, choose <strong>Home → Analyze training → Explore example</strong>. In a source build, start in the <strong>Post-training</strong> workspace. Open <strong>Validate</strong> and use <strong>Replay steps</strong> to inspect the simulated supervised fine-tuning run.</p>
           <p>Between steps 60 and 120, the model fits the training examples more closely but gets worse on validation data. That pattern suggests overfitting. It gives you a specific experiment to try.</p>
           <h2>Choose which question to test</h2>
           <p>To decide which checkpoint to keep, compare saved weights from steps 60 and 120. To decide how long to train next time, run a new 60-step schedule. Changing the total step budget can change the learning rate along the way, so the two experiments can yield different models.</p>
@@ -78,10 +78,10 @@
           <h2>Inspect the five fixes and one regression</h2>
           <p>In the <a href="https://github.com/bluefold-ai/bluefold/blob/main/docs/post-training.md#inspect-a-run-without-training">development build</a>, choose <strong>Compare example answers → Regressed → RF-030</strong>. In this separate simulation, the shorter run improves from 30/40 to 34/40. But the bank is still processing RF-030 and the shorter run says “settled.”</p>
           <p>Decide whether that error is acceptable before using the shorter schedule. For your own trial, <a href="https://github.com/bluefold-ai/bluefold/blob/main/docs/post-training.md#open-your-own-run">open your training logs</a> and record the cases you need to preserve.</p>
-          <p>Could familiar wording explain a high score? <a href="../labs/template-overlap/">Check the training and test sets for shared templates</a> in Bluefold Labs.</p>
+          <p>Could familiar wording explain a high score? <a href="../labs/template-overlap/">Check the training and test sets for shared templates</a> in Loopomi Labs.</p>
         </div>
         <figure>
-          <a href="../assets/training.png"><img src="../assets/training.png" width="1250" height="820" alt="Bluefold’s simulated LoRA run shows validation loss rising from 1.07 to 1.26 as training loss falls."></a>
+          <a href="../assets/training.png"><img src="../assets/training.png" width="1250" height="820" alt="Loopomi’s simulated LoRA run shows validation loss rising from 1.07 to 1.26 as training loss falls."></a>
           <figcaption>The orange line tracks validation loss. The blue line tracks training loss. Both measurements come from a single 120-step run.</figcaption>
         </figure>
       </div>
@@ -92,7 +92,7 @@
       <strong>Related guides</strong>
       <a href="../ai-agent-evaluation/">AI agent evaluation</a>
       <a href="../llm-inference-benchmark/">LLM inference benchmarks</a>
-      <a href="https://github.com/bluefold-ai/bluefold">Star Bluefold on GitHub <span aria-hidden="true">↗</span></a>
+      <a href="https://github.com/bluefold-ai/bluefold">Star Loopomi on GitHub <span aria-hidden="true">↗</span></a>
     </div>
   </footer>
 </body>

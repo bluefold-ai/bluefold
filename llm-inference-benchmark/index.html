@@ -3,13 +3,13 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>LLM inference benchmark for latency and cost | Bluefold</title>
-  <meta name="description" content="Follow a simulated Bluefold investigation. Compare BF16 and INT4 replies, trace two late requests and test a new concurrency level under a 250 ms deadline.">
+  <title>LLM inference benchmark for latency and cost | Loopomi</title>
+  <meta name="description" content="Follow a simulated Loopomi investigation. Compare BF16 and INT4 replies, trace two late requests and test a new concurrency level under a 250 ms deadline.">
   <link rel="canonical" href="https://bluefold-ai.github.io/bluefold/llm-inference-benchmark/">
   <meta property="og:type" content="article">
   <meta property="og:url" content="https://bluefold-ai.github.io/bluefold/llm-inference-benchmark/">
-  <meta property="og:title" content="LLM inference benchmark for latency and cost | Bluefold">
-  <meta property="og:description" content="Follow a simulated Bluefold investigation. Compare BF16 and INT4 replies, trace two late requests and test a new concurrency level under a 250 ms deadline.">
+  <meta property="og:title" content="LLM inference benchmark for latency and cost | Loopomi">
+  <meta property="og:description" content="Follow a simulated Loopomi investigation. Compare BF16 and INT4 replies, trace two late requests and test a new concurrency level under a 250 ms deadline.">
   <meta property="og:image" content="https://bluefold-ai.github.io/bluefold/assets/dark/inference.png">
   <meta property="og:image:alt" content="Benchmark results at concurrency 1, 2, and 4. The faster INT4 endpoint loses RF-001 at every load.">
   <meta name="twitter:card" content="summary_large_image">
@@ -23,10 +23,10 @@
       "@type": "TechArticle",
       "datePublished": "2026-12-28",
       "headline": "How to benchmark LLM inference",
-      "description": "Follow a simulated Bluefold investigation. Compare BF16 and INT4 replies, trace two late requests and test a new concurrency level under a 250 ms deadline.",
+      "description": "Follow a simulated Loopomi investigation. Compare BF16 and INT4 replies, trace two late requests and test a new concurrency level under a 250 ms deadline.",
       "url": "https://bluefold-ai.github.io/bluefold/llm-inference-benchmark/",
       "image": "https://bluefold-ai.github.io/bluefold/assets/dark/inference.png",
-      "author": {"@type": "Organization", "name": "Bluefold", "url": "https://github.com/bluefold-ai"}
+      "author": {"@type": "Organization", "name": "Loopomi", "url": "https://github.com/bluefold-ai"}
     }
   </script>
 </head>
@@ -34,7 +34,7 @@
   <header>
     <div class="wrap">
       <a class="skip" href="#main">Skip to guide</a>
-      <a class="brand" href="../"><img src="../icon.svg" width="32" height="32" alt="">Bluefold</a>
+      <a class="brand" href="../"><img src="../icon.svg" width="32" height="32" alt="">Loopomi</a>
       <nav aria-label="Main">
         <a href="../#guides">Guides</a>
         <a href="../#download">Download</a>
@@ -48,7 +48,7 @@
         <div>
           <h1>How to benchmark <em>LLM inference</em></h1>
           <p>Can we handle more requests under 250 ms without losing a correct answer?</p>
-          <a class="outline" href="../#inference">Watch Bluefold investigate <span aria-hidden="true">→</span></a>
+          <a class="outline" href="../#inference">Watch Loopomi investigate <span aria-hidden="true">→</span></a>
         </div>
         <div class="results">
           <table>
@@ -60,32 +60,32 @@
               <tr><th scope="row">RF-006</th><td>pending · <strong class="regressed">251 ms</strong></td><td>pending · 163 ms</td></tr>
             </tbody>
           </table>
-          <p>Bluefold flags three of eight cases. INT4 gets one refund wrong. BF16 returns two correct answers late.</p>
+          <p>Loopomi flags three of eight cases. INT4 gets one refund wrong. BF16 returns two correct answers late.</p>
         </div>
       </div>
       <div class="method">
         <div>
           <h2>Which answer changed?</h2>
-          <p>In the <a href="../#inference">desktop recording</a>, Bluefold pairs the replies for <strong>RF-001</strong>. The record says the refund cleared. BF16 answers <strong>settled</strong>. INT4 answers <strong>pending</strong> at every load. Its 7/8 score clears the 85% minimum, but it loses a case the baseline passed.</p>
+          <p>In the <a href="../#inference">desktop recording</a>, Loopomi pairs the replies for <strong>RF-001</strong>. The record says the refund cleared. BF16 answers <strong>settled</strong>. INT4 answers <strong>pending</strong> at every load. Its 7/8 score clears the 85% minimum, but it loses a case the baseline passed.</p>
           <h2>Where did BF16 slow down?</h2>
-          <p>Bluefold traces two requests as concurrency rises from 2 to 4. RF-004 goes from 155 to 255 ms. RF-006 goes from 165 to 251 ms. Those two misses explain why raw throughput rises while goodput falls from 12.50 to 11.86 correct, on-time answers per second.</p>
+          <p>Loopomi traces two requests as concurrency rises from 2 to 4. RF-004 goes from 155 to 255 ms. RF-006 goes from 165 to 251 ms. Those two misses explain why raw throughput rises while goodput falls from 12.50 to 11.86 correct, on-time answers per second.</p>
           <h2>What happens between those loads?</h2>
-          <p>Bluefold tests concurrency 3. It replays the same eight prompts on both simulated endpoints with the same 250 ms deadline.</p>
+          <p>Loopomi tests concurrency 3. It replays the same eight prompts on both simulated endpoints with the same 250 ms deadline.</p>
           <p>This time RF-004 finishes in 188 ms and RF-006 in 166 ms. All eight answers are correct and on time. Goodput reaches <strong>14.29/s</strong>, up 14.3% from concurrency 2.</p>
-          <p>To reproduce the numbers offline, open <strong>Inference → Explore example</strong> in Bluefold. Under <strong>Adjust limits</strong>, choose <strong>Highest goodput</strong> and select <strong>Recalculate</strong>. Inspect the paired replies at concurrency 4, then select <strong>Try concurrency 3</strong>.</p>
+          <p>To reproduce the numbers offline, open <strong>Inference → Explore example</strong> in Loopomi. Under <strong>Adjust limits</strong>, choose <strong>Highest goodput</strong> and select <strong>Recalculate</strong>. Inspect the paired replies at concurrency 4, then select <strong>Try concurrency 3</strong>.</p>
           <h2>Test your own endpoints</h2>
-          <p>Open <strong>Inference → Optimize inference</strong>. Connect two deployed endpoints <a href="https://github.com/bluefold-ai/bluefold/blob/main/docs/remote-gpu.md#optimize-inference">locally or over SSH</a>. The BF16 and INT4 labels describe the variants you provide. Bluefold leaves their weights unchanged.</p>
+          <p>Open <strong>Inference → Optimize inference</strong>. Connect two deployed endpoints <a href="https://github.com/bluefold-ai/bluefold/blob/main/docs/remote-gpu.md#optimize-inference">locally or over SSH</a>. The BF16 and INT4 labels describe the variants you provide. Loopomi leaves their weights unchanged.</p>
           <ol>
             <li>Choose a representative workload with reference answers. Record the model revision, hardware, cache state and rates for each endpoint.</li>
             <li>Set a latency limit and try concurrency 1, 2 and 4. Eight cases, one repeat and one warmup per endpoint at each load produce 54 requests. Review the destinations and potential charges before running.</li>
-            <li>Check lost answers and compare P95 latency, time to first token for streaming requests, and cost per pass. Bluefold divides the cost of all measured attempts, including failures, by the number of correct answers.</li>
+            <li>Check lost answers and compare P95 latency, time to first token for streaming requests, and cost per pass. Loopomi divides the cost of all measured attempts, including failures, by the number of correct answers.</li>
             <li>Choose <strong>Verify recommendation</strong> to preview a second sweep. Check that the same setting wins again before changing your deployment.</li>
           </ol>
           <p>To explore token use, <a href="../#sampling">compare three samples with five</a> on a recorded Qwen run.</p>
         </div>
         <figure>
           <a href="../assets/dark/inference.png"><img src="../assets/dark/inference.png" width="1250" height="820" alt="Benchmark results at concurrency 1, 2, and 4. The faster INT4 endpoint loses RF-001 at every load."></a>
-          <figcaption>Bluefold’s offline example recommends BF16 at concurrency 2 before testing 3. These simulated results illustrate the comparison. Measure your own workload before deploying.</figcaption>
+          <figcaption>Loopomi’s offline example recommends BF16 at concurrency 2 before testing 3. These simulated results illustrate the comparison. Measure your own workload before deploying.</figcaption>
         </figure>
       </div>
     </article>
@@ -95,7 +95,7 @@
       <strong>Related guides</strong>
       <a href="../ai-agent-evaluation/">AI agent evaluation</a>
       <a href="../llm-fine-tuning/">LLM fine-tuning</a>
-      <a href="https://github.com/bluefold-ai/bluefold">Star Bluefold on GitHub <span aria-hidden="true">↗</span></a>
+      <a href="https://github.com/bluefold-ai/bluefold">Star Loopomi on GitHub <span aria-hidden="true">↗</span></a>
     </div>
   </footer>
 </body>

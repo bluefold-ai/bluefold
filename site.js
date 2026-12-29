@@ -75,7 +75,7 @@
     get("evidence").textContent = blocked
       ? "In run 2 the retry timed out for RF-013 and RF-018. The agent reported both refunds as settled without a receipt. Only 22 of 24 checks passed."
       : "The agent returned “unknown” when a receipt was missing. All 24 checks passed in simulation. A real workflow still needs verification."
-    get("report").download = "bluefold-" + policy + ".md"
+    get("report").download = "loopomi-" + policy + ".md"
     get("report").href = "data:text/markdown;charset=utf-8," + encodeURIComponent(markdown)
   }
 
@@ -241,22 +241,22 @@
   const motion = matchMedia("(prefers-reduced-motion: reduce)")
   const narration = {
     inference: [
-      [0, "Bluefold compares BF16 and INT4 on eight simulated refunds."],
+      [0, "Loopomi compares BF16 and INT4 on eight simulated refunds."],
       [4, "INT4 is faster, but it calls a completed refund “pending.”"],
       [8.6, "Two BF16 replies miss 250 ms. Most of that time goes into waiting for the first token."],
-      [13.3, "BF16 meets the deadline at concurrency 2 and misses twice at 4. Bluefold tests 3."],
+      [13.3, "BF16 meets the deadline at concurrency 2 and misses twice at 4. Loopomi tests 3."],
       [17, "All eight answers are correct and on time. Goodput rises from 12.50 to 14.29 per second."],
     ],
     models: [
-      [0, "Bluefold inspects a simulated fine-tuning run for signs of overfitting."],
+      [0, "Loopomi inspects a simulated fine-tuning run for signs of overfitting."],
       [3.1, "From step 60 to 120, training loss falls while validation loss climbs."],
-      [9.1, "Bluefold checks both readings at the same steps. Step 60 has the lower validation loss."],
+      [9.1, "Loopomi checks both readings at the same steps. Step 60 has the lower validation loss."],
     ],
     example: [
-      [0, "Bluefold replays a simulated refund. Both lookups fail, yet the agent reports success."],
-      [6.5, "Bluefold tests a rule to return “unknown” when the receipt is missing."],
+      [0, "Loopomi replays a simulated refund. Both lookups fail, yet the agent reports success."],
+      [6.5, "Loopomi tests a rule to return “unknown” when the receipt is missing."],
       [10.8, "The revised agent faces the same eight cases in three simulated rounds."],
-      [13.6, "All 24 checks pass. Bluefold still flags the limited evidence."],
+      [13.6, "All 24 checks pass. Loopomi still flags the limited evidence."],
     ],
   }
   let active, visible = false, paused = motion.matches
