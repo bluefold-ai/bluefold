@@ -151,7 +151,7 @@ function Controls({ project, team, worker, refresh }: TaskProps) {
         maxLength={2000} value={command} onChange={e => setCommand(e.target.value)} placeholder="python3 evaluate.py" />
     </label>
     <div className="grid min-w-0 gap-1.5 text-xs text-muted-foreground">
-      <p>Exit with 0 and print one JSON object on the last line. Use the same case IDs each time. {metric === "pass_rate" && "pomi calculates the pass rate."}</p>
+      <p>Exit with 0 and print one JSON object on the last line. Use the same case IDs each time. {metric === "pass_rate" && "Yoomi calculates the pass rate."}</p>
       <code className="break-all rounded-md bg-muted p-2">{JSON.stringify({ ...(metric !== "pass_rate" && { [metric]: metric === "accuracy" ? 0.95 : 1.25 }), cases: { a: true, b: false } })}</code>
     </div>
     <div className="grid grid-cols-3 gap-2">
@@ -163,7 +163,7 @@ function Controls({ project, team, worker, refresh }: TaskProps) {
     <label className="flex gap-2"><input type="checkbox" checked={advisor} onChange={e => setAdvisor(e.target.checked)} />
       Ask {identity(worker, worker.accountName)} to choose each next value</label>
     <p className="text-xs text-muted-foreground">{advisor ? "The agent receives numeric choices, the metric and aggregate outcomes only. Usage charges may apply."
-      : "pomi explores near the best result so far, starting with your first value. No agent calls."}</p>
+      : "Yoomi explores near the best result so far, starting with your first value. No agent calls."}</p>
     <Button type="submit" disabled={!command.trim() || !choices.length} loading={action.going}><FlaskConical />Review experiment</Button>
     <ProblemNote problem={action.problem} />
     {preview && <Review title="Run this experiment?" confirm="Start experiment" cancel={() => setPreview(undefined)}
@@ -178,7 +178,7 @@ function Controls({ project, team, worker, refresh }: TaskProps) {
       <p>{preview.setting.path} · {preview.setting.name} = {preview.setting.value} → {preview.config.values.join(", ")}</p>
       <p>{metrics[preview.config.metric]} · up to {preview.config.trials} candidates, {preview.config.retries} retries total and two confirmation checks.</p>
       <p>At most {preview.maxRuns} command runs in {preview.config.seconds} seconds. Each command has a 3-minute limit.</p>
-      {preview.config.advisor && <p>Up to {preview.maxRequests} requests to {identity(worker, worker.accountName)} with numeric choices, metric, area and aggregate results. If unavailable, pomi can continue locally.</p>}
+      {preview.config.advisor && <p>Up to {preview.maxRequests} requests to {identity(worker, worker.accountName)} with numeric choices, metric, area and aggregate results. If unavailable, Yoomi can continue locally.</p>}
       <pre className="rounded-lg bg-muted p-3 whitespace-pre-wrap">{preview.config.command}</pre>
       <p>Baseline uses this worktree’s current patch. No changes are kept automatically. You can review the aggregate results before including them in a follow-up.</p>
       {preview.diff && <pre tabIndex={0} className="max-h-40 overflow-auto rounded-lg bg-muted p-3 text-xs">{preview.diff}</pre>}

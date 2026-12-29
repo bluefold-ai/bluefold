@@ -1,4 +1,4 @@
-"""Convert one trusted TRL completion table to a local pomi rollout audit."""
+"""Convert one trusted TRL completion table to a local Yoomi rollout audit."""
 
 import argparse
 import json

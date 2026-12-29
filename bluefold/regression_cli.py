@@ -64,7 +64,7 @@ def _policy(args):
         except (OSError, ValueError, RecursionError, OverflowError):
             raise Problem("Cannot read --policy. Use a UTF-8 TOML file with one setting per line.") from None
         if not rules or rules.keys() - {*_NUMBERS, "require_checks"}:
-            raise Problem("Use a nonempty policy with supported keys only. See pomi regression --help.")
+            raise Problem("Use a nonempty policy with supported keys only. See yoomi regression --help.")
     for name in (*_NUMBERS, "require_checks"):
         value = getattr(args, name)
         flag = "--" + name.replace("_", "-")
@@ -94,7 +94,7 @@ def _score(args, rules):
             raise Problem("--plan-id and --stamp require --project.")
         return regression_inputs.score_files(args.baseline, args.candidate, **limits)
     if not args.project.strip() or not (Path(args.project).expanduser() / "eval" / "traces.sqlite3").is_file():
-        raise Problem("Open a pomi project with saved regression versions.")
+        raise Problem("Open a Yoomi project with saved regression versions.")
     if args.stamp is not None and not re.fullmatch("[a-f0-9]{64}", args.stamp):
         raise Problem("Use the full comparison stamp from the desktop app.")
     try:
@@ -102,7 +102,7 @@ def _score(args, rules):
                                    for_regression=True, **limits)
     except Problem as error:
         if error.code == "not_ready" and args.plan_id:
-            raise Problem("Cannot verify this plan. Reopen the current comparison in pomi.") from None
+            raise Problem("Cannot verify this plan. Reopen the current comparison in Yoomi.") from None
         raise Problem("Cannot compare these versions. Check the project and choose two distinct versions.") from None
 
 
@@ -115,7 +115,7 @@ def _check(args):
     if args.stamp is not None and args.stamp != card["stamp"]:
         # Never describe results for changed evidence as the approved comparison.
         report["checks"].append(dict(id="snapshot", status="inconclusive",
-                                     message="The comparison changed. Review the current evidence in pomi."))
+                                     message="The comparison changed. Review the current evidence in Yoomi."))
         report["status"] = "inconclusive"
     return regression_reports.summarize(report, args.show_case_ids)
 
@@ -129,7 +129,7 @@ def _emit(report, as_json):
     if as_json:
         print(json.dumps(report, allow_nan=False, sort_keys=True))
     elif "error" in report:
-        print("pomi regression: " + report["error"], file=sys.stderr)
+        print("yoomi regression: " + report["error"], file=sys.stderr)
     else:
         print(regression_reports.text(report))
     return report["exitCode"]
@@ -156,11 +156,11 @@ class _Parser(argparse.ArgumentParser):
     def error(self, message):
         # argparse normally echoes unrecognized arguments, including private
         # paths, and exits before callers can collect the JSON result.
-        raise Problem("Check the arguments. Run pomi regression --help for usage.")
+        raise Problem("Check the arguments. Run yoomi regression --help for usage.")
 
 
 def main(argv):
-    parser = _Parser(prog="pomi regression")
+    parser = _Parser(prog="yoomi regression")
     _options(parser)
     seen = set()
     try:

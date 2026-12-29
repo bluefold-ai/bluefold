@@ -105,7 +105,7 @@ try {
       return route.abort()
     }
     if (new URL(route.request().url()).origin === new URL(address).origin) return route.continue()
-    errors.push("Unexpected request outside pomi")
+    errors.push("Unexpected request outside Yoomi")
     return route.abort()
   })
   const shot = async name => {
@@ -206,7 +206,7 @@ try {
   git("add", "inference.py")
   git("-c", "user.email=test@example.org", "-c", "user.name=Test", "commit", "-qm", "Baseline")
   await page.getByRole("textbox", { name: "Source folder", exact: true }).fill(repo)
-  await page.getByRole("button", { name: "Plan with pomi" }).click()
+  await page.getByRole("button", { name: "Plan with Yoomi" }).click()
   const sources = page.locator("details").filter({ has: page.getByText(/Project evidence/) })
   await sources.getByRole("checkbox", { name: "Include evidence Recovering from tool failures", checked: true }).waitFor()
   assert.equal(await sources.getByRole("checkbox", { checked: true }).count(), 1)

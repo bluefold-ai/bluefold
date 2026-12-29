@@ -78,7 +78,7 @@ def test_site_release_links():
     base = f"https://github.com/bluefold-ai/bluefold/releases/download/v{version}/"
     links = set(re.findall(r'href="([^"]+/releases/download/[^"]+)"', html))
     expected = {base + "SHA256SUMS"}
-    brand = "Bluefold" if version in ("0.2.3", "0.2.4") else "pomi"
+    brand = "Bluefold" if version in ("0.2.3", "0.2.4") else "Yoomi"
     for suffix in ("mac-arm64.dmg", "mac-x64.dmg", "win-x64.exe", "linux-x64.AppImage", "linux-x64.deb"):
         expected.add(base + f"{brand}-{version}-{suffix}")
     assert links == expected
@@ -167,9 +167,9 @@ def test_workspace_tour():
     home = (root / "site/index.html").read_text(encoding="utf-8")
     tour.feed(home)
     readme = (root / "README.md").read_text(encoding="utf-8")
-    title = "AI builds it. pomi makes it better."
+    title = "AI builds it. Yoomi makes it better."
     tagline = "An open-source agent for inference optimization, model improvement, and agent evaluation."
-    assert f"<title>pomi — {title}</title>" in home
+    assert f"<title>Yoomi — {title}</title>" in home
     heading = home.split('<h1 id="headline">', 1)[1].split('</h1>', 1)[0]
     assert heading.replace("<span>", "").replace("</span>", "") == title
     assert f'<h2 align="center">{title}</h2>' in readme
@@ -419,7 +419,7 @@ def test_community_links():
     assert {"#connect", "#train", "#inference", "#research"} <= page.links
     repo = "https://github.com/bluefold-ai/bluefold/"
     hero = ("Star on GitHub", repo.rstrip("/"))
-    result = ("Star pomi on GitHub", repo.rstrip("/"))
+    result = ("Star Yoomi on GitHub", repo.rstrip("/"))
     assert hero in page.star_links and result in page.star_links
     assert paper.star_links.count(result) == 2  # Sample vote and reversed order.
     assert {repo + "blob/main/ROADMAP.md", repo + "issues/1", repo + "issues/4"} <= page.links

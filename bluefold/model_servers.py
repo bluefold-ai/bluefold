@@ -7,14 +7,18 @@ from urllib.parse import urlsplit
 from .engine import Problem
 from .engine.files import home, locked, read_json, write_json
 
+# Every supported key prefix must also be stripped before launching agents and SSH.
+GPU_ENV_PREFIXES = ("YOOMI_GPU_", "BLUEFOLD_GPU_", "POMI_GPU_", "LOOPOMI_GPU_")
+_GPU_VARIABLE = re.compile("(?:" + "|".join(GPU_ENV_PREFIXES) + r")[A-Z0-9_]{1,115}")
+
 
 def _profile(name, address, model, key_env=None):
     if not isinstance(name, str) or not name.strip() or len(name) > 80 or not name.isprintable():
         raise Problem("Give the model server a name of up to 80 characters")
     if not isinstance(model, str) or not model.strip() or model.strip().startswith("-") or len(model) > 256 or not model.isprintable():
         raise Problem("Enter the model ID served by this endpoint")
-    if key_env is not None and (not isinstance(key_env, str) or not re.fullmatch(r"(?:POMI|BLUEFOLD|LOOPOMI)_GPU_[A-Z0-9_]{1,115}", key_env)):
-        raise Problem("Use an environment variable name such as POMI_GPU_KEY or leave it blank")
+    if key_env is not None and (not isinstance(key_env, str) or not _GPU_VARIABLE.fullmatch(key_env)):
+        raise Problem("Use an environment variable name such as YOOMI_GPU_KEY or leave it blank")
     if not isinstance(address, str) or len(address) > 2048 or not address.isascii() or re.search(r"[\s\x00-\x1f\x7f?#\\]", address):
         raise Problem("Enter a base URL without credentials, a query or a fragment")
     try:

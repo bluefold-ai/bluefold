@@ -57,7 +57,7 @@ function TrialTable({ study }: { study: Study }) {
           instruction: "Identify the single parameter to vary with me before editing. Suggested numeric value " + proposal.setting +
             " to " + direction + " the objective. Keep the data, seed, hardware and step budget fixed. Check quality on held-out practice cases and record the score." }} /></>}
     </div>
-    <p className="text-muted-foreground">The local backend needs pomi[search]. It receives numeric settings, states, scores and direction. Suggestions use a new in-memory categorical study. No training starts and the original study stays unchanged.</p>
+    <p className="text-muted-foreground">The local backend needs yoomi[search]. It receives numeric settings, states, scores and direction. Suggestions use a new in-memory categorical study. No training starts and the original study stays unchanged.</p>
     <ProblemNote problem={act.problem} />
   </div>
 }
@@ -76,11 +76,11 @@ export function OptunaTrials({ initial }: { initial?: Study }) {
 export function McpSetup({ project }: { project: string | null }) {
   const [folder, setFolder] = useState(project ?? "")
   const path = folder.trim()
-  const config = JSON.stringify({ mcpServers: { pomi: { command: "python", args: ["-I", "-m", "pomi.mcp_server", "--project", path] } } }, null, 2)
+  const config = JSON.stringify({ mcpServers: { yoomi: { command: "python", args: ["-I", "-m", "yoomi.mcp_server", "--project", path] } } }, null, 2)
   return <section aria-label="MCP setup" className="grid min-w-0 gap-4 text-xm">
-    <SectionHeader title="Read-only MCP server" description="Give an external assistant access to numeric summaries for one project over stdio. pomi does not change client settings or start a server here." />
+    <SectionHeader title="Read-only MCP server" description="Give an external assistant access to numeric summaries for one project over stdio. Yoomi does not change client settings or start a server here." />
     <ol className="grid list-decimal gap-1 pl-5 text-muted-foreground">
-      <li>Install pomi[mcp] in an isolated Python environment.</li>
+      <li>Install yoomi[mcp] in an isolated Python environment.</li>
       <li>Choose a project. Review what your assistant will be able to read.</li>
       <li>Use the configuration in a trusted MCP client. Set command to that environment’s Python executable.</li>
     </ol>

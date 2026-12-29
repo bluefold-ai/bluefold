@@ -1,4 +1,4 @@
-"""Exercise the SQLite example end to end, including the external checks supplied to pomi."""
+"""Exercise the SQLite example end to end, including the external checks supplied to Yoomi."""
 
 import json
 import runpy

@@ -1,4 +1,4 @@
-"""Client defaults shared by windows using the same pomi home."""
+"""Client defaults shared by windows using the same Yoomi home."""
 
 from .engine import Problem
 from .engine.api import call

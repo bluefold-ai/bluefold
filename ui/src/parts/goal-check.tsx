@@ -86,7 +86,7 @@ export function TeamCheck({ project, team, worker, refresh }: TaskProps) {
     </>}
     {worker.comparisons?.map(record => <RecordView key={record.at + record.stamp} record={record} />)}
     {preview && <Review title="Run the same check on both versions?" confirm="Run both checks" cancel={() => setPreview(undefined)}
-      description="pomi runs this local command twice in fresh Git worktrees. Each run has your permissions and a three-minute limit. Use a repeatable command that is safe to run twice. Output stays local."
+      description="Yoomi runs this local command twice in fresh Git worktrees. Each run has your permissions and a three-minute limit. Use a repeatable command that is safe to run twice. Output stays local."
       submit={async () => {
         await call("team_terminal", { ...params, command, stamp: preview.stamp, compare: true, approved: true })
         setPreview(undefined)

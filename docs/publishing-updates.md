@@ -9,21 +9,21 @@ The [update index](../site/updates.json) has two version fields. `version` ident
 
 The example versions above are illustrative.
 
-## First pomi desktop release
+## First Yoomi desktop release
 
-Bluefold 0.2.3 and its 0.2.4 patch use runtime 5. The pomi source tree changes the Python distribution, installer names and updater, and uses runtime 6. These changes require a full desktop release. The old updater requests `Bluefold-update.json` and expects Bluefold asset names. It cannot install a release that supplies `pomi-update.json` and pomi packages.
+Bluefold 0.2.3 and its 0.2.4 patch use runtime 5. The Yoomi source tree changes the Python distribution, installer names and updater, and uses runtime 6. These changes require a full desktop release. The old updater requests `Bluefold-update.json` and expects Bluefold asset names. It cannot install a release that supplies `Yoomi-update.json` and Yoomi packages.
 
-Before tagging the first pomi release, follow the full desktop steps below and check the transition.
+Before tagging the first Yoomi release, follow the full desktop steps below and check the transition.
 
 1. Choose a version newer than 0.2.4. Set both update index fields to it. Leave the published Bluefold assets and tags intact.
-2. Include the manual installation steps in the changelog, website and [desktop guide](desktop.md#updating-pomi). Point existing users to the full installers in the new release. Explain how to keep their project folders and how to [replace a separate CLI](desktop.md#command-line).
-3. Test the candidate installer with a disposable Bluefold profile and a project created in Bluefold. Quit the old app, install the candidate manually, then check the running version, reopen the project and restart offline. For subsequent patches, use this first full pomi release as the base until a newer full desktop ships.
+2. Include the manual installation steps in the changelog, website and [desktop guide](desktop.md#updating-yoomi). Point existing users to the full installers in the new release. Explain how to keep their project folders and how to [replace a separate CLI](desktop.md#command-line).
+3. Test the candidate installer with a disposable Bluefold profile and a project created in Bluefold. Quit the old app, install the candidate manually, then check the running version, reopen the project and restart offline. For subsequent patches, use this first full Yoomi release as the base until a newer full desktop ships.
 
 ## Choose the release type
 
 For either type, update `version` in `site/updates.json`, `pyproject.toml` and `bluefold/__init__.py`, the first `## X.Y.Z` entry in `CHANGELOG.md`, and the application links in the README and desktop guide (wheel, CLI tag and release notes). Review the built UI in `bluefold/web/`. A release tag must be `vX.Y.Z` at the reviewed commit.
 
-**Full desktop.** Set `desktop` to the same version. Update `desktop/package.json`, both root versions in its lockfile, the installer links, installer checksums link and website text. Increase [the runtime number](../desktop/update-runtime.json) for changes to Electron, native libraries, the interpreter, bundled dependencies, WSL, the updater or other files required outside the wheel. This makes older desktops offer the installer. The published build uses `npm run build:release`. Keep the published ID and profile name stable. A plain `npm run build` produces [pomi Dev](../CONTRIBUTING.md#desktop-builds).
+**Full desktop.** Set `desktop` to the same version. Update `desktop/package.json`, both root versions in its lockfile, the installer links, installer checksums link and website text. Increase [the runtime number](../desktop/update-runtime.json) for changes to Electron, native libraries, the interpreter, bundled dependencies, WSL, the updater or other files required outside the wheel. This makes older desktops offer the installer. The published build uses `npm run build:release`. Keep the published ID and profile name stable. A plain `npm run build` produces [Yoomi Dev](../CONTRIBUTING.md#desktop-builds).
 
 **Application patch.** Change only the patch number within the same major and minor series. Keep `desktop`, the desktop package and lockfile, runtime, installer links and installer checksums at the current full release. The universal wheel contains the complete UI and Python service, so a user can skip intermediate patches. Use a full release if the application needs a different runtime or new dependencies.
 
@@ -73,7 +73,7 @@ If downloading every installer to the signing machine is impractical, use `--ass
 
 ## Sign offline
 
-Use a trusted, reviewed checkout and Node.js 24. Keep the existing Ed25519 private key in a protected file outside the repository and release directory. Restrict access to the signing account, using mode `0600` on Unix. Keep a secure backup. Never put the key in a build artifact, shared folder, CI job or commit. Only the [public key](../desktop/update-public.pem) ships in pomi. Changing it requires a migration plan for clients that already trust the previous key.
+Use a trusted, reviewed checkout and Node.js 24. Keep the existing Ed25519 private key in a protected file outside the repository and release directory. Restrict access to the signing account, using mode `0600` on Unix. Keep a secure backup. Never put the key in a build artifact, shared folder, CI job or commit. Only the [public key](../desktop/update-public.pem) ships in Yoomi. Changing it requires a migration plan for clients that already trust the previous key.
 
 Run from the repository root. The key argument is a path to a PEM file.
 
@@ -84,13 +84,13 @@ node desktop/sign-update.cjs --dir "$dir" --key /path/to/private-signing-key.pem
 node desktop/sign-update.cjs --dir "$dir" --verify
 ```
 
-The tool reads the checkout's desktop version and runtime by default. Use `--version X.Y.Z` and `--runtime N` only to reproduce the metadata of a specific build. It checks the signing key against the pinned public key and verifies the signature using the same code as the desktop app. It refuses to overwrite an existing `pomi-update.json`. If verification fails, stop and inspect the inputs before preparing a new draft.
+The tool reads the checkout's desktop version and runtime by default. Use `--version X.Y.Z` and `--runtime N` only to reproduce the metadata of a specific build. It checks the signing key against the pinned public key and verifies the signature using the same code as the desktop app. It refuses to overwrite an existing `Yoomi-update.json`. If verification fails, stop and inspect the inputs before preparing a new draft.
 
 ## Publish and check
 
-Transfer only the signed manifest back to the release machine. Confirm the release is still a draft and upload `pomi-update.json` beside the five installers, wheel and `SHA256SUMS`. Compare the uploaded manifest with the signed copy and check the six package digests again. Publish as the latest stable release.
+Transfer only the signed manifest back to the release machine. Confirm the release is still a draft and upload `Yoomi-update.json` beside the five installers, wheel and `SHA256SUMS`. Compare the uploaded manifest with the signed copy and check the six package digests again. Publish as the latest stable release.
 
-Download the public manifest and packages into a fresh directory and run `node desktop/sign-update.cjs --dir /path/to/downloads --verify` from the matching checkout. For the first pomi release, repeat the [manual upgrade check](#first-pomi-desktop-release) with the public installer. For later releases, test **Check for Updates** from a previous pomi desktop. Verify the version after restarting and the ability to start again offline.
+Download the public manifest and packages into a fresh directory and run `node desktop/sign-update.cjs --dir /path/to/downloads --verify` from the matching checkout. For the first Yoomi release, repeat the [manual upgrade check](#first-yoomi-desktop-release) with the public installer. For later releases, test **Check for Updates** from a previous Yoomi desktop. Verify the version after restarting and the ability to start again offline.
 
 ## Refresh the website
 

@@ -1,9 +1,9 @@
 # Preserve the installed app and Linux package IDs across the display name change.
-# Everything else is shared with electron-builder.yml, which builds pomi Dev.
+# Everything else is shared with electron-builder.yml, which builds Yoomi Dev.
 extends: ./electron-builder.yml
 appId: org.bluefold.desktop
-productName: pomi
-artifactName: pomi-${version}-${os}-${arch}.${ext}
+productName: Yoomi
+artifactName: Yoomi-${version}-${os}-${arch}.${ext}
 extraMetadata:
   name: bluefold-desktop
   channel: release

@@ -1,4 +1,4 @@
-"""The first run in one step, project folders, and the commands that pomi adds to the engine's."""
+"""The first run in one step, project folders, and the commands that Yoomi adds to the engine's."""
 
 import json
 from pathlib import Path
@@ -20,7 +20,7 @@ def files(place):
 
 @pytest.fixture
 def mine(capsys):
-    """pomi's whole command, with JSON."""
+    """Yoomi's whole command, with JSON."""
 
     def call(*args):
         capsys.readouterr()
@@ -74,7 +74,7 @@ def test_projects(place, monkeypatch, new):
     monkeypatch.setenv("HOME", str(place / "me"))
     (place / "me").mkdir()
     made = api.make_project("Support mail")
-    assert made == dict(name="Support mail", folder=str(place / "me/pomi/Support mail")) and Path(made["folder"]).is_dir()
+    assert made == dict(name="Support mail", folder=str(place / "me/Yoomi/Support mail")) and Path(made["folder"]).is_dir()
     (Path(made["folder"]) / "x").write_text("x")
     for name in ("Support mail", "../up", "", "a/b", "."):
         with pytest.raises(Problem):

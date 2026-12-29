@@ -91,7 +91,7 @@ class UpdateStore {
     if (typeof id !== "string" || !/^package-[a-zA-Z0-9]{6}$/.test(id)) throw Error("Invalid package.")
     const dir = path.join(this.root, id)
     if (!fs.lstatSync(this.root).isDirectory() || !fs.lstatSync(dir).isDirectory()) throw Error("Invalid package directory.")
-    let nameOnDisk = path.join(dir, "pomi-update.json")
+    let nameOnDisk = path.join(dir, "Yoomi-update.json")
     let info = fs.lstatSync(nameOnDisk, { throwIfNoEntry: false })
     if (!info) {
       nameOnDisk = path.join(dir, "Bluefold-update.json")

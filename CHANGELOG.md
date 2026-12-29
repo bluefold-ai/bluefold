@@ -1,9 +1,16 @@
 # Changes
 
-## Unreleased
+## 0.2.5
 
-- Bluefold is now **pomi**. Source installs include the `pomi` command and Python API. Existing projects, settings and the `bluefold` command continue to work.
-- The published desktop installers and 0.2.4 update still use the Bluefold name. The new desktop name will ship in a full installer.
+**Bluefold is now Yoomi.** Install the full desktop app once on macOS, Windows or Linux. The Bluefold updater cannot install the renamed packages. Finish any local runs, quit Bluefold and [install Yoomi](docs/desktop.md#updating-yoomi). Keep your projects and settings in place.
+
+- **Investigate inference changes.** Compare replies, trace slow requests and test a new concurrency level on the same cases. Try the offline example with simulated traffic.
+- **Test a research idea in your project.** Find a passage that addresses a measured problem, preview a change and check its effect against the original result.
+- **Review work with an agent team.** Connect project evidence to experiments and keep lessons from verified changes.
+- **Choose a reading background.** Yoomi remembers your preference for articles, papers and PDFs.
+- **Use Yoomi in your terminal.** The wheel includes the `yoomi` command and Python API. Existing scripts using `bluefold` continue to work. [CLI installation](docs/desktop.md#command-line)
+
+The macOS app is ad hoc signed and has no Apple notarization. The Windows installer is unsigned.
 
 ## 0.2.4
 

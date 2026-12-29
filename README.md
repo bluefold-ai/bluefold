@@ -1,5 +1,5 @@
 <h1 align="center">
-  <a href="https://bluefold-ai.github.io/bluefold/"><img src="site/icon.svg" alt="" width="56" valign="middle"></a> pomi
+  <a href="https://bluefold-ai.github.io/bluefold/"><img src="site/icon.svg" alt="" width="56" valign="middle"></a> Yoomi
 </h1>
 
 <p align="center">
@@ -8,7 +8,7 @@
   <a href="docs/desktop.md"><img src="https://img.shields.io/badge/macOS_%C2%B7_Windows_%C2%B7_Linux-334760" alt="macOS, Windows and Linux"></a>
 </p>
 
-<h2 align="center">AI builds it. pomi makes it better.</h2>
+<h2 align="center">AI builds it. Yoomi makes it better.</h2>
 
 <p align="center">An open-source agent for inference optimization, model improvement, and agent evaluation.</p>
 
@@ -17,20 +17,20 @@
   &nbsp;·&nbsp; <a href="https://bluefold-ai.github.io/bluefold/#inference">Watch the demo&nbsp;→</a>
 </h3>
 
-[![pomi investigates a simulated inference workload. It compares BF16 and INT4 replies, traces two late requests and tests concurrency 3.](docs/pictures/inference-debug.gif)](https://bluefold-ai.github.io/bluefold/#inference)
+[![Yoomi investigates a simulated inference workload. It compares BF16 and INT4 replies, traces two late requests and tests concurrency 3.](docs/pictures/inference-debug.gif)](https://bluefold-ai.github.io/bluefold/#inference)
 
 ## Can we serve more requests under 250 ms without getting an answer wrong?
 
-Your coding agent suggests switching from BF16 to INT4. Would you deploy it? [Watch pomi compare the two](https://bluefold-ai.github.io/bluefold/#inference) on eight simulated refund requests.
+Your coding agent suggests switching from BF16 to INT4. Would you deploy it? [Watch Yoomi compare the two](https://bluefold-ai.github.io/bluefold/#inference) on eight simulated refund requests.
 
-1. **Which answer changed?** pomi pairs the replies for RF-001. The refund cleared. BF16 says `settled`, but the faster INT4 endpoint says `pending`.
-2. **Where did BF16 slow down?** At concurrency 4, pomi flags two correct but late replies. RF-004 took 255 ms and RF-006 took 251 ms.
-3. **What should we test?** pomi tests concurrency 3 with the same endpoints, cases and deadline.
+1. **Which answer changed?** Yoomi pairs the replies for RF-001. The refund cleared. BF16 says `settled`, but the faster INT4 endpoint says `pending`.
+2. **Where did BF16 slow down?** At concurrency 4, Yoomi flags two correct but late replies. RF-004 took 255 ms and RF-006 took 251 ms.
+3. **What should we test?** Yoomi tests concurrency 3 with the same endpoints, cases and deadline.
 4. **Did it work?** All eight replies are correct and on time. Goodput rises from **12.50 to 14.29 answers/s** compared with concurrency 2.
 
-[Reproduce the benchmark in pomi](https://bluefold-ai.github.io/bluefold/llm-inference-benchmark/) · [Inspect a local prefix-cache experiment](https://bluefold-ai.github.io/bluefold/#prefix-cache)
+[Reproduce the benchmark in Yoomi](https://bluefold-ai.github.io/bluefold/llm-inference-benchmark/) · [Inspect a local prefix-cache experiment](https://bluefold-ai.github.io/bluefold/#prefix-cache)
 
-This recording uses the pomi development build and simulated traffic. On macOS and Linux, **Ask my agent** lets you review your own benchmark metrics with [Codex, Claude Code, or a local model](docs/reference.md#your-agent-your-own-sign-in). pomi shows the exact message before you approve it.
+This recording uses Yoomi 0.2.5 with simulated traffic. On macOS and Linux, **Ask my agent** lets you review your own benchmark metrics with [Codex, Claude Code, or a local model](docs/reference.md#your-agent-your-own-sign-in). Yoomi shows the exact message before you approve it.
 
 <table>
 <tr>
@@ -54,7 +54,7 @@ Compare two endpoints locally or over SSH, or [import vLLM, SGLang or AIPerf rep
 
 In one trial, the model classified all 40 test messages correctly but only 13 of 20 reworded messages. Check for shared templates, run SFT or DPO with LoRA, and compare answers case by case.
 
-[Watch pomi compare checkpoints](https://bluefold-ai.github.io/bluefold/#models) · [Train a model](docs/workflows.md#try-fine-tuning)
+[Watch Yoomi compare checkpoints](https://bluefold-ai.github.io/bluefold/#models) · [Train a model](docs/workflows.md#try-fine-tuning)
 
 </td>
 <td>
@@ -68,7 +68,7 @@ In one trial, the model classified all 40 test messages correctly but only 13 of
 
 The simulated refund agent improved from 6/8 to 7/8. With a two-second deadline, both versions score 4/8. Trace the failed calls, test a prompt change, and catch regressions in CI.
 
-[Watch pomi test a fix](https://bluefold-ai.github.io/bluefold/#example) · [Connect your agent](docs/connect.md) · [Run in CI](examples/regression-ci/)
+[Watch Yoomi test a fix](https://bluefold-ai.github.io/bluefold/#example) · [Connect your agent](docs/connect.md) · [Run in CI](examples/regression-ci/)
 
 </td>
 <td>
@@ -95,24 +95,24 @@ In a recorded Qwen2.5 1.5B run, three samples per vote used **40.3% fewer tokens
 
 ## Download the desktop app
 
-**pomi was previously called Bluefold.** The current installers and the 0.2.4 update still carry the Bluefold name. Install Bluefold 0.2.3 below, then open **Settings → Updates** to get 0.2.4. For the pomi development build, [run from source](#command-line).
+**Upgrading from Bluefold?** Finish local runs, quit Bluefold and install Yoomi 0.2.5 once using the links below. Your projects and settings stay in place. [Upgrade instructions](docs/desktop.md#updating-yoomi)
 
 | Platform | Installer |
 | --- | --- |
-| macOS | [Apple silicon](https://github.com/bluefold-ai/bluefold/releases/download/v0.2.3/Bluefold-0.2.3-mac-arm64.dmg) · [Intel](https://github.com/bluefold-ai/bluefold/releases/download/v0.2.3/Bluefold-0.2.3-mac-x64.dmg) |
-| Windows x64 | [Installer](https://github.com/bluefold-ai/bluefold/releases/download/v0.2.3/Bluefold-0.2.3-win-x64.exe) |
-| Linux x64 | [AppImage](https://github.com/bluefold-ai/bluefold/releases/download/v0.2.3/Bluefold-0.2.3-linux-x64.AppImage) · [Debian / Ubuntu](https://github.com/bluefold-ai/bluefold/releases/download/v0.2.3/Bluefold-0.2.3-linux-x64.deb) |
+| macOS | [Apple silicon](https://github.com/bluefold-ai/bluefold/releases/download/v0.2.5/Yoomi-0.2.5-mac-arm64.dmg) · [Intel](https://github.com/bluefold-ai/bluefold/releases/download/v0.2.5/Yoomi-0.2.5-mac-x64.dmg) |
+| Windows x64 | [Installer](https://github.com/bluefold-ai/bluefold/releases/download/v0.2.5/Yoomi-0.2.5-win-x64.exe) |
+| Linux x64 | [AppImage](https://github.com/bluefold-ai/bluefold/releases/download/v0.2.5/Yoomi-0.2.5-linux-x64.AppImage) · [Debian / Ubuntu](https://github.com/bluefold-ai/bluefold/releases/download/v0.2.5/Yoomi-0.2.5-linux-x64.deb) |
 
-[Desktop setup](docs/desktop.md) · [In-app updates](docs/desktop.md#updating-pomi) · [Python wheel](https://github.com/bluefold-ai/bluefold/releases/download/v0.2.4/bluefold-0.2.4-py3-none-any.whl) · [Installer checksums](https://github.com/bluefold-ai/bluefold/releases/download/v0.2.3/SHA256SUMS) · [Release notes](https://github.com/bluefold-ai/bluefold/releases/tag/v0.2.4)
+[Desktop setup](docs/desktop.md) · [In-app updates](docs/desktop.md#updating-yoomi) · [Python wheel](https://github.com/bluefold-ai/bluefold/releases/download/v0.2.5/yoomi-0.2.5-py3-none-any.whl) · [Installer checksums](https://github.com/bluefold-ai/bluefold/releases/download/v0.2.5/SHA256SUMS) · [Release notes](https://github.com/bluefold-ai/bluefold/releases/tag/v0.2.5)
 
-The macOS app has an ad hoc signature and lacks notarization. The Windows installer is unsigned. See [installation and update instructions](docs/desktop.md#updating-pomi) or use the [CLI](#command-line).
+The macOS app has an ad hoc signature and lacks notarization. The Windows installer is unsigned. See [installation and update instructions](docs/desktop.md#updating-yoomi) or use the [CLI](#command-line).
 
 <details>
 <summary>Training, updates, and older installations</summary>
 
 Local training on macOS requires Apple silicon. On Windows, use [WSL 2](docs/desktop.md#train-with-wsl-2) for training and agent calls.
 
-Open **Settings → Updates** and choose **Download**. Finish training and save your work before restarting. Legacy builds from the previous 0.2.0–0.6.0 series need [one manual install](docs/desktop.md#updating-pomi).
+Open **Settings → Updates** and choose **Download**. Finish training and save your work before restarting. Bluefold users need [one manual install](docs/desktop.md#updating-yoomi).
 
 </details>
 
@@ -138,17 +138,17 @@ Choose **Home → Manual → Open sample project** to investigate eight simulate
 
 ## Command line
 
-To run pomi from this checkout, install [uv](https://docs.astral.sh/uv/getting-started/installation/) and run this command in the repository root.
+To run Yoomi from this checkout, install [uv](https://docs.astral.sh/uv/getting-started/installation/) and run this command in the repository root.
 
 ```sh
-uv run pomi
+uv run yoomi
 ```
 
-For the published Bluefold 0.2.4 release, use the original command name.
+To install the released CLI separately, use the [migration instructions](docs/desktop.md#command-line) if you have an older CLI installed.
 
 ```sh
-uv tool install https://github.com/bluefold-ai/bluefold/releases/download/v0.2.4/bluefold-0.2.4-py3-none-any.whl
-bluefold
+uv tool install https://github.com/bluefold-ai/bluefold/releases/download/v0.2.5/yoomi-0.2.5-py3-none-any.whl
+yoomi
 ```
 
 [CLI guide](docs/reference.md#command-line) · [Python API](docs/api.md) · [Remote GPUs](docs/reference.md#a-graphics-card-of-your-own)

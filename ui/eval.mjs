@@ -19,7 +19,7 @@ if (text.includes("PRIVATE") || !text.includes("Review this redacted trace")) pr
 console.log(JSON.stringify({finding:"Tool failure detected.", hypothesis:"Missing fallback.", nextCheck:"Check the receipt.", evidence:[3]}))`)
 writeFileSync(join(home, "agents.json"), JSON.stringify({ analyst: { name: "Test reviewer", command: [process.execPath, reviewer] } }))
 const env = { ...process.env, PATH: "/usr/bin:/bin", HOME: place, USERPROFILE: place, BLUEFOLD_HOME: home, HF_HOME: join(place, "hf"), UV_OFFLINE: "1" }
-const backend = spawn(join(root, ".venv/bin/pomi"), ["open", "--no-browser", "--port", "0"], { cwd: place, env })
+const backend = spawn(join(root, ".venv/bin/yoomi"), ["open", "--no-browser", "--port", "0"], { cwd: place, env })
 let browser, page
 try {
   const address = await new Promise((resolve, reject) => {
@@ -61,7 +61,7 @@ try {
     }
   }
   await page.goto(address)
-  await heading("pomi")
+  await heading("Yoomi")
   await shot("home")
   await button("Settings").click()
   const appearance = page.getByRole("dialog", { name: "Settings" })
@@ -93,7 +93,7 @@ try {
   await drawerHome.waitFor()
   assert.ok((await drawerHome.boundingBox()).y >= 44, "keep the navigation below the title bar")
   await drawerHome.click()
-  await heading("pomi")
+  await heading("Yoomi")
   await page.setViewportSize({ width: 1320, height: 860 })
   await nav("Monitor").click()
   await button("Open sample project").waitFor()
@@ -324,7 +324,7 @@ try {
   await training.click()
   await field("Practice file").setInputFiles({ name: "practice.jsonl", mimeType: "application/json", buffer: Buffer.from('{"prompt":"Other question","chosen":"A","rejected":"B"}') })
   await see("Practice")
-  const folder = join(place, "pomi", readdirSync(join(place, "pomi"))[0], "eval")
+  const folder = join(place, "Yoomi", readdirSync(join(place, "Yoomi"))[0], "eval")
   assert.doesNotMatch(readFileSync(join(folder, "traces.sqlite3")).toString(), /PRIVATE_(TEXT|ID|COMMAND|TRIAL|EXTRA)/)
   const row = JSON.parse(readFileSync(join(folder, readdirSync(folder).find(name => name.endsWith(".jsonl")))))
   assert.equal(row.chosen, "Pending")

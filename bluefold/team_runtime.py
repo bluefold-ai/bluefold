@@ -1,4 +1,4 @@
-"""One independently addressed provider turn for a pomi team worker.
+"""One independently addressed provider turn for a Yoomi team worker.
 
 The worker owns the event log and the inbox. Only the CLI can acknowledge a
 steer. Never send a task to a different account, even after a quota failure.

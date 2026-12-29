@@ -28,7 +28,7 @@ export async function checkReadingRetry(page, shot, reviews) {
   assert.match(await preview.getByLabel("Failed baseline case").innerText(), /RF-018 · 1\.7 · Sample/)
   const limit = preview.getByLabel("Max retries")
   assert.equal(await limit.inputValue(), "1")
-  const suggestion = dialog.getByRole("region", { name: "pomi suggestion" })
+  const suggestion = dialog.getByRole("region", { name: "Yoomi suggestion" })
   const goal = "Keep the retry budget low."
   await button(suggestion, "Review with agent").click()
   await suggestion.getByText(quote, { exact: true }).waitFor()

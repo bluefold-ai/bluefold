@@ -1,6 +1,6 @@
 ---
 name: Propose an improvement
-about: Discuss a small change to pomi or suggest a roadmap item before writing code.
+about: Discuss a small change to Yoomi or suggest a roadmap item before writing code.
 labels: enhancement
 ---
 

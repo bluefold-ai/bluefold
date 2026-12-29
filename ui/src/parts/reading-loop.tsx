@@ -29,7 +29,7 @@ function LimitsSummary({ settings }: { settings: Limits }) {
     <p className="font-medium tabular-nums">Up to {count(settings.rounds, "round")} · {count(settings.maxRequests, "request")} · {count(settings.maxOutputTokens, "output token")} · {settings.seconds} s</p>
     <p className={small}>Candidate loads · {settings.levels.join(", ")} · Totals include warmups.</p>
     <p className={small}>{settings.outputCostUsd != null ? "At the saved rate, the output allowance costs " + usd(settings.outputCostUsd) + ". Input charges depend on provider token counts."
-      : settings.activeCostUsd != null ? "At the saved hourly rate, this time allowance costs " + usd(settings.activeCostUsd) + "." : "Pricing unknown. Requests may incur charges."} pomi cannot cap provider bills.</p>
+      : settings.activeCostUsd != null ? "At the saved hourly rate, this time allowance costs " + usd(settings.activeCostUsd) + "." : "Pricing unknown. Requests may incur charges."} Yoomi cannot cap provider bills.</p>
   </div>
 }
 

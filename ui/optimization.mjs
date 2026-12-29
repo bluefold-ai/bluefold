@@ -20,7 +20,7 @@ try {
     legacy: { name: "Ordinary workflow", command },
     refund: { name: "Refund staging", harness: true, command }
   }))
-  backend = spawn(join(root, ".venv/bin/pomi"), ["open", "--no-browser", "--port", "0"], { cwd: place, env })
+  backend = spawn(join(root, ".venv/bin/yoomi"), ["open", "--no-browser", "--port", "0"], { cwd: place, env })
   const address = await new Promise((resolve, reject) => {
     let text = ""
     backend.stdout.on("data", chunk => {
