@@ -139,8 +139,8 @@ function menu() {
     ] },
     { role: "windowMenu" },
     { label: "Help", submenu: [
-      { label: "Desktop guide", click: () => shell.openExternal("https://github.com/bluefold-ai/yoomi/blob/main/docs/desktop.md") },
-      { label: "GitHub releases", click: () => shell.openExternal("https://github.com/bluefold-ai/yoomi/releases") }
+      { label: "Desktop guide", click: () => shell.openExternal("https://github.com/yoomi-labs/yoomi/blob/main/docs/desktop.md") },
+      { label: "GitHub releases", click: () => shell.openExternal("https://github.com/yoomi-labs/yoomi/releases") }
     ] }
   ])
 }

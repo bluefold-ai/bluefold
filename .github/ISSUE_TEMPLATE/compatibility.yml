@@ -4,10 +4,10 @@ body:
   - type: markdown
     attributes:
       value: |
-        See [what has been tested](https://github.com/bluefold-ai/yoomi#tested-and-not-tested). Both successes and failures help.
+        See [what has been tested](https://github.com/yoomi-labs/yoomi#tested-and-not-tested). Both successes and failures help.
 
         This report will be public. Use public or synthetic examples. Omit raw logs, account details, private paths, credentials and customer data.
-        [Report security problems privately](https://github.com/bluefold-ai/yoomi/security/advisories/new).
+        [Report security problems privately](https://github.com/yoomi-labs/yoomi/security/advisories/new).
   - type: textarea
     id: system
     attributes:

@@ -1,8 +1,8 @@
 # Yoomi desktop
 
-[Yoomi](https://bluefold-ai.github.io/yoomi/) is an open-source agent for inference optimization, model improvement, and agent evaluation.
+[Yoomi](https://yoomi-labs.github.io/yoomi/) is an open-source agent for inference optimization, model improvement, and agent evaluation.
 
-[Download Yoomi 0.2.6](https://github.com/bluefold-ai/yoomi/releases/tag/v0.2.6) for your operating system. The app includes Python, uv and the interface. If you use Yoomi 0.2.5 or Bluefold, [install Yoomi manually once](#updating-yoomi).
+[Download Yoomi 0.2.6](https://github.com/yoomi-labs/yoomi/releases/tag/v0.2.6) for your operating system. The app includes Python, uv and the interface. If you use Yoomi 0.2.5 or Bluefold, [install Yoomi manually once](#updating-yoomi).
 
 [macOS](#macos) · [Windows](#windows) · [Linux](#linux) · [Updates](#updating-yoomi) · [Local files](#local-files)
 
@@ -10,11 +10,11 @@
 
 Watch Yoomi work with simulated data before connecting any hardware or accounts.
 
-- **Inference** — [Trace two late requests and test a new load](https://bluefold-ai.github.io/yoomi/#inference), then [benchmark your server](remote-gpu.md#run-an-inference-benchmark).
-- **Models** — [Compare two checkpoints](https://bluefold-ai.github.io/yoomi/#models), then [fine-tune a classifier](workflows.md#try-fine-tuning).
-- **Agents** — [Replay two failed lookups and test a fix](https://bluefold-ai.github.io/yoomi/#example), then [connect your agent](connect.md).
+- **Inference** — [Trace two late requests and test a new load](https://yoomi-labs.github.io/yoomi/#inference), then [benchmark your server](remote-gpu.md#run-an-inference-benchmark).
+- **Models** — [Compare two checkpoints](https://yoomi-labs.github.io/yoomi/#models), then [fine-tune a classifier](workflows.md#try-fine-tuning).
+- **Agents** — [Replay two failed lookups and test a fix](https://yoomi-labs.github.io/yoomi/#example), then [connect your agent](connect.md).
 
-[Yoomi Labs](https://bluefold-ai.github.io/yoomi/#labs) also lets you [compare sampling budgets](https://bluefold-ai.github.io/yoomi/#sampling), [check for reused templates](https://bluefold-ai.github.io/yoomi/#overlap) and [inspect paired answers](https://bluefold-ai.github.io/yoomi/#refund-comparison) in the browser.
+[Yoomi Labs](https://yoomi-labs.github.io/yoomi/#labs) also lets you [compare sampling budgets](https://yoomi-labs.github.io/yoomi/#sampling), [check for reused templates](https://yoomi-labs.github.io/yoomi/#overlap) and [inspect paired answers](https://yoomi-labs.github.io/yoomi/#refund-comparison) in the browser.
 
 ### Try the sample agent
 
@@ -30,7 +30,7 @@ On **Home**, select **Manual**, then **Open sample project**. Yoomi creates a se
 
 **Watch your app run.** Choose **Home → Connect an agent** to [detect a Python entry point or receive OpenTelemetry traces](connect.md). Try the simulated refund lookup without a model account.
 
-**Start with an agent run.** [Try a simulated failure in your browser](https://bluefold-ai.github.io/yoomi/#stability) or inspect your own work in the app. For a recent session on this computer, choose **Home → Connect an agent**, select **Codex** or **Claude Code**, then choose **Find sessions**. Pick a project, preview the steps and import up to 12 sessions. [See where Yoomi looks and what it saves](eval.md#connect-an-agent).
+**Start with an agent run.** [Try a simulated failure in your browser](https://yoomi-labs.github.io/yoomi/#stability) or inspect your own work in the app. For a recent session on this computer, choose **Home → Connect an agent**, select **Codex** or **Claude Code**, then choose **Find sessions**. Pick a project, preview the steps and import up to 12 sessions. [See where Yoomi looks and what it saves](eval.md#connect-an-agent).
 
 Open **Monitor** and [select a finding](eval.md#understand-your-traces) to see which traces need attention. For a failed tool call, open the trace and check whether a retry succeeded. You can do this offline without asking an agent for help.
 
@@ -231,7 +231,7 @@ On macOS, use **Settings…** in the app menu or the **View** menu for navigatio
 
 ## Check your download
 
-Download [SHA256SUMS](https://github.com/bluefold-ai/yoomi/releases/download/v0.2.6/SHA256SUMS) from the same release. Run the command for your platform in the download folder, substituting the exact filename you downloaded.
+Download [SHA256SUMS](https://github.com/yoomi-labs/yoomi/releases/download/v0.2.6/SHA256SUMS) from the same release. Run the command for your platform in the download folder, substituting the exact filename you downloaded.
 
 | System | Command |
 | --- | --- |
@@ -245,13 +245,13 @@ The macOS app is ad hoc signed and has no Apple notarization. The Windows instal
 
 ## macOS
 
-The app requires macOS 13 or newer. Choose the [Apple silicon DMG](https://github.com/bluefold-ai/yoomi/releases/download/v0.2.6/Yoomi-0.2.6-mac-arm64.dmg) for an M-series Mac or the [Intel DMG](https://github.com/bluefold-ai/yoomi/releases/download/v0.2.6/Yoomi-0.2.6-mac-x64.dmg) for an Intel Mac. Open the disk image, drag Yoomi to Applications and launch it from there.
+The app requires macOS 13 or newer. Choose the [Apple silicon DMG](https://github.com/yoomi-labs/yoomi/releases/download/v0.2.6/Yoomi-0.2.6-mac-arm64.dmg) for an M-series Mac or the [Intel DMG](https://github.com/yoomi-labs/yoomi/releases/download/v0.2.6/Yoomi-0.2.6-mac-x64.dmg) for an Intel Mac. Open the disk image, drag Yoomi to Applications and launch it from there.
 
 Local training requires Apple silicon. TRL requires macOS 14 or later and MLX-LM requires macOS 15 or later. On Intel, you can compare evaluation files and monitor logs. Use the Apple silicon build on an M-series Mac so the trainers see its native architecture.
 
 ## Windows
 
-Run the [Windows x64 installer](https://github.com/bluefold-ai/yoomi/releases/download/v0.2.6/Yoomi-0.2.6-win-x64.exe) and open Yoomi. It starts in native Windows mode. WSL is optional for working with existing data and results.
+Run the [Windows x64 installer](https://github.com/yoomi-labs/yoomi/releases/download/v0.2.6/Yoomi-0.2.6-win-x64.exe) and open Yoomi. It starts in native Windows mode. WSL is optional for working with existing data and results.
 
 | Task | Where to start |
 | --- | --- |
@@ -282,8 +282,8 @@ If the app cannot connect, reopen Yoomi in Windows mode. Check that your default
 
 Choose one package for x86-64 Linux.
 
-- **[AppImage](https://github.com/bluefold-ai/yoomi/releases/download/v0.2.6/Yoomi-0.2.6-linux-x64.AppImage)**. After checking the file, run `chmod +x Yoomi-0.2.6-linux-x64.AppImage`, then `./Yoomi-0.2.6-linux-x64.AppImage` from the same folder.
-- **[Debian or Ubuntu package](https://github.com/bluefold-ai/yoomi/releases/download/v0.2.6/Yoomi-0.2.6-linux-x64.deb)**. Open the file in your package manager, install it and launch Yoomi from the applications menu.
+- **[AppImage](https://github.com/yoomi-labs/yoomi/releases/download/v0.2.6/Yoomi-0.2.6-linux-x64.AppImage)**. After checking the file, run `chmod +x Yoomi-0.2.6-linux-x64.AppImage`, then `./Yoomi-0.2.6-linux-x64.AppImage` from the same folder.
+- **[Debian or Ubuntu package](https://github.com/yoomi-labs/yoomi/releases/download/v0.2.6/Yoomi-0.2.6-linux-x64.deb)**. Open the file in your package manager, install it and launch Yoomi from the applications menu.
 
 If a legacy Debian package has a higher version number, the package manager treats 0.2.6 as a downgrade. From the folder containing the [verified download](#check-your-download), run the following command and review the proposed changes before confirming.
 
@@ -316,12 +316,12 @@ The [terminal walkthrough](reference.md#command-line) uses the `yoomi` command.
 **Install the released wheel** if you do not have a source checkout.
 
 ```sh
-uv tool install https://github.com/bluefold-ai/yoomi/releases/download/v0.2.6/yoomi-0.2.6-py3-none-any.whl
+uv tool install https://github.com/yoomi-labs/yoomi/releases/download/v0.2.6/yoomi-0.2.6-py3-none-any.whl
 yoomi --version
 yoomi
 ```
 
-Check that `yoomi --version` prints `0.2.6`. To reinstall from the matching tag, use `uv tool install --reinstall git+https://github.com/bluefold-ai/yoomi.git@v0.2.6`.
+Check that `yoomi --version` prints `0.2.6`. To reinstall from the matching tag, use `uv tool install --reinstall git+https://github.com/yoomi-labs/yoomi.git@v0.2.6`.
 
 ## Local files
 

@@ -6,7 +6,7 @@ body:
       value: |
         A small question is enough. You can propose a study before running it.
         Share public sources and synthetic or public inputs only. Keep private notes, logs, credentials and customer data out of this public issue.
-        [Research guide](https://github.com/bluefold-ai/yoomi/blob/main/docs/research.md#from-a-paper-to-an-experiment) · [Try a small example](https://bluefold-ai.github.io/yoomi/#stability)
+        [Research guide](https://github.com/yoomi-labs/yoomi/blob/main/docs/research.md#from-a-paper-to-an-experiment) · [Try a small example](https://yoomi-labs.github.io/yoomi/#stability)
   - type: textarea
     id: question
     attributes:

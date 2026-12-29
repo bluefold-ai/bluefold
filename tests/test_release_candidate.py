@@ -9,7 +9,7 @@ from checks import release_candidate as candidate
 
 SHA = "a" * 40
 PATCH_ARTIFACTS = {"release-checksums", "release-wheel"}
-REPO = {"full_name": "bluefold-ai/yoomi", "id": 7}
+REPO = {"full_name": "yoomi-labs/yoomi", "id": 7}
 
 
 @pytest.fixture

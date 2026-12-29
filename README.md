@@ -1,9 +1,9 @@
 <h1 align="center">
-  <a href="https://bluefold-ai.github.io/yoomi/"><img src="site/icon.svg" alt="" width="56" valign="middle"></a> Yoomi
+  <a href="https://yoomi-labs.github.io/yoomi/"><img src="site/icon.svg" alt="" width="56" valign="middle"></a> Yoomi
 </h1>
 
 <p align="center">
-  <a href="https://github.com/bluefold-ai/yoomi/releases/latest"><img src="https://img.shields.io/github/v/release/bluefold-ai/yoomi?label=release&amp;color=3576b8" alt="Latest release"></a>
+  <a href="https://github.com/yoomi-labs/yoomi/releases/latest"><img src="https://img.shields.io/github/v/release/yoomi-labs/yoomi?label=release&amp;color=3576b8" alt="Latest release"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache_2.0-3576b8" alt="Apache 2.0 license"></a>
   <a href="docs/desktop.md"><img src="https://img.shields.io/badge/macOS_%C2%B7_Windows_%C2%B7_Linux-334760" alt="macOS, Windows and Linux"></a>
 </p>
@@ -13,22 +13,22 @@
 <p align="center">An open-source agent for inference optimization, model improvement, and agent evaluation.</p>
 
 <h3 align="center">
-  <a href="https://bluefold-ai.github.io/yoomi/#download">Download</a>
-  &nbsp;·&nbsp; <a href="https://bluefold-ai.github.io/yoomi/#inference">Watch the demo&nbsp;→</a>
+  <a href="https://yoomi-labs.github.io/yoomi/#download">Download</a>
+  &nbsp;·&nbsp; <a href="https://yoomi-labs.github.io/yoomi/#inference">Watch the demo&nbsp;→</a>
 </h3>
 
-[![Yoomi investigates a simulated inference workload. It compares BF16 and INT4 replies, traces two late requests and tests concurrency 3.](docs/pictures/inference-debug.gif)](https://bluefold-ai.github.io/yoomi/#inference)
+[![Yoomi investigates a simulated inference workload. It compares BF16 and INT4 replies, traces two late requests and tests concurrency 3.](docs/pictures/inference-debug.gif)](https://yoomi-labs.github.io/yoomi/#inference)
 
 ## Can we serve more requests under 250 ms without getting an answer wrong?
 
-Your coding agent suggests switching from BF16 to INT4. Would you deploy it? [Watch Yoomi compare the two](https://bluefold-ai.github.io/yoomi/#inference) on eight simulated refund requests.
+Your coding agent suggests switching from BF16 to INT4. Would you deploy it? [Watch Yoomi compare the two](https://yoomi-labs.github.io/yoomi/#inference) on eight simulated refund requests.
 
 1. **Which answer changed?** Yoomi pairs the replies for RF-001. The refund cleared. BF16 says `settled`, but the faster INT4 endpoint says `pending`.
 2. **Where did BF16 slow down?** At concurrency 4, Yoomi flags two correct but late replies. RF-004 took 255 ms and RF-006 took 251 ms.
 3. **What should we test?** Yoomi tests concurrency 3 with the same endpoints, cases and deadline.
 4. **Did it work?** All eight replies are correct and on time. Goodput rises from **12.50 to 14.29 answers/s** compared with concurrency 2.
 
-[Reproduce the benchmark in Yoomi](https://bluefold-ai.github.io/yoomi/llm-inference-benchmark/) · [Inspect a local prefix-cache experiment](https://bluefold-ai.github.io/yoomi/#prefix-cache)
+[Reproduce the benchmark in Yoomi](https://yoomi-labs.github.io/yoomi/llm-inference-benchmark/) · [Inspect a local prefix-cache experiment](https://yoomi-labs.github.io/yoomi/#prefix-cache)
 
 This recording uses Yoomi 0.2.5 with simulated traffic. On macOS and Linux, **Ask my agent** lets you review your own benchmark metrics with [Codex, Claude Code, or a local model](docs/reference.md#your-agent-your-own-sign-in). Yoomi shows the exact message before you approve it.
 
@@ -44,7 +44,7 @@ Compare two endpoints locally or over SSH, or [import vLLM, SGLang or AIPerf rep
 
 </td>
 <td width="52%">
-  <a href="https://bluefold-ai.github.io/yoomi/#serving"><img src="site/assets/dark/inference.png" width="100%" alt="The simulated INT4 endpoint passes seven of eight tasks at three loads. The BF16 baseline passes all eight."></a>
+  <a href="https://yoomi-labs.github.io/yoomi/#serving"><img src="site/assets/dark/inference.png" width="100%" alt="The simulated INT4 endpoint passes seven of eight tasks at three loads. The BF16 baseline passes all eight."></a>
 </td>
 </tr>
 <tr>
@@ -54,11 +54,11 @@ Compare two endpoints locally or over SSH, or [import vLLM, SGLang or AIPerf rep
 
 In one trial, the model classified all 40 test messages correctly but only 13 of 20 reworded messages. Check for shared templates, run SFT or DPO with LoRA, and compare answers case by case.
 
-[Watch Yoomi compare checkpoints](https://bluefold-ai.github.io/yoomi/#models) · [Train a model](docs/workflows.md#try-fine-tuning)
+[Watch Yoomi compare checkpoints](https://yoomi-labs.github.io/yoomi/#models) · [Train a model](docs/workflows.md#try-fine-tuning)
 
 </td>
 <td>
-  <a href="https://bluefold-ai.github.io/yoomi/#train"><img src="site/assets/dark/training.png" width="100%" alt="Validation loss rises after step 60 as training loss keeps falling in a simulated LoRA run."></a>
+  <a href="https://yoomi-labs.github.io/yoomi/#train"><img src="site/assets/dark/training.png" width="100%" alt="Validation loss rises after step 60 as training loss keeps falling in a simulated LoRA run."></a>
 </td>
 </tr>
 <tr>
@@ -68,11 +68,11 @@ In one trial, the model classified all 40 test messages correctly but only 13 of
 
 The simulated refund agent improved from 6/8 to 7/8. With a two-second deadline, both versions score 4/8. Trace the failed calls, test a prompt change, and catch regressions in CI.
 
-[Watch Yoomi test a fix](https://bluefold-ai.github.io/yoomi/#example) · [Connect your agent](docs/connect.md) · [Run in CI](examples/regression-ci/)
+[Watch Yoomi test a fix](https://yoomi-labs.github.io/yoomi/#example) · [Connect your agent](docs/connect.md) · [Run in CI](examples/regression-ci/)
 
 </td>
 <td>
-  <a href="https://bluefold-ai.github.io/yoomi/#connect"><img src="site/assets/dark/connect.png" width="100%" alt="A receipt lookup fails and the retry succeeds. The final answer still needs verification."></a>
+  <a href="https://yoomi-labs.github.io/yoomi/#connect"><img src="site/assets/dark/connect.png" width="100%" alt="A receipt lookup fails and the retry succeeds. The final answer still needs verification."></a>
 </td>
 </tr>
 <tr>
@@ -80,13 +80,13 @@ The simulated refund agent improved from 6/8 to 7/8. With a two-second deadline,
 
 ### Turn research into experiments
 
-In a recorded Qwen2.5 1.5B run, three samples per vote used **40.3% fewer tokens** than five. Both scored **8/16**. [Reverse the order](https://bluefold-ai.github.io/yoomi/paper/?k=3&q=Q08#order) to see how ties change the result.
+In a recorded Qwen2.5 1.5B run, three samples per vote used **40.3% fewer tokens** than five. Both scored **8/16**. [Reverse the order](https://yoomi-labs.github.io/yoomi/paper/?k=3&q=Q08#order) to see how ties change the result.
 
-[Compare sampling budgets](https://bluefold-ai.github.io/yoomi/#sampling) · [Start your own study](docs/research.md#deep-research)
+[Compare sampling budgets](https://yoomi-labs.github.io/yoomi/#sampling) · [Start your own study](docs/research.md#deep-research)
 
 </td>
 <td>
-  <a href="https://bluefold-ai.github.io/yoomi/#research"><img src="site/assets/dark/research.png" width="100%" alt="A retry policy study with highlighted evidence from two example sources."></a>
+  <a href="https://yoomi-labs.github.io/yoomi/#research"><img src="site/assets/dark/research.png" width="100%" alt="A retry policy study with highlighted evidence from two example sources."></a>
 </td>
 </tr>
 </table>
@@ -99,11 +99,11 @@ In a recorded Qwen2.5 1.5B run, three samples per vote used **40.3% fewer tokens
 
 | Platform | Installer |
 | --- | --- |
-| macOS | [Apple silicon](https://github.com/bluefold-ai/yoomi/releases/download/v0.2.6/Yoomi-0.2.6-mac-arm64.dmg) · [Intel](https://github.com/bluefold-ai/yoomi/releases/download/v0.2.6/Yoomi-0.2.6-mac-x64.dmg) |
-| Windows x64 | [Installer](https://github.com/bluefold-ai/yoomi/releases/download/v0.2.6/Yoomi-0.2.6-win-x64.exe) |
-| Linux x64 | [AppImage](https://github.com/bluefold-ai/yoomi/releases/download/v0.2.6/Yoomi-0.2.6-linux-x64.AppImage) · [Debian / Ubuntu](https://github.com/bluefold-ai/yoomi/releases/download/v0.2.6/Yoomi-0.2.6-linux-x64.deb) |
+| macOS | [Apple silicon](https://github.com/yoomi-labs/yoomi/releases/download/v0.2.6/Yoomi-0.2.6-mac-arm64.dmg) · [Intel](https://github.com/yoomi-labs/yoomi/releases/download/v0.2.6/Yoomi-0.2.6-mac-x64.dmg) |
+| Windows x64 | [Installer](https://github.com/yoomi-labs/yoomi/releases/download/v0.2.6/Yoomi-0.2.6-win-x64.exe) |
+| Linux x64 | [AppImage](https://github.com/yoomi-labs/yoomi/releases/download/v0.2.6/Yoomi-0.2.6-linux-x64.AppImage) · [Debian / Ubuntu](https://github.com/yoomi-labs/yoomi/releases/download/v0.2.6/Yoomi-0.2.6-linux-x64.deb) |
 
-[Desktop setup](docs/desktop.md) · [In-app updates](docs/desktop.md#updating-yoomi) · [Python wheel](https://github.com/bluefold-ai/yoomi/releases/download/v0.2.6/yoomi-0.2.6-py3-none-any.whl) · [Installer checksums](https://github.com/bluefold-ai/yoomi/releases/download/v0.2.6/SHA256SUMS) · [Release notes](https://github.com/bluefold-ai/yoomi/releases/tag/v0.2.6)
+[Desktop setup](docs/desktop.md) · [In-app updates](docs/desktop.md#updating-yoomi) · [Python wheel](https://github.com/yoomi-labs/yoomi/releases/download/v0.2.6/yoomi-0.2.6-py3-none-any.whl) · [Installer checksums](https://github.com/yoomi-labs/yoomi/releases/download/v0.2.6/SHA256SUMS) · [Release notes](https://github.com/yoomi-labs/yoomi/releases/tag/v0.2.6)
 
 The macOS app has an ad hoc signature and lacks notarization. The Windows installer is unsigned. See [installation and update instructions](docs/desktop.md#updating-yoomi) or use the [CLI](#command-line).
 
@@ -147,7 +147,7 @@ uv run yoomi
 To install the released CLI separately, use the [migration instructions](docs/desktop.md#command-line) if you have an older CLI installed.
 
 ```sh
-uv tool install https://github.com/bluefold-ai/yoomi/releases/download/v0.2.6/yoomi-0.2.6-py3-none-any.whl
+uv tool install https://github.com/yoomi-labs/yoomi/releases/download/v0.2.6/yoomi-0.2.6-py3-none-any.whl
 yoomi
 ```
 
@@ -169,6 +169,6 @@ yoomi
 
 ## Community
 
-[Contribute](CONTRIBUTING.md) · [Open experiments](docs/workflows.md#community) · [Roadmap](ROADMAP.md) · [Report a bug](https://github.com/bluefold-ai/yoomi/issues/new?template=bug.yml) · [Security](SECURITY.md)
+[Contribute](CONTRIBUTING.md) · [Open experiments](docs/workflows.md#community) · [Roadmap](ROADMAP.md) · [Report a bug](https://github.com/yoomi-labs/yoomi/issues/new?template=bug.yml) · [Security](SECURITY.md)
 
 [Apache 2.0](LICENSE) · [Third-party notices](THIRD_PARTY_NOTICES.md)

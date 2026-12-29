@@ -38,7 +38,7 @@ Choose **Open sample project** on a fresh **Home** screen. Yoomi creates a separ
 
 ![The RF-018 trace shows two tool failures, an OK runtime and a failed task](pictures/trace.png)
 
-Select **Plan a change** and choose **Prompt**. Enter “Report unknown when neither lookup returns a receipt.” Choose **Save change**, then **Verify change**. Yoomi opens **Regression** with the original version as the baseline. The sample already includes version 1.8, so this comparison uses recorded results. Two fixes and one regression move the number of passes from 6/8 to 7/8. Open RF-012 to inspect the new failure. [Try the comparison in your browser](https://bluefold-ai.github.io/yoomi/#refund-comparison). Use the project menu to open a separate project for your own data.
+Select **Plan a change** and choose **Prompt**. Enter “Report unknown when neither lookup returns a receipt.” Choose **Save change**, then **Verify change**. Yoomi opens **Regression** with the original version as the baseline. The sample already includes version 1.8, so this comparison uses recorded results. Two fixes and one regression move the number of passes from 6/8 to 7/8. Open RF-012 to inspect the new failure. [Try the comparison in your browser](https://yoomi-labs.github.io/yoomi/#refund-comparison). Use the project menu to open a separate project for your own data.
 
 ![Paired scores show a regression alongside two fixes](pictures/regression.png)
 

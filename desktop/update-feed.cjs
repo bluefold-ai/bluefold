@@ -3,9 +3,9 @@
 const crypto = require("node:crypto")
 const fs = require("node:fs/promises")
 
-const latest = "https://api.github.com/repos/bluefold-ai/yoomi/releases/latest"
-const updates = "https://bluefold-ai.github.io/yoomi/updates.json"
-const releases = "https://github.com/bluefold-ai/yoomi/releases/download/"
+const latest = "https://api.github.com/repos/yoomi-labs/yoomi/releases/latest"
+const updates = "https://yoomi-labs.github.io/yoomi/updates.json"
+const releases = "https://github.com/yoomi-labs/yoomi/releases/download/"
 const manifestLimit = 64 * 1024
 
 function parts(version) {

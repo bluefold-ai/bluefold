@@ -1,6 +1,6 @@
 # From paper to experiment
 
-[Try the browser demo](https://bluefold-ai.github.io/yoomi/paper/) · [Watch the walkthrough](https://bluefold-ai.github.io/yoomi/paper/walkthrough.mp4) · [Inspect the questions](questions.json)
+[Try the browser demo](https://yoomi-labs.github.io/yoomi/paper/) · [Watch the walkthrough](https://yoomi-labs.github.io/yoomi/paper/walkthrough.mp4) · [Inspect the questions](questions.json)
 
 ## Can five answers beat one?
 
@@ -15,9 +15,9 @@ In [Self-Consistency Improves Chain of Thought Reasoning in Language Models](htt
 | **Vote of 5** | **8/16** | **5** | **0** | **17,220** |
 | Vote of 7 | 9/16 | 6 | 0 | 24,167 |
 
-**Why did the score improve?** On [Q02](https://bluefold-ai.github.io/yoomi/paper/?k=5&q=Q02), the theater seats 9 × 15 − 7 = 128 people. Greedy gave 72. Two samples gave 128, one gave 72 and two could not be parsed. In the four other fixes the greedy output itself did not parse. Exact match here measures both arithmetic and format compliance. We cannot tell how many of the unparsed outputs contained correct arithmetic.
+**Why did the score improve?** On [Q02](https://yoomi-labs.github.io/yoomi/paper/?k=5&q=Q02), the theater seats 9 × 15 − 7 = 128 people. Greedy gave 72. Two samples gave 128, one gave 72 and two could not be parsed. In the four other fixes the greedy output itself did not parse. Exact match here measures both arithmetic and format compliance. We cannot tell how many of the unparsed outputs contained correct arithmetic.
 
-Three votes achieved the same score as five on this run, saving 6,947 tokens. On [Q07](https://bluefold-ai.github.io/yoomi/paper/?k=7&q=Q07), moving from five samples to seven broke a tie and fixed one more answer. These exploratory comparisons share samples. One small study cannot establish a general effect or replicate the paper’s benchmark scores.
+Three votes achieved the same score as five on this run, saving 6,947 tokens. On [Q07](https://yoomi-labs.github.io/yoomi/paper/?k=7&q=Q07), moving from five samples to seven broke a tie and fixed one more answer. These exploratory comparisons share samples. One small study cannot establish a general effect or replicate the paper’s benchmark scores.
 
 ## Open the comparison in Yoomi
 
@@ -28,7 +28,7 @@ python -m pip install -e .
 python examples/paper-to-experiment/replay.py ./paper-demo
 ```
 
-1. In [Yoomi](https://bluefold-ai.github.io/yoomi/#download), choose **Home → Open folder…** and open the new `paper-demo` folder. The web client started with `yoomi open` works too.
+1. In [Yoomi](https://yoomi-labs.github.io/yoomi/#download), choose **Home → Open folder…** and open the new `paper-demo` folder. The web client started with `yoomi open` works too.
 2. Select **Verify change** under **Planned change**. You can also open **Monitor → Q01 · greedy · fail → Verify change**. The change plan cites the paper. Four correct answers (25%) would beat the baseline of three. The candidate clears this goal with no regressions.
 3. In **Regression**, compare `greedy` with `vote-5`. Check **Evidence and usage** for total tokens. **Review report** still blocks release. Eight failures remain and runtime status is unknown.
 4. Change the sample count with `--k 3` or `--k 7`. Choose a new output folder for every replay. The script refuses to replace an existing folder.
@@ -58,7 +58,7 @@ python examples/paper-to-experiment/record.py team/model remote.json --base-url 
 python examples/paper-to-experiment/record.py team/model remote.json --base-url https://gpu.example.org/v1 --key-env YOOMI_GPU_KEY
 ```
 
-4. In the [interactive demo](https://bluefold-ai.github.io/yoomi/paper/), choose **Load recording** and select `remote.json`. The browser scores the file on this device. It accepts the original 16 questions in order, with seven samples each. Share links are disabled for imported data. Review your model ID and the results before sharing an exported report.
+4. In the [interactive demo](https://yoomi-labs.github.io/yoomi/paper/), choose **Load recording** and select `remote.json`. The browser scores the file on this device. It accepts the original 16 questions in order, with seven samples each. Share links are disabled for imported data. Review your model ID and the results before sharing an exported report.
 5. For a desktop comparison, install Yoomi as above and run `python examples/paper-to-experiment/replay.py ./remote-demo --recording remote.json`. You can use this path with custom questions too.
 
 Each run writes a new file only after all calls succeed. If a request fails, check the connection and usage before starting over. Providers can differ in sampling defaults and seed handling. Remote results can differ from the bundled example.
@@ -82,4 +82,4 @@ To use the browser data directly, choose **Get data** and pass the downloaded JS
 - We score the first five samples for the main test. The first three and all seven give two additional views of the same recording. The greedy completion never votes.
 - The parser requires a trailing integer labeled `Answer:`. It ignores letter case and bold markers and accepts a final period. A missing answer abstains but still costs tokens. The most frequent integer wins, including when just one answer parses. The earliest tied answer wins a tie. A vote with no parsed answers fails.
 
-**Next experiment.** Would the gain survive a requirement for two matching answers? Keep the cases and draws fixed, then report abstentions, fixes and regressions. [Propose your experiment](https://github.com/bluefold-ai/yoomi/issues/new?template=experiment.yml).
+**Next experiment.** Would the gain survive a requirement for two matching answers? Keep the cases and draws fixed, then report abstentions, fixes and regressions. [Propose your experiment](https://github.com/yoomi-labs/yoomi/issues/new?template=experiment.yml).

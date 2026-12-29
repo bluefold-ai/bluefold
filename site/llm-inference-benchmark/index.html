@@ -5,12 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>LLM inference benchmark for latency and cost | Yoomi</title>
   <meta name="description" content="Follow a simulated Yoomi investigation. Compare BF16 and INT4 replies, trace two late requests and test a new concurrency level under a 250 ms deadline.">
-  <link rel="canonical" href="https://bluefold-ai.github.io/yoomi/llm-inference-benchmark/">
+  <link rel="canonical" href="https://yoomi-labs.github.io/yoomi/llm-inference-benchmark/">
   <meta property="og:type" content="article">
-  <meta property="og:url" content="https://bluefold-ai.github.io/yoomi/llm-inference-benchmark/">
+  <meta property="og:url" content="https://yoomi-labs.github.io/yoomi/llm-inference-benchmark/">
   <meta property="og:title" content="LLM inference benchmark for latency and cost | Yoomi">
   <meta property="og:description" content="Follow a simulated Yoomi investigation. Compare BF16 and INT4 replies, trace two late requests and test a new concurrency level under a 250 ms deadline.">
-  <meta property="og:image" content="https://bluefold-ai.github.io/yoomi/assets/dark/inference.png">
+  <meta property="og:image" content="https://yoomi-labs.github.io/yoomi/assets/dark/inference.png">
   <meta property="og:image:alt" content="Benchmark results at concurrency 1, 2, and 4. The faster INT4 endpoint loses RF-001 at every load.">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="../icon.svg" type="image/svg+xml">
@@ -24,9 +24,9 @@
       "datePublished": "2026-12-28",
       "headline": "How to benchmark LLM inference",
       "description": "Follow a simulated Yoomi investigation. Compare BF16 and INT4 replies, trace two late requests and test a new concurrency level under a 250 ms deadline.",
-      "url": "https://bluefold-ai.github.io/yoomi/llm-inference-benchmark/",
-      "image": "https://bluefold-ai.github.io/yoomi/assets/dark/inference.png",
-      "author": {"@type": "Organization", "name": "Yoomi", "url": "https://github.com/bluefold-ai"}
+      "url": "https://yoomi-labs.github.io/yoomi/llm-inference-benchmark/",
+      "image": "https://yoomi-labs.github.io/yoomi/assets/dark/inference.png",
+      "author": {"@type": "Organization", "name": "Yoomi", "url": "https://github.com/yoomi-labs"}
     }
   </script>
 </head>
@@ -38,7 +38,7 @@
       <nav aria-label="Main">
         <a href="../#guides">Guides</a>
         <a href="../#download">Download</a>
-        <a href="https://github.com/bluefold-ai/yoomi">GitHub <span aria-hidden="true">↗</span></a>
+        <a href="https://github.com/yoomi-labs/yoomi">GitHub <span aria-hidden="true">↗</span></a>
       </nav>
     </div>
   </header>
@@ -74,7 +74,7 @@
           <p>This time RF-004 finishes in 188 ms and RF-006 in 166 ms. All eight answers are correct and on time. Goodput reaches <strong>14.29/s</strong>, up 14.3% from concurrency 2.</p>
           <p>To reproduce the numbers offline, open <strong>Inference → Explore example</strong> in Yoomi. Under <strong>Adjust limits</strong>, choose <strong>Highest goodput</strong> and select <strong>Recalculate</strong>. Inspect the paired replies at concurrency 4, then select <strong>Try concurrency 3</strong>.</p>
           <h2>Test your own endpoints</h2>
-          <p>Open <strong>Inference → Optimize inference</strong>. Connect two deployed endpoints <a href="https://github.com/bluefold-ai/yoomi/blob/main/docs/remote-gpu.md#optimize-inference">locally or over SSH</a>. The BF16 and INT4 labels describe the variants you provide. Yoomi leaves their weights unchanged.</p>
+          <p>Open <strong>Inference → Optimize inference</strong>. Connect two deployed endpoints <a href="https://github.com/yoomi-labs/yoomi/blob/main/docs/remote-gpu.md#optimize-inference">locally or over SSH</a>. The BF16 and INT4 labels describe the variants you provide. Yoomi leaves their weights unchanged.</p>
           <ol>
             <li>Choose a representative workload with reference answers. Record the model revision, hardware, cache state and rates for each endpoint.</li>
             <li>Set a latency limit and try concurrency 1, 2 and 4. Eight cases, one repeat and one warmup per endpoint at each load produce 54 requests. Review the destinations and potential charges before running.</li>
@@ -95,7 +95,7 @@
       <strong>Related guides</strong>
       <a href="../ai-agent-evaluation/">AI agent evaluation</a>
       <a href="../llm-fine-tuning/">LLM fine-tuning</a>
-      <a href="https://github.com/bluefold-ai/yoomi">Star Yoomi on GitHub <span aria-hidden="true">↗</span></a>
+      <a href="https://github.com/yoomi-labs/yoomi">Star Yoomi on GitHub <span aria-hidden="true">↗</span></a>
     </div>
   </footer>
 </body>

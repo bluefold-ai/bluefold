@@ -5,7 +5,7 @@ labels: enhancement
 ---
 
 <!-- Check the roadmap and open issues for related work. Use invented examples and omit private data.
-Report vulnerabilities privately at https://github.com/bluefold-ai/yoomi/security/advisories/new. -->
+Report vulnerabilities privately at https://github.com/yoomi-labs/yoomi/security/advisories/new. -->
 
 ## What are you trying to do?
 

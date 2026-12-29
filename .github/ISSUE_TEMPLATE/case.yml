@@ -4,10 +4,10 @@ body:
   - type: markdown
     attributes:
       value: |
-        Start with an invented example like the [refund demo](https://bluefold-ai.github.io/yoomi/#stability). No code or installation needed.
+        Start with an invented example like the [refund demo](https://yoomi-labs.github.io/yoomi/#stability). No code or installation needed.
 
         This issue will be public. Keep real logs, private prompts, credentials and customer data out of it.
-        [Report security problems privately](https://github.com/bluefold-ai/yoomi/security/advisories/new).
+        [Report security problems privately](https://github.com/yoomi-labs/yoomi/security/advisories/new).
   - type: textarea
     id: scenario
     attributes:
