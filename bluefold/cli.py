@@ -24,6 +24,11 @@ def cmd_open(a):
     server.serve(a.project if a.project != "." else None, a.port, not a.no_browser)
 
 
+def cmd_notify(a):
+    item = api.send_notification(a.title, a.body, a.level)
+    return show_json(item) if a.json else print("Sent to the local Yoomi inbox.")
+
+
 def cmd_serve(a):
     """The window's server without the window. What other tools need is printed first."""
     from . import server
@@ -384,6 +389,12 @@ def parser():
         if x.dest == "results":
             x.help = sub.choices["results"].description = "what a file with results holds: lm-eval, Inspect, promptfoo, EvalScope, DeepEval, NeMo Gym, CSV, JSON or JSON Lines"
 
+    s = sub.add_parser("notify", help="send a local notification across projects on this computer")
+    s.set_defaults(call=cmd_notify)
+    s.add_argument("title")
+    s.add_argument("body")
+    s.add_argument("--level", choices=["info", "success", "warning", "error"], default="info")
+    s.add_argument("--json", action="store_true", help="print JSON")
     s = add("open", cmd_open, "open the window")
     s.add_argument("--port", type=int)
     s.add_argument("--no-browser", action="store_true", help="only print the address")

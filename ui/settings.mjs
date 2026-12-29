@@ -6,6 +6,7 @@ import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { fileURLToPath } from "node:url"
 import { chromium } from "playwright"
+import { checkNotifications } from "./notifications-check.mjs"
 
 const root = fileURLToPath(new URL("../", import.meta.url))
 const place = realpathSync(mkdtempSync(join(tmpdir(), "bluefold-settings-")))
@@ -27,7 +28,8 @@ try {
   })
   const errors = []
   browser = await chromium.launch()
-  page = await browser.newPage({ userAgent: "Mozilla/5.0 (Macintosh) BluefoldDesktop/test", viewport: { width: 1250, height: 820 } })
+  const context = await browser.newContext({ userAgent: "Mozilla/5.0 (Macintosh) BluefoldDesktop/test", viewport: { width: 1250, height: 820 } })
+  page = await context.newPage()
   page.setDefaultTimeout(12000)
   page.on("pageerror", e => errors.push(e.message))
   await page.route("**/*", route => {
@@ -94,6 +96,9 @@ try {
   await panel.getByText("No matching settings").waitFor()
   await find.press("Escape")
   await toggle("Remember log paths").waitFor()
+  await dismiss()
+  await checkNotifications({ page, env, root, shot })
+  await button("Settings").click()
   await tab("Appearance").click()
   assert.equal(await palette("Yoomi").getAttribute("aria-checked"), "true")
   const original = await sidebarColor()
@@ -225,7 +230,7 @@ try {
   await dismiss()
   await page.getByLabel("Log file path").focus()
   await page.keyboard.press("Meta+Comma")
-  for (const name of ["Appearance", "General", "Workflows", "Privacy", "Updates"]) {
+  for (const name of ["Appearance", "General", "Workflows", "Notifications", "Privacy", "Updates"]) {
     await tab(name).click()
     await checkWidth(name.toLowerCase() + "-narrow")
   }

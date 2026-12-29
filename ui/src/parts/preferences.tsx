@@ -17,6 +17,9 @@ export type Preferences = {
   readingWidth: "compact" | "wide" | "full"
   readingSpacing: "tight" | "normal" | "relaxed"
   openReadingAssistant: boolean
+  automaticAnnouncements: boolean
+  taskNotifications: boolean
+  notificationBanners: boolean
   codeFont: "system" | "menlo" | "consolas" | "courier"
   reduceMotion: boolean
   sidebarCollapsed: boolean
@@ -36,6 +39,7 @@ export const defaults: Preferences = {
   readingSpacing: "normal", readingBackground: "auto", openReadingAssistant: true, codeFont: "system", reduceMotion: false,
   sidebarCollapsed: false, startPage: "home", workspace: "agent", homeMode: "manual", researchTab: "discover",
   showRecent: true, rememberLogs: true, liveRefresh: 2, logRefresh: 5, workflowAttempts: 1,
+  automaticAnnouncements: false, taskNotifications: true, notificationBanners: true,
 }
 
 type Changes = Partial<Preferences>

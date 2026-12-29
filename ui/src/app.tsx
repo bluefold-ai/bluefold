@@ -40,6 +40,7 @@ import { amount, ProblemNote } from "@/parts/state"
 import { usePreferences } from "@/parts/preferences"
 import { UpdatePill, UpdateProvider } from "@/parts/updates"
 import { SettingsDialog } from "@/parts/settings"
+import { NotificationCenter } from "@/parts/notification-center"
 import { at, go, useRoute } from "@/route"
 
 const ConnectPage = lazy(() => import("@/pages/connect").then(module => ({ default: module.ConnectPage })))
@@ -299,6 +300,7 @@ export function App() {
             entry={{ href: page === "research" ? at(page) : page === "home" ? at(page, workspace) : route[0] === page ? at(...route) : at(page),
               title: page === "home" ? { agent: "Agent home", training: "Post-training home", inference: "Inference" }[workspace] :
                 page === "research" ? "Research" : [pages[page], breadcrumb].filter(Boolean).join(" · ") }} />
+          <NotificationCenter />
           <UpdatePill toolbar />
         </header>
         <div className="workspace flex min-h-[calc(100dvh-var(--bar-height))]">

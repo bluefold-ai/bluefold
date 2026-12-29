@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from "react"
-import { ArrowUpRight, Bot, Check, ChevronDown, ChevronRight, CircleArrowDown, Monitor, Moon, RotateCcw, Search, ShieldCheck, SlidersHorizontal, Sun, Workflow, X } from "lucide-react"
+import { ArrowUpRight, Bell, Bot, Check, ChevronDown, ChevronRight, CircleArrowDown, Monitor, Moon, RotateCcw, Search, ShieldCheck, SlidersHorizontal, Sun, Workflow, X } from "lucide-react"
 import { RadioGroup, Tabs } from "radix-ui"
 import { useCall } from "@/api"
 import { Button } from "@/components/ui/button"
@@ -18,7 +18,7 @@ import { AgentSettings } from "@/parts/settings-agents"
 
 const sections = [
   ["Appearance", Monitor], ["General", SlidersHorizontal], ["Agents", Bot],
-  ["Workflows", Workflow], ["Privacy", ShieldCheck], ["Updates", CircleArrowDown],
+  ["Workflows", Workflow], ["Notifications", Bell], ["Privacy", ShieldCheck], ["Updates", CircleArrowDown],
 ] as const
 
 const hint = "text-xs leading-4 text-muted-foreground"
@@ -34,6 +34,7 @@ function Row({ label, description, children }: { label: string; description?: Re
 }
 
 type ToggleKey = "sidebarCollapsed" | "showRecent" | "rememberLogs" | "reduceMotion" | "openReadingAssistant"
+  | "automaticAnnouncements" | "taskNotifications" | "notificationBanners"
 function Toggle({ name, label, description }: { name: ToggleKey; label: string; description?: string }) {
   const { prefs, update } = usePreferences()
   const id = useId()
@@ -154,6 +155,18 @@ function Workflows() {
   </>
 }
 
+export function AnnouncementToggle() {
+  return <Toggle name="automaticAnnouncements" label="Official announcements" description="Check GitHub every 15 minutes while Yoomi is open. No account or project data is sent." />
+}
+
+export function NotificationSettings() {
+  return <>
+    <AnnouncementToggle />
+    <Toggle name="taskNotifications" label="Background tasks" description="Save results from downloads, benchmarks and other background tasks across projects." />
+    <Toggle name="notificationBanners" label="In-app banners" description="Show a brief alert for new messages. Turning this off keeps them in your inbox." />
+  </>
+}
+
 function Privacy() {
   return <>
     <Toggle name="showRecent" label="Show recent activity on Home" description="Include recent tasks, runs and the suggested next step." />
@@ -194,6 +207,7 @@ function settingsIndex(windows: boolean): Record<Section, string[]> {
     General: ["Open on launch", "Home workspace", ...windows ? [] : ["Default Home mode"], "Research starts in", ...windows ? [] : ["Open assistant on selection"], "Compact sidebar", "Manage workspace"],
     Agents: windows ? ["WSL 2"] : ["Default agent", "Model", "Reasoning effort", "Manage agents"],
     Workflows: ["Live trace refresh", "Training log refresh", ...windows ? [] : ["Workflow attempts"]],
+    Notifications: ["Official announcements", "Background tasks", "In-app banners"],
     Privacy: ["Show recent activity on Home", "Remember log paths"],
     Updates: ["Yoomi", ...window.bluefoldUpdates ? ["Automatically check for updates"] : []],
   }
@@ -288,6 +302,7 @@ function SettingsPanel({ close, query, search }: { close: () => void; query: str
       {!needle && sections.map(([name]) => <Tabs.Content key={name} value={name} className="settings-content focus-ring-inset">
         {name === "Appearance" ? <Appearance /> : name === "General" ? <General close={close} />
           : name === "Agents" ? <AgentSettings close={close} /> : name === "Workflows" ? <Workflows />
+          : name === "Notifications" ? <><NotificationSettings /><Reset keys={["automaticAnnouncements", "taskNotifications", "notificationBanners"]} /></>
           : name === "Privacy" ? <Privacy /> : <Updates version={version} />}
       </Tabs.Content>)}
     </div>

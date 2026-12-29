@@ -114,6 +114,8 @@ Local training on macOS requires Apple silicon. On Windows, use [WSL 2](docs/des
 
 Open **Settings → Updates** and choose **Download**. Finish training and save your work before restarting. Users of Yoomi 0.2.5 and Bluefold need [one manual install](docs/desktop.md#updating-yoomi).
 
+In source builds, open the [notification bell](docs/desktop.md#notifications) for local messages across projects. **Check now** and optional automatic checks fetch the public announcement feed from GitHub. [Network access](docs/reference.md#without-internet)
+
 </details>
 
 <a name="turn-failures-into-tests"></a>

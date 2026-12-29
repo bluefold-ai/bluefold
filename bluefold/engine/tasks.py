@@ -16,8 +16,10 @@ import sys
 import time
 import traceback
 import uuid
+from contextvars import ContextVar
 from pathlib import Path
 
+from ..task_notifications import notify
 from . import Problem
 from .files import home, is_locked, locked, now, processes, read_json, write_json
 
@@ -27,6 +29,7 @@ SHOWN = ("id", "kind", "state", "reason", "code", "detail", "link", "done", "tot
 # so that other programs can add kinds of their own.
 WORK = {"team": "bluefold.team_worker", "install": "tools", "download": "models", "answer": "answers", "count": "ask", "ask": None}
 LOST = "Its process disappeared. Start it again and it carries on"
+_IN_WORKER = ContextVar("in_worker", default=False)
 
 
 class Cancelled(Exception):
@@ -62,6 +65,7 @@ def raw(id):
             status.update(state="failed", code="interrupted", reason=LOST)
         status["endedAt"] = now()
         write_json(folder / "status.json", status)
+    notify(status)
     return status
 
 
@@ -97,6 +101,7 @@ def write_new(id, kind, about, args, total=None, unit=None, reason="Starting"):
     write_json(folder / "request.json", args)
     write_json(folder / "status.json", dict(
         id=id, kind=kind, state="waiting", reason=reason, code=None, detail=None, link=None, done=None, total=total, unit=unit,
+        nested=_IN_WORKER.get(),  # One notification for the parent, not its downloads or tool installs.
         startedAt=now(), endedAt=None, about=about, result=None, module=WORK[kind],  # the worker is a new process and may not know this kind
     ))
     return folder
@@ -247,6 +252,7 @@ def main(id):
         if not mark or task.status["state"] in ENDED:
             return
         task.tell(state="running", worker=os.getpid(), at_once=True)
+        token = _IN_WORKER.set(True)
         try:
             name = task.status.get("module") or WORK[task.status["kind"]]
             module = importlib.import_module(name if "." in name else f"bluefold.engine.{name}")
@@ -256,9 +262,12 @@ def main(id):
             end = dict(state="cancelled", reason="Cancelled by you", code="cancelled", result=None)
         except Exception as e:  # noqa: BLE001 - whatever happened has to reach the person who is waiting
             end = dict(state="failed", result=None, **failure(e))
+        finally:
+            _IN_WORKER.reset(token)
         task.tell(**end, endedAt=now(), at_once=True)
         (task.folder / "output.txt").unlink(missing_ok=True)
         (task.folder / "request.json").unlink(missing_ok=True)
+    notify(task.status)
 
 
 if __name__ == "__main__":

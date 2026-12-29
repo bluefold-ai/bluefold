@@ -120,6 +120,7 @@ Once you have the tools and models, you can train, monitor runs, compare results
 | When | Where to | What is sent |
 | --- | --- | --- |
 | You check for desktop updates or enable daily checks | GitHub and GitHub Pages | Requests for the full release, the patch index on supported desktops and the signed manifest for an available update. Selecting **Download** (or **Update** in earlier versions) requests the appropriate file. |
+| You check [official announcements](desktop.md#notifications) or enable automatic checks | GitHub (`raw.githubusercontent.com`) | A request for the same public JSON file for everyone. GitHub receives ordinary network information including the IP address. The inbox, project data and read status stay local. |
 | You install a tool | PyPI, and GitHub if a matching Python is missing | the names of the packages |
 | You [run a local app](connect.md) | Your package index and services the app uses | Missing tracing package names if downloads are enabled. Your app controls its own outbound requests. |
 | You type in the Hugging Face model field in Models or New run | Hugging Face, or the address in `HF_ENDPOINT` | the search terms after a brief pause, without a login. Set `HF_HUB_OFFLINE=1` to disable these suggestions. The local models filter stays on this computer |
