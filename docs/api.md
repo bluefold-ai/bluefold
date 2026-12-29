@@ -253,6 +253,20 @@ api.set_client_preferences({"theme": None})  # Follow the system while keeping G
 | `logRefresh` | 2, 5, 10 or 30 seconds |
 | `workflowAttempts` | Integer from 1 to 5 |
 | `researchTab` | `discover` (Inbox), `deep`, `library`, `questions`, `compare` |
+| `automaticAnnouncements` | Boolean, off by default. Allow background checks of the public GitHub feed while the app is open. |
+| `taskNotifications`, `notificationBanners` | Boolean, on by default. Save selected task results and show brief in-app alerts, respectively. |
+
+## Notifications
+
+Projects and windows sharing one Yoomi home share a local inbox. Entries contain `id`, `title`, `body`, `source` (local, task or announcement), `level`, `createdAt` and `read`. Official posts also have `expiresAt`. Only the announcement check uses the network. See [receiving notices](desktop.md#notifications) and [publishing an announcement](publishing-updates.md#official-announcements).
+
+| Call | Result |
+| --- | --- |
+| `notification_inbox(revision=None)` | Returns `{items, revision, checkedAt, failed}` with newest entries first and the last successful GitHub check time, if any. Pass the previous revision to get null for unchanged items. |
+| `send_notification(title, body, level="info")` | Saves a local message and returns it. Use a plain single-line title of up to 100 characters, a message of up to 1,000 and a level of `info`, `success`, `warning` or `error`. |
+| `mark_notifications_read(ids)` | Marks only the specified list of IDs and returns the current items. Concurrent arrivals remain unread. |
+| `dismiss_notification(id)` | Removes one item locally and returns the remaining items. Dismissing a public post hides it on subsequent checks. |
+| `check_announcements(automatic=False)` | Checks the official public feed and returns true on success. Automatic checks return false if disabled, busy or within 15 minutes of the last attempt. A failed check raises a problem and keeps the last good feed. |
 
 ## Projects and the first run
 

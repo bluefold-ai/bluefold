@@ -9,6 +9,22 @@ The [update index](../site/updates.json) has two version fields. `version` ident
 
 The example versions above are illustrative.
 
+## Official announcements
+
+The public feed is [bluefold/announcements.json](../bluefold/announcements.json) on `yoomi-labs/yoomi`’s remote `main`. A release includes the snapshot from its build. Clients with the notification bell can fetch later announcements independently of releases. This reaches every compatible installation that checks, regardless of project or account. Automatic checks require opt-in. Closed clients can catch up while the message is active.
+
+1. Use a new lowercase ID for every message, including replacements. Keep the text public. Never include tokens, customer details or private links. Preview the exact message locally.
+
+   ```sh
+   python3 checks/announce.py add reader-tips --title "Reading tips" --body "Open Aa to choose your reading background." --days 7 --preview
+   ```
+
+2. Remove `--preview` to edit the local file. Run `python3 checks/announce.py check` and inspect `git diff -- bluefold/announcements.json`. The default lifetime is seven days from composition in UTC. Optional levels are `info`, `success`, `warning` and `error`. Titles and bodies are plain text. The file holds at most 50 announcements and 64 KiB.
+3. Review and merge the feed change into remote `main` to publish. No release tag or website deployment is needed. Confirm the message with **Notifications → Check now** on a compatible client. GitHub caching can delay delivery.
+4. To withdraw an item, run `python3 checks/announce.py withdraw reader-tips` and publish the reviewed change in the same way. Clients remove it on the next successful check. Offline copies expire locally.
+
+The CLI command `yoomi notify` only writes to the current machine’s inbox. Local senders cannot set the official source, change the feed URL or post to other installations.
+
 ## First Yoomi desktop release
 
 Bluefold 0.2.3 and its 0.2.4 patch use runtime 5. The Yoomi source tree changes the Python distribution, installer names and updater, and uses runtime 6. These changes require a full desktop release. The old updater requests `Bluefold-update.json` and expects Bluefold asset names. It cannot install a release that supplies `Yoomi-update.json` and Yoomi packages.

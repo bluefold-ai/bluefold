@@ -106,6 +106,20 @@ For maintainers, see [Publishing a desktop update](publishing-updates.md).
 
 If an old window keeps returning, save your work and press **⌘Q** to quit Yoomi completely. Open the intended copy from Finder. Yoomi allows one window per application profile, so starting a second copy can bring the first one to the front. Full Mac installers from 0.0.2 onward show the running app’s location in **About Yoomi** (**About Bluefold** on older releases). A hot update from 0.0.1 keeps the earlier native panel and shows the active version.
 
+## Notifications
+
+In a build with the notification bell, open it next to **Quick open**. Choose **Unread** or **Official** to filter messages. Open an item to read it, then choose **Dismiss** to remove it from this profile. **Mark all read** leaves the messages in the inbox.
+
+The app includes a snapshot of official announcements for offline use. **Check now** fetches the latest public list from GitHub. To keep it current while Yoomi is open, enable **Settings → Notifications → Official announcements**. Checks run about every 15 minutes. They are separate from desktop updates and off by default. There is no background service after you quit. If a check fails, saved posts stay available until they expire.
+
+Choose **New local message** under the pencil icon to leave a note across projects on this computer. A script can do the same with the CLI.
+
+```sh
+yoomi notify "Benchmark complete" "Compare the two runs in Inference." --level success
+```
+
+Messages are shared only by windows using the same Yoomi home. The inbox keeps the latest 100 local messages and task notices, plus up to 50 official posts. In **Notification settings**, turn off **In-app banners** for quiet reading or disable **Background tasks** to stop saving new task notices. Disabling banners keeps the unread count.
+
 ## Workspace
 
 Yoomi opens in **Agent** by default. Switching workspaces changes the sidebar and Home page while keeping the current project. Use the project menu in the toolbar to change folders. Opening a specific result takes you to the relevant workspace. Only an explicit workspace selection changes your Home preference.
@@ -203,6 +217,7 @@ Choose **Settings** at the bottom of the sidebar or press **⌘,** on macOS and 
 | Agents | [Select an agent](#switch-agents), its model and its reasoning effort when available. Refresh the list or open **Manage agents** for setup. A task can override this default. |
 | Workflows | Set refresh intervals for Live trace and Watch. Set the number of attempts for new workflow verifications. Existing plans keep their approval requirements. |
 | Privacy | Hide recent activity and suggestions on Home. Stop remembering log paths to clear the Watch shortcuts from this browser or desktop session. The log files stay on disk. |
+| Notifications | Control public announcement checks, background task notices and in-app banners. |
 | Updates | See the running version. The new desktop installer adds manual and optional daily update checks here. Earlier installations can use the application menu after an in-app update. Development builds and browser sessions link to GitHub releases. |
 
 Choose **Training method** for each run in **Post-training → New run** or in **Prepare data** on Windows. **Auto-detect** uses the examples to recommend SFT or DPO. [Choose a data source](post-training.md#check-data-before-training) to work with mounted folders, existing runs, public Hugging Face files or a saved SSH computer. You can choose the method yourself. Data sent from Eval starts with its selected method.

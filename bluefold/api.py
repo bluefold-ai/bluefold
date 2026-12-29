@@ -105,6 +105,13 @@ from .inference_range import (
     inference_range_preview,
 )
 from .metric_advisor import review_metric_diagnosis
+from .notification_center import (
+    check_announcements,
+    dismiss_notification,
+    mark_notifications_read,
+    notification_inbox,
+    send_notification,
+)
 from .optimization import (
     harness_optimization_options,
     harness_optimization_preview,
@@ -294,6 +301,7 @@ __all__ = [
     "replay_options", "replay_case", "reproduction_preview", "run_reproduction", "reproduction_result", "remove_reproduction",
     "try_refund_fix", "workflows", "workflow_preview", "run_workflow", "workflow_stability",
     "client_preferences", "set_client_preferences", "reading_view", "keep_reading_view", "dismiss_reading_item",
+    "notification_inbox", "check_announcements", "send_notification", "mark_notifications_read", "dismiss_notification",
     "agent_preference", "set_agent_preference", "usage_overview", "add_model_server", "forget_model_server", "model_servers",
     "agent_accounts", "add_agent_account", "forget_agent_account", "switch_agent_account", "set_agent_auto_switch",
     "start_agent_login", "agent_login_status", "cancel_agent_login",
