@@ -161,8 +161,11 @@ def test_invalid_or_unsubstantiated_notes(monkeypatch, answer):
 def test_note_cannot_quote_another_papers_abstract():
     second = dict(PAPER, id="2602.01121", abstract="A separate study of prompt sensitivity.")
     misattributed = dict(NOTE, evidence=second["abstract"])
-    with pytest.raises(Problem, match="cited abstract"):
-        paper_agent.validate_notes([misattributed], [PAPER, second])
+    other_note = dict(NOTE, id=second["id"], evidence=second["abstract"])
+    assert paper_agent.validate_notes([other_note, NOTE], [PAPER, second]) == [other_note, NOTE]
+    with pytest.raises(Problem, match="cited abstract") as exc:
+        paper_agent.validate_notes([other_note, misattributed], [PAPER, second])
+    assert exc.value.code == "agent_reply"
 
 
 def test_no_suitable_paper_and_local_verification(monkeypatch):
