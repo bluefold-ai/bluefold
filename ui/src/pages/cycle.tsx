@@ -231,7 +231,7 @@ function CaseStage({ stage, project, trace, rows, research }: { stage: string; p
   const pending = rows.filter(t => t.id !== trace.id && t.changeKind)
   if (stage === "test") return !windows && !trace.changeHarness && trace.changeKind === "prompt" && trace.use === "regression"
     ? <PromptTrial trace={trace} project={project} versions={rows.filter(t => t.use === "regression").map(t => t.version)} />
-    : <p className="text-sm">This trial needs a prompt plan on a regression case. On Windows, open Loopomi in WSL 2.</p>
+    : <p className="text-sm">This trial needs a prompt plan on a regression case. On Windows, open pomi in WSL 2.</p>
   if (stage === "diagnose") return <Diagnose trace={trace} project={project} rows={rows} research={research} />
   if (stage === "verify") return <>
     <PlanSummary trace={trace} />

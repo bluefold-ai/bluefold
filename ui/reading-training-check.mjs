@@ -36,7 +36,7 @@ export async function checkReadingTraining(page, shot) {
   const save = dialog.getByRole("button", { name: "Save training draft" })
   await dialog.getByText("Training steps · 120 → 60").waitFor()
   assert.equal(await limit.inputValue(), "60")
-  const suggestion = dialog.getByRole("region", { name: "Loopomi suggestion" })
+  const suggestion = dialog.getByRole("region", { name: "pomi suggestion" })
   await suggestion.getByRole("button", { name: "Review with agent" }).click()
   await suggestion.getByRole("button", { name: "Send for review" }).click()
   await suggestion.getByText(/Hold off/).waitFor()

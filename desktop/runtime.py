@@ -3,7 +3,7 @@
     uv run --no-project python desktop/runtime.py desktop/runtime
 
 Use an empty output directory. Launch bin/python3 (python.exe on Windows)
-with -I -B -m bluefold.desktop, or -I -B -m loopomi for the command line.
+with -I -B -m bluefold.desktop, or -I -B -m pomi for the command line.
 No virtual environment or system Python is needed.
 """
 
@@ -69,7 +69,7 @@ def python_archive(work, url, digest):
         shutil.copyfile(cached, archive)
         if matches():
             return archive
-    request = urllib.request.Request(url, headers={"User-Agent": "Loopomi-desktop"})
+    request = urllib.request.Request(url, headers={"User-Agent": "pomi-desktop"})
     with urllib.request.urlopen(request, timeout=120) as response, archive.open("wb") as out:
         shutil.copyfileobj(response, out)
     if not matches():
@@ -103,7 +103,7 @@ def prepare(runtime, manifest):
     scripts = runtime / BIN
     # Keep the legacy command available to existing jobs after an upgrade.
     launchers = {}
-    for command in ("loopomi", "bluefold"):
+    for command in ("pomi", "bluefold"):
         if WINDOWS:
             (scripts / f"{command}.exe").unlink()
             (scripts / f"{command}.cmd").write_text(f'@"%~dp0..\\python.exe" -I -B -m {command} %*\n', encoding="ascii")
@@ -160,7 +160,7 @@ def build(output):
         constraints = work / "constraints.txt"
         constraints.write_text(CONSTRAINTS, encoding="ascii")
         subprocess.run([*uv, "build", "--wheel", "--python", python, "-o", wheels, ROOT], cwd=work, check=True)
-        (wheel,) = wheels.glob("loopomi-*.whl")
+        (wheel,) = wheels.glob("pomi-*.whl")
         # Older uv versions split absolute constraint filenames at spaces.
         subprocess.run([*uv, "pip", "install", "--python", python, "--link-mode", "copy",
                         "--only-binary", ":all:", "-c", constraints.name, wheel.relative_to(work)], cwd=work, check=True)
@@ -168,24 +168,24 @@ def build(output):
         prepare(runtime, manifest)
 
         # Exercise a path containing spaces, away from the checkout and user packages.
-        moved = runtime.rename(work / "Loopomi Runtime")
+        moved = runtime.rename(work / "pomi Runtime")
         env = {**os.environ, "BLUEFOLD_HOME": str(work / "home"), "UV_OFFLINE": "1"}
         run = [moved / PYTHON, "-I", "-B"]
-        check = """import sys, pathlib, ssl, sqlite3, backports.zstd, bluefold.desktop, loopomi
+        check = """import sys, pathlib, ssl, sqlite3, backports.zstd, bluefold.desktop, pomi
 from importlib.metadata import version
 from bluefold.engine.tools import uv
 from bluefold.agent_ingest import binary_supported
 assert binary_supported()
 root = pathlib.Path(sys.argv[1])
 assert pathlib.Path(sys.prefix).samefile(root)
-assert version("loopomi") == loopomi.__version__ == bluefold.__version__
+assert version("pomi") == pomi.__version__ == bluefold.__version__
 assert pathlib.Path(bluefold.__file__).resolve().is_relative_to(root)
 assert pathlib.Path(uv()).samefile(sys.argv[2])
 assert (pathlib.Path(bluefold.__file__).parent / "web/index.html").is_file()
 """
         binary = moved / BIN / ("uv.exe" if WINDOWS else "uv")
         subprocess.run([*run, "-c", check, moved, binary], cwd=work, env=env, check=True)
-        for command in ("loopomi", "bluefold"):
+        for command in ("pomi", "bluefold"):
             subprocess.run([*run, "-m", command, "--version"], cwd=work, env=env, check=True)
         subprocess.run([binary, "--version"], cwd=work, env=env, check=True)
         if output.exists():

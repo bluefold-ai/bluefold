@@ -1,12 +1,12 @@
-# The calls behind Loopomi
+# The calls behind pomi
 
-The desktop app and the `loopomi` command use the same Python API. The first section covers the training engine. [Around the engine](#around-the-engine) covers agents, other computers and tools.
+The desktop app and the `pomi` command use the same Python API. The first section covers the training engine. [Around the engine](#around-the-engine) covers agents, other computers and tools.
 
-From a Loopomi source installation, use `from loopomi import api`. Existing scripts using `from bluefold import api` still work. Use the original import with the Bluefold 0.2.4 wheel.
+From a pomi source installation, use `from pomi import api`. Existing scripts using `from bluefold import api` still work. Use the original import with the Bluefold 0.2.4 wheel.
 
 - Every value in and out is plain JSON: text, numbers, true/false, lists, objects, null. Paths are text. Times are ISO text in UTC, sizes are bytes.
-- `version()` gives Loopomi's version.
-- `local_training_active()` returns true while a training run holds the local training lock in this Loopomi home, even if you switch projects.
+- `version()` gives pomi's version.
+- `local_training_active()` returns true while a training run holds the local training lock in this pomi home, even if you switch projects.
 - Nothing is printed. Every call may be used from several threads and processes at once.
 - `project` is the path of a project folder. Installed tools and models use the [local data directory](desktop.md#local-files), normally `~/.bluefold`.
 - The engine uses the network for `install`, `search_models`, `model_info` and `download`.
@@ -21,7 +21,7 @@ A call that cannot do what was asked raises `api.Problem`: `str(e)` is one plain
 | `bad_input` | A file, question or value cannot be used. The sentence names the row or the setting |
 | `not_found` | No such project item, model, tool, task or file |
 | `not_installed` | The tool, or the version this run was made with, is not installed |
-| `not_supported` | Not made for this computer, or Loopomi does not do this with this tool |
+| `not_supported` | Not made for this computer, or pomi does not do this with this tool |
 | `no_internet` `no_space` | As it says |
 | `needs_permission` | The model's owner must let you in first. `link` is the page |
 | `wrong_file` | A downloaded file is not the file it should be |
@@ -62,11 +62,11 @@ Training is not a task. It has `start`, `run` and `stop` below, and its record i
 | `tools()` | A list: `id, kind, name, what, note, version, label, license, link, hardware, tested, differs, methods, installable, installed, size, needs, versions, runs`. `size` is the space it takes, `needs` the free space an install asks for. `versions` lists every installed version: `version, folder, size, current`. `runs` has one entry per method: `{"sft": {"canRun": true, "why": null}}`; `why` is a sentence when it cannot run here. `kind` is `train`, `evaluate`, `watch`, `data` or `serve`. `what` says in one sentence what the tool is for, and `note` what to know first, or null. `label` is `Runs, tested`, `Exports a job`, `Reads its results` or `Listed only`. `differs` is text to show where MLX-LM is offered, and null for the others |
 | `install(tool, project=None, run=None)` | Task. With `project` and `run`, installs the exact version that run was made with. Result: `tool, version, folder, size` |
 | `remove(tool, version=None)` | `{tool, version, freed}`. Runs stay. `busy` while it is used |
-| `settings(tool, method)` | A list to build a form from: `name, type, default, min, max, text, group`. `type` is `whole`, `number` or `yes_no`. A default of null means Loopomi chooses, and `text` says how. `group` is `training`, `answers` or `watching` |
+| `settings(tool, method)` | A list to build a form from: `name, type, default, min, max, text, group`. `type` is `whole`, `number` or `yes_no`. A default of null means pomi chooses, and `text` says how. `group` is `training`, `answers` or `watching` |
 
 A new version of a tool is installed next to the old one. A run is always answered with the version it was made with.
 
-The settings are `epochs, maxSteps, batch, learningRate, loraR, loraAlpha, maxLength, evalEvery, seed` (training), `maxNewTokens, answersAtOnce` (answers) and `timeLimitMinutes, keepAwake, stallSeconds, stallFactor, startSeconds` (watching). `timeLimitMinutes` is null by default and counts from the moment training starts, not while the run waits. `keepAwake` is true by default. Time the Mac sleeps never counts. `epochs` is null in this list: how many times to go through the training rows. By default as often as it takes to show about 800 rows in all, but at most 20 times and at least 3 times (twice above 1,000 rows, once above 3,000), and preference pairs only once. That is the same for every tool. A run's `settings` hold the number that was used. If you give `maxSteps`, it decides alone, and `epochs` stays null unless you gave that too. The watching settings work while Loopomi runs the job, not in a folder you start yourself on another computer.
+The settings are `epochs, maxSteps, batch, learningRate, loraR, loraAlpha, maxLength, evalEvery, seed` (training), `maxNewTokens, answersAtOnce` (answers) and `timeLimitMinutes, keepAwake, stallSeconds, stallFactor, startSeconds` (watching). `timeLimitMinutes` is null by default and counts from the moment training starts, not while the run waits. `keepAwake` is true by default. Time the Mac sleeps never counts. `epochs` is null in this list: how many times to go through the training rows. By default as often as it takes to show about 800 rows in all, but at most 20 times and at least 3 times (twice above 1,000 rows, once above 3,000), and preference pairs only once. That is the same for every tool. A run's `settings` hold the number that was used. If you give `maxSteps`, it decides alone, and `epochs` stays null unless you gave that too. The watching settings work while pomi runs the job, not in a folder you start yourself on another computer.
 
 ## Base models
 
@@ -96,11 +96,11 @@ A download uses the Hugging Face login already on this computer. The token is re
 
 `count_tokens` and `ask` need one of the tools that train here (TRL, LlamaFactory, ms-swift or MLX-LM), and give `not_installed` otherwise. With a run they use that run's tool. Without one, `ask` prefers MLX-LM if it is installed, because it is faster on a Mac. To compare a base model with a run, give the `tool` you train with: the two can differ in a word here and there.
 
-The model stays loaded between questions, for everyone who asks. It leaves by itself after five minutes without a question, or at once when a run wants to start. `close_model()` ends it now. Give `project` with a base model as well: only then can Loopomi refuse that project's test questions, with `test_questions`. They work once, through `release`.
+The model stays loaded between questions, for everyone who asks. It leaves by itself after five minutes without a question, or at once when a run wants to start. `close_model()` ends it now. Give `project` with a base model as well: only then can pomi refuse that project's test questions, with `test_questions`. They work once, through `release`.
 
 ### Models that think before they answer
 
-Some models have a switch in their chat template, called `enable_thinking` or `thinking`. Loopomi finds it by putting a question through the template with the switch on and off. A model without one keeps its template byte for byte.
+Some models have a switch in their chat template, called `enable_thinking` or `thinking`. pomi finds it by putting a question through the template with the switch on and off. A model without one keeps its template byte for byte.
 
 - Thinking is switched off in `create_run`, `ask` and `count_tokens`. `thinking=True` leaves it on. It also stays on when a training or practice answer contains thinking.
 - A chat template you give as a file is never changed.
@@ -124,18 +124,18 @@ Some models have a switch in their chat template, called `enable_thinking` or `t
 | `answers(project, run, part="practice", base=False)` | A list: `id, question, right, response, thinking, matches, tokens, inputTokens, ms, capped`. `ms` is the time for this answer alone, without loading the model. Only up to 8 questions of a part have it, the others have null; see "Several questions at once" |
 | `release(project, run)` | `{run, questions, file}`. Gives the test questions to one run, once. After that both sides can answer them, see below |
 | `import_job(project, folder, stopped=None)` | A job folder that ran elsewhere. `stopped` says who ended it there, if somebody did: `"you"`, or `"time_limit 15"` with the minutes. The result also has the run's `note`, or null |
-| `import_run(project, metrics=None, adapter=None, answers=None, part="practice", name="", data_set=None)` | A run made without Loopomi |
+| `import_run(project, metrics=None, adapter=None, answers=None, part="practice", name="", data_set=None)` | A run made without pomi |
 | `import_answers(project, run, file, part="practice")` | Answers made elsewhere, for a run that is here |
 
 A run has the same fields for every tool: `run, folder, tool, toolVersion, toolInstalled, method, model, revision, set, rows, ignored, settings, origin, tag, userNote, note, createdAt, state, reason, endedBy, startedAt, endedAt, step, totalSteps, secondsLeft, practiceLoss, practiceLossBefore, practiceLossAfter, practiceLossWhy, warnings, answers, testQuestions, logTail, device, thinking, thinkingNote`. A field that is not known is null. While it trains there are a few more, such as `trainingPid`, for looking into problems.
 
 - `state`: `ready, waiting, running, stalled, finished, failed, stopped, unknown`. It says how the process went.
 - `endedBy`: why it ended, for the program: `done, you, time_limit, not_a_number, out_of_memory, killed, disappeared, tool_failed, unknown`. Null before the end.
-- `userNote` is yours. `note` is a remark from Loopomi: that the run's folder is missing, or that an older NVIDIA card trained in another precision (see "Where a run trains").
+- `userNote` is yours. `note` is a remark from pomi: that the run's folder is missing, or that an older NVIDIA card trained in another precision (see "Where a run trains").
 - `logTail`: after a failure or a normal end, the last 15 lines of the training itself. Answers given before or after it are left out, and `reason` comes from the same lines.
 - `practiceLoss`: `down, not_down, unknown`. It says what happened to the loss on the practice rows, not that the model is better. `practice_text(value)` gives the words to show, and null for null. The field is null until the run starts.
 - `device`: `metal` (the graphics chip of a Mac), `cuda` (an NVIDIA card) or `cpu`.
-- `thinking`: `off` when Loopomi switched it off, `on` when the model thinks before it answers, null when the model has no such switch or you gave the template.
+- `thinking`: `off` when pomi switched it off, `on` when the model thinks before it answers, null when the model has no such switch or you gave the template.
 - `thinkingNote`: a sentence to show in a report, or null. With thinking off it says that the model before training also answers without thinking, so a better result means better than that.
 - `secondsLeft` is null until there have been a few steps, and is a rough guess.
 - `set` names the training and practice rows. Two runs with the same `set` had the same ones. Test questions do not count, because they can come later.
@@ -161,7 +161,7 @@ A run has the same fields for every tool: `run, folder, tool, toolVersion, toolI
 
 On `metal`, TRL, LlamaFactory and ms-swift use `float32` for models up to about 0.6 billion parameters, the largest we have tried. For larger ones they use `bfloat16` with activation checkpointing, which saves memory. On `cuda` every tool uses `bfloat16`, also with activation checkpointing.
 
-**Older NVIDIA cards** (T4, V100, P100, RTX 20 and GTX) cannot train in `bfloat16`. A TRL job finds out when it starts, trains in `float16` there, and answers in `float16` too. `note` then says: "This NVIDIA card is older than bfloat16, so Loopomi trained in float16." `job.json` and `config.yaml` stay as they were made. Such a card holds the model in `float32` while it trains, so it needs more memory than `trainingMemory` says. Jobs of LlamaFactory, ms-swift and Unsloth stop there before training and say so. If the computer has no usable NVIDIA card, every job stops before training and says so. Jobs made with version 0.1.0 cannot do this: make them again.
+**Older NVIDIA cards** (T4, V100, P100, RTX 20 and GTX) cannot train in `bfloat16`. A TRL job finds out when it starts, trains in `float16` there, and answers in `float16` too. `note` then says: "This NVIDIA card is older than bfloat16, so pomi trained in float16." `job.json` and `config.yaml` stay as they were made. Such a card holds the model in `float32` while it trains, so it needs more memory than `trainingMemory` says. Jobs of LlamaFactory, ms-swift and Unsloth stop there before training and say so. If the computer has no usable NVIDIA card, every job stops before training and says so. Jobs made with version 0.1.0 cannot do this: make them again.
 
 If the chip runs out of memory, the run fails, `endedBy` is `out_of_memory` and `reason` says it in one sentence.
 
@@ -171,7 +171,7 @@ Test questions that were given to a run and then replaced stay kept back as well
 
 A row of metrics has `step` and any of `loss, evalLoss, learningRate, gradNorm, tokens, seconds, memory`. A value that was not a number is null and named in `notANumber`. `memory` is in GiB. On a Mac it is what the whole computer uses, not the training alone, so do not show it as the training's own. It is measured every ten seconds, so the first rows, and a very short run, have none. With TRL, LlamaFactory and ms-swift the practice loss appears while they train. With MLX-LM it appears at step 0 and then, for all checks, after the last step, and `gradNorm` and `memory` are missing. The training loss of MLX-LM also counts one padding token per row, so compare tools by their practice loss.
 
-The same settings do not give the same model in two tools. MLX-LM would put rows of the same length into one batch and leave out rows that do not fill one. Loopomi therefore has it train on one row at a time and add up `batch` of them for every step: all rows are used, in a random order. `step` counts as in the other tools. In `config.yaml` and `log.txt`, MLX-LM counts single rows.
+The same settings do not give the same model in two tools. MLX-LM would put rows of the same length into one batch and leave out rows that do not fill one. pomi therefore has it train on one row at a time and add up `batch` of them for every step: all rows are used, in a random order. `step` counts as in the other tools. In `config.yaml` and `log.txt`, MLX-LM counts single rows.
 
 ## Compare two results, without training
 
@@ -183,9 +183,9 @@ This needs no tool, no model and no graphics card.
 | `compare(old, new=None, project=None, metric=None, task=None, model=None, new_metric=None, new_task=None, new_model=None, lower_is_better=None)` | One comparison, see below. `project` is required, because every comparison is kept there. Leave out `new` when one file holds both models, and give `model` and `new_model`. The names with `new_` are only needed when the new side uses another name |
 | `comparisons(project)` | Every comparison ever made in this project, oldest first |
 
-Loopomi recognises a file by its contents:
+pomi recognises a file by its contents:
 
-- **lm-eval**: `samples_*.jsonl` (`--log_samples`). A metric is named with its filter, like `exact_match,first`; `exact_match` is enough when there is one. If `results_*.json` lies beside it, Loopomi reads from there whether a higher score is better, the model's name and the version.
+- **lm-eval**: `samples_*.jsonl` (`--log_samples`). A metric is named with its filter, like `exact_match,first`; `exact_match` is enough when there is one. If `results_*.json` lies beside it, pomi reads from there whether a higher score is better, the model's name and the version.
 - **Inspect**: `.eval` and `.json` logs. A scorer that gives several values is named like `many/tone`. C, P, I and N count as 1, 0.5, 0 and 0, as in Inspect.
 - **promptfoo**: JSON output. The metrics are `pass`, `score` and your named ones. With several prompts, a model is named like `gpt, prompt 2`. An error is no score, although promptfoo writes 0.
 - **A table**: CSV, JSON or JSON Lines. It needs `id` or `question`, and `correct` (or `right`, `passed`, `matches`: yes/no, true/false, 1/0) or `score`. It may have `expected`, `answer`, `group`, `repeat`, `model`, `task` and `metric`. An empty cell means no score.
@@ -211,7 +211,7 @@ A comparison has:
 - `cannotKnow`: always show this sentence. `notes`: more sentences to show.
 - `changedFile`: JSON Lines with every changed question: `change, id, question, right, group, old: {score, answer}, new: {score, answer}`. `noScoreFile`: the same for questions without a score, or null.
 
-`loopomi compare` ends with exit code 0, or 2 if the files cannot be compared. With `--fail-if worse` or `--fail-if not-better`: 1 when that is the case, 3 when the result is still uncertain, 0 otherwise.
+`pomi compare` ends with exit code 0, or 2 if the files cannot be compared. With `--fail-if worse` or `--fail-if not-better`: 1 when that is the case, 3 when the result is still uncertain, 0 otherwise.
 
 ## Names
 
@@ -219,11 +219,11 @@ These names change only after we have told you. New fields and new codes can be 
 
 # Around the engine
 
-These calls are in `loopomi.api` only. They connect the engine to agents, other computers and other tools.
+These calls are in `pomi.api` only. They connect the engine to agents, other computers and other tools.
 
 ## Client preferences
 
-`client_preferences()` returns the saved overrides for windows that use the same Loopomi home. With no overrides it returns `{}`. The desktop and browser clients share these settings when they use the same home, including on native Windows. Agent choices use `agent_preference()` separately. The desktop updater manages its own consent.
+`client_preferences()` returns the saved overrides for windows that use the same pomi home. With no overrides it returns `{}`. The desktop and browser clients share these settings when they use the same home, including on native Windows. Agent choices use `agent_preference()` separately. The desktop updater manages its own consent.
 
 `set_client_preferences(changes)` merges a JSON object into the saved settings in one atomic operation and returns the resulting overrides. Omit a key to keep it or pass `null` (Python `None`) to restore its default. An unknown key or invalid value rejects the entire change with `bad_input`.
 
@@ -235,7 +235,7 @@ api.set_client_preferences({"theme": None})  # Follow the system while keeping G
 | Key | Allowed values |
 | --- | --- |
 | `theme` | `system`, `light`, `dark` |
-| `colorTheme` | `bluefold` (Loopomi’s default palette), `github`, `vscode`, `solarized` |
+| `colorTheme` | `bluefold` (pomi’s default palette), `github`, `vscode`, `solarized` |
 | `font` | `system`, `inter`, `serif`, `mono` |
 | `fontSize` | Integer from 12 to 16 |
 | `readingSize` | 15, 17, 19, 21 or 23 pixels |
@@ -260,7 +260,7 @@ api.set_client_preferences({"theme": None})  # Follow the system while keeping G
 | `platform()` | Operating system of the backend. Returns `macos`, `windows` or `linux` (including WSL 2) |
 | `projects()` | `[{name, folder, openedAt}]`, the last opened first. A folder that is gone is left out |
 | `open_project(folder=None)` | `{name, folder}`, remembered for the window. Without a folder: this one if it holds runs, otherwise the last one, or null |
-| `make_project(name)` | A new empty project in `~/Loopomi` |
+| `make_project(name)` | A new empty project in `~/pomi` |
 | `forget_project(folder)` | Only the list forgets it. The folder stays |
 | `sample()` | `{files, system, settings, model, revision}` of the bundled sample, ready for `begin` |
 | `find_file(path)` | `{path, name}` with `~` filled in, or `not_found` |
@@ -295,7 +295,7 @@ Call `organize_experiment(project, id, stamp, action)` with the returned identif
 
 ### Live inference monitoring
 
-The [live monitor](remote-gpu.md#monitor-a-running-server) needs no project. Keep these calls in one Python process or one Loopomi window. The service never polls by itself.
+The [live monitor](remote-gpu.md#monitor-a-running-server) needs no project. Keep these calls in one Python process or one pomi window. The service never polls by itself.
 
 - `gpu_architectures()` returns a local list of published board profiles, including source URLs, vendor-specific unit names, per-unit resources, memory and link capabilities. Unpublished fields are null. Browsing requires no device access.
 - `inference_live_options()` lists saved servers and SSH computers without contacting them.
@@ -337,7 +337,7 @@ For example, use an existing project folder, a saved profile ID from `benchmark_
 
 ```python
 import json
-from loopomi import api
+from pomi import api
 
 project = "/path/to/project"
 profile = api.benchmark_options(project)["servers"][0]["id"]
@@ -356,7 +356,7 @@ if input("Send these requests to both endpoints? Type APPROVE to continue. ") ==
 
 Use `version=None` for eight synthetic cases or supply the name of a recorded regression version with 1–100 labeled cases. The limits are 1–5 repeats, 0–3 warmups per side, concurrency 1–8, a 5–120 second timeout per request and 500 requests overall. Warmups can incur charges but do not contribute to measurements.
 
-Each side accepts `maxTokens` (1–4096), `temperature` (0–2), optional `inputPrice` and `outputPrice` together in USD per million tokens and a local `servingNote` of up to 240 characters. The SSH target can include `keyEnv`, the name of a dedicated `LOOPOMI_GPU_…` variable. Do not pass a secret. The model receives a single user message per prompt. Exact matching trims outer whitespace. Inspect `summary.paired`, `summary.expected`, `summary.regressed` and `summary.notes` before comparing `summary.before` and `summary.after`. Missing usage or price information leaves affected estimates null.
+Each side accepts `maxTokens` (1–4096), `temperature` (0–2), optional `inputPrice` and `outputPrice` together in USD per million tokens and a local `servingNote` of up to 240 characters. The SSH target can include `keyEnv`, the name of a dedicated `POMI_GPU_…` variable. Do not pass a secret. The model receives a single user message per prompt. Exact matching trims outer whitespace. Inspect `summary.paired`, `summary.expected`, `summary.regressed` and `summary.notes` before comparing `summary.before` and `summary.after`. Missing usage or price information leaves affected estimates null.
 
 ### Inference optimization
 
@@ -396,7 +396,7 @@ A throughput or goodput result may also offer `optimization.refinement` with `lo
 
 ## Computers of your own
 
-Loopomi uses the `ssh` program and settings you already have. It never asks for a password and keeps none.
+pomi uses the `ssh` program and settings you already have. It never asks for a password and keeps none.
 
 | Call | Result |
 | --- | --- |
@@ -412,7 +412,7 @@ Settings → Agents stores the default for new tasks. The picker beside a reques
 | Call | Result |
 | --- | --- |
 | `model_servers()` | List managed remote model profiles without a network request. Each is an agent with `managed=true`, `address`, one model in `models`, optional `keyEnv` and `offline=false`. A missing key gives `signedIn=false`. An untested profile has `signedIn=null`. |
-| `add_model_server(name, address, model, key_env=None)` | [Save a remote model](remote-gpu.md) and return the profile. Use an HTTPS base URL or loopback HTTP with an SSH tunnel. The optional environment variable name starts with `LOOPOMI_GPU_`. Only its name is saved. |
+| `add_model_server(name, address, model, key_env=None)` | [Save a remote model](remote-gpu.md) and return the profile. Use an HTTPS base URL or loopback HTTP with an SSH tunnel. The optional environment variable name starts with `POMI_GPU_`. Only its name is saved. |
 | `forget_model_server(agent)` | Remove a managed profile by ID. Deselect it first. Existing entries in `agents.json` are unchanged. |
 | `agent_preference()` | The saved choice as `{agent, model, effort, earlier}` or `null` if none is set. The agent is an ID. The model and the effort are `null` when the agent uses its own. `earlier` holds the last model and effort of every agent you chose, as `{agent: {model, effort}}`. This call does not sign in or contact the provider. |
 | `set_agent_preference(agent, model=None, effort=None)` | Save a known program or server ID with an optional model and effort locally and return the saved choice. To clear the choice, call `set_agent_preference(None)`. The fixed plan is a training mode and cannot be saved as an agent. The preference contains no credentials. |
@@ -430,7 +430,7 @@ Settings → Agents stores the default for new tasks. The picker beside a reques
 | `stop_agent_turn(request_id)` | Ask a live turn to stop. Returns `{cancelled}`. |
 | `agent_choices(agent, refresh=None)` | The models an agent offers and how much of your plan is used, as the agent itself reports it. See [Models and usage](#models-and-usage) |
 | `usage_overview(project=None)` | Local subscription cache IDs in `cachedAgents` and saved project subtotals in `project` (null without a project). Each of `traces` and `inference` reports `count`, `tokenCount`, `totalTokens`, `costCount` and `totalCostUsd`. Counts show how many records reported each metric. Traces exclude examples and prompt trials. Inference includes measured sample requests and excludes warmups. Costs reflect reported amounts or saved benchmark pricing. No provider is contacted. |
-| `agent_questions(days=30)` | What Loopomi itself asked in these days: `{days, agents}`. Each agent has `{agent, name, lastAt, questions, uncounted, inputTokens, outputTokens, models, uses}`. `uncounted` is the number of requests whose tokens the agent did not count. `uses` splits them into `improve`, `analysis`, `review`, `trial`, `research` and `test`. The file is `~/.bluefold/agent-questions.jsonl`. It holds no text of a request |
+| `agent_questions(days=30)` | What pomi itself asked in these days: `{days, agents}`. Each agent has `{agent, name, lastAt, questions, uncounted, inputTokens, outputTokens, models, uses}`. `uncounted` is the number of requests whose tokens the agent did not count. `uses` splits them into `improve`, `analysis`, `review`, `trial`, `research` and `test`. The file is `~/.bluefold/agent-questions.jsonl`. It holds no text of a request |
 | `test_agent(agent, model=None, effort=None)` | Asks for one tiny answer: `{seconds, fenced, model}`. `fenced` says whether the system also keeps the agent out of the project folder. `model` is the one that answered, if the agent says so |
 | `message_to_agent(project, run, runs=3, minutes=60, goal="", examples=0)` | The first message, word for word, with the numbers as they are now. Nothing is sent |
 | `improve(project, run, agent="fixed", runs=3, minutes=60, goal="", examples=0, model=None, on=None, effort=None)` | Task. Up to `runs` new runs like `run`. Result: `{id, best, sentence, outcome, runs}`. `outcome` is `sentence` without the reason why it stopped, if the last round says that already |
@@ -498,20 +498,20 @@ The result is `{agent, takesModel, models, usual, modelsNote, modelsAt, usage, u
 | `write_log(project, run, folder=None)` | `{folder, file, commands}`. The numbers of a run as a TensorBoard file. Memory is called `gpu/memory_gib` with an NVIDIA card. On a Mac it is `computer/memory_gib`, because there the number is what the whole computer uses |
 | `merge(project, run)` | Task. The base model and what was trained on it as one model in the project's `models/`. Result: as `merged` |
 | `merged(project, run)` | `{folder, size, name, notes, check, commands, …}`, or null before. `check` says how many of up to 20 practice answers are the same as before merging. A command is `{tool, id, command, tried, note}`. The files that say how to read the model are the base model's own, so a program that reads the base model reads this one too |
-| `endpoint(project, run)` | `{address, key, model, before, commands}`. `address` is null while no window and no `loopomi serve` is open |
+| `endpoint(project, run)` | `{address, key, model, before, commands}`. `address` is null while no window and no `pomi serve` is open |
 
 `read_results` and `compare` also read EvalScope reviews, DeepEval test runs and NeMo Gym rollouts.
 
 ### The address for other tools
 
-While the window or `loopomi serve` is open, `/v1/models` and `/v1/chat/completions` answer in OpenAI's format on `127.0.0.1`, with the key from `~/.bluefold/key`. A run is `PROJECT/RUN`, and the same model before training is `PROJECT/RUN/before`. Answers are always the most likely ones, so `temperature` is ignored, and there is one answer at a time. Tool calls, images, logprobs and forced JSON are refused with a sentence that says so. Without a system message, the run's own system prompt is used. Test questions that are still kept back are refused.
+While the window or `pomi serve` is open, `/v1/models` and `/v1/chat/completions` answer in OpenAI's format on `127.0.0.1`, with the key from `~/.bluefold/key`. A run is `PROJECT/RUN`, and the same model before training is `PROJECT/RUN/before`. Answers are always the most likely ones, so `temperature` is ignored, and there is one answer at a time. Tool calls, images, logprobs and forced JSON are refused with a sentence that says so. Without a system message, the run's own system prompt is used. Test questions that are still kept back are refused.
 
 ## Without internet
 
 | Call | Result |
 | --- | --- |
-| `pack(folder, tools=[], models=[])` | Task. A new folder with Loopomi, these tools and these models, for a computer of the same kind. A model is `NAME` or `NAME@REVISION`. Result: `{folder, size, computer}` |
-| `unpack(folder)` | Task. Installs the tools and models of such a folder and downloads nothing. `sh install.sh` in the folder installs Loopomi first and then calls this |
+| `pack(folder, tools=[], models=[])` | Task. A new folder with pomi, these tools and these models, for a computer of the same kind. A model is `NAME` or `NAME@REVISION`. Result: `{folder, size, computer}` |
+| `unpack(folder)` | Task. Installs the tools and models of such a folder and downloads nothing. `sh install.sh` in the folder installs pomi first and then calls this |
 
 What uses the network, and when, is in the README.
 
@@ -519,10 +519,10 @@ What uses the network, and when, is in the README.
 
 Read [Agent Eval](eval.md) for the local workflow. The window sends the selected file to the loopback service as text. The project stores structural fields, labels, reviews, and change plans locally. All step indices in stored events are zero-based. The review prompt and the UI number steps from one.
 
-- `discover_sessions(provider, project=None)` lists local Codex (`codex`) or Claude Code (`claude`) sessions on request. The result contains `sessions`, `truncated` and `skipped`. Each row has an opaque snapshot `id`, a project display name (`project`), an opaque grouping key (`group`), `modified` in UTC, `size` in bytes and `traceId` if already imported into the specified Loopomi project. Display names may repeat. Group on the key.
+- `discover_sessions(provider, project=None)` lists local Codex (`codex`) or Claude Code (`claude`) sessions on request. The result contains `sessions`, `truncated` and `skipped`. Each row has an opaque snapshot `id`, a project display name (`project`), an opaque grouping key (`group`), `modified` in UTC, `size` in bytes and `traceId` if already imported into the specified pomi project. Display names may repeat. Group on the key.
 - `preview_session(provider, session)` reads the selected snapshot ID into the same structural format as `preview_trace`. Neither call writes traces or contacts an agent.
 - `import_sessions(provider, sessions, version="Local", project=None, new_project=None, name=None, baseline=None, observed="")` takes 1–12 distinct snapshot IDs from one group. Choose an existing project path or a new project name. A custom case name applies to a single selection. Import checks that the snapshots still match, then writes the batch together. The result gives the destination `project`, trace `ids` in request order and the number `added`. An unchanged snapshot keeps the original trace and labels. A changed file requires a fresh scan and can overlap an earlier import.
-  To compare one new session against a real regression case in the current project, pass `baseline={"id": source["id"], "revision": source["revision"]}` and a different `version`. Omit `name`. Only do this after confirming the same task was run. Loopomi reuses the case name, input and expected answer. Enter the new run’s response as `observed`. A missing response stays unverified. A stale revision, duplicate snapshot or duplicate case in the candidate version aborts the linked import.
+  To compare one new session against a real regression case in the current project, pass `baseline={"id": source["id"], "revision": source["revision"]}` and a different `version`. Omit `name`. Only do this after confirming the same task was run. pomi reuses the case name, input and expected answer. Enter the new run’s response as `observed`. A missing response stays unverified. A stale revision, duplicate snapshot or duplicate case in the candidate version aborts the linked import.
 - `link_trace(project, id, revision, baseline, observed="", version=None)` matches a previously imported Codex, Claude Code or OTLP runtime trace to a baseline using the same rules. Use this after a batch import. Optionally give the candidate a different version. The trace keeps its runtime data and any existing response. Conflicting labels, training examples, paired regressions and traces with a plan, review, decision or experiment are protected. Returns the trace’s `id` and new `revision`.
 - `preview_trace(text)` reads one Codex JSONL, Claude Code stream-json or OTLP JSON trace. The snapshot includes source, status, durationMs, inputTokens, outputTokens, events and notes. A missing duration or token count is null. Each event gives kind, a safe label, status, parent, startMs and durationMs.
 - `import_trace(project, text, name, version)` saves that snapshot with a case name and version. It also retains structural evidence for [Harness diagnostics](eval.md#harness-diagnostics). Returns the full trace with id and revision.
@@ -571,9 +571,9 @@ Use one object per line for JSONL. For workflow output, return the response and 
 | `check.id`, `check.fingerprint` | Both required with `check`. Supply a stable, versioned rule ID and a fingerprint of its logic, configuration and expectation. Keep the rule “read this run’s exact value” stable while supplying the fresh target separately to the harness. |
 | `check.kind`, `check.name` | Optional. Use `state` for an observed effect, `reply` for a response check, or `other` (default). A change to the kind changes the check. A display name alone has no effect. |
 | `state.source`, `state.fingerprint` | Both required with `state`. Use `live`, `replay` or `simulation` and an opaque token representing the observed state. The `simulated` flag on the task separately identifies sample data. |
-| `state.runId` | Optional. Use a distinct ID for each execution. One missing ID in a pair or the same ID on both sides cannot establish a fresh comparison. If both omit IDs, Loopomi cannot check for reuse. |
+| `state.runId` | Optional. Use a distinct ID for each execution. One missing ID in a pair or the same ID on both sides cannot establish a fresh comparison. If both omit IDs, pomi cannot check for reuse. |
 
-A `check` requires a `verdict`. A `state` requires a `check`. IDs and fingerprints take 1–256 printable characters without surrounding spaces. A name takes 1–100 printable characters without surrounding spaces. Unknown fields inside these two objects are rejected. Keep raw state and secrets in your harness. Loopomi stores digests for the identifiers and fingerprints and discards the display name. Matching metadata relies on the caller’s evidence. Loopomi cannot verify what an external program actually checked.
+A `check` requires a `verdict`. A `state` requires a `check`. IDs and fingerprints take 1–256 printable characters without surrounding spaces. A name takes 1–100 printable characters without surrounding spaces. Unknown fields inside these two objects are rejected. Keep raw state and secrets in your harness. pomi stores digests for the identifiers and fingerprints and discards the display name. Matching metadata relies on the caller’s evidence. pomi cannot verify what an external program actually checked.
 
 Use `agent_scorecard` to distinguish the reported grades from a comparable change. For matched rows with external evidence, `gradeChange` compares the two grades (`fixed`, `regressed`, `same`, `unknown`). `checkComparison` reports `same`, `changed` or `unknown`. `stateComparison` reports `same`, `different`, `unknown` or `none`. `evidenceReason` is null when the checks are comparable. Ordinary text-only rows omit these fields. Each side can include `checkKind` and `stateSource`. For an inconclusive comparison, `change` is `unknown` even if both grades are decisive. It counts toward neither fixes nor regressions. A known candidate failure still blocks the review.
 
@@ -596,7 +596,7 @@ These calls work offline in the project's Eval database, including on native Win
 - The returned trace has a new revision. Active plans include `changeKind`, `changeNote`, `changeTarget`, `changeMetric` and `changePaper`, with `changeThreshold` only when set. Plans saved in earlier releases default to correctness with no target or citation. Pass a saved library ID to snapshot a paper's `{id, title}`, or an empty string for no citation. Removing a paper from the library leaves existing citations intact. Only `changeKind` appears in trace summaries. Plans and decisions stay out of trace review requests, regression inputs and training exports.
 - Pass the source trace ID as `plan_id` to `agent_scorecard` to evaluate its goal. The optional `goal` contains `metric`, `threshold`, measured percentage `value` (or null), `status` (`met`, `missed` or `incomplete`) and `reason`. Free text in the plan stays out of the scorecard.
 - `record_iteration(project, id, revision, candidate_id, candidate_revision, decision, note, stamp=None, deadline_ms=None, budget_usd=None, require_checks=False)` records `keep`, `revise` or `revert` with a reason of 1–2,000 characters. Check that the candidate includes the proposal first. Both revisions must be current. Use distinct regression versions with identical case names, inputs and expected answers. Both traces must come from sample cases or both from user cases. The selected rules must classify each as pass or fail, including any external verdict. The selected pair must have comparable [check evidence](#external-checks-and-state-evidence). A successful save clears the source plan and increments its revision in the same transaction. Read the source again before replanning.
-- Pass `stamp=report["stamp"], **report["limits"]` from the reviewed scorecard to save the suite comparison. Loopomi checks both versions and the applied rules again in the save transaction. A changed case, even outside the selected pair, invalidates the stamp. A stamp is required when a numerical goal or custom scoring rule is active or either run belongs to a repeated workflow. Legacy calls without a stamp save just the selected pair.
+- Pass `stamp=report["stamp"], **report["limits"]` from the reviewed scorecard to save the suite comparison. pomi checks both versions and the applied rules again in the save transaction. A changed case, even outside the selected pair, invalidates the stamp. A stamp is required when a numerical goal or custom scoring rule is active or either run belongs to a repeated workflow. Legacy calls without a stamp save just the selected pair.
 - The optional `suite` snapshot includes aggregate counts, measurements for both versions, scoring rules, the goal result when available, and up to five regressed candidate references (`id`, `revision`). It excludes other task names, prompts, answers and events.
 - To link a change to a local report, pass its ID as `report_id` to `plan_trace_change`. A new link requires a valid report. The full trace stores only `changeReportId`. Omit the argument to preserve it on edits, even after report deletion. Pass `""` to detach it. Recording a decision moves the ID to the saved iteration and clears the plan. General trace summaries, agent prompts and the shared decision report omit the ID.
 - `research_experiments(project, report_id)` returns `{plans, decisions}` from one local project snapshot. Open plans are trace summaries with `changeMetric` and, if set, `changeThreshold`. Matching decisions include `linkedRegressions` with only the trace summaries whose revisions still match. This query does not require access to the research library.
@@ -613,10 +613,10 @@ These calls work offline in the project's Eval database, including on native Win
 
 ## Research
 
-[Research in the client](research.md) uses the following calls. The library is per Loopomi home, shared across projects. The API never reads a user-supplied URL to resolve a paper.
+[Research in the client](research.md) uses the following calls. The library is per pomi home, shared across projects. The API never reads a user-supplied URL to resolve a paper.
 
 - `paper_query(topic, agent, model=None, effort=None)` asks the selected agent for editable keywords. It sends no query to a paper index.
-- `ask_reading_passage(quote, question, agent, model=None, effort=None, history=None, request_id=None, document=None)` sends a question (up to 1,500 characters) and up to three previous `{question, answer}` exchanges from the same context and recipient. Call only when the reader chooses to send. Returns `{answer}` with up to 4,000 characters of plain text. Loopomi records usage without saving the conversation. The provider’s own data policy applies. Requires macOS, Linux or WSL 2.
+- `ask_reading_passage(quote, question, agent, model=None, effort=None, history=None, request_id=None, document=None)` sends a question (up to 1,500 characters) and up to three previous `{question, answer}` exchanges from the same context and recipient. Call only when the reader chooses to send. Returns `{answer}` with up to 4,000 characters of plain text. pomi records usage without saving the conversation. The provider’s own data policy applies. Requires macOS, Linux or WSL 2.
   - For a selection, pass a nonblank `quote` of up to 4,000 characters and omit `document`.
   - For a question about the open document, pass `quote=None` (JSON `null`) and a `document` containing exactly `{kind, title, summary, passages}`. Use `paper` or `post` for `kind`, a nonblank title of up to 500 characters and an abstract or summary of up to 4,000 characters. Use `""` for a missing summary and `[]` for missing passages. With only a title, the agent is asked to label any inference.
   - Supply at most three passages, each containing exactly `{text, page, section}`. Use nonblank text of up to 1,200 characters, a positive PDF page number or `null`, and a section name of up to 200 characters or `""`. The agent is asked to cite the supplied pages or sections. The server does not read files or add library data.
@@ -627,7 +627,7 @@ These calls work offline in the project's Eval database, including on native Win
 - `save_papers(refs)` saves the selection in one transaction and returns the IDs. A new guide for an identical abstract replaces the saved guide. Existing notes and text stay intact. Distinct versions have distinct entries.
 - `paper_library()` returns local papers, newest save first, with `savedAt`, `read`, `notes`, `hasText`, `hasPdf`, `page`, `topics` and `revision`. No network or agent call is made.
 - `update_paper(id, revision, notes, read)` saves up to 20,000 characters of private notes and a Boolean reading status. Returns the new revision.
-- `download_pdf(id)` downloads the PDF of a saved paper from arXiv, up to 100 MB, to `papers/<id>.pdf` in the Loopomi home. Repeat calls keep the existing file. `keep_place(id, page)` remembers the page where reading stopped. Neither changes the revision.
+- `download_pdf(id)` downloads the PDF of a saved paper from arXiv, up to 100 MB, to `papers/<id>.pdf` in the pomi home. Repeat calls keep the existing file. `keep_place(id, page)` remembers the page where reading stopped. Neither changes the revision.
 - `download_paper(id, *, figures=False)` fetches an available arXiv HTML article for a saved paper, stores the plain text locally and returns a list of `{heading, paragraphs}`. Sections can also include a `formulas` list identifying TeX expressions from arXiv. Each item has a zero-based `paragraph` index, a `start` offset in UTF-16 code units and the corresponding literal `text`. Repeat calls use the existing copy. `read_paper(id)` returns only a cached copy, or raises `not_ready`.
   - A section’s optional `figures` list has entries with `path` relative to the arXiv HTML directory, `alt`, optional `width` and `height`, and the zero-based `paragraph` before which to display the image. An index equal to the paragraph count means the end of the section. `caption: true` identifies that paragraph as the caption. Image bytes are fetched separately by the reader.
   - If every section lacks `figures`, the copy predates figure support. Pass `figures=True` to fetch the HTML again and add figure locations only if the saved headings and paragraphs still match. A mismatch raises `changed` and keeps the saved copy intact. A checked paper with no supported figures has an empty list on its first section.
@@ -658,7 +658,7 @@ These calls work offline in the project's Eval database, including on native Win
 - `dismiss_reading_item(id, dismissed)` hides a feed entry locally when true or restores it when false. It leaves saved items, excerpts and recommendation scores unchanged.
 - `reading_list()` returns the last list of papers and blog posts without a network request: `{topics, blogs, updatedAt, failed, papers, posts, sources}`. `topics` names the six topics and `blogs` counts the sources. Each paper also has `votes` and `topics`, which can be empty. Each post has `id`, `url`, `title`, `source`, `published`, `summary` and `topics`. `near` names the saved paper or post that an entry is closest to, as `{title, score}` with a score up to 1, or is null when nothing is close.
 - `refresh_reading_list(source=None)` accepts an optional name from `sources` to refresh just that feed after the initial load. By default it reads the public feeds and the daily list of Hugging Face Papers once and returns the new list. Sources that do not answer are named in `failed` and keep their earlier entries. Raises `busy` during another refresh and `paper_source` when no source answers.
-- `read_post(id, cached=False)` returns `{html}`, the page of a post from the list or the library as its blog sent it. It is downloaded once, up to 12 MB, to `posts/` in the Loopomi home. The page is foreign and not cleaned, so do not show it or give it to an agent as it is. Raises `post_source` when the blog does not send it. Set `cached=True` to prohibit downloads and raise `not_ready` for a missing local page.
+- `read_post(id, cached=False)` returns `{html}`, the page of a post from the list or the library as its blog sent it. It is downloaded once, up to 12 MB, to `posts/` in the pomi home. The page is foreign and not cleaned, so do not show it or give it to an agent as it is. Raises `post_source` when the blog does not send it. Set `cached=True` to prohibit downloads and raise `not_ready` for a missing local page.
 - `save_post(id)` keeps a post from the list in the library. `saved_posts()` returns them, newest save first, with `savedAt`, `read`, `notes`, `hasPage` and `revision`.
 - `update_post(id, revision, notes, read)` and `remove_post(id, revision)` work as for papers. Removing a post deletes its page and pictures.
 
@@ -718,18 +718,18 @@ These two calls are read-only. They use the local project, never run a workflow 
 - `automatic_diagnosis(project, id, revision)` returns `code`, `title`, `observations`, zero-based `steps`, an optional `hypothesis`, `nextCheck`, `action`, a nullable `proposal` and a review `stamp`. A hypothesis is a possible explanation. A missing hypothesis means the observations alone do not support one.
 - For a runtime pattern, `peers` counts up to 100 other graded regression traces in the same version and origin with comparable telemetry and check kinds. `partial` indicates more eligible cases. `passingId` and `failingId` point to examples that exhibit the same symptom. These cases can have different inputs. `recorded` instead links one comparable pass of the same task in another version, looking at up to ten recent matching names with passing replies. Replay checks apply. If no comparable pass is found, `comparisonGap` can identify an excluded grade and its `reason`, such as `check_changed`.
 - `retests` summarizes the latest 100 controls for this revision. It reports `status`, `count`, `total`, `stale`, `latestId`, the latest paired `effect` and `pairId`, `mixedEffects`, any first visible `difference`, and a more specific `nextCheck` when available. Use that check in preference to the original one. Use `reproduction_result` for the full pair.
-- `action` recommends inspection (`inspect`), a reviewed proposal (`plan`), another test (`reproduce`), revisiting a failed change (`improve`) or a full suite check (`verify`). Only a reviewed proposal should be passed to `plan_trace_change`. Pass the returned `stamp` as `diagnosis_stamp` alongside the source revision. Loopomi recomputes the diagnosis before saving, so an outdated suggestion cannot overwrite a plan or rely on a removed comparison. Refresh the diagnosis if the evidence changed.
+- `action` recommends inspection (`inspect`), a reviewed proposal (`plan`), another test (`reproduce`), revisiting a failed change (`improve`) or a full suite check (`verify`). Only a reviewed proposal should be passed to `plan_trace_change`. Pass the returned `stamp` as `diagnosis_stamp` alongside the source revision. pomi recomputes the diagnosis before saving, so an outdated suggestion cannot overwrite a plan or rely on a removed comparison. Refresh the diagnosis if the evidence changed.
 
 ### Optional agent review
 
 - `diagnosis_preview(project, question, limit=100, version=None)` prepares a local message, stamp, counts, and anonymous row numbers for 1–100 recent saved execution traces. The optional version narrows the selection. Answer-only results are excluded. The question is included verbatim. The rows include measurements and statuses, with no case names, prompts, answers, notes, or tool text.
 - `diagnose_traces(project, question, stamp, preview, agent, model=None, limit=100, version=None, effort=None)` submits the approved message once, rejecting stale data. Pass the exact preview message and the same filters. Returns finding, hypothesis, proposal, target, kind, metric and cited rows linked to local trace IDs. Review the suggestion before calling `plan_trace_change`.
 - `prompt_preview(project, id, revision, scope="case")` prepares the saved instruction and one input, or use `scope="suite"` for the entire baseline up to 12 cases. It returns message, count and stamp. Expected and previous answers are excluded. Check the actual inputs for private content.
-- `run_prompt_trial(project, id, revision, version, stamp, preview, agent, model=None, scope="case", effort=None)` sends that exact approved instruction and the selected inputs in a single request. Loopomi validates full row coverage and the baseline, then scores results as a new answer-only version with `promptTrial` set. It never replays the original tools. The selected provider can charge for the request. Timing, tokens, costs and tool activity are left unmeasured.
+- `run_prompt_trial(project, id, revision, version, stamp, preview, agent, model=None, scope="case", effort=None)` sends that exact approved instruction and the selected inputs in a single request. pomi validates full row coverage and the baseline, then scores results as a new answer-only version with `promptTrial` set. It never replays the original tools. The selected provider can charge for the request. Timing, tokens, costs and tool activity are left unmeasured.
 
 ### Paired prompt experiments
 
-- `draft_preview(project, id, revision, goal, current="", finding="")` prepares a request for one trace. Select a local finding by code or use all checks. The goal and optional current instruction are included verbatim alongside structured evidence. Loopomi omits labels, original event text, case names and saved plans. Returns message, stamp and the number of available evidence steps.
+- `draft_preview(project, id, revision, goal, current="", finding="")` prepares a request for one trace. Select a local finding by code or use all checks. The goal and optional current instruction are included verbatim alongside structured evidence. pomi omits labels, original event text, case names and saved plans. Returns message, stamp and the number of available evidence steps.
 - `draft_prompt(project, id, revision, goal, stamp, preview, agent, model=None, current="", finding="", effort=None)` sends the reviewed message once. Returns an unsaved instruction, rationale, target and zero-based step indices. Review and edit the instruction before saving a prompt plan with `plan_trace_change`.
 - `experiment_preview(project, id, revision, current="", scope="suite")` prepares two requests for a saved prompt plan on a regression case. `current` is the control instruction, or leave it blank to use just the task. Use `case` for one input or `suite` for up to 12 inputs from the same origin. Returns before, after, combined message, stamp, count and the shared list of inputs. Inspect both messages for private content.
 - `run_experiment(project, id, revision, current, scope, version, stamp, preview, agent, model=None, effort=None)` takes the reviewed combined message as preview. After approval, it sends the control and candidate separately to the chosen agent using identical inputs. Both calls can incur charges. Only complete, valid pairs are saved, in a single transaction. The new version name must have at most 30 characters. Its control uses the suffix ` (control)`. Returns experimentId, control, version, scored and missing. The answer-only records include experimentId and experimentArm. No production tools are replayed.
@@ -761,7 +761,7 @@ When `steps.status` is `available`, each entry in `steps.rows` pairs zero-based 
 ### Retest one task
 
 1. Choose a trusted [workflow](#workflow-verification). `reproduction_preview(project, id, revision, workflow, with_change=False)` returns `name`, `task`, `instruction`, `calls`, an optional `patch` and a `stamp`. Review the exact inputs and call count before requesting approval.
-2. `run_reproduction(project, id, revision, workflow, stamp, approved, with_change=False)` requires the matching preview and explicit approval. Poll `task(id)` using the returned task ID. On success, read `result.run`. The control receives the task and an empty instruction. With `with_change=True`, a second process receives the same task, saved instruction and any approved patch. Both calls must finish for the pair to be saved. Loopomi keeps the expected answer and previous response out of the request. Use disposable test data. A new process cannot reset external state or roll back a side effect.
+2. `run_reproduction(project, id, revision, workflow, stamp, approved, with_change=False)` requires the matching preview and explicit approval. Poll `task(id)` using the returned task ID. On success, read `result.run`. The control receives the task and an empty instruction. With `with_change=True`, a second process receives the same task, saved instruction and any approved patch. Both calls must finish for the pair to be saved. pomi keeps the expected answer and previous response out of the request. Use disposable test data. A new process cannot reset external state or roll back a side effect.
 3. `reproduction_result(project, id, revision, run)` returns `control`, `originalComparison` and `status`. A paired result adds `candidate`, `changeComparison`, `effect`, the tested `instruction` and any `patch`. If the source revision has changed, pass the current revision. The historical result has `stale: true` and omits `originalComparison`.
 4. `remove_reproduction(project, id, revision, run)` deletes that local result. Removing the source trace deletes its reproduction history.
 
@@ -796,7 +796,7 @@ For both reproduction and suite runs, a workflow may return 1–200 ordered `ste
 | `message` | `Message`, `Agent reply` |
 | `other` | `Step` |
 
-A capitalized kind followed by a space and a number from 1 to 200, such as `Tool 2`, is a run-local alias. Loopomi uses the first label in the row for alignment. Omit private names, arguments and outputs. Loopomi derives `toolCalls` and `toolErrors` from the steps and rejects conflicting totals. A successful tool call can still fail an [external check](#external-checks-and-state-evidence). See the [SQLite workflow](../examples/reproduce-save/).
+A capitalized kind followed by a space and a number from 1 to 200, such as `Tool 2`, is a run-local alias. pomi uses the first label in the row for alignment. Omit private names, arguments and outputs. pomi derives `toolCalls` and `toolErrors` from the steps and rejects conflicting totals. A successful tool call can still fail an [external check](#external-checks-and-state-evidence). See the [SQLite workflow](../examples/reproduce-save/).
 
 ## Change review
 
@@ -804,7 +804,7 @@ A capitalized kind followed by a space and a number from 1 to 200, such as `Tool
 
 ## Agent teams
 
-The desktop stores conversations, worktrees and local check results under `$LOOPOMI_HOME/teams`, scoped to the open Loopomi project. The source folder is a separate, trusted Git checkout. Use macOS, Linux or WSL. No call starts a provider or runs a local command without a user action.
+The desktop stores conversations, worktrees and local check results under `$POMI_HOME/teams`, scoped to the open pomi project. The source folder is a separate, trusted Git checkout. Use macOS, Linux or WSL. No call starts a provider or runs a local command without a user action.
 
 1. `team_plan(project, root, goal, area)` proposes assignments, checks and eligible committed paths locally. Use `agent`, `inference` or `training` for area. Each worker has `agent` (codex or claude), `account`, `model`, `effort`, `role`, `instruction` and `edit`.
 2. `team_preview(project, root, head, goal, area, files, workers, evidence=None, memory=None)` returns sources and a stamp. Review all files, tasks and recipients. Optional `team_refine(project, root, head, goal, area, files, workers, stamp, approved=False, evidence=None, memory=None)` sends that plan to the first worker for revised roles and instructions. Preview again after changes.
@@ -822,7 +822,7 @@ The desktop stores conversations, worktrees and local check results under `$LOOP
 
 ### Automatic experiments
 
-`team_settings(project, id, worker)` finds numeric assignments in an editing worker’s selected files. `team_loop_preview(project, id, worker, config)` pins the reviewed worktree diff, numeric replacement, command, budget and account. The config contains `setting` (the returned key), `metric`, `command`, `values` (1–16 distinct nonnegative alternatives), `trials` (1–8, within the number of choices), `seconds` (5–1800), `retries` (0–2 extra command attempts across the experiment) and `advisor` (boolean). Supported metrics are `pass_rate`, `p95_ms`, `throughput`, `cost`, `loss`, `accuracy`, `memory_mb` and `score`. Lower wins for latency, cost, loss and memory. The trusted check must exit 0 and print a final JSON line with a map of 1–500 named Boolean `cases` and the chosen numeric field. Loopomi derives pass rate directly from the cases.
+`team_settings(project, id, worker)` finds numeric assignments in an editing worker’s selected files. `team_loop_preview(project, id, worker, config)` pins the reviewed worktree diff, numeric replacement, command, budget and account. The config contains `setting` (the returned key), `metric`, `command`, `values` (1–16 distinct nonnegative alternatives), `trials` (1–8, within the number of choices), `seconds` (5–1800), `retries` (0–2 extra command attempts across the experiment) and `advisor` (boolean). Supported metrics are `pass_rate`, `p95_ms`, `throughput`, `cost`, `loss`, `accuracy`, `memory_mb` and `score`. Lower wins for latency, cost, loss and memory. The trusted check must exit 0 and print a final JSON line with a map of 1–500 named Boolean `cases` and the chosen numeric field. pomi derives pass rate directly from the cases.
 
 `start_team_loop(project, id, worker, config, stamp, approved=False)` runs the reviewed command in fresh Git worktrees. The baseline includes the worker’s current edits. The optional agent ranks only the approved alternatives using aggregate measurements. It never receives raw command output or case names. Track the worker’s `loop` in `team_status`. Stop via `team_control` with `stop_terminal`. Completed experiments add an aggregate measurement summary to the reviewable follow-up history. No case names or raw logs are included. A time limit, stop or interruption never authorizes a restart. The best result must beat the baseline in a second, reversed-order comparison with the same case IDs and no lost passes. `keep_team_trial(project, id, worker, stamp, approved=False)` accepts the verified winner's stamp and updates the worker’s assignment only. Apply separately with `team_patch`.
 
@@ -840,19 +840,19 @@ Before applying a draft, `check_code(id)` compares Python and JSON syntax on the
 
 ## Automatic agent connections
 
-The [connection guide](connect.md) covers what the adapter can observe. These calls use the same Loopomi process. Keep a single connection open per local service.
+The [connection guide](connect.md) covers what the adapter can observe. These calls use the same pomi process. Keep a single connection open per local service.
 
 - `inspect_agent_project(path)` inspects a selected local directory or Python script. It returns the source root, language, framework and telemetry hints, ranked Python entries, aligned entryAdapters, detected adapter, file count, truncation flag and stamp. The scan does not import code.
 - `setup_preview(path)` returns a numbered, redacted prompt and a fresh stamp. After showing the preview, use `suggest_setup(path, stamp, agent, model=None, effort=None, approved=False)` with explicit approval to request a recommendation. The result selects an existing entry or null and one supported adapter. This does not start a run.
 - `capture_preview(path, entry, adapter, stamp, prepare=True, local_names=False)` takes the inspection stamp. It returns the interpreter, selected entry, root, tracing packages and an approval value. Adapters are langchain, openai-agents, otel and custom. The custom adapter measures process lifetime only.
-- `run_agent_capture(path, entry, adapter, stamp, approval, approved=False, prepare=True, project=None, version="Local", local_names=False)` requires a matching launch preview and explicit approval. The entry runs as a trusted local program with normal operating system privileges. Missing tracing dependencies can be installed temporarily with uv. Use prepare=False to disable downloads. Opting into local_names in both calls includes unique function names by line in the launch response only. Polls can return line matches by alias. Saved runs exclude both fields. On completion the service saves structural evidence in the selected Loopomi project or creates one for the capture.
+- `run_agent_capture(path, entry, adapter, stamp, approval, approved=False, prepare=True, project=None, version="Local", local_names=False)` requires a matching launch preview and explicit approval. The entry runs as a trusted local program with normal operating system privileges. Missing tracing dependencies can be installed temporarily with uv. Use prepare=False to disable downloads. Opting into local_names in both calls includes unique function names by line in the launch response only. Polls can return line matches by alias. Saved runs exclude both fields. On completion the service saves structural evidence in the selected pomi project or creates one for the capture.
 - `receive_agent_traces(approved=False, project=None, version="Local")` starts an opt-in loopback OTLP/HTTP receiver. It returns a URL and a temporary write-only bearer key. Never put the key in an issue, transcript or application log.
 - `agent_capture()` returns the current connection or null. Read phase, snapshot, problem, rejected payload count, traceCount and saved IDs. A running Python capture can report starts before completions. The OTLP preview shows the most recently updated trace. A finished capture no longer exposes the key.
 - `stop_agent_capture(id)` stops the selected process or finishes the receiver and saves available evidence. Verify that phase is finished before starting the next connection. A stop cannot undo effects of an external program.
 
 ### Check a Python function
 
-Use [Auto improve](connect.md#test-and-improve-a-python-function) for trusted Python code on macOS, Linux or WSL 2. Use the inspected absolute `root`, relative `entry` and an open Loopomi project folder. Keep approvals in the same Loopomi process.
+Use [Auto improve](connect.md#test-and-improve-a-python-function) for trusted Python code on macOS, Linux or WSL 2. Use the inspected absolute `root`, relative `entry` and an open pomi project folder. Keep approvals in the same pomi process.
 
 - `agent_check_options(root, entry, project=None)` reads public function signatures and lists eligible saved versions without importing the app.
 - `agent_check_preview(root, entry, function, version, project=None, cases=None, baseline=None)` takes a new version name. Supply 2–12 distinct `{"prompt": "...", "expected": "..."}` cases or an existing baseline version in the selected project. Review the interpreter, file, function, inputs and expected answers. Preview IDs expire after 15 minutes or earlier if evicted.
@@ -880,7 +880,7 @@ Use [editing project code](#editing-project-code) to propose and review an edit.
 Use the stamp of a ready audit with `begin` to recheck the method and files before queuing the task and again after setup. Existing callers that omit the stamp keep the engine's normal validation. The desktop New run form includes the stamp.
 
 ```python
-from loopomi import api
+from pomi import api
 
 files = {"train": "train.jsonl", "practice": "practice.jsonl"}
 audit = api.training_data_audit(**files)
@@ -908,7 +908,7 @@ Repeat with the same source and reward fields, the selected item's one-based ID 
 - `training_workflow(project, run)` reads a saved job, imported metrics or a locally mirrored remote job. Both APIs return recipe hints, aggregate split sizes, practice scores, metric summaries, findings, optional review and trial details. When the metrics support one controlled change, `experiment` gives the proposed setting, original and new values, fixed settings and the check to run. The raw training rows, test results and model weights stay out of the report.
 - Both workflows provide local `metricSeries` entries with `source`, `group`, `phase`, `label`, `unit`, `count`, first and last readings and steps, `min`, `max` and up to 120 `[step, value]` pairs in `points`. The `ratio` unit represents a fraction from 0 to 1. See [Explore metrics](post-training.md#explore-metrics).
 - `review_training(run, stamp, agent, project=None, path=None, model=None, effort=None, approved=False)` requests advice only. Use exactly one source, the review stamp and explicit approval after showing the message. A changed summary needs fresh approval.
-- `training_loop_preview(project, run, on=None, goal="quality", setting="auto", values=None, runs=3, minutes=60, agent="fixed", model=None, effort=None, reading_draft=None)` previews [Auto training](post-training.md#auto-training). Choose a completed Loopomi run. Use a saved SSH computer name for `on` or leave it unset for a local run. Inspect `target`, `needsReference`, `diagnosis`, `candidates`, `message` and `stamp`. Goals are `quality`, `memory` and `speed`. Select `batch`, `maxSteps` or `learningRate` to supply up to eight positive trial values. Trial count is 1–8, wall-clock budget is 1–1,440 whole minutes. For a ready local Research draft, set `reading_draft` to its run name, use the original baseline as `run`, choose fixed planning with `quality` and `maxSteps`, and list the draft value first followed by any intermediate step limits toward the baseline. Set `runs` to the number of values.
+- `training_loop_preview(project, run, on=None, goal="quality", setting="auto", values=None, runs=3, minutes=60, agent="fixed", model=None, effort=None, reading_draft=None)` previews [Auto training](post-training.md#auto-training). Choose a completed pomi run. Use a saved SSH computer name for `on` or leave it unset for a local run. Inspect `target`, `needsReference`, `diagnosis`, `candidates`, `message` and `stamp`. Goals are `quality`, `memory` and `speed`. Select `batch`, `maxSteps` or `learningRate` to supply up to eight positive trial values. Trial count is 1–8, wall-clock budget is 1–1,440 whole minutes. For a ready local Research draft, set `reading_draft` to its run name, use the original baseline as `run`, choose fixed planning with `quality` and `maxSteps`, and list the draft value first followed by any intermediate step limits toward the baseline. Set `runs` to the number of values.
 - `start_training_loop(project, run, stamp, approved=False, on=None, goal="quality", setting="auto", values=None, runs=3, minutes=60, agent="fixed", model=None, effort=None, reading_draft=None)` starts a background task after approval. Pass the original options and stamp unchanged. An additional GPU reference may run within the same deadline. Each trial can call the selected agent once. Follow with `task(id)` or `improvements(project)`, cancel with `cancel(id)`, and resume eligible interrupted work with `carry_on(project, id)`. The session contains `loop.baseline`, `loop.deadline` (Unix seconds), per-round `changed`, `patch` and `result` fields. A non-null `best` indicates an observed practice improvement. Final testing remains separate.
 - `training_sweep(project, run, setting="auto", values=None, goal="quality")` previews a [controlled sweep](post-training.md#plan-a-parameter-sweep). Goals are `quality`, `memory`, `speed` and `stability`. Use `learningRate`, `batch` or `maxSteps` for a custom grid.
 - `recommend_training_trial(project, run, stamp, agent, setting="auto", values=None, goal="quality", model=None, effort=None, approved=False)` sends only the approved summary. An answer of `choice=0` requests evidence before drafting.

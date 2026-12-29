@@ -17,7 +17,7 @@ from ..platforms import WINDOWS, lock_file
 def home():
     """Where installed tools, models and tasks are kept."""
     # The desktop and detached workers pin BLUEFOLD_HOME for profile isolation.
-    override = os.environ.get("BLUEFOLD_HOME") or os.environ.get("LOOPOMI_HOME")
+    override = os.environ.get("BLUEFOLD_HOME") or os.environ.get("POMI_HOME") or os.environ.get("LOOPOMI_HOME")
     return Path(override or Path.home() / ".bluefold").absolute()
 
 

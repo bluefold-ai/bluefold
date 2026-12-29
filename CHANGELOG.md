@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Bluefold is now **Loopomi**. Source installs include the `loopomi` command and Python API. Existing projects, settings and the `bluefold` command continue to work.
+- Bluefold is now **pomi**. Source installs include the `pomi` command and Python API. Existing projects, settings and the `bluefold` command continue to work.
 - The published desktop installers and 0.2.4 update still use the Bluefold name. The new desktop name will ship in a full installer.
 
 ## 0.2.4

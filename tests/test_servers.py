@@ -178,8 +178,9 @@ def test_managed_tunnel_uses_the_pinned_model(server, place, monkeypatch):
     with pytest.raises(Problem, match="BLUEFOLD_GPU_KEY"):
         api.test_agent(agent)
     monkeypatch.setenv("BLUEFOLD_GPU_KEY", "very-secret")
-    monkeypatch.setenv("LOOPOMI_GPU_KEY", "other-secret")
-    assert not {"BLUEFOLD_GPU_KEY", "LOOPOMI_GPU_KEY"}.intersection(agents.environment())
+    monkeypatch.setenv("POMI_GPU_KEY", "other-secret")
+    monkeypatch.setenv("LOOPOMI_GPU_KEY", "previous-secret")
+    assert not {"BLUEFOLD_GPU_KEY", "POMI_GPU_KEY", "LOOPOMI_GPU_KEY"}.intersection(agents.environment())
     assert api.model_servers()[0]["signedIn"] is None
     assert "very-secret" not in json.dumps(api.model_servers()) + (home / "model-servers.json").read_text()
     assert api.set_agent_preference(agent)["model"] == "team/model"

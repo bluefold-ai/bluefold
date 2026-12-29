@@ -224,7 +224,7 @@ function Proof({ project, run, runs, busy, onChange }: { project: string; run: R
       {task && !ended(task.state) ? <TaskLine task={task} onCancel={onChange} /> : <ProblemNote problem={act.problem ?? (task?.state === "failed" ? { message: task.reason, detail: task.detail, link: task.link } : null)} />}
       <AlertDialog open={asking} onOpenChange={setAsking}>
         <AlertDialogContent>
-          <AlertDialogHeader><AlertDialogTitle>Use the test questions on {run.run}?</AlertDialogTitle><AlertDialogDescription>Loopomi asks {count(questions, "question")} before and after training and tells you whether the difference can be luck. The questions work once. To check another run later you need new ones.</AlertDialogDescription></AlertDialogHeader>
+          <AlertDialogHeader><AlertDialogTitle>Use the test questions on {run.run}?</AlertDialogTitle><AlertDialogDescription>pomi asks {count(questions, "question")} before and after training and tells you whether the difference can be luck. The questions work once. To check another run later you need new ones.</AlertDialogDescription></AlertDialogHeader>
           <AlertDialogFooter><AlertDialogCancel>Not yet</AlertDialogCancel><AlertDialogAction onClick={() => act.run(async () => { setId((await call<Task>("verdict", { project, run: run.run })).id) })}>Use them</AlertDialogAction></AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>

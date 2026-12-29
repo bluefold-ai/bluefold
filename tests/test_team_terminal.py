@@ -95,7 +95,7 @@ def test_bounded_command_output_and_user_file_edit(console):
 
 
 def test_worker_loss_reaps_shell_and_recovers_comparison(console, monkeypatch):
-    """Run a real detached command and simulate losing the Loopomi worker."""
+    """Run a real detached command and simulate losing the pomi worker."""
     import signal
     import subprocess
 

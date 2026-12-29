@@ -136,7 +136,7 @@ export function InferenceWalkthrough({ sample, close }: { sample: SweepExample; 
   return <section className="walkthrough" aria-label="Inference investigation">
     <div className="walk-trace">
       <p className="walk-question">Can we handle more requests under {limit} ms without losing a correct answer?</p>
-      <h2 className="flex items-center gap-2 text-sm font-medium"><Activity aria-hidden className="size-4 text-action-ink" />Loopomi</h2>
+      <h2 className="flex items-center gap-2 text-sm font-medium"><Activity aria-hidden className="size-4 text-action-ink" />pomi</h2>
       <ol aria-label="Investigation progress">
         {steps.map(({ title, icon: Icon }, i) => <li key={title} aria-current={i === stage ? "step" : undefined}
           className={cn("flex items-center gap-2.5", i > stage && "text-muted-foreground", i === stage && "font-medium")}>

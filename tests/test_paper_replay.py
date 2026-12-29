@@ -1,4 +1,4 @@
-"""Keep the paper demo's recorded votes and Loopomi regression scores in sync."""
+"""Keep the paper demo's recorded votes and pomi regression scores in sync."""
 
 import json
 import runpy

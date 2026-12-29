@@ -12,7 +12,7 @@ export async function call<T>(name: string, args: object = {}): Promise<T> {
   try {
     answer = await fetch(`/api/${name}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(args) })
   } catch {
-    throw new Problem("Loopomi is no longer running. Run loopomi in a terminal to start it again.", "gone", null, null)
+    throw new Problem("pomi is no longer running. Run pomi in a terminal to start it again.", "gone", null, null)
   }
   const said = await answer.json()
   if (!answer.ok) throw new Problem(said.error, said.code, said.detail, said.link)
@@ -183,7 +183,7 @@ export type Tool = {
   tested: string | null; differs: string | null; note: string | null; installed: boolean; installable: boolean; size: number; needs: number | null; versions: { version: string; size: number; current: boolean }[]
   runs: Record<string, { canRun: boolean; why: string | null }>
 }
-/** Loopomi writes its jobs, and another computer trains them. */
+/** pomi writes its jobs, and another computer trains them. */
 export const exportsJobs = (tool: Tool | undefined) => tool?.label === "Exports a job"
 export type Model = { name: string; revision: string; size: number; license: string | null; chatTemplate: boolean; maxTokens: number | null; parameters: number; trainingMemory: number; folder: string; from: string }
 export type ModelInfo = { name: string; revision: string; parameters: number; trainingMemory: number; size: number; left: number; license: string | null; needsPermission: boolean; link: string; ready: boolean }

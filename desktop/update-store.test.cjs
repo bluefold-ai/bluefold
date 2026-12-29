@@ -109,7 +109,7 @@ test("a cross-runtime installer stays available for retry without ever entering 
   const update = release("1.2.0", runtime + 1)
   const expected = await store.prepare(update, { fetch })
   const installer = path.join(dir(), chooseFile(update.manifest).name)
-  assert.equal(fs.readFileSync(path.join(dir(), "Loopomi-update.json"), "utf8"), update.raw)
+  assert.equal(fs.readFileSync(path.join(dir(), "pomi-update.json"), "utf8"), update.raw)
   const offline = open()
   assert.ok(!offline.boot().update)
   const read = fs.readFileSync
@@ -164,7 +164,7 @@ test("startup rejects invalid pointers, altered signatures and truncated package
   const { store, fetch, open, release, dir } = fixture(t)
   const update = release()
   await store.prepare(update, { fetch })
-  const metadata = path.join(dir(), "Loopomi-update.json")
+  const metadata = path.join(dir(), "pomi-update.json")
   const wheel = path.join(dir(), chooseFile(update.manifest).name)
   const { signature } = JSON.parse(release("1.2.0").raw)
   fs.writeFileSync(metadata, JSON.stringify({ ...JSON.parse(update.raw), signature }))
@@ -186,7 +186,7 @@ test("a package directory or file symlink cannot authorize an update", async t =
   await store.prepare(update, { fetch })
   const entries = [dir()]
   // Windows file symlinks require special privileges. Always exercise junctions.
-  if (process.platform !== "win32") entries.push(path.join(dir(), "Loopomi-update.json"),
+  if (process.platform !== "win32") entries.push(path.join(dir(), "pomi-update.json"),
     path.join(dir(), chooseFile(update.manifest).name))
   for (const name of entries) {
     const target = name + ".original"

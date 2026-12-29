@@ -1,4 +1,4 @@
-"""Client defaults shared by windows using the same Loopomi home."""
+"""Client defaults shared by windows using the same pomi home."""
 
 from .engine import Problem
 from .engine.api import call

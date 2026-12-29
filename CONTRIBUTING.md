@@ -1,4 +1,4 @@
-# Working on Loopomi
+# Working on pomi
 
 Help developers tell whether a change improved their agent or model. Look for one case where a higher score hides a new failure, then show how to catch it next time.
 
@@ -53,7 +53,7 @@ The tests above use stand-ins for training tools and agents. The following check
 
 ## The window
 
-Work in `ui/`. You can leave generated files out of a feature branch when a maintainer uses the [merge helper](#merging-into-main). Main and release wheels still include `bluefold/web/`, so installing Loopomi needs no Node. Include updated notices with dependency changes.
+Work in `ui/`. You can leave generated files out of a feature branch when a maintainer uses the [merge helper](#merging-into-main). Main and release wheels still include `bluefold/web/`, so installing pomi needs no Node. Include updated notices with dependency changes.
 
 On macOS or Linux, after [setup](#set-up), run `.venv/bin/python checks/preview.py` from the repository root. It serves a build from `dist/merge-cache/window`, using `dist/preview-home` unless you set `BLUEFOLD_HOME`. For live edits, run `npm run watch -- --outDir ../dist/merge-cache/window --emptyOutDir` in `ui/` in a second terminal and reload the page.
 
@@ -65,7 +65,7 @@ npm run build                  # writes ../bluefold/web
 npm run notices                # after a change of packages: writes ../THIRD_PARTY_NOTICES.md
 ```
 
-`loopomi open --no-browser` prints the address. The page is read from disk each time, so a build and a reload are enough. If you also use the published app, start it with `BLUEFOLD_HOME=~/.bluefold-dev loopomi open`. Otherwise a window that is already open with the same version is used again.
+`pomi open --no-browser` prints the address. The page is read from disk each time, so a build and a reload are enough. If you also use the published app, start it with `BLUEFOLD_HOME=~/.bluefold-dev pomi open`. Otherwise a window that is already open with the same version is used again.
 
 `ui/clicks.mjs` uses the built window with clicks only and the real tools, from a new project to one whole model. It takes a few minutes and finds what the tests cannot see. It says at the top what it needs.
 
@@ -128,9 +128,9 @@ npm run build
 python smoke.py
 ```
 
-This builds **Loopomi Dev**, a separate app that can be installed and open next to the published one.
+This builds **pomi Dev**, a separate app that can be installed and open next to the published one.
 
-| | Loopomi | Loopomi Dev |
+| | pomi | pomi Dev |
 | --- | --- | --- |
 | Command | `npm run build:release` | `npm run build`, or `npx electron .` from the source |
 | Application ID | `org.bluefold.desktop` | `org.bluefold.desktop.dev` |
@@ -138,7 +138,7 @@ This builds **Loopomi Dev**, a separate app that can be installed and open next 
 | Data folder | `~/.bluefold` | `~/.bluefold-dev` |
 | Updates | From the published releases | None. Build it again |
 
-Both use `~/Loopomi` for new projects. Each app queues only its own training, so avoid training in both at once. `BLUEFOLD_HOME` still chooses another data folder for either app.
+Both use `~/pomi` for new projects. Each app queues only its own training, so avoid training in both at once. `BLUEFOLD_HOME` still chooses another data folder for either app.
 
 Only the release workflow needs `build:release`. To test that package here, run `python smoke.py --release`, then delete `desktop/out`. A copy left there has the published app's ID, and the system may open it instead of the installed app.
 
@@ -167,7 +167,7 @@ This exercises extraction and startup using simulated WSL kernel and path inform
 | `bluefold/logs.py`, `evals.py`, `convert.py` | Reading what other tools write: logs, results, examples |
 | `bluefold/merge.py`, `endpoint.py` | Handing a finished run to other tools |
 | `bluefold/kit.py` | The folder for a computer without internet |
-| `bluefold/catalog.py` | What Loopomi does with each tool, and what was tried |
+| `bluefold/catalog.py` | What pomi does with each tool, and what was tried |
 
 ## Security problems
 

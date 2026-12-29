@@ -1,6 +1,6 @@
 # Research
 
-Open **Research** in Loopomi. You can discover, save and read papers without a training project, GPU or agent account.
+Open **Research** in pomi. You can discover, save and read papers without a training project, GPU or agent account.
 
 **Inbox** shows new papers and posts. **Library** holds your saved reading. **Questions** groups excerpts, reports and project results around something you want to improve. **Search & compare** finds and compares local passages. **Deep research** helps you search and compare sources. Choose a starting tab under **Settings → General**.
 
@@ -8,21 +8,21 @@ Open **Research** in Loopomi. You can discover, save and read papers without a t
 
 In **Inbox**, choose **Load latest** for the popular papers of the last days from [Hugging Face Papers](https://huggingface.co/papers) and recent posts from 23 blogs, including Anthropic, OpenAI, Google DeepMind, Ai2, Hugging Face, PyTorch, vLLM, METR and Lil’Log. Everything is sorted into six topics: agents, pre-training, post-training, evaluation, inference and infrastructure. Switch between **Papers** and **Blogs**, and choose **Refresh** when you want newer entries. The same topics filter your library.
 
-- **For you** lists what is close to the papers and posts in your library, closest first, and names the saved title it resembles. Loopomi compares titles, abstracts and topics on your computer, with the method of [arxiv-sanity-lite](https://github.com/karpathy/arxiv-sanity-lite). It works from the first saved entry and gets better with a few more.
+- **For you** lists what is close to the papers and posts in your library, closest first, and names the saved title it resembles. pomi compares titles, abstracts and topics on your computer, with the method of [arxiv-sanity-lite](https://github.com/karpathy/arxiv-sanity-lite). It works from the first saved entry and gets better with a few more.
 - Select a title to preview its abstract or summary. Use **J** and **K** to move through the list and **S** to save the current item. Choose **Open reader** for the full reading tools. On narrow screens, **List** returns to the results. The external link opens the original in your browser.
 - With the list and preview side by side, drag the divider or focus it and use ← and → to resize the list. Double-click the divider to reset it. Choose **Focus on source** to hide the list and press Esc to bring it back.
 - In **Library**, choose **With notes** to find annotated items or **Offline** to find saved PDFs, paper text and blog pages available on this computer.
 - Choose **Dismiss from inbox** to hide an entry. To undo it, open **Dismissed**, select the entry and choose **Restore to inbox**. You can restore only articles still in the latest feed. This leaves your library, saved excerpts and recommendation scores unchanged.
-- Loopomi remembers list filters and selected IDs on this device. It keeps search text out of these settings.
+- pomi remembers list filters and selected IDs on this device. It keeps search text out of these settings.
 - Plain word rules assign the topics, so an entry can be in several of them or miss one. A paper without a topic only appears under **For you**.
-- Use the arrow beside **Refresh** to update a single source. The time beside **All feeds** records the last full refresh. If a source does not answer, Loopomi names it and keeps its earlier entries.
+- Use the arrow beside **Refresh** to update a single source. The time beside **All feeds** records the last full refresh. If a source does not answer, pomi names it and keeps its earlier entries.
 - A search also shows matching posts from the list you loaded.
 
 ## Collect evidence for a question
 
 1. Open **Questions → New question**. For example, ask *Can we reduce retries without losing the tasks that only succeed on the last attempt?* You can also create a question while saving the first passage.
 2. Choose **Find sources**. Select a passage in a preview, paper, PDF or blog post. Choose **Add as evidence**, pick or create a question and choose **Save evidence**. Each selection can contain up to 4,000 characters. Keep a PDF selection on one page. **Add to notes** still edits the private notes on a saved article.
-3. Return to **Questions** or choose **Continue question** in Inbox. **Open passage** highlights the original text when Loopomi can locate it in the available copy. A blog excerpt reopens the cached text without loading pictures. If the source has changed, disappeared or was removed, the snapshot remains with its title, source link, quote and any saved context. **Original** opens the public page in your browser.
+3. Return to **Questions** or choose **Continue question** in Inbox. **Open passage** highlights the original text when pomi can locate it in the available copy. A blog excerpt reopens the cached text without loading pictures. If the source has changed, disappeared or was removed, the snapshot remains with its title, source link, quote and any saved context. **Original** opens the public page in your browser.
 4. **Start deep research** prepares the question and up to eight available public summaries for review. Save a post to your library to include its summary. Review the selected versions, add other sources if needed and inspect what the agent would receive. Creating a report can link it back to the question. Clear the link checkbox to keep it separate.
 5. **Link report** adds an existing report. Under **Reports and experiments**, inspect the current project's plans, decisions and regressions. Follow a plan to Improve, verify it on the same cases or open a matching regression. Switching projects changes the results shown here. Unlinking a report leaves the report and project history intact.
 
@@ -33,15 +33,15 @@ Questions, excerpts and report links live in the shared local research library. 
 Open **Search & compare** to search the material on this computer. Try a metric like *time to first token* or a method like *retry limits*. Results include saved papers, posts and question excerpts. A result labelled **Abstract** or **Blog summary** covers only that summary. Download the text or PDF, or open and save a blog post, to search the article. Private notes are excluded.
 
 - Use **Open passage** to check the text in context. **Compare** keeps a passage selected while you search for more. The version, section or page helps distinguish similar sources. You can compare revisions manually.
-- PDF search reads the text layer of downloaded files. Image-only scans need OCR elsewhere. Loopomi searches up to 40 files, 600 pages or 15 seconds per search, starting with papers without a text copy. The results show skipped PDFs. To use a PDF passage in an answer, choose **Add as evidence** and open **Questions → Compare evidence**.
+- PDF search reads the text layer of downloaded files. Image-only scans need OCR elsewhere. pomi searches up to 40 files, 600 pages or 15 seconds per search, starting with papers without a text copy. The results show skipped PDFs. To use a PDF passage in an answer, choose **Add as evidence** and open **Questions → Compare evidence**.
 - For a cited answer, select two to eight passages of at least 12 characters spanning at least two different works. You can combine library passages with saved excerpts from one question. Different revisions of a paper count as one work.
 - Enter a focused question, choose an agent, then choose **Preview question**. Review the question, titles and passages before choosing **Send selected passages**. This can send article text or saved excerpts to a provider. The selection excludes unselected passages, surrounding text, notes and project cases. Changing the agent or source requires another preview.
-- Open the cited passages to check the answer. Loopomi checks that quotes appear in the selected text and that agreements and conflicts cite distinct works. Read the limitations before deciding what to test. An exact quote cannot establish that the interpretation is correct.
+- Open the cited passages to check the answer. pomi checks that quotes appear in the selected text and that agreements and conflicts cite distinct works. Read the limitations before deciding what to test. An exact quote cannot establish that the interpretation is correct.
 - **Answers** reopens previous comparisons locally. An answer retains copies of its selected passages even after you delete a source or question. Choose **Delete answer** to remove that copy. Open **All questions** to see answers beyond the current question.
 
 ## Test a method you read about
 
-Select up to 4,000 characters in a paper or post and choose **Try in project** in the reading assistant. In a PDF, select text on one page at a time. You can also start from a highlight or a question’s saved evidence. Loopomi checks for a single matching method locally. You can switch areas before saving. The project supplies the baseline and you choose the new value.
+Select up to 4,000 characters in a paper or post and choose **Try in project** in the reading assistant. In a PDF, select text on one page at a time. You can also start from a highlight or a question’s saved evidence. pomi checks for a single matching method locally. You can switch areas before saving. The project supplies the baseline and you choose the new value.
 
 | Area | Baseline | What to review |
 | --- | --- | --- |
@@ -53,19 +53,19 @@ Saving a draft keeps the selected quote in this project. It does not start a wor
 
 ### Review a plan and its results
 
-Loopomi suggests a retry limit, concurrency or training step count locally from your passage and baseline. Read the reasoning before saving. A fixed step limit can test a shorter training budget. It cannot reproduce an adaptive stopping rule.
+pomi suggests a retry limit, concurrency or training step count locally from your passage and baseline. Read the reasoning before saving. A fixed step limit can test a shorter training budget. It cannot reproduce an adaptive stopping rule.
 
 Choose **Review with agent** to check the suggestion with your preferred agent. Inspect the passage, optional goal, allowed values and aggregate evidence before choosing **Send for review**. Applying a suggestion only edits the draft. You still approve execution and any experiment budget separately.
 
-After a comparison, Loopomi checks for lost passes, incomplete answers and missed targets. Choose **Explain results** to share the displayed aggregate findings with an agent for a follow-up test. This request excludes the passage, prompts, answers and project files. A provider response cannot change a verdict or start a follow-up.
+After a comparison, pomi checks for lost passes, incomplete answers and missed targets. Choose **Explain results** to share the displayed aggregate findings with an agent for a follow-up test. This request excludes the passage, prompts, answers and project files. A provider response cannot change a verdict or start a follow-up.
 
 ### Start from a project result
 
 Choose **Find research** in Research or Experiments. Select an unplanned regression failure, a completed benchmark or a finished local training run. You can also start from a supported result in its workspace. Check the measurements and matched words for each passage. A missing tool result, a retrieval error and an incomplete reply lead to different suggestions. Failures without a measured retry open an editable case plan.
 
-Loopomi searches saved text, question excerpts and the last inbox on this device for relevant English or Chinese terms. It shows one matching passage per source. A match tells you what the source discusses. To test whether it helps, choose **Try in project**. The selected result becomes the baseline.
+pomi searches saved text, question excerpts and the last inbox on this device for relevant English or Chinese terms. It shows one matching passage per source. A match tells you what the source discusses. To test whether it helps, choose **Try in project**. The selected result becomes the baseline.
 
-Expand **Project fit and cost** to check the setting, estimated work and proposed diff. You can select a local source folder and a Python, JSON, TOML or YAML file. Loopomi checks simple numeric settings without running or editing the file. When a matching declaration is unambiguous, choose **Review in Code** to prepare a separate task. Check the active configuration before sending. Missing time or price data means the cost is unknown.
+Expand **Project fit and cost** to check the setting, estimated work and proposed diff. You can select a local source folder and a Python, JSON, TOML or YAML file. pomi checks simple numeric settings without running or editing the file. When a matching declaration is unambiguous, choose **Review in Code** to prepare a separate task. Check the active configuration before sending. Missing time or price data means the cost is unknown.
 
 ### Run a bounded experiment
 
@@ -74,10 +74,10 @@ Start from a saved draft. Review every allowed change and the total budget befor
 | Workspace | What changes | What to check |
 | --- | --- | --- |
 | Agent | **Explore retry limits automatically** in a compatible workflow. Choose the allowed retry counts, rounds and seconds. | Each round runs against the same regression suite. A lost pass stops the experiment. Additional limits are exploratory and leave the original plan intact. |
-| Inference | **Automatic comparisons** varies concurrency within the approved range. | Review prompts, endpoint, rounds, request and output limits and time. Loopomi stops on a missed quality target or regression. Check throughput alongside p95 latency. |
+| Inference | **Automatic comparisons** varies concurrency within the approved range. | Review prompts, endpoint, rounds, request and output limits and time. pomi stops on a missed quality target or regression. Check throughput alongside p95 latency. |
 | Post-training | **Auto training with a budget** on the ready local draft starts at the planned step count. | Review the minutes and allowed intermediate step counts toward the baseline. Compare practice answers and keep the test set separate. |
 
-Cancel a running task to stop further work. Requests already sent can still incur charges. Resource limits bound the work Loopomi schedules. Price estimates use available measurements and rates. They cannot cap a provider's invoice. Review the results before adopting a change.
+Cancel a running task to stop further work. Requests already sent can still incur charges. Resource limits bound the work pomi schedules. Price estimates use available measurements and rates. They cannot cap a provider's invoice. Review the results before adopting a change.
 
 ### Reuse a tested setting
 
@@ -88,8 +88,8 @@ Only the area and numeric setting are shared. Source passages, prompts, endpoint
 ### Plan a change for a failed case
 
 1. In **Try in project**, choose **Agent** and **Plan a change for a failed case**.
-2. Choose a failure. Loopomi shows its baseline, the regression cases to repeat and previous passes to protect. An existing plan opens for review. For a new plan, Loopomi matches common methods to local templates. If nothing matches, adapt the suggested starting point to the passage.
-3. Optionally choose **Draft with agent**. Describe the desired behavior without private details. Review the selection and description, choose an agent and click **Send for draft**. Those two fields go to the agent with drafting instructions. Loopomi excludes the case record, reference answers, notes and reading chat. Usage charges may apply.
+2. Choose a failure. pomi shows its baseline, the regression cases to repeat and previous passes to protect. An existing plan opens for review. For a new plan, pomi matches common methods to local templates. If nothing matches, adapt the suggested starting point to the passage.
+3. Optionally choose **Draft with agent**. Describe the desired behavior without private details. Review the selection and description, choose an agent and click **Send for draft**. Those two fields go to the agent with drafting instructions. pomi excludes the case record, reference answers, notes and reading chat. Usage charges may apply.
 4. Edit the change, metric and target. For a regression failure, the initial goal requires one more passing case. To meet a numerical goal, the selected failure must pass and all previous passes must hold. **Save experiment** checks that the baseline has not changed, then stores the plan and source in this project. Saving makes no code changes or agent requests.
 5. Use **Review prompt trials** for a prompt plan on a regression case, or **Edit code** to review a code change. Each has a separate preview and approval. Choose **Verify change** to compare results on the original tasks. In **Experiments** you can reopen the plan. Expand **Reading method** on the case or a saved decision to see the original selection.
 
@@ -109,14 +109,14 @@ Open **Edit code** on a linked plan. Choose the source folder, select the files 
 
 For a behavioral check, include self-contained standard-library Python tests and their local imports in the selected files. Leave the tests unchanged. Use `test.py`, `test_*.py` or `*_test.py` with importable module names. Review the draft, then explicitly approve **Run paired tests**. Each of the two runs receives only the selected Python files in a separate disposable container. No network or host directory is attached. Each run has a limit of 8 seconds of test time, one CPU, 192 MiB and 200 tests. Startup and cleanup take additional time. The comparison requires identical test IDs. **Stop tests** cancels the pair and keeps the draft.
 
-Paired tests require a local Docker daemon on `/var/run/docker.sock` and the pinned Python 3.11.14 slim image `python@sha256:c8271b1f627d0068857dce5b53e14a9558603b527e46f1f901722f935b786a39`. Loopomi never pulls the image or installs dependencies. If the runtime is unavailable you can still review the diff and check syntax. Only **Apply changes** writes the selected files. **Undo changes** restores them if nothing else has changed them. Use your own project checks for other languages, dependencies and end-to-end behavior.
+Paired tests require a local Docker daemon on `/var/run/docker.sock` and the pinned Python 3.11.14 slim image `python@sha256:c8271b1f627d0068857dce5b53e14a9558603b527e46f1f901722f935b786a39`. pomi never pulls the image or installs dependencies. If the runtime is unavailable you can still review the diff and check syntax. Only **Apply changes** writes the selected files. **Undo changes** restores them if nothing else has changed them. Use your own project checks for other languages, dependencies and end-to-end behavior.
 
 ## Find something worth testing
 
 1. Enter two to four keywords, such as “agent evaluation”. **Search** retrieves up to 12 recent papers. For a known paper, paste a numeric arXiv ID or an arxiv.org abstract, PDF or HTML link and choose **Look up**.
 2. Select **Use agent** to enable a review, then choose a signed-in program or a configured model server beside the search button. Reading guides, study plans and reports each have their own picker. Choose **Set as default** to reuse a choice for new tasks. See [agent setup](../README.md#your-agent-your-own-sign-in). Native Windows supports search and reading. For agent calls, use [WSL 2](desktop.md#windows).
 3. Enter an optional question like “How can we reduce cost per successful task without lowering task completion?” **Suggest keywords** sends that question to your agent. Check the proposed public search terms before continuing.
-4. Choose **Search & review**. Loopomi queries the index and gives the agent the topic and public metadata. The agent can select up to four papers. If the review fails, you can still inspect the source results. You can also create a guide from an individual abstract.
+4. Choose **Search & review**. pomi queries the index and gives the agent the topic and public metadata. The agent can select up to four papers. If the review fails, you can still inspect the source results. You can also create a guide from an individual abstract.
 5. Open a recommendation to inspect the supporting excerpt, proposed experiment and limitations. Choose **Save picks** for the shortlist or use a bookmark for one paper. Save a separately generated guide with **Save guide**.
 
 The [arXiv API](https://info.arxiv.org/help/api/user-manual.html) supplies recent submissions in selected AI, language, machine learning, multi-agent and software categories. All search words must match. Try fewer terms if a search comes back empty. [Hugging Face Papers](https://huggingface.co/papers) can supply arXiv records if that service fails. Coverage and ordering can differ. Results show the original submission date and the source. Check the version on arXiv before citing a result.
@@ -127,7 +127,7 @@ Use **Research → Deep research** when a decision depends on several sources. F
 
 1. Enter a study question. Type your own terms or choose **Plan searches** to send just the question to your [selected agent](../README.md#your-agent-your-own-sign-in). Review the suggested questions and remove any private details from the keywords.
 2. Choose **Public papers** for keywords or an arXiv ID. **My library** searches titles, IDs, sources, abstracts and blog summaries on this computer. Leave a library query blank for up to 48 recent publications. You can mix the two scopes in successive searches. A batch runs up to four queries in order. Stop after the current query to keep partial results.
-3. Select two to eight sources. You can also choose **Add to study** beside a paper in Inbox or Library, or beside a saved blog post with a summary. Expand a title to check the summary. Use **Read paper** to open the reader and **Back** to return. Multiple revisions of a paper count once. Loopomi keeps the first version in the study.
+3. Select two to eight sources. You can also choose **Add to study** beside a paper in Inbox or Library, or beside a saved blog post with a summary. Expand a title to check the summary. Use **Read paper** to open the reader and **Back** to return. Multiple revisions of a paper count once. pomi keeps the first version in the study.
 4. Open **Search history** to see which searches failed, returned nothing or contributed no selected work. Choose **Edit and retry** to rerun just one search in its original scope. Each attempt, including a failed one, counts toward the limit of 24. Filter results by search or by terms in the public metadata. **Selected only** shows your shortlist. A hidden selection still counts.
 5. Choose **Review sources** to inspect what the agent will receive. **Create report** sends the question and the selected public records. Planning and synthesis can each cost money. If the agent finds insufficient evidence, check the details and use **Review suggested search** when available. No report or plan is saved in that case.
 6. Check the findings and [test a change](#check-the-findings-against-your-own-agent).
@@ -140,7 +140,7 @@ Use **Research → Deep research** when a decision depends on several sources. F
 
 ### Check the findings against your own agent
 
-Expand a source under a finding or choose **Show all evidence**. Choose **Show full abstract** to read a highlighted passage in context. Loopomi checks that the quoted words occur in the supplied summary and requires at least two cited sources overall. Read the originals to assess whether the conclusion follows. Record **Supports claim**, **Unclear** or **Contradicts claim** under each finding. Choose **Unreviewed** to clear an assessment. These judgments are included in the report's Markdown export and stay out of agent requests.
+Expand a source under a finding or choose **Show all evidence**. Choose **Show full abstract** to read a highlighted passage in context. pomi checks that the quoted words occur in the supplied summary and requires at least two cited sources overall. Read the originals to assess whether the conclusion follows. Record **Supports claim**, **Unclear** or **Contradicts claim** under each finding. Choose **Unreviewed** to clear an assessment. These judgments are included in the report's Markdown export and stay out of agent requests.
 
 With a project open, choose **Review change** and select a case. A warning identifies any findings you questioned that cite the proposed experiment’s source. Existing case plans are protected. Optionally attach the paper. When you choose to save a new paper, **Open change plan** adds it to the library. Review the proposal, metric and target. Use **Set a suite goal** to define a numerical test. The report link is selected by default and can be removed independently of the paper.
 
@@ -156,7 +156,7 @@ Removing a library item leaves question excerpts and report snapshots intact. De
 
 1. Look up [2203.11171v4](https://arxiv.org/abs/2203.11171v4) in **Research**. Read Section 2. Write down the proposed change and the criterion for keeping it.
 2. Compare one greedy answer with a vote over five sampled answers on the same 16 problems. Select **Question 2** to inspect the numerical correction. Then try **Question 1**. What did the parser miss?
-3. [Create a Loopomi project with the recorded answers](../examples/paper-to-experiment/README.md). The optional `--save-paper` flag saves the arXiv record and attaches its citation. Choose **Verify change** and compare the suite goal with the release review.
+3. [Create a pomi project with the recorded answers](../examples/paper-to-experiment/README.md). The optional `--save-paper` flag saves the arXiv record and attaches its citation. Choose **Verify change** and compare the suite goal with the release review.
 
 ### More papers to try
 
@@ -165,7 +165,7 @@ Try [τ-bench](https://arxiv.org/abs/2406.12045) or [AI Agents That Matter](http
 - **Eval** — Select the same held-out cases for both versions. Write down one change, a deadline or cost cap, and a success criterion. Use [Regression and repeated trials](eval.md) to compare outcomes, failures and cost per pass.
 - **Train** — Keep the model, data split and evaluation settings fixed. Change one training choice and check the held-out results. Review any preference pairs before using them.
 
-A guide is based only on the abstract. Loopomi checks the returned identifiers and the exact text of each excerpt. These checks cannot establish the validity of a scientific claim or predict a result on your tasks. Read the original, inspect the experimental setup and reproduce the comparison. Research never starts a run or adds training data.
+A guide is based only on the abstract. pomi checks the returned identifiers and the exact text of each excerpt. These checks cannot establish the validity of a scientific claim or predict a result on your tasks. Read the original, inspect the experimental setup and reproduce the comparison. Research never starts a run or adds training data.
 
 ### Try a small study in your browser
 
@@ -181,35 +181,35 @@ For a follow-up, try to disprove the result. What happens when the first lookup 
 
 Choose **Focus mode** above the reader to hide the workspace navigation. Use **Exit focus mode** to bring it back. Escape closes an open panel or search first.
 
-Choose **+** to browse the Inbox or Library while keeping your place. Open another source, then use the tabs to switch. **Split view** puts the current source beside another open tab. With just one tab, choose a second source from the list. Click inside either pane to search it. If the reader is narrower than 840 pixels, Loopomi shows one pane until there is room for both. Focus mode can make room on smaller screens.
+Choose **+** to browse the Inbox or Library while keeping your place. Open another source, then use the tabs to switch. **Split view** puts the current source beside another open tab. With just one tab, choose a second source from the list. Click inside either pane to search it. If the reader is narrower than 840 pixels, pomi shows one pane until there is room for both. Focus mode can make room on smaller screens.
 
 Tabs, unsaved drafts and conversations stay in the current window. Save notes or highlights before closing it.
 
 ## Read a paper
 
-Select a result or saved paper and choose **Open reader**. The top bar keeps **Overview**, **Text** and **PDF** within reach. The first time you choose Text or PDF, Loopomi saves the paper and requests that format from arXiv. Once downloaded, both copies work offline. Switching views preserves draft notes.
+Select a result or saved paper and choose **Open reader**. The top bar keeps **Overview**, **Text** and **PDF** within reach. The first time you choose Text or PDF, pomi saves the paper and requests that format from arXiv. Once downloaded, both copies work offline. Switching views preserves draft notes.
 
 - **Overview** shows the abstract first. Expand long author lists, review an optional agent guide or write private notes.
-- **Text** gives you a single column with adjustable type. Open **Contents** to jump to a section. The footer shows your section, scroll progress and estimated reading time remaining. Loopomi typesets supported formulas and keeps unrecognized expressions as plain text. Click a figure to enlarge it. Press **+** or **−** to zoom, drag to pan and press **0** to fit. Use **PDF** if arXiv has no HTML version or a diagram is missing.
+- **Text** gives you a single column with adjustable type. Open **Contents** to jump to a section. The footer shows your section, scroll progress and estimated reading time remaining. pomi typesets supported formulas and keeps unrecognized expressions as plain text. Click a figure to enlarge it. Press **+** or **−** to zoom, drag to pan and press **0** to fit. Use **PDF** if arXiv has no HTML version or a diagram is missing.
 - **PDF** shows the original pages. Jump by page number or use **Contents** when the file includes an outline. Follow an internal citation and choose **Back to page** to return. Open **Zoom options** to fit the width, fit a page or use actual size. Click the percentage to reset. Trackpad pinch also works.
 
-On an older text copy, choose **Load figures from arXiv** below the title. Loopomi checks that the article still matches your saved text before adding figures. Your notes, highlights and passages stay in place.
+On an older text copy, choose **Load figures from arXiv** below the title. pomi checks that the article still matches your saved text before adding figures. Your notes, highlights and passages stay in place.
 
-When you first download the text or add figures, Loopomi loads images as you scroll. Reopening a saved paper uses local copies. Choose **Load figure from arXiv** for a missing image or **Retry** after a failed download.
+When you first download the text or add figures, pomi loads images as you scroll. Reopening a saved paper uses local copies. Choose **Load figure from arXiv** for a missing image or **Retry** after a failed download.
 
-Use **Aa** to change the reading font, size and line spacing without changing the interface. For paper text, abstracts and posts, choose **Compact**, **Wide** (default) or **Full** to adjust the column width. Loopomi remembers these choices in **Settings → Appearance**.
+Use **Aa** to change the reading font, size and line spacing without changing the interface. For paper text, abstracts and posts, choose **Compact**, **Wide** (default) or **Full** to adjust the column width. pomi remembers these choices in **Settings → Appearance**.
 
-Hover over a linked citation or focus it with the keyboard to preview the reference. Loopomi checks your library for the abstract and related titles. **Look up abstract** sends the cited ID to arXiv when an ID is available. Older text copies need an unambiguous numbered reference. PDF previews need an internal link to a readable bibliography entry. Clicking a PDF link still jumps to the target.
+Hover over a linked citation or focus it with the keyboard to preview the reference. pomi checks your library for the abstract and related titles. **Look up abstract** sends the cited ID to arXiv when an ID is available. Older text copies need an unambiguous numbered reference. PDF previews need an internal link to a readable bibliography entry. Clicking a PDF link still jumps to the target.
 
 Use **⌘F** or **Ctrl+F** to search an open text or PDF. Enter advances to the next match, Shift+Enter goes back and Escape closes search. In a paper's text or a blog post, **Back to passage** retraces jumps through headings, internal links and searches. A search counts as one jump even if you visit several matches. In a PDF use **Back to page** after following a citation, choosing an outline entry or typing a page number. Each view remembers up to 20 jumps while open.
 
-Select a passage in a saved item and click **Add to notes**. The excerpt joins your private draft. Edit it in **Notes**, optionally choose **Mark as read**, then click **Save notes**. Loopomi remembers the last view, approximate text position and PDF page separately. Scrolling to the end leaves the read flag unchanged.
+Select a passage in a saved item and click **Add to notes**. The excerpt joins your private draft. Edit it in **Notes**, optionally choose **Mark as read**, then click **Save notes**. pomi remembers the last view, approximate text position and PDF page separately. Scrolling to the end leaves the read flag unchanged.
 
 Find saved papers and posts under **Library** by topic, title, author, source, summary, ID or note. Use **Unread only** to narrow the list. The Library topic is independent of Inbox. Removing a paper deletes its notes, guide, text, PDF and reading position. PDFs up to 100 MB are displayed with [PDF.js](https://github.com/mozilla/pdf.js).
 
 ## Read a blog post
 
-Select a post and choose **Open reader** to read it in the window. Loopomi downloads the page from the blog and shows the article with its pictures, tables, code and formulas, without the menus around it. Choose **Save to library** to keep the page and its pictures for offline reading, and **Notes** to write beside it.
+Select a post and choose **Open reader** to read it in the window. pomi downloads the page from the blog and shows the article with its pictures, tables, code and formulas, without the menus around it. Choose **Save to library** to keep the page and its pictures for offline reading, and **Notes** to write beside it.
 
 - Jump between headings with **Contents**. After following an internal reference, choose **Back to passage** to continue reading. Saved posts remember your approximate scroll position.
 - **Original** opens the post in your browser. Use it for paid posts, where a blog only sends the free part. A video, an interactive page or a chart that only the blog itself can draw leaves a link in its place.
@@ -224,17 +224,17 @@ Select a post and choose **Open reader** to read it in the window. Loopomi downl
 
 Select up to 4,000 characters. Choose **Highlights → Highlight selection** or **Highlight passage** in the assistant. Add an optional private annotation and choose **Save highlight**. To keep a particular question and answer, choose **Save exchange with highlight** beside the reply. You can attach up to 20 exchanges individually.
 
-Open **Highlights** in the same source and view to jump back, edit the annotation or delete the highlight. The quote remains available there even if Loopomi cannot match it to the current text. An abstract, a reading copy and a PDF each have their own highlights. Removing a source from Library leaves saved highlights and evidence on this computer. Delete unwanted highlights separately before removing the source.
+Open **Highlights** in the same source and view to jump back, edit the annotation or delete the highlight. The quote remains available there even if pomi cannot match it to the current text. An abstract, a reading copy and a PDF each have their own highlights. Removing a source from Library leaves saved highlights and evidence on this computer. Delete unwanted highlights separately before removing the source.
 
 Choose **Bilingual reading** to compare a paragraph or selection with its translation. In PDFs, select text on one page. Pick **中文** or **English**, choose an agent and review the passage. Only **Translate passage** or **Translate again** sends it with translation instructions. The request excludes notes and conversation history. The provider may charge for usage.
 
-Use the arrows to move between paragraphs. The panel keeps up to 100 translations while the view stays open. Loopomi substitutes markers for supported inline formulas and code in a paragraph, then restores the originals in the translation. If the markers change, retry with a different agent. Check terminology, numbers and PDF text against the original.
+Use the arrows to move between paragraphs. The panel keeps up to 100 translations while the view stays open. pomi substitutes markers for supported inline formulas and code in a paragraph, then restores the originals in the translation. If the markers change, retry with a different agent. Check terminology, numbers and PDF text against the original.
 
 ## Ask about a paper or post
 
 Open **Ask agent** in a preview or the full reader and ask your question. **Summarize paper** or **Summarize post** fills in a draft. By default, the assistant includes the title and the available abstract or post summary. In a full blog post, a summary question also draws on excerpts from the beginning, middle and end when available. Expand the row above the question to review exactly which parts of the document will be shared. Choose **Remove document** to chat without it. **Include paper** or **Include post** restores it.
 
-For more specific questions, Loopomi searches the open text, PDF or post on this computer. Ask about a term, a numbered page or *this page*. In a PDF the preview follows the current page until you send. It can include up to three matching passages of 1,200 characters each, along with the title and up to 4,000 characters of summary. Without a summary, it can use the opening passage. The page buttons under a reply jump to the PDF pages shared with the agent.
+For more specific questions, pomi searches the open text, PDF or post on this computer. Ask about a term, a numbered page or *this page*. In a PDF the preview follows the current page until you send. It can include up to three matching passages of 1,200 characters each, along with the title and up to 4,000 characters of summary. Without a summary, it can use the opening passage. The page buttons under a reply jump to the PDF pages shared with the agent.
 
 Search uses keywords and a small set of Chinese and English research terms. It can miss matches, especially in scans or long documents. A general search covers up to 300 PDF pages and about two million characters. A specific page request goes directly to that page. If only the title or abstract is available, select a passage to ask about details.
 
@@ -246,15 +246,15 @@ Write a question or use **Explain**, **Translate** or **Summarize** on a passage
 
 An attached selection replaces the automatic document context. **Remove passage** returns to the previous conversation and keeps your draft. When a new selection could change an existing conversation, choose **Use new selection** or **Keep current**. Drag the divider to resize the panel or double-click to reset it. To copy text without opening the panel, turn off **Open assistant on selection** in **Aa** or the assistant's **…** menu.
 
-Nothing goes to the agent until you send. The request includes your question, the displayed context and up to three recent exchanges from the same conversation, agent, model and account. Removing the document also excludes earlier document exchanges from the next request. Passage questions have a separate history. Private notes stay local. Loopomi records usage without saving a transcript. Your provider may retain requests.
+Nothing goes to the agent until you send. The request includes your question, the displayed context and up to three recent exchanges from the same conversation, agent, model and account. Removing the document also excludes earlier document exchanges from the next request. Passage questions have a separate history. Private notes stay local. pomi records usage without saving a transcript. Your provider may retain requests.
 
 For a saved item, use the notebook icon beside the passage to add just the quote to your private draft. Beside a reply, **Add exchange to notes** includes the quote, question and answer with an agent label. Review your draft and click **Save notes** to keep it. Only the original passage can be added as evidence.
 
 ## Data and accounts
 
-- Opening Research or Library contacts nobody. **Load latest** and **Refresh** read the public feed of each blog and the daily list of Hugging Face Papers. These requests contain the version of Loopomi and nothing you typed. For Anthropic, which has no feed of its own, Loopomi reads the feeds that [rss-feeds](https://github.com/Olshansk/rss-feeds) publishes on GitHub.
-- Downloading **Text** or **PDF** sends the arXiv ID to arXiv. The text reader requests figures only from the paper’s directory on arXiv. It keeps up to 64 MiB of images per paper in the local library. Removing the paper clears its images. Links inside a paper open in your browser. Loopomi never runs scripts from a PDF.
-- Opening a post asks its blog for the page, and the servers named in the page for its pictures. They see your IP address and the version of Loopomi, and no cookies. Scripts, forms and embedded frames in the page are removed before it is shown.
+- Opening Research or Library contacts nobody. **Load latest** and **Refresh** read the public feed of each blog and the daily list of Hugging Face Papers. These requests contain the version of pomi and nothing you typed. For Anthropic, which has no feed of its own, pomi reads the feeds that [rss-feeds](https://github.com/Olshansk/rss-feeds) publishes on GitHub.
+- Downloading **Text** or **PDF** sends the arXiv ID to arXiv. The text reader requests figures only from the paper’s directory on arXiv. It keeps up to 64 MiB of images per paper in the local library. Removing the paper clears its images. Links inside a paper open in your browser. pomi never runs scripts from a PDF.
+- Opening a post asks its blog for the page, and the servers named in the page for its pictures. They see your IP address and the version of pomi, and no cookies. Scripts, forms and embedded frames in the page are removed before it is shown.
 - In Inbox, search keywords or the requested ID go to the public index. **Search & compare** runs locally until you explicitly submit an agent question. Preview and edit agent-suggested terms because those terms may reflect your private research question.
-- Choosing an agent uses the existing [agent setup](../README.md). Discovery can contact configured providers. The selected program handles sign-in and may use a paid plan. To rank papers Loopomi supplies the question or search topic, public titles, IDs, dates and abstracts. Private reading notes, article bodies, run data and trace contents stay out of the prompt. Only use programs you trust.
-- The library, highlights, research questions, comparison answers and saved reports live in `$LOOPOMI_HOME/research.sqlite3`, normally `~/.bluefold/research.sqlite3`, and are shared across projects for that data folder. PDFs are in `papers/`, pages of posts are in `posts/` and the last list of papers and posts is in `reading-list.json` in the same folder. All of it is local and unencrypted. Unsaved search results expire with the service or when evicted. The [Python API](api.md#research) uses the same library.
+- Choosing an agent uses the existing [agent setup](../README.md). Discovery can contact configured providers. The selected program handles sign-in and may use a paid plan. To rank papers pomi supplies the question or search topic, public titles, IDs, dates and abstracts. Private reading notes, article bodies, run data and trace contents stay out of the prompt. Only use programs you trust.
+- The library, highlights, research questions, comparison answers and saved reports live in `$POMI_HOME/research.sqlite3`, normally `~/.bluefold/research.sqlite3`, and are shared across projects for that data folder. PDFs are in `papers/`, pages of posts are in `posts/` and the last list of papers and posts is in `reading-list.json` in the same folder. All of it is local and unencrypted. Unsaved search results expire with the service or when evicted. The [Python API](api.md#research) uses the same library.

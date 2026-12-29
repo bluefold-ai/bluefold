@@ -101,8 +101,8 @@ export function HomePage({ research, project, onSample }: Props) {
   return <div className={cn("@container mx-auto grid w-full grid-cols-1 gap-7", history.length ? "max-w-workspace" : welcome)}>
     <header className="flex flex-wrap items-center justify-between gap-3">
       <div className="min-w-0">
-        <h1 className="text-page font-semibold tracking-tight">{windows ? "Loopomi for Windows" : "Loopomi"}</h1>
-        {!project && <p className="mt-1 text-xm text-muted-foreground">AI builds it. Loopomi makes it better.</p>}
+        <h1 className="text-page font-semibold tracking-tight">{windows ? "pomi for Windows" : "pomi"}</h1>
+        {!project && <p className="mt-1 text-xm text-muted-foreground">AI builds it. pomi makes it better.</p>}
       </div>
       {!windows && <SegmentedControl aria-label="Work mode" value={mode} onValueChange={setMode}>
         <SegmentedControlItem value="manual">Manual</SegmentedControlItem>
@@ -156,7 +156,7 @@ export function HomePage({ research, project, onSample }: Props) {
         <Launch icon={Upload} page="import" title="Import a trace" detail={compact ? undefined : "Inspect a saved runtime log"} />
       </div>
     </section>
-    {windows && <p className="text-xm text-muted-foreground">For training and agent reviews, choose Loopomi → Restart with WSL 2 in the desktop app.</p>}
+    {windows && <p className="text-xm text-muted-foreground">For training and agent reviews, choose pomi → Restart with WSL 2 in the desktop app.</p>}
   </div>
 }
 

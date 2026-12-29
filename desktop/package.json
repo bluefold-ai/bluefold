@@ -4,7 +4,7 @@
   "private": true,
   "description": "An open-source agent for inference optimization, model improvement, and agent evaluation.",
   "main": "main.cjs",
-  "author": "Loopomi",
+  "author": "pomi",
   "license": "Apache-2.0",
   "homepage": "https://github.com/bluefold-ai/bluefold",
   "scripts": {

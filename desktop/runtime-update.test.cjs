@@ -12,24 +12,24 @@ const native = command(__dirname, false).exe
 const python = fs.existsSync(native) ? native : (process.platform === "win32" ? "python" : "python3")
 
 function fixture(t, extra = "") {
-  const home = fs.mkdtempSync(path.join(os.tmpdir(), "Loopomi test "))
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), "pomi test "))
   t.after(() => fs.rmSync(home, { recursive: true, force: true }))
   const wheel = path.join(home, "updated package.whl")
   execFileSync(python, ["-I", "-B", "-c", `
 import sys, zipfile
 with zipfile.ZipFile(sys.argv[1], "w") as z:
     z.writestr("bluefold/__init__.py", '__version__ = "9.8.7"')
-    z.writestr("loopomi/__init__.py", "from bluefold import __version__")
-    z.writestr("loopomi-9.8.7.dist-info/METADATA", "Name: loopomi\\nVersion: 9.8.7\\n")
+    z.writestr("pomi/__init__.py", "from bluefold import __version__")
+    z.writestr("pomi-9.8.7.dist-info/METADATA", "Name: pomi\\nVersion: 9.8.7\\n")
     z.writestr("bluefold/web/index.html", "updated")
     z.writestr("bluefold/testworker.py", "import bluefold; print(bluefold.__version__)")
     z.writestr("bluefold/desktop.py", """
 import os, subprocess, sys
-import loopomi
+import pomi
 from pathlib import Path
 from importlib.metadata import version
 assert sys.flags.isolated and sys.dont_write_bytecode
-assert version("loopomi") == loopomi.__version__ == "9.8.7"
+assert version("pomi") == pomi.__version__ == "9.8.7"
 assert (Path(__file__).parent / "web/index.html").read_text() == "updated"
 if os.name != "nt":
     subprocess.run([sys.executable, "-m", "bluefold.testworker"], cwd="/", check=True)
@@ -65,7 +65,7 @@ test("reject a wrong digest or version before activating a wheel", t => {
 })
 
 test("reject traversal, unrelated packages and a modified import path", t => {
-  for (const entry of ["bluefold/../bad", "bluefold/..\\bad", "loopomi/../bad", "bluefold-9.8.7.dist-info/METADATA",
+  for (const entry of ["bluefold/../bad", "bluefold/..\\bad", "pomi/../bad", "bluefold-9.8.7.dist-info/METADATA",
     "sitecustomize.py", "other/module.py"]) {
     const { run, target } = fixture(t, entry)
     assert.match(run().stderr, /Unexpected update entry/)

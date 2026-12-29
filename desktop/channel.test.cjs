@@ -27,11 +27,11 @@ test("only a packaged release build takes the published identity", () => {
   assert.equal(identity(true).release, false)
 })
 
-test("Loopomi keeps installed app IDs and existing profiles", () => {
+test("pomi keeps installed app IDs and existing profiles", () => {
   assert.equal(release.appId, "org.bluefold.desktop")
-  assert.equal(release.productName, "Loopomi")
+  assert.equal(release.productName, "pomi")
   assert.equal(identity(true, "release").name, release.productName)
-  assert.equal(release.artifactName, "Loopomi-${version}-${os}-${arch}.${ext}")
+  assert.equal(release.artifactName, "pomi-${version}-${os}-${arch}.${ext}")
   assert.equal(release.linux.executableName, "bluefold-desktop")
   assert.deepEqual(release.extraMetadata, { name: "bluefold-desktop", channel: "release" })
   assert.equal(identity(true, "release").profile, require("./package.json").name)
@@ -44,8 +44,8 @@ test("a development build shares no identifier with the published app", () => {
     assert.ok(pick(dev))
     assert.notEqual(pick(dev), pick(release))
   }
-  assert.equal(dev.productName, "Loopomi Dev")
-  assert.equal(dev.artifactName, "Loopomi-Dev-${version}-${os}-${arch}.${ext}")
+  assert.equal(dev.productName, "pomi Dev")
+  assert.equal(dev.artifactName, "pomi-Dev-${version}-${os}-${arch}.${ext}")
   assert.equal(dev.extraMetadata.channel, undefined)
   assert.equal(identity(true).name, dev.productName)
   assert.equal(identity(true).profile, dev.extraMetadata.name)

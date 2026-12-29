@@ -45,7 +45,7 @@ export function NewTeam(props: NewTeamProps) {
           {Object.entries(areas).map(([id, label]) => <SegmentedControlItem value={id} key={id}>{label}</SegmentedControlItem>)}
         </SegmentedControl>
       </div>
-      <p className="text-sm text-muted-foreground">Loopomi splits your goal into tasks. Choose Codex or Claude Code for each task and run them in parallel.</p>
+      <p className="text-sm text-muted-foreground">pomi splits your goal into tasks. Choose Codex or Claude Code for each task and run them in parallel.</p>
       <div className="overflow-hidden rounded-2xl border border-outline-border bg-field-surface shadow-sm focus-within:border-input-focus">
         <Textarea aria-label="Goal" value={goal} maxLength={4000} disabled={action.going} onChange={e => setGoal(e.target.value)}
           placeholder={examples[area]} className="max-h-[28dvh] min-h-28 resize-none rounded-none border-0 bg-transparent p-4 focus-visible:ring-0" />
@@ -59,7 +59,7 @@ export function NewTeam(props: NewTeamProps) {
             const path = await pick()
             if (path) setRoot(path)
           })}>Choose folder</Button>}
-          <Button type="submit" disabled={!goal.trim() || !root.trim()} loading={action.going}>Plan with Loopomi<ArrowRight /></Button>
+          <Button type="submit" disabled={!goal.trim() || !root.trim()} loading={action.going}>Plan with pomi<ArrowRight /></Button>
         </div>
       </div>
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
