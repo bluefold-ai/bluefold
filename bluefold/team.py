@@ -48,9 +48,9 @@ def _launch(session, row, *, terminal=False):
 
 
 @call
-def start_team(project, root, head, goal, area, files, workers, stamp, approved=False):
+def start_team(project, root, head, goal, area, files, workers, stamp, approved=False, evidence=None, memory=None):
     approved_only(approved)
-    session, preview = review(project, root, head, goal, area, files, workers, require_stamp(stamp))
+    session, preview = review(project, root, head, goal, area, files, workers, require_stamp(stamp), evidence, memory)
     plan = team_plan(project, root, goal, area)
     session.update(id=uuid4().hex, createdAt=now(), checks=plan["checks"], objective=plan["objective"])
     base = folder(project, session["id"])
@@ -128,7 +128,7 @@ def _context(session, row, sender):
     idle(row)
     profile_for(row)
     sources = team_git.read(row["tree"], session["files"])
-    payload = dict(sources=sources, history=history(row))
+    payload = dict(sources=sources, history=history(row), briefing=session.get("briefing", []))
     if sender is not None:
         other = member(session, sender)
         idle(other, applied=True)

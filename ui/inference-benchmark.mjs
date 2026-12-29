@@ -131,6 +131,7 @@ try {
   await role("checkbox", /I approve/).click()
   await button("Run benchmark").click()
   await heading("Benchmark results")
+  await button("Plan with team").waitFor()
   await role("table", "Benchmark measurements").waitFor()
   await page.getByText("2 regressions", { exact: true }).waitFor()
   assert.equal(calls.length, 34)

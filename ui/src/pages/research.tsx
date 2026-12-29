@@ -217,6 +217,21 @@ export default function ResearchPage({ project, intent, passage, consumed }: {
   }, [page, detail, reportId, action.going, action.clear])
 
   useEffect(() => {
+    if (page !== "research" || !reportId || (detail !== "paper" && detail !== "post")) return
+    const entries = detail === "paper" ? data : savedPosts
+    if (!entries && !(detail === "paper" ? problem : postsProblem)) return
+    // Resolve locally only. Other open documents and unsaved notes stay in their tabs.
+    const source = entries?.find(row => row.id === reportId)
+    if (source && "hasPage" in source && !source.hasPage) {
+      height.current = window.scrollY
+      setOpened(source, { kind: "post", sourceId: source.id, title: source.title, mode: "summary",
+        url: source.url, quote: source.summary, section: "Summary", page: null, context: "" })
+    } else if (source) open(source)
+    else toast.error("This source is no longer available in the local library.")
+    location.replace(at("research"))
+  }, [page, detail, reportId, data, savedPosts, problem, postsProblem])
+
+  useEffect(() => {
     if (page !== "research" || !reportId || (detail !== "report" && detail !== "question")) return
     if (opened) {
       toast.info("Return from the reader to open the selected " + detail + ".")

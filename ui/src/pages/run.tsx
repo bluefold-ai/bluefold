@@ -1,3 +1,4 @@
+import { PlanWithTeam } from "@/parts/team-launch"
 import { ProjectResearch } from "@/parts/project-research"
 import { useNativeWindows } from "@/platform"
 import { useEffect, useRef, useState } from "react"
@@ -63,6 +64,11 @@ export default function RunPage({ project, name, runs, onChange }: { project: st
         <PageHeader
           title={name}
           actions={<>
+            {over(run.state) && <PlanWithTeam intent={{ area: "training", sourceId: "run:" + name,
+              goal: (state === "failed" || state === "stopped" ? "Find why the training run stopped. Propose the smallest change that allows it to finish."
+                : practice?.matches != null ? "Improve practice accuracy without losing existing correct answers."
+                : "Check whether a single training change reduces validation loss.") +
+                " Keep the seed and practice split fixed. Reserve held-out data for final evaluation." }} />}
             {state === "finished" && run.origin === "made here" && !run.exported && <ProjectResearch project={project} lane="training" baseline={run.run} />}
             {state === "finished" && run.origin === "made here" && <Button asChild variant="outline"><a href={compareRuns(run, runs)}>Compare runs</a></Button>}
             {!windows && state === "ready" && run.origin === "made here" && !run.exported && <Button loading={act.going} onClick={() => act.run(async () => { await call("start", { project, run: name }); again() })}><Play aria-hidden="true" />Start training</Button>}

@@ -62,6 +62,7 @@ def browser(path: Path) -> set[str]:
 RELATED = {
     "api": "test_catalog test_server",
     "team_plan": "test_team", "team_store": "test_team", "team_worker": "test_team test_team_terminal",
+    "team_trials": "test_team_loop", "team_terminal": "test_team_terminal test_team_loop",
     "cli": "test_catalog test_regression_cli",
     "agent_login": "test_agent_login test_account_routing test_choices",
     "agents": "test_agents test_account_routing test_choices",

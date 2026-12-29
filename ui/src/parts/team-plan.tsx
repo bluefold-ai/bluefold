@@ -6,6 +6,9 @@ import { Input } from "@/components/ui/input"
 import { SegmentedControl, SegmentedControlItem } from "@/components/ui/segmented-control"
 import { Textarea } from "@/components/ui/textarea"
 import type { Area, Team, TeamPlan, TeamPreview, WorkerSpec } from "@/lib/team"
+import { EvidencePicker, type Evidence } from "@/parts/team-evidence"
+import { MemoryPicker, type MemoryRef } from "@/parts/team-memory"
+import type { TeamIntent } from "@/parts/team-launch"
 import { ProblemNote } from "@/parts/state"
 import { areas, identity, matches, provider, Review, selectStyle, Sources } from "@/parts/team-common"
 import { at } from "@/route"
@@ -17,13 +20,13 @@ const examples = {
 }
 
 type NewTeamProps = {
-  project: string; initial: string; initialArea: Area; onStart: (team: Team) => void
+  project: string; initial: string; initialArea: Area; intent?: TeamIntent; onStart: (team: Team) => void
 }
 
 export function NewTeam(props: NewTeamProps) {
   const [root, setRoot] = useState(props.initial)
   const [area, setArea] = useState(props.initialArea)
-  const [goal, setGoal] = useState("")
+  const [goal, setGoal] = useState(props.intent?.goal ?? "")
   const [plan, setPlan] = useState<TeamPlan>()
   const action = useAction()
   const pick = window.bluefoldChooseAgentFolder
@@ -128,7 +131,9 @@ function FilePicker({ plan, files, change }: { plan: TeamPlan; files: string[]; 
   </section>
 }
 
-function Plan({ project, area, goal, plan, back, onStart }: NewTeamProps & { area: Area; goal: string; plan: TeamPlan; back: () => void }) {
+function Plan({ project, area, goal, plan, back, onStart, intent }: NewTeamProps & { area: Area; goal: string; plan: TeamPlan; back: () => void }) {
+  const [evidence, setEvidence] = useState<Evidence[]>([])
+  const [memory, setMemory] = useState<MemoryRef[]>([])
   const [workers, setWorkers] = useState(plan.workers)
   const [files, setFiles] = useState(plan.selected)
   const [review, setReview] = useState<{ preview: TeamPreview; refine: boolean }>()
@@ -136,7 +141,7 @@ function Plan({ project, area, goal, plan, back, onStart }: NewTeamProps & { are
   const codex = useCall<AgentAccountsState>("agent_accounts", { agent: "codex" })
   const claude = useCall<AgentAccountsState>("agent_accounts", { agent: "claude" })
   const accounts = { codex: codex.data, claude: claude.data }
-  const request = { project, root: plan.root, head: plan.head, goal, area, files, workers }
+  const request = { project, root: plan.root, head: plan.head, goal, area, files, workers, evidence: evidence.map(({ id, stamp }) => ({ id, stamp })), memory }
   const valid = (files.length > 0 || !workers.some(w => w.edit)) && workers.every(w => w.role.trim() && w.instruction.trim())
   const preview = (refine: boolean) => void action.run(async () => {
     setReview({ preview: await call<TeamPreview>("team_preview", request), refine })
@@ -170,6 +175,8 @@ function Plan({ project, area, goal, plan, back, onStart }: NewTeamProps & { are
             <a className="text-xs text-action-ink hover:underline focus-ring" href={at("agents")}>Manage accounts</a>
           </div>
           <aside className="grid min-w-0 gap-5">
+            <EvidencePicker project={project} area={area} intent={intent} value={evidence} change={setEvidence} />
+            <MemoryPicker project={project} area={area} value={memory} onChange={setMemory} />
             <FilePicker plan={plan} files={files} change={setFiles} />
             <div className="border-t pt-4">
               <h2 className="font-medium">How to verify</h2>
@@ -186,8 +193,8 @@ function Plan({ project, area, goal, plan, back, onStart }: NewTeamProps & { are
       <Button disabled={!valid || action.going} onClick={() => preview(false)}>Review plan<ArrowRight /></Button>
     </div>
     {review && <Review title={review.refine ? "Refine the plan with " + first : "Review your team"}
-      description={review.refine ? "Send the goal, assignments and files to " + first + " for revised instructions. You can edit them before starting. Usage charges may apply."
-        : "Each agent receives the goal, its task and the selected files. Edits stay in separate worktrees until you apply them. Usage charges may apply."}
+      description={review.refine ? "Send the goal, assignments, selected context and files to " + first + " for revised instructions. You can edit them before starting. Usage charges may apply."
+        : "Each agent receives the goal, its task and the selected context and files. Edits stay in separate worktrees until you apply them. Usage charges may apply."}
       confirm={review.refine ? "Refine plan" : "Start team"} cancel={() => setReview(undefined)}
       consent={review.refine ? undefined : "I approve sending these tasks and files to the selected agents."}
       submit={async () => {

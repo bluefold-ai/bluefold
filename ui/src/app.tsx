@@ -21,6 +21,7 @@ import { WorkspaceMemory } from "@/parts/workspace-memory"
 import { QuickOpen } from "@/parts/quick-open"
 import { codeRoute, useWorkspace, workspaceId, WorkspaceNav, type Workspace } from "@/parts/workspaces"
 import type { ResearchAction, ResearchLaunch } from "@/parts/assistance"
+import { TeamLaunch, type TeamIntent } from "@/parts/team-launch"
 import { CodeLaunch, type CodeIntent } from "@/parts/code-launch"
 import type { Handoff } from "@/pages/examples"
 import { HomePage, TrainingHome } from "@/pages/home"
@@ -202,6 +203,7 @@ export function App() {
   const [researchIntent, setResearchIntent] = useState<{ project: string | null; intent: ResearchLaunch }>()
   const [passage, setPassage] = useState<{ project: string | null; excerpt: ExcerptInput }>()
   const [editors, setEditors] = useState<{ project: string | null; workspace: Workspace; intent: CodeIntent; session: number }[]>([])
+  const [launch, setLaunch] = useState<{project: string | null; intent: TeamIntent; seq: number}>()
   const [visitedTeam, setVisitedTeam] = useState(false)
   const [visitedResearch, setVisitedResearch] = useState(false)
   const [handoff, setHandoff] = useState<Handoff | null>(null)
@@ -217,6 +219,7 @@ export function App() {
   const next = page === "code" ? codeRoute(workspace) : page === "benchmark" && detail === "optimize" ? [nextPage, detail] : [nextPage]
   const { data: projects, problem, reload } = useCall<Project[]>("projects")
   const project = projects?.[0]?.folder ?? null
+  useEffect(() => { setLaunch(current => current?.project === project ? current : undefined) }, [project])
   // Keep each project's in-memory tasks and undo handles private to its own workspace.
   function editCode(intent: CodeIntent) {
     const target = intent.experiment?.workspace ?? "agent"
@@ -274,6 +277,10 @@ export function App() {
     <NativeWindows value={windows}>
       <WorkspaceMemory project={project}>
       <AgentProvider>
+      <TeamLaunch value={intent => {
+        setLaunch(previous => ({ project, intent, seq: (previous?.seq ?? 0) + 1 }))
+        go("team")
+      }}>
       <CodeLaunch value={editCode}>
       <TooltipProvider><SidebarProvider collapsed={collapsed} onCollapsedChange={sidebarCollapsed => update({ sidebarCollapsed })}>
         <UpdateProvider training={!!runs?.some(run => going(run.state) && !run.computer && run.origin === "made here")}>
@@ -325,7 +332,8 @@ export function App() {
                   <CodePage {...editor} />
                 </RetainedView>)}
                 {(visitedTeam || page === "team") && <RetainedView mode={page === "team" ? "visible" : "hidden"}>
-                  <TeamPage key={project} project={project} workspace={workspace} />
+                  <TeamPage key={JSON.stringify([project, launch?.seq])} project={project} workspace={workspace}
+                    intent={launch?.project === project ? launch.intent : undefined} />
                 </RetainedView>}
                 {page === "research" || page === "code" || page === "team" ? null
                   : page === "cycle" ? <CyclePage key={JSON.stringify([project, detail, route[2], route[3]])} stage={detail === "workflow" || detail === "test" || detail === "experiment" || detail === "results" ? detail : stageFor(detail).id} focus={route[2]} project={project} runs={runs ?? []} research={research} />
@@ -365,6 +373,7 @@ export function App() {
         </UpdateProvider>
       </SidebarProvider></TooltipProvider>
       </CodeLaunch>
+      </TeamLaunch>
       </AgentProvider>
       </WorkspaceMemory>
     </NativeWindows>

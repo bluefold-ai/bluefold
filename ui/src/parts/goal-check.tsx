@@ -16,6 +16,10 @@ function outcome({ baseline, candidate }: Comparison) {
 export function CheckSummary({ worker, stamp }: { worker: Worker; stamp: string }) {
   const latest = worker.comparisons?.[0]
   const match = latest?.stamp === stamp
+  const kept = worker.loop?.keptStamp === stamp && worker.loop.state === "kept"
+  if (kept && !match) return <div className="border-b px-3 py-2 text-xs text-muted-foreground">
+    Setting verified against the prior worktree. Compare this full patch with the original commit in Terminal.
+  </div>
   return <div className={cn("border-b px-3 py-2 text-xs [overflow-wrap:anywhere]",
     !match || latest.candidate.code ? "text-warning" : "text-success")}>
     {match ? <>{outcome(latest)} <code className="text-muted-foreground">{latest.command}</code></>

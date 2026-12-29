@@ -1,3 +1,4 @@
+import { PlanWithTeam } from "@/parts/team-launch"
 import { ReadingOutcome } from "@/parts/reading-advisor"
 import { useEffect, useState } from "react"
 import { ArrowLeftRight, ArrowRight, ChevronRight, FolderOpen, FolderPlus, Square, Trash2 } from "lucide-react"
@@ -535,6 +536,11 @@ function Saved({ project, id }: { project: string; id: string }) {
           <ChevronRight aria-hidden className={showSettings ? "rotate-90" : undefined} />Run settings
         </Button>}
         <Button size="sm" variant="ghost" asChild><a href={at("experiments", "inference")}>All experiments</a></Button>
+        {!active && !data.stale && <PlanWithTeam intent={{ area: "inference", sourceId: data.id,
+          goal: (data.state !== "done" ? "Diagnose the interrupted benchmark and propose a reproducible retry."
+            : data.summary?.regressed ? "Recover the regressed answers before tuning throughput."
+            : "Reduce P95 latency and improve successful requests per second without reducing answer quality.") +
+            " Retest with the same workload, concurrency and warmup." }} />}
         {!windows && data.state === "done" && !data.stale && <ProjectResearch project={project} lane="inference" baseline={data.id} />}
         {!windows && !active && !data.readingMethod && <Button size="sm" variant="outline" asChild><a href={at("benchmark", "copy", id)}>Run again</a></Button>}
       </>} />

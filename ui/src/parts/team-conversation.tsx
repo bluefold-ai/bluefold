@@ -21,6 +21,10 @@ function Event({ event, agent }: { event: TeamEvent; agent: string }) {
     </div>
     <p className="whitespace-pre-wrap">{text}</p>
   </div>
+  if (type === "experiment") return <details className="text-xs text-muted-foreground">
+    <summary className="cursor-pointer rounded-sm focus-ring">{text.split("\n")[0]}</summary>
+    <p className="mt-1">{text.split("\n")[1]}</p>
+  </details>
   if (type === "command") return <code className="block text-xs whitespace-pre-wrap">$ {text}</code>
   return <p className={cn("text-xs whitespace-pre-wrap text-muted-foreground", type === "error" && "text-destructive")}>{text}</p>
 }
@@ -135,7 +139,7 @@ export function Conversation({ project, team, worker, refresh }: TaskProps) {
             </>}
           </div>
         </div>}
-      {worker.terminal?.running && <p className="text-xs text-muted-foreground">Wait for the command to finish or stop it in Terminal.</p>}
+      {worker.terminal?.running && <p className="text-xs text-muted-foreground">Wait for the command to finish or stop it in {worker.terminal.loop ? "Optimize" : "Terminal"}.</p>}
     </div>
     {turn && <Review title={turn.action === "send" ? "Review follow-up" : "Resume this task?"}
       description={name + " will receive the task context, previous turns and files shown below. This starts a new request and may incur charges."}
@@ -150,7 +154,7 @@ export function Conversation({ project, team, worker, refresh }: TaskProps) {
       {!!turn.preview.history?.length && <details>
         <summary className="cursor-pointer font-medium focus-ring">Recent messages · {turn.preview.history.length}</summary>
         {turn.preview.history.map((item, index) => <p key={index} className="mt-2 whitespace-pre-wrap">
-          <strong>{item.type === "agent" ? provider[worker.agent] : "You"}</strong> · {item.text}
+          <strong>{item.type === "agent" ? provider[worker.agent] : item.type === "experiment" ? "Bluefold" : "You"}</strong> · {item.text}
         </p>)}
       </details>}
       {turn.preview.handoff && <div>

@@ -41,6 +41,20 @@ Use **Steer** for a live correction when available, or **Queue** to send another
 
 Use **Terminal** for local checks. **Compare versions** runs the same command on clean copies of the original commit and the proposed patch. Pick a reproducible test and review its output. On your next goal in this project and checkout, expand **Previous checks** to reuse a command after reviewing its earlier result. A passing exit code alone cannot prove a speed or quality improvement. Shell commands have your local permissions and can affect files outside the worktree. Output remains in the local session. Look at **Changes** before applying the diff. Undo works while the applied files and base revision still match. Delete a team only when you no longer need its local history, pending files and undo action.
 
+### From a finding to a repeatable result
+
+Choose **Plan with team** from a reading selection, an agent trace, a benchmark or a training result. The goal is editable. In **Project evidence**, review the source summary and add any other relevant records. **Project memory** lets you include a few earlier results. Check the exact text in the preview before sending.
+
+In **Optimize**, choose a numeric setting such as `max_retries` and enter alternatives. Give Bluefold a repeatable command for this project, such as `python3 evaluate.py`. The command must finish with exit code 0 even if some cases fail. It can print diagnostics before its final JSON line.
+
+```json
+{"p95_ms":145,"cases":{"correct_route":true,"timeout":false}}
+```
+
+Use stable case IDs and identical inputs. Failures to run or parse a check can use the shared retry allowance. A valid regression stays recorded. The assigned agent can choose the next value using aggregate measurements, or Bluefold can search locally. Commands run with your permissions. A time limit cannot cap charges from an external service. Use local checks or configure separate spending limits.
+
+Review the repeat measurements before keeping a value. Two consistent measurements provide a useful check, but variable workloads still need representative samples. **Memory** keeps results and notes after team deletion. Share a confirmed method to offer its direction as a hypothesis to another project on this device. The receiving project needs its own baseline and verification.
+
 ## Edit code with an agent
 
 In a source build on macOS, Linux or WSL 2, open **Code** in **Agent**, **Inference** or **Post-training**. For kernel and training changes, see [Code experiments](#code-experiments). Choose a local source folder, with or without Git. If you have already detected your app, choose **Edit code** to use that folder. Starting from a saved change plan fills in the request for you.

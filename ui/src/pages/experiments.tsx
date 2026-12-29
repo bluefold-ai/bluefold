@@ -1,3 +1,4 @@
+import { experimentIntent, PlanWithTeam } from "@/parts/team-launch"
 import { ReadingReuse } from "@/parts/reading-reuse"
 import { ProjectResearch } from "@/parts/project-research"
 import { useEffect, useRef, useState } from "react"
@@ -87,6 +88,8 @@ function Details({ row, busy, organize }: { row: Experiment; busy: boolean; orga
       {destinations(row).map(([text, href], i) => <Button key={href} size="sm" variant="ghost" className={i ? undefined : "-ml-2.5 text-action-ink"} asChild>
         <a href={href}>{text}{!i && <ArrowUpRight />}</a>
       </Button>)}
+      {!row.archived && (["review", "decided", "attention"].includes(row.status) || row.status === "planned" && row.kind === "plan") &&
+        <PlanWithTeam intent={experimentIntent(row.workspace, row.id, kinds[row.kind].toLowerCase(), row.status === "attention")} />}
       <div className="flex flex-wrap gap-1 @md:ml-auto [&>button]:text-muted-foreground">
         {!row.archived && <Button size="sm" variant="ghost" disabled={busy} onClick={() => organize(row.pinned ? "unpin" : "pin")}>
           {row.pinned ? <><PinOff />Unpin</> : <><Pin />Pin</>}

@@ -28,9 +28,18 @@ def event(row, kind, text):
     row["events"].append(dict(type=kind, text=text, at=now()))
 
 
+def remember(session, row, comparison):
+    from . import team_memory
+
+    try:
+        team_memory.record(session, row, comparison)
+    except (Problem, OSError) as error:
+        event(row, "error", f"Could not save to project memory. {error}")
+
+
 def history(row):
     """Preview and prompt share the exact same conversation. Never forward shell output."""
-    return [dict(type=e["type"], text=e["text"]) for e in row["events"] if e["type"] in ("user", "agent", "steer")][-12:]
+    return [dict(type=e["type"], text=e["text"]) for e in row["events"] if e["type"] in ("user", "agent", "steer", "experiment")][-12:]
 
 
 def member(session, worker):
@@ -94,6 +103,8 @@ def _recover(session):
             changed = True
         if row["terminal"] and row["terminal"]["running"] and _lost(row["terminalJob"]):
             row["terminal"]["running"] = False
+            if row["terminal"].get("loop"):
+                row["loop"].update(state="failed", reason="Experiment interrupted. Review the finished checks before starting again.")
             event(row, "error", "Terminal interrupted. Check the worktree before running again.")
             try:
                 for tree in scratch(row):
@@ -171,4 +182,4 @@ def view(session):
         fields = {k: v for k, v in row.items() if k not in _PRIVATE}
         rows.append(dict(fields, pending=[s["text"] for s in row["steers"]]))
     return dict(summary(session), workers=rows, files=session["files"], branch=session["branch"], head=session["head"],
-                objective=session["objective"], checks=session["checks"], createdAt=session["createdAt"])
+                briefing=session.get("briefing", []), objective=session["objective"], checks=session["checks"], createdAt=session["createdAt"])

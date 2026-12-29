@@ -279,7 +279,7 @@ export function Reader({ project, paper, saved, back, refresh, save, anchor, onC
   })
   useTabClose(tabClose, leave, work.going)
   const { details, setDetails, trigger, assistant } = useReadingAssistant({
-    project, source: paper, container: mode === "overview" ? abstract : reader, pdf: pdf ? readerPdf : undefined,
+    project, source: paper, savedSource: saved?.id === paper.id, container: mode === "overview" ? abstract : reader, pdf: pdf ? readerPdf : undefined,
     mode: mode === "overview" ? "abstract" : mode, onClip, onNote,
   }, mode !== "overview" && !!paper.guide && paper.ref !== saved?.ref)
   const leaving = <Button aria-label="Back" variant="ghost" size="sm" disabled={work.going && !fetching} onClick={leave}><ArrowLeft /><span className="reader-label">Back</span></Button>
@@ -452,7 +452,7 @@ export function PostReader({ project, post, saved, back, refresh, save, anchor, 
   })
   useTabClose(tabClose, leave, work.going)
   const { details, setDetails, trigger, assistant } = useReadingAssistant({
-    project, source: post, container: showSummary ? summary : reader, mode: showSummary ? "summary" : "post", onClip, onNote,
+    project, source: post, savedSource: saved?.id === post.id, container: showSummary ? summary : reader, mode: showSummary ? "summary" : "post", onClip, onNote,
   })
   return <div ref={reader} data-pane="full" className={pane}>
     <ReadingPane key={showSummary ? "summary" : "post"} title={post.title} progress={progress}

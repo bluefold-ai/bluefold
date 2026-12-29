@@ -7,6 +7,7 @@ import { tmpdir } from "node:os"
 import { join, resolve } from "node:path"
 import { fileURLToPath } from "node:url"
 import { chromium } from "playwright"
+import { checkMemory } from "./team-memory-check.mjs"
 
 const root = fileURLToPath(new URL("../", import.meta.url))
 const home = realpathSync(mkdtempSync(join(tmpdir(), "bluefold-team-")))
@@ -88,7 +89,10 @@ from bluefold import agent_accounts, agents, api, server
 agents.listing = lambda: []
 server.WEB = Path(os.environ["TEST_WEB"])
 agent_accounts.add("codex", "Engineering")
-api.make_project("Team tests")
+project = api.make_project("Team tests")["folder"]
+api.example_traces(project)
+preview = api.inference_preview(project, "1.7", "1.8")
+api.save_inference_comparison(project, "1.7", "1.8", preview["stamp"])
 server.serve(port=0, browser=False)
 `], { cwd: home, env, stdio: ["ignore", "pipe", "inherit"] })
 
@@ -131,6 +135,8 @@ try {
   await click("Plan with Bluefold")
   assert.ok(await field("Select inference.py").isChecked())
   assert.ok(!await field("Select notes.md").isChecked())
+  await page.locator("summary").filter({hasText: "Project evidence"}).first().click()
+  await page.getByRole("checkbox", { name: /^Include evidence Inference comparison/ }).first().check()
   await click("Add agent")
   await field("Role 3").fill("Output reviewer")
   await field("Instructions 3").fill("Check that output quality stays the same.")
@@ -145,6 +151,7 @@ try {
   await click("Review plan")
   assert.ok(await button("Start team").isDisabled())
   assert.equal(requests().length, 1)
+  assert.match(requests()[0].prompt.briefing[0].context, /1 regressed/)
   await page.getByRole("checkbox", { name: /^I approve/ }).check()
   await click("Start team")
   await shown("Inspecting inference.py")
@@ -211,15 +218,35 @@ try {
   await shown("Inspecting local changes")
   await click("Stop")
   await shown("Stopped")
+  await click("Optimize")
+  await page.waitForFunction(() => document.querySelector('[aria-label="Candidate values"]')?.value === "2, 8, 16")
+  await field("Candidate values").fill("2, 8")
+  await field("Check command").fill(String.raw`n=$(awk '{print $3}' inference.py)
+echo "{\"p95_ms\":$n,\"cases\":{\"first\":true,\"second\":true}}"`)
+  await click("Review experiment")
+  await page.getByRole("checkbox", { name: /^I approve/ }).check()
+  const beforeRuns = requests().length
+  await click("Start experiment")
+  await page.getByText("Verified on repeat", { exact: true }).waitFor({ timeout: 45000 })
+  assert.equal(requests().length, beforeRuns)
+  await shot("team-lab")
+  await checkMemory(page)
+  await shot("team-memory")
   await click("New goal")
   await field("Goal").waitFor()
+  await page.getByRole("radio", { name: "Inference", exact: true }).click()
   await field("Goal").fill("Check a later change in inference.py")
   await field("Source folder").fill(repo)
   await click("Plan with Bluefold")
+  await page.getByText("Project memory", { exact: true }).first().click()
+  await page.getByLabel("Search memory", { exact: true }).filter({ visible: true }).fill("Review warmup")
+  await page.getByRole("checkbox", { name: /^Include Lower P95/ }).first().check()
   await click("Review plan")
+  await page.getByRole("dialog").getByText(/Review warmup before the next run/).waitFor()
   await page.getByRole("checkbox", { name: /^I approve/ }).check()
   await click("Start team")
   await shown("Compare P95 at the same concurrency.")
+  assert.ok(requests().some(r => r.prompt.briefing?.some(b => b.kind === "memory" && b.context.includes("Review warmup"))))
   await click("Terminal")
   await page.getByText("Previous checks", { exact: true }).click()
   await click("Use command")
@@ -249,7 +276,7 @@ try {
   assert.ok(sent.some(r => r.provider === "claude" && r.prompt.handoff))
   assert.doesNotMatch(JSON.stringify(sent), /private notes|local-only/)
   assert.deepEqual(errors, [])
-  console.log("Passed local planning, approved refinement, three workers, pause/resume/stop, steer/queue, handoff, file editing, terminal, paired checks, apply/undo and recovery.")
+  console.log("Passed local planning, approved refinement, three workers, pause/resume/stop, steer/queue, handoff, file editing, terminal, paired checks, apply/undo, optimization, protected memory and recovery.")
 } catch (error) {
   if (page) console.error((await page.locator("body").innerText()).slice(-2000))
   throw error

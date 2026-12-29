@@ -1,3 +1,4 @@
+import { PlanWithTeam } from "@/parts/team-launch"
 import { useEffect, useState } from "react"
 import { ArrowLeftRight, ChevronRight, RefreshCw } from "lucide-react"
 import { call, useAction, useCall, type Run } from "@/api"
@@ -286,7 +287,13 @@ function Saved({ project, id }: { project: string; id: string }) {
     <section className="grid min-w-0 gap-2">
       <SectionHeader title={decisions[data.decision]}
         description={(comparison.baseline ?? "Base model") + " → " + comparison.candidate + " · " + new Date(data.created).toLocaleString("en")}
-        actions={<Button variant="outline" size="sm" asChild><a href={at(...route(comparison.candidate, comparison.baseline))}>Compare again</a></Button>} />
+        actions={<>
+          {!stale && <PlanWithTeam intent={{ area: "training", sourceId: "training-review:" + id,
+            goal: (comparison.practice.regressed ? "Recover the practice cases that regressed while retaining the fixes."
+              : "Use this review to identify the next training setting to test.") +
+              " Compare against the same practice examples and protect the held-out test set." }} />}
+          <Button variant="outline" size="sm" asChild><a href={at(...route(comparison.candidate, comparison.baseline))}>Compare again</a></Button>
+        </>} />
       {data.note && <p className="whitespace-pre-wrap">{data.note}</p>}
       {stale ? <p className="text-warning">The original evidence changed or is unavailable. These figures describe the saved review. Compare again to inspect current answers.</p>
         : <p className="text-muted-foreground">This review records a practice decision only. Held-out results are separate.</p>}

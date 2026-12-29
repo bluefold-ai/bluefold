@@ -6,18 +6,18 @@ import signal
 import subprocess
 import sys
 import time
-from contextlib import suppress
+from contextlib import contextmanager, suppress
 from pathlib import Path
 
 from . import team_git
 from .engine import Problem, tasks
 from .engine.files import now
-from .team_store import changes, event, load, member, transaction
+from .team_store import changes, event, load, member, remember, transaction
 
 _LIMIT = 32768
 
 
-def _command(command, tree, check, publish):
+def _command(command, tree, check, publish, *, limit=_LIMIT):
     env = {name: os.environ[name] for name in ("HOME", "PATH", "LANG", "TMPDIR", "USER", "SHELL") if name in os.environ}
     env.update(PYTHONDONTWRITEBYTECODE="1", TERM="dumb", NO_COLOR="1")
     check()
@@ -44,10 +44,11 @@ def _command(command, tree, check, publish):
                     break
                 if not chunk:
                     break
-                output = (output + chunk)[-_LIMIT:]
+                output = (output + chunk)[-limit:]
             if output:
-                buf = (buf + output)[-_LIMIT:]
-                publish(buf.decode("utf-8", "replace"))
+                buf = (buf + output)[-limit:]
+                if publish:
+                    publish(buf.decode("utf-8", "replace"))
             if done:
                 return dict(code=proc.returncode, output=buf.decode("utf-8", "replace"),
                             seconds=round(time.monotonic() - start, 3))
@@ -58,6 +59,21 @@ def _command(command, tree, check, publish):
         proc.wait()
         proc.stdout.close()
         proc.stdin.close()
+
+
+@contextmanager
+def checkout(session, row, task, name):
+    """Track each disposable worktree so recovery can clean it after process loss."""
+    fresh = str(Path(row["tree"]).parent / (task.id + "-" + name))
+    with transaction(session["project"], session["id"], recover=False) as active:
+        member(active, row["id"]).setdefault("scratch", []).append(Path(fresh).name)
+    team_git.create(session["root"], session["head"], fresh)
+    try:
+        yield fresh
+    finally:
+        team_git.remove(session["root"], fresh)
+        with transaction(session["project"], session["id"], recover=False) as active:
+            member(active, row["id"])["scratch"].remove(Path(fresh).name)
 
 
 def _paired(session, row, task, command, check, publish):
@@ -72,11 +88,7 @@ def _paired(session, row, task, command, check, publish):
     results = dict(stamp=preview["stamp"], command=command, at=now())
     for name in ("baseline", "candidate"):
         check()
-        fresh = str(Path(tree).parent / (task.id + "-" + name))
-        with transaction(session["project"], session["id"], recover=False) as active:
-            member(active, row["id"]).setdefault("scratch", []).append(Path(fresh).name)
-        team_git.create(session["root"], head, fresh)
-        try:
+        with checkout(session, row, task, name) as fresh:
             if name == "candidate":
                 team_git.edit(fresh, patch)
                 if team_git.diff(fresh, head)["diff"] != preview["diff"]:
@@ -84,10 +96,6 @@ def _paired(session, row, task, command, check, publish):
             task.tell(reason=f"Checking {name}")
             publish("Running " + name + "…")
             results[name] = _command(command, fresh, check, publish)
-        finally:
-            team_git.remove(session["root"], fresh)
-            with transaction(session["project"], session["id"], recover=False) as active:
-                member(active, row["id"])["scratch"].remove(Path(fresh).name)
     if team_git.diff(tree, head)["stamp"] != preview["stamp"]:
         raise Problem("The worktree changed during the check. Compare again.", "changed")
     return results
@@ -107,7 +115,7 @@ def run(task, project, id, worker):
                 raise tasks.Cancelled
             row["terminal"]["output"] = text
 
-    result = comparison = None
+    result = comparison = experiment = None
     reason = "Command interrupted"
     try:
         session = load(project, id)
@@ -115,7 +123,12 @@ def run(task, project, id, worker):
         check()
         terminal = row["terminal"]
         command = terminal["command"]
-        if "stamp" in terminal:
+        if terminal.get("loop"):
+            from . import team_loop
+
+            experiment = row["loop"]
+            result, reason = team_loop.run(session, row, task, check)
+        elif "stamp" in terminal:
             comparison = _paired(session, row, task, command, check, publish)
             result = comparison["candidate"]
             reason = f"Baseline exit {comparison['baseline']['code']} · Candidate exit {result['code']}"
@@ -134,9 +147,17 @@ def run(task, project, id, worker):
             row = member(session, worker)
             if row["terminalJob"] == task.id:
                 row["terminal"].update(running=False, **(result or {}))
+                if row["terminal"].get("loop"):
+                    if experiment:
+                        row["loop"] = experiment
+                    if not result:
+                        row["loop"].update(state="stopped" if row["terminalStop"] else "failed", reason=reason, winner=None)
+                    elif experiment:
+                        event(row, "experiment", team_loop.report(experiment))
                 if not result:
                     row["terminal"]["output"] += "\n" + reason
                 if comparison:
+                    remember(session, row, comparison)
                     row["comparisons"] = [comparison, *row.get("comparisons", [])][:5]
                 event(row, "output" if result else "error", reason)
                 changes(session, row)

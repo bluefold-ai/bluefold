@@ -227,7 +227,11 @@ from .team import (
     team_status,
     team_terminal,
 )
+from .team_evidence import team_evidence
+from .team_loop import keep_team_trial, start_team_loop
+from .team_memory import team_memory, team_memory_action
 from .team_plan import team_plan, team_preview, team_refine
+from .team_trials import team_loop_preview, team_settings
 from .tool_inventory import tool_inventory, tool_support
 from .training_adapter import training_adapter
 from .training_audit import review_training_data, training_data_audit
@@ -267,6 +271,7 @@ from .workflows import run_workflow, workflow_preview, workflow_stability, workf
 from .zotero import zotero_library
 
 __all__ = [
+    "team_evidence", "team_memory", "team_memory_action", "team_settings", "team_loop_preview", "start_team_loop", "keep_team_trial",
     "archive_team", "save_team_file", "start_team", "team_check_history", "team_context", "team_control", "team_diff", "team_file",
     "team_files", "team_list", "team_patch", "team_status", "team_terminal", "team_plan", "team_preview", "team_refine",
     "project_experiments", "organize_experiment", "inference_versions", "inference_preview", "inference_comparison", "save_inference_comparison",

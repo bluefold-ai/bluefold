@@ -1,3 +1,4 @@
+import { passageIntent, PlanWithTeam } from "@/parts/team-launch"
 import "@/styles/reading-assistant.css"
 import { lazy, Suspense, useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type RefObject } from "react"
 import { AlignLeft, ArrowUp, BookPlus, Bot, ChevronDown, Ellipsis, FlaskConical, Highlighter, Languages, LocateFixed, MessageSquareText, NotebookPen, RotateCcw, TextQuote, X } from "lucide-react"
@@ -22,6 +23,7 @@ import { useNativeWindows } from "@/platform"
 
 type Source = ReaderSource & Pick<EvidenceProps, "onClip"> & {
   project: string | null
+  savedSource?: boolean
   onNote?: (text: string) => boolean
 }
 type Turn = { question: string; answer: string; by: string; recipient: string; context?: SharedDocument }
@@ -498,6 +500,7 @@ function Assistant(props: Source & {
               disabled={!!pending} onClick={() => suggest(text)}><Icon />{label}</Button>)}
             {!excerpt.parts && <Button type="button" variant="outline" size="sm" className="gap-1 px-1.5"
               disabled={!!pending} onClick={() => props.plan(excerpt)}><FlaskConical />Try in project</Button>}
+            {props.project && !excerpt.parts && <PlanWithTeam intent={passageIntent(excerpt, !!props.savedSource)} disabled={!!pending} />}
           </div>}
       </>}
       {turns.map(({ question, answer, by, context }, i) => <section key={i} data-exchange className="mt-5 grid gap-2">

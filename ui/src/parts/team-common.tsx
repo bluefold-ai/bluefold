@@ -4,6 +4,7 @@ import { useAction } from "@/api"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import type { Team, TeamPreview, Worker, WorkerSpec } from "@/lib/team"
+import { Briefing } from "@/parts/team-evidence"
 import { ProblemNote } from "@/parts/state"
 
 export const provider = { codex: "Codex", claude: "Claude Code" }
@@ -18,6 +19,13 @@ export const identity = (w: WorkerSpec, account: string) =>
 export type TaskProps = { project: string; team: Team; worker: Worker; refresh: () => void }
 
 export function Sources({ preview }: { preview: TeamPreview }) {
+  return <>
+    <Briefing items={preview.briefing} />
+    <SourceTexts preview={preview} />
+  </>
+}
+
+function SourceTexts({ preview }: { preview: TeamPreview }) {
   if (!Object.keys(preview.sources).length) return <p className="text-muted-foreground">No source files shared.</p>
   return <div className="divide-y rounded-lg border">
     {Object.entries(preview.sources).map(([path, text]) => <details key={path} className="group">

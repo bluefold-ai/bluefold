@@ -1,3 +1,4 @@
+import { libraryIntent, PlanWithTeam } from "@/parts/team-launch"
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react"
 import { Archive, ArchiveRestore, ArrowLeft, BookOpen, Bookmark, BookmarkCheck, ChevronDown, ChevronUp, ExternalLink, FileText, Highlighter, ListPlus, PanelLeftClose, PanelLeftOpen, Rss } from "lucide-react"
 import { useWorkspaceField } from "@/parts/workspace-memory"
@@ -47,7 +48,7 @@ function Preview({ source, props, back, navigation }: { source: Entry; props: Pr
   const paper = "ref" in source
   const mode = paper ? "abstract" : "summary"
   const { trigger, assistant, setDetails } = useReadingAssistant({
-    project: props.project, source, container: body, mode, onClip: props.clip,
+    project: props.project, source, savedSource: saved?.id === source.id, container: body, mode, onClip: props.clip,
   })
   const text = paper ? source.abstract : source.summary
   const url = paper ? "https://arxiv.org/abs/" + source.id : source.url
@@ -73,6 +74,8 @@ function Preview({ source, props, back, navigation }: { source: Entry; props: Pr
             <Button size="sm" disabled={props.disabled} onClick={() => props.open(source)}><BookOpen />Open reader</Button>
             {!isSaved(source, saved) && <Button variant="outline" size="sm" disabled={props.disabled} onClick={() => props.save(source)}><Bookmark />{saved ? "Save guide" : "Save"}</Button>}
             {canAdd(source, saved) && <Button variant="outline" size="sm" disabled={props.disabled} onClick={() => props.add(source)}><ListPlus />Add to study</Button>}
+            {props.project && saved?.id === source.id && text.trim() && !props.plan &&
+              <PlanWithTeam disabled={props.disabled} intent={libraryIntent((paper ? "paper:" : "post:") + source.id, text)} />}
             {props.plan && saved && "ref" in saved && <Button variant="outline" size="sm" onClick={() => props.plan?.(saved)}>Use in plan</Button>}
           </div>
           {props.rate && <div className="flex flex-wrap items-center gap-2 border-y border-border py-2 text-xs">

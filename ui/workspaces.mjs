@@ -60,7 +60,7 @@ try {
   page.on("pageerror", e => errors.push(e.message))
   await page.route("**/*", route => {
     const url = new URL(route.request().url())
-    if (url.origin !== new URL(address).origin || ["/api/start", "/api/improve", "/api/begin", "/api/run_reproduction", "/api/agents"].includes(url.pathname)) {
+    if (url.origin !== new URL(address).origin || ["/api/start", "/api/start_team", "/api/team_refine", "/api/improve", "/api/begin", "/api/run_reproduction", "/api/agents"].includes(url.pathname)) {
       errors.push("Unexpected request to " + url.pathname)
       return route.abort()
     }
@@ -74,6 +74,16 @@ try {
     await page.evaluate(() => document.fonts.ready)
     assert.ok(await page.locator("main").evaluate(el => el.scrollWidth <= el.clientWidth + 1), name)
     if (screens) await page.screenshot({ path: join(screens, name + ".png"), fullPage: true, animations:"disabled" })
+  }
+  async function planWithTeam(area, pattern) {
+    const from = page.url()
+    await button("Plan with team").click()
+    await page.waitForURL(/#\/team$/)
+    await page.getByRole("radio", { name: area, checked: true, exact: true }).waitFor()
+    const goal = await page.getByRole("textbox", { name: "Goal", exact: true }).inputValue()
+    assert.match(goal, pattern)
+    assert.doesNotMatch(goal, /PRIVATE|RF-0|run-0001/)
+    await page.goto(from)
   }
   const choose = name => page.getByRole("menuitemradio", { name, exact: true }).click()
   const workspace = button("Switch workspace")
@@ -115,6 +125,7 @@ try {
   await button("Save comparison").click()
   await heading("Saved comparison").waitFor()
   const saved = page.url()
+  await planWithTeam("Inference", /cost per successful request/)
   await link("All experiments").click()
   await row(/1\.7 → 1\.8/).waitFor()
   assert.equal(await row(/RF-018/).count(), 0)
@@ -127,6 +138,13 @@ try {
   assert.match(await row(/./).first().innerText(), /RF-018/)
   assert.doesNotMatch(await page.locator("main").innerText(), /PRIVATE/)
   await shot("experiments")
+  await planWithTeam("Agent", /change plan/)
+  const experiment = page.url()
+  await link("Inspect case").click()
+  await button("Jump to evidence").waitFor()
+  await planWithTeam("Agent", /protect previous passes/)
+  await page.goto(experiment)
+  await button("Unpin").waitFor()
   const filters = [
     page.getByRole("navigation", { name: "Experiment workspace" }),
     page.getByRole("searchbox", { name: "Search experiments" }),
@@ -176,6 +194,7 @@ try {
   await page.waitForURL(/#\/runs\//)
   await page.getByRole("heading", { level: 1, name: "run-0001", exact: true }).waitFor()
   assert.equal(await workspace.innerText(), "Post-training")
+  await planWithTeam("Model", /held-out data/)
   await link("Experiments").click()
   await row(/Inference comparison/).click()
   await page.setViewportSize({ width: 390, height: 810 })

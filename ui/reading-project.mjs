@@ -1,6 +1,6 @@
 // End-to-end checks with a local blog, regression cases, a loopback model and a synthetic completed job.
 import assert from "node:assert/strict"
-import { spawn } from "node:child_process"
+import { execFileSync, spawn } from "node:child_process"
 import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
@@ -77,6 +77,7 @@ blogs.page = lambda *args: """<html><body><article><h1>Recovering from tool fail
 </article></body></html>"""
 post = api.refresh_reading_list()["posts"][0]
 api.save_post(post["id"])
+(Path.home() / "saved-post").write_text(post["id"])
 api.save_research_question("How can we reduce failures?", excerpt=dict(kind="post", sourceId=post["id"], title=post["title"],
     url=post["url"], mode="summary", quote=post["summary"], context="Private surrounding text", section="Summary", page=None))
 server.serve(port=0, browser=False)
@@ -99,6 +100,10 @@ try {
   page.setDefaultTimeout(10000)
   page.on("pageerror", error => errors.push(error.message))
   await page.route("**/*", route => {
+    if (/\/api\/(start_team|team_refine)$/.test(route.request().url())) {
+      errors.push("Planning called a provider without approval")
+      return route.abort()
+    }
     if (new URL(route.request().url()).origin === new URL(address).origin) return route.continue()
     errors.push("Unexpected request outside Bluefold")
     return route.abort()
@@ -174,6 +179,41 @@ try {
   assert.match(instruction, /concurrency is still 1/)
   assert.doesNotMatch(instruction, /private serving notes|Measure throughput|Recovering from tool failures/)
   await shot("reading-code-review")
+  // Open a saved source by its local evidence route, then move the selected
+  // passage into an editable team goal without a provider call or URL payload.
+  const postId = readFileSync(join(home, "saved-post"), "utf8")
+  await page.goto(address + "#/research/post/" + encodeURIComponent(postId))
+  const passage = page.locator(".post").getByText("Measure throughput at higher request concurrency.", { exact: true })
+  const full = page.getByRole("button", { name: "Read full post" })
+  await full.or(passage).first().waitFor()
+  if (await full.isVisible()) await full.click()
+  await passage.selectText()
+  const assistant = page.getByRole("complementary", { name: "Reading assistant" })
+  await assistant.getByText("Measure throughput at higher request concurrency.", { exact: true }).waitFor()
+  await assistant.getByRole("textbox").fill("Private draft")
+  await assistant.getByRole("button", { name: "Plan with team" }).click()
+  await page.waitForURL(/#\/team$/)
+  await page.getByRole("radio", { name: "Inference", exact: true, checked: true }).waitFor()
+  const teamGoal = await page.getByRole("textbox", { name: "Goal", exact: true }).inputValue()
+  assert.match(teamGoal, /Measure throughput at higher request concurrency/)
+  assert.doesNotMatch(teamGoal, /Private|lab\.example|Verify each answer/)
+  await shot("reading-team-handoff")
+  const repo = join(home, "serving-repo")
+  mkdirSync(repo)
+  const git = (...args) => execFileSync("git", args, { cwd: repo, env })
+  git("init", "-q")
+  writeFileSync(join(repo, "inference.py"), "CONCURRENCY = 1\n")
+  git("add", "inference.py")
+  git("-c", "user.email=test@example.org", "-c", "user.name=Test", "commit", "-qm", "Baseline")
+  await page.getByRole("textbox", { name: "Source folder", exact: true }).fill(repo)
+  await page.getByRole("button", { name: "Plan with Bluefold" }).click()
+  const sources = page.locator("details").filter({ has: page.getByText(/Project evidence/) })
+  await sources.getByRole("checkbox", { name: "Include evidence Recovering from tool failures", checked: true }).waitFor()
+  assert.equal(await sources.getByRole("checkbox", { checked: true }).count(), 1)
+  await sources.getByText("Preview context", { exact: true }).first().click()
+  await sources.getByText(/Test recovery in production\./).waitFor()
+  assert.doesNotMatch(await sources.innerText(), /Private|lab\.example|Verify each answer/)
+  await shot("reading-team-evidence")
   assert.equal(reviews().length, 3, "Only the three approved reviews should reach the agent")
   assert.deepEqual(errors, [])
   console.log("Passed local recommendations, approved agent reviews, setting diffs, experiment budgets, reading links, history and method reuse.")

@@ -21,9 +21,10 @@ export type TeamPlan = {
   checks: string[]
   selected: string[]
 }
-export type TeamPreview = { stamp: string; sources: Record<string, string>; handoff?: string; history?: {type: string; text: string}[] }
+export type Brief = { kind: Area | "research" | "memory"; title: string; context: string }
+export type TeamPreview = { briefing?: Brief[]; stamp: string; sources: Record<string, string>; handoff?: string; history?: {type: string; text: string}[] }
 export type TeamEvent = {
-  type: "user" | "agent" | "system" | "error" | "steer" | "command" | "output"
+  type: "user" | "agent" | "system" | "error" | "steer" | "command" | "output" | "experiment"
   text: string
   at: string
 }
@@ -42,8 +43,9 @@ export type Worker = WorkerSpec & {
   pending: string[]
   applied: boolean
   changed: string[]
+  loop?: import("@/parts/team-lab").TeamLoop
   comparisons?: Comparison[]
-  terminal: { running: boolean; code: number | null; output: string; command: string } | null
+  terminal: { loop?: boolean; running: boolean; code: number | null; output: string; command: string } | null
 }
 export type TeamSummary = {
   id: string
@@ -56,6 +58,7 @@ export type TeamSummary = {
   summary: string
 }
 export type Team = TeamSummary & {
+  briefing: Brief[]
   workers: Worker[]
   files: string[]
   branch: string

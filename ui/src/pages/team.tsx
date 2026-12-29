@@ -1,5 +1,5 @@
 import { Activity, useEffect, useState, type ReactNode } from "react"
-import { FileCode2, GitCompareArrows, History, ListChecks, MessageSquare, Plus, TerminalSquare, Trash2, Users } from "lucide-react"
+import { BookOpen, FlaskConical, FileCode2, GitCompareArrows, History, ListChecks, MessageSquare, Plus, TerminalSquare, Trash2, Users } from "lucide-react"
 import { call, useCall } from "@/api"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
@@ -9,16 +9,20 @@ import { cn } from "@/lib/utils"
 import { ProblemNote } from "@/parts/state"
 import { areas, provider, Review, working } from "@/parts/team-common"
 import { Conversation } from "@/parts/team-conversation"
+import type { TeamIntent } from "@/parts/team-launch"
+import { TeamLab } from "@/parts/team-lab"
+import { Briefing } from "@/parts/team-evidence"
+import { MemoryLibrary, TeamMemory } from "@/parts/team-memory"
 import { NewTeam } from "@/parts/team-plan"
 import { Changes, Files, Terminal } from "@/parts/team-workspace"
 import { useNativeWindows } from "@/platform"
 
-const panes = { Conversation: MessageSquare, Files: FileCode2, Changes: GitCompareArrows, Terminal: TerminalSquare }
+const panes = { Conversation: MessageSquare, Files: FileCode2, Changes: GitCompareArrows, Terminal: TerminalSquare, Optimize: FlaskConical, Memory: BookOpen }
 type Pane = keyof typeof panes
 
 function TaskButton({ worker, selected, choose }: { worker: Worker; selected: boolean; choose: () => void }) {
   const busy = working(worker) || worker.terminal?.running
-  const status = worker.terminal?.running ? "Testing" : worker.applied ? "Applied"
+  const status = worker.terminal?.running ? worker.terminal.loop ? "Optimizing" : "Testing" : worker.applied ? "Applied"
     : worker.state[0].toUpperCase() + worker.state.slice(1)
   return <button className={cn("flex min-w-40 flex-1 flex-col gap-1 border-b-2 border-transparent px-4 py-2.5 text-left focus-ring-inset hover:bg-ghost-hover",
     selected && "border-action bg-muted/40")} aria-label={worker.role} aria-pressed={selected} aria-description={status + " · " + provider[worker.agent] + " · " + worker.accountName} title={worker.role} onClick={choose}>
@@ -93,7 +97,7 @@ function Board({ project, id, close, changed, menu }: {
           title={pane} onClick={() => setView(pane === view ? "Conversation" : pane)}>
           <Icon />{pane}
           {pane === "Changes" && worker.changed.length > 0 && <span className="text-xs text-muted-foreground">{worker.changed.length}</span>}
-          {pane === "Terminal" && worker.terminal?.running && <span className="size-1.5 rounded-full bg-action motion-safe:animate-pulse" />}
+          {pane === (worker.terminal?.loop ? "Optimize" : "Terminal") && worker.terminal?.running && <span className="size-1.5 rounded-full bg-action motion-safe:animate-pulse" />}
         </Button>
       })}
     </div>
@@ -108,6 +112,8 @@ function Board({ project, id, close, changed, menu }: {
             <Activity mode={view === "Files" ? "visible" : "hidden"}><Files {...task} /></Activity>
             <Activity mode={view === "Changes" ? "visible" : "hidden"}><Changes {...task} /></Activity>
             <Activity mode={view === "Terminal" ? "visible" : "hidden"}><Terminal {...task} /></Activity>
+            <Activity mode={view === "Optimize" ? "visible" : "hidden"}><TeamLab {...task} /></Activity>
+            <Activity mode={view === "Memory" ? "visible" : "hidden"}><TeamMemory {...task} /></Activity>
           </aside>
         </div>
       </Activity>
@@ -124,6 +130,7 @@ function Board({ project, id, close, changed, menu }: {
             <h3 className="font-medium">{w.role} · {provider[w.agent]} · {w.accountName}</h3>
             <p className="mt-1 whitespace-pre-wrap">{w.instruction}</p>
           </div>)}
+          <Briefing items={team.briefing} />
           {team.files.length > 0 && <div>
             <h3 className="font-medium">Shared files</h3>
             {team.files.map(name => <code className="block text-xs" key={name}>{name}</code>)}
@@ -134,7 +141,7 @@ function Board({ project, id, close, changed, menu }: {
         </div>
       </DialogContent>
     </Dialog>}
-    {archive && <Review title="Delete this team?" description="This permanently deletes the local conversations and worktrees, including any unapplied files. Applied changes stay in your source folder and you lose the undo action."
+    {archive && <Review title="Delete this team?" description="This permanently deletes the local conversations and worktrees, including any unapplied files. Applied changes and project memory remain. You lose the undo action."
       confirm="Delete team" danger cancel={() => setArchive(false)}
       submit={async () => {
         await call("archive_team", { project, id, approved: true })
@@ -145,9 +152,15 @@ function Board({ project, id, close, changed, menu }: {
   </div>
 }
 
-function Sessions({ project, workspace }: { project: string; workspace: Area }) {
+function Sessions({ project, workspace, intent }: { project: string; workspace: Area; intent?: TeamIntent }) {
   const list = useCall<TeamSummary[]>("team_list", { project }, teams => teams?.some(t => t.active) ? 3000 : undefined)
-  const [selected, setSelected] = useState<string>()
+  const [selected, setSelected] = useState<string | undefined>(intent ? "" : undefined)
+  const [draft, setDraft] = useState(intent)
+  const [library, setLibrary] = useState(false)
+  function select(id: string) {
+    setDraft(undefined)
+    setSelected(id)
+  }
   const teams = list.data ?? []
   // Select once. Sorting by recent activity must never jump between conversations.
   useEffect(() => {
@@ -165,26 +178,31 @@ function Sessions({ project, workspace }: { project: string; workspace: Area }) 
       localStorage.setItem("bluefold-teams", JSON.stringify([selected, ...recent.filter(id => id !== selected)].slice(0, 50)))
     } catch { /* Recent activity is the fallback. */ }
   }, [selected])
-  const menu = <GoalMenu teams={teams} selected={selected} select={setSelected} />
+  const menu = <GoalMenu teams={teams} selected={selected} select={select} />
   return <div className="flex h-[calc(100dvh-var(--bar-height))] min-w-0 flex-col text-xm">
     {!selected && <div className="@container flex items-center gap-3 border-b px-4 py-2">
       <span className="mr-auto inline-flex items-center gap-2 font-medium"><Users className="size-4" />Agent team</span>
+      <Button variant="ghost" size="sm" onClick={() => setLibrary(true)}><BookOpen />Memory</Button>
       {menu}
     </div>}
+    {library && <Dialog open onOpenChange={setLibrary}><DialogContent className="flex max-h-[85dvh] flex-col sm:max-w-2xl">
+      <DialogHeader><DialogTitle>Saved lessons</DialogTitle><DialogDescription>Check earlier results before planning your next goal.</DialogDescription></DialogHeader>
+      <MemoryLibrary project={project} area={draft?.area ?? workspace} />
+    </DialogContent></Dialog>}
     <ProblemNote problem={list.problem}><Button variant="link" onClick={list.reload}>Retry</Button></ProblemNote>
-    {selected ? <Board project={project} id={selected} key={selected} menu={menu} changed={list.reload} close={() => { setSelected(""); list.reload() }} />
-      : selected !== undefined ? <NewTeam project={project} initial={teams[0]?.root ?? ""} initialArea={workspace}
-        onStart={team => { setSelected(team.id); list.reload() }} />
+    {selected ? <Board project={project} id={selected} key={selected} menu={menu} changed={list.reload} close={() => { select(""); list.reload() }} />
+      : selected !== undefined && list.data ? <NewTeam project={project} initial={teams[0]?.root ?? ""} initialArea={draft?.area ?? workspace} intent={draft}
+        onStart={team => { select(team.id); list.reload() }} />
         : !list.problem && <p role="status" className="p-6 text-muted-foreground">Loading goals…</p>}
   </div>
 }
 
-export default function TeamPage({ project, workspace = "agent" }: { project: string | null; workspace?: Area }) {
+export default function TeamPage({ project, workspace = "agent", intent }: { project: string | null; workspace?: Area; intent?: TeamIntent }) {
   const windows = useNativeWindows()
   if (!project || windows) return <div className="mx-auto max-w-xl px-6 pt-[20vh]">
     <h1 className="text-lg font-semibold">Team</h1>
     <p className="mt-2 text-sm text-muted-foreground">{windows ? "Restart Bluefold with WSL to run project agents."
       : "Choose or create a project in the title bar to start a team."}</p>
   </div>
-  return <Sessions key={project} project={project} workspace={workspace} />
+  return <Sessions key={project} project={project} workspace={workspace} intent={intent} />
 }
