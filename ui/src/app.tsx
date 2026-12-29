@@ -33,6 +33,8 @@ import type { DatasetDraft } from "@/parts/training-setup"
 import { WindowsStart } from "@/pages/windows"
 import { NativeWindows, type Platform, useNativeWindows } from "@/platform"
 import { AgentProvider } from "@/parts/agent-switcher"
+import type { ExcerptInput } from "@/parts/excerpt"
+import { OpenReadingSource } from "@/parts/reading-source"
 import { amount, ProblemNote } from "@/parts/state"
 import { usePreferences } from "@/parts/preferences"
 import { UpdatePill, UpdateProvider } from "@/parts/updates"
@@ -197,6 +199,7 @@ export function App() {
   const windows = platform === "windows"
   const [dialog, setDialog] = useState<"new" | "open" | null>(null)
   const [researchIntent, setResearchIntent] = useState<{ project: string | null; intent: ResearchLaunch }>()
+  const [passage, setPassage] = useState<{ project: string | null; excerpt: ExcerptInput }>()
   const [editors, setEditors] = useState<{ project: string | null; workspace: Workspace; intent: CodeIntent; session: number }[]>([])
   const [visitedResearch, setVisitedResearch] = useState(false)
   const [handoff, setHandoff] = useState<Handoff | null>(null)
@@ -305,9 +308,14 @@ export function App() {
           <div className="workspace-pane min-w-0 flex-1 bg-background">
             {/* Only the visible workspace can request the full pane. */}
             <main className={cn("mx-auto w-full max-w-5xl px-4 py-5 sm:px-7", page !== "code" && page !== "research" && "sm:pt-6.5", page === "experiments" && "max-w-7xl", page === "code" && "max-w-none p-0 sm:px-0", page === "research" && "has-data-[pane=full]:max-w-none has-data-[pane=full]:p-0")}>
+              <OpenReadingSource.Provider value={page === "research" ? null : excerpt => {
+                setPassage({ project, excerpt })
+                go("research")
+              }}>
               <Suspense fallback={<p role="status" className="text-xm text-muted-foreground">Loading…</p>}>
                 {(visitedResearch || page === "research") && <RetainedView mode={page === "research" ? "visible" : "hidden"}>
-                  <ResearchPage project={project} intent={researchIntent?.project === project ? researchIntent.intent : undefined} />
+                  <ResearchPage project={project} intent={researchIntent?.project === project ? researchIntent.intent : undefined}
+                    passage={passage?.project === project ? passage.excerpt : undefined} consumed={() => setPassage(undefined)} />
                 </RetainedView>}
                 {editors.map(editor => <RetainedView key={JSON.stringify([editor.project, editor.workspace])}
                   mode={page === "code" && project === editor.project && workspace === editor.workspace ? "visible" : "hidden"}>
@@ -341,6 +349,7 @@ export function App() {
                   : detail ? <RunPage key={project + detail} {...shared} name={detail} onChange={reloadRuns} />
                   : <RunsPage {...shared} />}
               </Suspense>
+              </OpenReadingSource.Provider>
             </main>
           </div>
         </div>

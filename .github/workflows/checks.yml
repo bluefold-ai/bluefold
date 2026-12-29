@@ -213,7 +213,7 @@ jobs:
           - area: workspaces
             suites: >-
               improve settings workspaces training-start training-workspace training-inputs post-training code
-              windows home remote-gpu inference-benchmark research-workflow
+              windows home remote-gpu inference-benchmark research-workflow reading-project
           - area: tools and experiments
             suites: >-
               auto-improve code-experiments tool-integrations extra-tools remote-jobs

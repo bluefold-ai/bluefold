@@ -140,7 +140,12 @@ def save_harness_optimization(project, id, revision, finding, patch, metric, thr
             raise Problem("The patch, goal or baseline changed. Review the optimization again.", "not_ready")
         target = ("Preserve every baseline pass and meet the suite goal on the same tasks. "
                   "Check the recorded behavior and any missing measurements before deciding.")
-        source.update(**traces.plan_metadata(source), changeKind=packet["kind"], changeNote=packet["instruction"], changeTarget=target,
-                      changeMetric=metric, changeThreshold=threshold, changePaper=None,
-                      changeHarness=dict(finding=finding, patch=packet["patch"]))
-        return traces._with_findings(traces.persist(db, source))
+        return save_plan(db, source, packet, target)
+
+
+def save_plan(db, source, packet, target):
+    """Persist only the validated workflow fields from a confirmed preview."""
+    source.update(**traces.plan_metadata(source), changeKind=packet["kind"], changeNote=packet["instruction"], changeTarget=target,
+                  changeMetric=packet["metric"], changeThreshold=packet["threshold"], changePaper=None,
+                  changeHarness=dict(finding=packet["finding"], patch=packet["patch"]))
+    return traces._with_findings(traces.persist(db, source))

@@ -119,8 +119,29 @@ from .reading_annotations import (
     remove_reading_annotation,
     save_reading_annotation,
 )
-from .reading_experiments import preview_reading_experiment, save_reading_experiment
+from .reading_experiments import (
+    preview_reading_experiment,
+    reading_method_history,
+    save_reading_experiment,
+)
+from .reading_inference import (
+    preview_reading_inference,
+    reading_inference_options,
+    review_reading_inference,
+    save_reading_inference,
+)
 from .reading_proposal import propose_reading_change
+from .reading_retry import (
+    preview_reading_retry,
+    reading_retry_options,
+    save_reading_retry,
+)
+from .reading_training import (
+    draft_reading_training,
+    preview_reading_training,
+    reading_training_options,
+    reading_training_source,
+)
 from .reading_view import dismiss_reading_item, keep_reading_view, reading_view
 from .refund_demo import try_refund_fix
 from .remote_jobs import remote_jobs
@@ -249,6 +270,9 @@ __all__ = [
     "download_pdf", "keep_place", "keep_reading_place", "ask_reading_passage", "reading_list", "refresh_reading_list",
     "reading_annotations", "save_reading_annotation", "remove_reading_annotation",
     "preview_reading_experiment", "propose_reading_change", "save_reading_experiment",
+    "reading_method_history", "reading_retry_options", "preview_reading_retry", "save_reading_retry",
+    "reading_inference_options", "preview_reading_inference", "save_reading_inference", "review_reading_inference",
+    "reading_training_options", "preview_reading_training", "draft_reading_training", "reading_training_source",
     "read_post", "save_post", "saved_posts", "update_post", "remove_post",
     "import_agent_run", "agent_efficiency", "case_contrast", "decision_report", "agent_scorecard", "trace_reliability", "plan_trace_change", "research_experiments", "record_iteration", "iterations", "delete_iteration",
     "automatic_diagnosis", "diagnosis_groups", "diagnosis_preview", "diagnose_traces", "prompt_preview", "run_prompt_trial",

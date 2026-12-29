@@ -11,6 +11,7 @@ import { Textarea } from "@/components/ui/textarea"
 import { cn } from "@/lib/utils"
 import { count, loss, number, settingNames, shortModel } from "@/lib/words"
 import { ProblemNote } from "@/parts/state"
+import { TrainingMethod } from "@/parts/reading-training"
 import { useNativeWindows } from "@/platform"
 import { at, go } from "@/route"
 
@@ -264,6 +265,7 @@ function Live({ project, runs, candidate, baseline }: { project: string; runs: R
     <ProblemNote problem={problem} />
     {!data && !problem && <p role="status">Checking practice answers…</p>}
     {data && <>
+      {data.baseline && <TrainingMethod project={project} run={data.candidate} baseline={data.baseline} />}
       <Results data={data} />
       <Recommendation data={data} project={project} />
       {data.cases.length > 0 && <Cases key={data.stamp} data={data} project={project} />}
@@ -289,6 +291,7 @@ function Saved({ project, id }: { project: string; id: string }) {
       {stale ? <p className="text-warning">The original evidence changed or is unavailable. These figures describe the saved review. Compare again to inspect current answers.</p>
         : <p className="text-muted-foreground">This review records a practice decision only. Held-out results are separate.</p>}
     </section>
+    {comparison.baseline && <TrainingMethod project={project} run={comparison.candidate} baseline={comparison.baseline} />}
     <Results data={comparison} review={data} />
     {!stale && comparison.followUp && <Recommendation data={comparison} project={project} />}
     {!stale && comparison.cases.length > 0 && <Cases key={id} data={comparison} project={project} />}

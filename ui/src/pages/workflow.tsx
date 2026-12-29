@@ -6,6 +6,7 @@ import { Progress as ProgressBar } from "@/components/ui/progress"
 import { CodeBlock } from "@/components/ui/code-block"
 import { Input } from "@/components/ui/input"
 import { PageHeader, SectionHeader } from "@/components/ui/page-header"
+import { ReadingMethod } from "@/parts/reading-source"
 import { ProblemNote } from "@/parts/state"
 import type { HarnessPatch, Trace } from "@/parts/trace"
 import { useNativeWindows } from "@/platform"
@@ -111,6 +112,7 @@ export default function Workflow({ project, trace }: { project: string; trace: T
   return <div className="mx-auto grid w-full min-w-0 max-w-workspace gap-4 pb-6 text-xm [overflow-wrap:anywhere]">
     <PageHeader title="Workflow verification" description={trace.name + " · " + trace.version + (trace.example ? " · Sample tasks" : "")}
       actions={<Button asChild variant="ghost" size="sm"><a href={at("cycle", "verify", trace.id)}>Back to Verify</a></Button>} />
+    {trace.changeReading && <ReadingMethod source={trace.changeReading} />}
     {windows ? <p>Open Bluefold in WSL 2 to run a workflow.</p> : !trace.changeKind || trace.use !== "regression" ?
       <p>Choose a regression case with a plan in Improve.</p> : <Setup key={trace.id + ":" + trace.revision} project={project} trace={trace} />}
   </div>

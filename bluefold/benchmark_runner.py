@@ -43,7 +43,7 @@ def _check(task, project, config, preview, source):
 
 
 def _measured(task, project, record, level, attempt, start, replies, side, observations, errors):
-    slot = benchmarks.answer_slot(record["config"], level, attempt)
+    slot = benchmarks.answer_slot(record, level, attempt)
     failure = None
     with traces.store(project, writing=True) as db:
         for i, answer in enumerate(replies, start):
@@ -66,12 +66,23 @@ def _measured(task, project, record, level, attempt, start, replies, side, obser
         raise Problem(f"{label} failed three requests in a row. {failure}", "tool_failed")
 
 
+def _waves(size, limits, attempt):
+    """Alternate which side goes first, with no contention between batches."""
+    for batch, _ in enumerate(range(0, size, min(limits.values()))):
+        for side in (SIDES if (batch + attempt) % 2 == 0 else SIDES[::-1]):
+            start = batch * limits[side]
+            if start < size:
+                yield side, start, limits[side]
+
+
 def _level(task, project, preview, record, cases, clients, monitors, pool, level, results, errors):
     config = record["config"]
-    limit = level or config["concurrency"]
+    method = record.get("readingMethod")
+    limits = (dict(before=method["original"], after=method["concurrency"]) if method
+              else dict.fromkeys(SIDES, level or config["concurrency"]))
     stream = config.get("optimization", {}).get("stream", False)
     labels = dict(before="Baseline", after="Candidate")
-    prefix = f"Concurrency {limit} · " if level else ""
+    prefix = f"Concurrency {level} · " if level else ""
     observations = []
     seconds = dict.fromkeys(SIDES, 0.0)
     try:
@@ -84,25 +95,26 @@ def _level(task, project, preview, record, cases, clients, monitors, pool, level
                 if reply["error"]:
                     raise Problem(f"{labels[side]} warmup failed. {reply['error']}", "tool_failed")
         for attempt in range(config["repeats"]):
-            # Alternate the order for each wave. Avoid contention between the two arms.
-            for batch, start in enumerate(range(0, len(cases), limit)):
+            for side, start, limit in _waves(len(cases), limits, attempt):
                 chunk = cases[start:start + limit]
-                for side in (SIDES if (batch + attempt) % 2 == 0 else SIDES[::-1]):
-                    _check(task, project, config, preview, record["source"])
-                    task.tell(prefix + f"{labels[side]} · Attempt {attempt + 1} of {config['repeats']}", done=record["done"])
-                    with monitors[side].measure(level) if side in monitors else contextlib.nullcontext():
-                        begin = time.monotonic()
-                        jobs = [pool.submit(_measure, clients[side], row, config[side], config["timeout"], stream)
-                                for row in chunk]
-                        replies = [future.result() for future in jobs]
-                        seconds[side] += time.monotonic() - begin
-                    _measured(task, project, record, level, attempt, start, replies, side, observations, errors)
+                _check(task, project, config, preview, record["source"])
+                task.tell(prefix + f"{labels[side]} · Attempt {attempt + 1} of {config['repeats']}", done=record["done"])
+                with monitors[side].measure(limit) if side in monitors else contextlib.nullcontext():
+                    begin = time.monotonic()
+                    jobs = [pool.submit(_measure, clients[side], row, config[side], config["timeout"], stream)
+                            for row in chunk]
+                    replies = [future.result() for future in jobs]
+                    seconds[side] += time.monotonic() - begin
+                _measured(task, project, record, level, attempt, start, replies, side, observations, errors)
     finally:
         if observations:
             summary = summarize(observations, len(cases), config["repeats"], seconds["before"], seconds["after"],
                                 before_hourly=config["before"].get("hourlyPrice"), after_hourly=config["after"].get("hourlyPrice"),
                                 options=config.get("optimization"))
             if level is None:
+                if method and monitors:
+                    for key in SIDES:
+                        summary[key]["gpu"] = monitors[key].summary(limits[key]) if key in monitors else None
                 record["summary"] = summary
             else:
                 for key in SIDES:
@@ -119,7 +131,7 @@ def _outcomes(observations, status):
 
 def _run(task, project, preview, record, cases, results):
     options = record["config"].get("optimization", {})
-    levels = options.get("levels", [None])
+    levels = [None] if "readingMethod" in record else options.get("levels", [None])
     errors = dict.fromkeys(SIDES, 0)
     with contextlib.ExitStack() as stack:
         clients, monitors = {}, {}
@@ -132,7 +144,8 @@ def _run(task, project, preview, record, cases, results):
 
                 if benchmark_gpu.location(preview[side]):
                     monitors[side] = stack.enter_context(benchmark_gpu.monitor(preview[side], True, identify="gpuReference" in record["config"]))
-        pool = stack.enter_context(ThreadPoolExecutor(max_workers=levels[-1] or record["config"]["concurrency"]))
+        workers = options["levels"][-1] if options else record["config"]["concurrency"]
+        pool = stack.enter_context(ThreadPoolExecutor(max_workers=workers))
         for level in levels:
             _level(task, project, preview, record, cases, clients, monitors, pool, level, results, errors)
 
@@ -148,7 +161,12 @@ def work(task, project, stamp):
     results = []
     try:
         task.check()
-        preview, config, cases = benchmarks.packet(project, record["config"], stamp)
+        draft = record.get("readingMethod", {}).get("id")
+        if draft:
+            from .reading_inference import check_loads
+
+            check_loads(project, record)
+        preview, config, cases = benchmarks.packet(project, record["config"], stamp, reading_draft=draft)
         if (any(record[k] != preview[k] for k in SIDES) or digest(cases) != record["source"]
                 or record["total"] != preview["requests"] or record["config"] != config):
             raise Problem("The saved benchmark differs from its approval. Review it again.", "not_ready")
@@ -164,7 +182,7 @@ def work(task, project, stamp):
         record.update(state="failed", reason="The benchmark stopped unexpectedly. Check the connections and workload.")
         raise Problem(record["reason"], "tool_failed") from None
     finally:
-        if options := record["config"].get("optimization"):
+        if not record.get("readingMethod") and (options := record["config"].get("optimization")):
             record["optimization"] = benchmark_optimization.assess(options, results, record["state"] == "done")
         with traces.store(project, writing=True) as db:
             benchmarks.update(db, record)

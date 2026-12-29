@@ -43,7 +43,9 @@ const base = (id: string) => id.replace(/v\d+$/, "")
 const same = (a: string, b: string) => a === b || base(a) === b || a === base(b)
 const needsLookup = (text: string) => /^(?:[a-z]+:\/\/|arxiv:|www\.|arxiv\.org\/|\d{4}\.\d+)/i.test(text.trim())
 
-export default function ResearchPage({ project, intent }: { project: string | null; intent?: ResearchLaunch }) {
+export default function ResearchPage({ project, intent, passage, consumed }: {
+  project: string | null; intent?: ResearchLaunch; passage?: ExcerptInput; consumed: () => void
+}) {
   const last = useRef<ResearchLaunch | undefined>(undefined)
   const inProject = useRef(project)
   const [proposal, setProposal] = useState<Saved>()
@@ -53,7 +55,8 @@ export default function ResearchPage({ project, intent }: { project: string | nu
   const saved = data ?? []
   const byId = new Map(saved.map(row => [row.id, row]))
   const mine = (paper: Paper) => byId.get(paper.id) ?? saved.find(row => same(row.id, paper.id))
-  const { data: posts = [], reload: reloadPosts, problem: postsProblem } = useCall<SavedPost[]>("saved_posts")
+  const { data: savedPosts, reload: reloadPosts, problem: postsProblem } = useCall<SavedPost[]>("saved_posts")
+  const posts = savedPosts ?? []
   const mineToo = (post: Post) => posts.find(row => row.id === post.id)
   const { data: latest, reload: reloadLatest, problem: listProblem } = useCall<ReadingList>("reading_list")
   const topics = latest?.topics ?? []
@@ -308,6 +311,14 @@ export default function ResearchPage({ project, intent }: { project: string | nu
     height.current = window.scrollY
     setOpened(row, excerpt)
   }
+  // Carry the location in memory only. A retained reader can already have other tabs open.
+  useEffect(() => {
+    if (!passage || page !== "research") return
+    const loading = passage.kind === "paper" ? !data && !problem : !savedPosts && !postsProblem
+    if (!localSource(passage) && (loading || (!latest && !listProblem))) return
+    openSource(passage)
+    consumed()
+  }, [passage, page, data, problem, savedPosts, postsProblem, latest, listProblem, consumed])
   function showQuestion(id: string) {
     select(id)
     setTab("questions")

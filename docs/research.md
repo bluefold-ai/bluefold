@@ -41,7 +41,19 @@ Open **Search & compare** to search the material on this computer. Try a metric 
 
 ## Test a method you read about
 
-1. Open a paper or blog in a project with a failed case. Select the method, then choose **Plan experiment** in the reading assistant. You can also open **Highlights** and use the flask beside a saved passage. Select text on one page at a time in a PDF.
+Select up to 4,000 characters in a paper or post and choose **Try in project** in the reading assistant. In a PDF, select text on one page at a time. You can also start from a highlight or a question’s saved evidence. Bluefold checks for a single matching method locally. You can switch areas before saving. The project supplies the baseline and you choose the new value.
+
+| Area | Baseline | What to review |
+| --- | --- | --- |
+| Agent | A failed regression case with a recorded retry and no active plan | Set a limit of 0–3 retries on eligible reads. Inspect cases that passed after a retry. Review the patch before approving a workflow. |
+| Inference | A finished benchmark with a reachable configuration and at least two cases | Compare the original load with a new concurrency on the same baseline endpoint. Review prompts and request count before sending. Compare passes, throughput, latency and cost when pricing is available. |
+| Post-training | A completed local training run | Change only the step limit. Review the model, data and fixed settings before saving. Start training separately and compare on the same practice cases. |
+
+Saving a draft keeps the selected quote in this project. It does not start a workflow, send benchmark requests or train a model. Open **From this passage** to revisit linked work. On a result, expand **Reading method** and choose **Open in reader** to return to the passage while the source is available.
+
+### Plan a change for a failed case
+
+1. In **Try in project**, choose **Agent** and **Plan a change for a failed case**.
 2. Choose a failure. Bluefold shows its baseline, the regression cases to repeat and previous passes to protect. An existing plan opens for review. For a new plan, Bluefold matches common methods to local templates. If nothing matches, adapt the suggested starting point to the passage.
 3. Optionally choose **Draft with agent**. Describe the desired behavior without private details. Review the selection and description, choose an agent and click **Send for draft**. Those two fields go to the agent with drafting instructions. Bluefold excludes the case record, reference answers, notes and reading chat. Usage charges may apply.
 4. Edit the change, metric and target. For a regression failure, the initial goal requires one more passing case. To meet a numerical goal, the selected failure must pass and all previous passes must hold. **Save experiment** checks that the baseline has not changed, then stores the plan and source in this project. Saving makes no code changes or agent requests.

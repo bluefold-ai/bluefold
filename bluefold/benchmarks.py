@@ -158,7 +158,7 @@ def check_reserved(project, rows):
     return questions
 
 
-def packet(project, config, stamp=None):
+def packet(project, config, stamp=None, *, reading_draft=None):
     """Snapshot only the reviewed text and routing. Never send references, IDs or trace history."""
     from . import benchmark_transport
 
@@ -180,7 +180,10 @@ def packet(project, config, stamp=None):
     if optimization:
         if optimization["levels"][-1] > len(rows):
             raise Problem("Each concurrency level needs at least that many different cases.")
-        requests *= len(optimization["levels"])
+        # A reading draft pairs the baseline load with the proposed load on
+        # one endpoint. A general sweep evaluates both endpoints at every load.
+        if reading_draft is None:
+            requests *= len(optimization["levels"])
     if requests > 500:
         raise Problem("Reduce repeats or choose a smaller suite. A benchmark can send up to 500 requests including warmup.")
     warnings = []
@@ -215,6 +218,10 @@ def packet(project, config, stamp=None):
     # The nonce makes retries of one submission idempotent while allowing deliberate reruns.
     nonce = stamp[:32] if stamp is not None else uuid.uuid4().hex
     reviewed = [nonce, project, config, targets, rows]
+    if reading_draft is not None:
+        if not isinstance(reading_draft, str) or not re.fullmatch("reading-[0-9a-f]{64}", reading_draft):
+            raise Problem(_CHANGED, "not_ready")
+        reviewed.append(dict(readingDraft=reading_draft))
     if gpu_query:
         reviewed.append(gpu_query)
     if verification:
@@ -270,11 +277,11 @@ def update(db, record):
 
 
 @call
-def run_benchmark(project, config, stamp, approved=False):
+def run_benchmark(project, config, stamp, approved=False, reading_draft=None):
     if approved is not True or not stamp:
         raise Problem("Review and approve both destinations, inputs and request limits before sending.")
     project = _project(project)
-    preview, config, rows = packet(project, config, stamp)
+    preview, config, rows = packet(project, config, stamp, reading_draft=reading_draft)
     key = "benchmark-" + uuid.uuid4().hex
     record = dict(id=key, createdAt=now(), state="waiting", reason="Starting benchmark", done=0, total=preview["requests"],
                   config=config, before=preview["before"], after=preview["after"], source=digest(rows),
@@ -290,6 +297,11 @@ def run_benchmark(project, config, stamp, approved=False):
         saved = db.execute("SELECT id FROM inference_benchmarks WHERE approval=?", (stamp,)).fetchone()
         if saved:
             return dict(id=saved[0])
+        if reading_draft is not None:
+            from .reading_inference import bind
+
+            if previous := bind(db, reading_draft, record):
+                return dict(id=previous)
         db.execute("INSERT INTO inference_benchmarks VALUES(?,?,?)", (key, stamp, json.dumps(record)))
     try:
         tasks.begin("benchmark", dict(projectId=digest(project)), dict(project=project, stamp=stamp),
@@ -423,9 +435,12 @@ def review_optimization(project, id, limits):
         return report
 
 
-def answer_slot(config, level, attempt):
+def answer_slot(record, level, attempt):
     """Use a contiguous block of attempts per level in the existing answer store."""
-    if "optimization" not in config and level is None:
+    config = record["config"]
+    if "optimization" not in config or "readingMethod" in record:
+        if level is not None:
+            raise Problem("This comparison already pairs the baseline and candidate.")
         return attempt
     levels = config.get("optimization", {}).get("levels", [])
     if type(level) is not int or level not in levels:
@@ -440,7 +455,7 @@ def benchmark_case(project, id, case, attempt, level=None):
         if not (type(case) is int and 0 <= case < len(record["names"]) and type(attempt) is int
                 and 0 <= attempt < record["config"]["repeats"]):
             raise Problem("Choose a case and attempt from this benchmark.")
-        slot = answer_slot(record["config"], level, attempt)
+        slot = answer_slot(record, level, attempt)
         source = _current(db, record)
         row = source[case] if source else {}
         result = dict(name=record["names"][case], prompt=row.get("prompt"), expected=row.get("expected"),
@@ -471,6 +486,8 @@ def remove_benchmark(project, id):
         item = _live(get(db, id), project)
         if item["state"] not in tasks.ENDED:
             raise Problem("Stop this benchmark and wait for active requests before removing it.")
+        if item.get("readingMethod"):
+            db.execute("DELETE FROM reading_inference WHERE result=?", (id,))
         db.execute("DELETE FROM benchmark_answers WHERE benchmark=?", (id,))
         db.execute("DELETE FROM inference_benchmarks WHERE id=?", (id,))
         if db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='experiment_flags'").fetchone():
@@ -478,9 +495,13 @@ def remove_benchmark(project, id):
     return dict(removed=True)
 
 
-def entries(db, project):
+def entries(db, project, *, drafts=True):
+    from . import reading_inference
+
     if not _exists(db):
         return
+    if drafts:
+        yield from reading_inference.entries(db)
     for key, raw in db.execute("SELECT id,record FROM inference_benchmarks ORDER BY rowid DESC"):
         entry = _live(_record(key, raw), project)
         summary = entry["summary"]
@@ -492,7 +513,7 @@ def entries(db, project):
         if state == "done" and summary:
             status = "review" if summary["status"] == "review" else "attention"
             detail = f"{summary['paired']} paired · {summary['fixed']} fixed · {summary['regressed']} regressed"
-        optimizing = "optimization" in entry["config"]
+        optimizing = "optimization" in entry["config"] and "readingMethod" not in entry
         if state == "done" and (report := entry.get("optimization")):
             if _current(db, entry) is None:
                 status, detail = "stale", "The workload changed · Review a fresh run"
@@ -507,8 +528,12 @@ def entries(db, project):
                 detail = "No recommendation · Review limits"
         if "confirmOf" in entry["config"]:
             detail = "Verification · " + detail
+        title = f"{entry['before']['model']} → {entry['after']['model']}"
+        if method := entry.get("readingMethod"):
+            title = f"{entry['before']['model']} · Concurrency {method['original']} → {method['concurrency']}"
+            detail = "Research linked · " + detail
         yield dict(id=key, workspace="inference", kind="optimization" if optimizing else "benchmark", status=status, ref=dict(benchmarkId=key),
-                   title=f"{entry['before']['model']} → {entry['after']['model']}",
+                   title=title,
                    subtitle=f"{entry['config']['version'] or 'Refund example'} · {state}",
                    updatedAt=entry["createdAt"], detail=detail)
 
@@ -520,4 +545,4 @@ def recent_benchmarks(project):
         excluded = set()
         if db and db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='experiment_flags'").fetchone():
             excluded = {row[0] for row in db.execute("SELECT id FROM experiment_flags WHERE archived=1")}
-        return list(islice((entry for entry in entries(db, project) if entry["id"] not in excluded), 3))
+        return list(islice((entry for entry in entries(db, project, drafts=False) if entry["id"] not in excluded), 3))

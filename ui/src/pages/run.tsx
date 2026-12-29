@@ -19,6 +19,7 @@ import { compareRuns } from "@/lib/training"
 import { cn } from "@/lib/utils"
 import { count, loss, number, settingNames, shortTool, time } from "@/lib/words"
 import { RunWorkflow } from "@/parts/training-workflow"
+import { TrainingMethod } from "@/parts/reading-training"
 import { LossChart } from "@/parts/chart"
 import { Elsewhere } from "@/parts/elsewhere"
 import { asText, QuestionGrid } from "@/parts/questions"
@@ -75,6 +76,7 @@ export default function RunPage({ project, name, runs, onChange }: { project: st
         {run.reason && run.note && <p className="max-w-[72ch] text-sm text-pretty text-muted-foreground">{run.note}</p>}
         {round ? <p className="max-w-[72ch] border-l-2 border-gray-alpha-300 pl-3 text-sm text-pretty">{round.reason} <a className="whitespace-nowrap text-muted-foreground underline underline-offset-2" href={at("improve", round.session.id)}>Planned by {round.session.agentName}</a></p>
           : run.userNote && <p className="max-w-[72ch] text-sm text-pretty">{run.userNote}</p>}
+        {run.tag?.startsWith("trial/") && <TrainingMethod project={project} run={run.run} />}
       </div>
       <ProblemNote problem={act.problem} />
       {run.warnings?.map(w => <Alert key={w} variant="warning"><AlertDescription>{w}</AlertDescription></Alert>)}

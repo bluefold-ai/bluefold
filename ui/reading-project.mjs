@@ -1,0 +1,103 @@
+// End-to-end checks with a local blog, regression cases, a loopback model and a synthetic completed job.
+import assert from "node:assert/strict"
+import { spawn } from "node:child_process"
+import { mkdirSync, mkdtempSync, realpathSync, rmSync } from "node:fs"
+import { tmpdir } from "node:os"
+import { join } from "node:path"
+import { fileURLToPath } from "node:url"
+import { chromium } from "playwright"
+import { checkReadingRetry } from "./reading-retry-check.mjs"
+import { checkReadingInference, inferenceSetup } from "./reading-inference-check.mjs"
+import { checkReadingTraining, trainingSetup } from "./reading-training-check.mjs"
+
+const root = fileURLToPath(new URL("../", import.meta.url))
+const home = realpathSync(mkdtempSync(join(tmpdir(), "bluefold-reading-project-")))
+const screens = process.argv[2]
+if (screens) mkdirSync(screens, { recursive: true })
+const env = { PATH: "/usr/bin:/bin", HOME: home, BLUEFOLD_HOME: join(home, ".bluefold"), UV_OFFLINE: "1", PYTHONPATH: root }
+const backend = spawn(join(root, ".venv/bin/python"), ["-B", "-c", `
+from bluefold import api, blogs, paper_sources, server
+${trainingSetup}
+${inferenceSetup}
+project = api.make_project("Reading tests")["folder"]
+api.example_traces(project)
+setup_reading_training(project)
+setup_inference(project)
+paper_sources.daily = lambda: []
+blogs.fetch = lambda: ([dict(title="Recovering from tool failures", url="https://lab.example/1", source="Systems",
+    published="2026-01-01", summary="Test recovery in production.", topics=["agents"])], [])
+blogs.page = lambda *args: """<html><body><article><h1>Recovering from tool failures</h1>
+<p>When an agent calls an external service, a successful response may confirm only that the request arrived. It does not always mean the action has finished.</p>
+<h2>Test each change separately</h2>
+<p>Limit tool retries after a timeout.</p>
+<p>Measure throughput at higher request concurrency.</p>
+<p>Reduce training steps to save compute.</p>
+<p>Measure reliability on the same set of problems before and after the change. Keep track of failures alongside successful requests.</p>
+</article></body></html>"""
+post = api.refresh_reading_list()["posts"][0]
+api.save_research_question("How can we reduce failures?", excerpt=dict(kind="post", sourceId=post["id"], title=post["title"],
+    url=post["url"], mode="summary", quote=post["summary"], context="Private surrounding text", section="Summary", page=None))
+server.serve(port=0, browser=False)
+`], { cwd: home, env, stdio: ["ignore", "pipe", "inherit"] })
+let browser, page
+try {
+  const address = await new Promise((resolve, reject) => {
+    let text = ""
+    backend.stdout.on("data", data => {
+      text += data
+      const found = text.match(/open at (http:\S+)/)
+      if (found) resolve(found[1])
+    })
+    backend.on("error", reject)
+    backend.on("exit", () => reject(Error("Test server exited")))
+  })
+  const errors = []
+  browser = await chromium.launch()
+  page = await browser.newPage({ viewport: { width: 1250, height: 850 }, colorScheme: "dark" })
+  page.setDefaultTimeout(10000)
+  page.on("pageerror", error => errors.push(error.message))
+  await page.route("**/*", route => {
+    if (new URL(route.request().url()).origin === new URL(address).origin) return route.continue()
+    errors.push("Unexpected request outside Bluefold")
+    return route.abort()
+  })
+  const shot = async name => {
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), name)
+    if (screens) await page.screenshot({ path: join(screens, name + ".png"), animations: "disabled" })
+  }
+  await page.goto(address + "#/research")
+  await page.getByRole("tab", { name: "Inbox" }).click()
+  await page.getByRole("button", { name: /^Recovering from tool failures/ }).click()
+  await page.getByRole("button", { name: "Open reader", exact: true }).click()
+  await checkReadingRetry(page, shot)
+  await checkReadingInference(page, shot)
+  await checkReadingTraining(page, shot)
+  await page.getByRole("button", { name: "Back", exact: true }).click()
+  await page.getByRole("tab", { name: "Questions" }).click()
+  const evidence = page.getByRole("region", { name: "Evidence", exact: true })
+  await evidence.getByRole("button", { name: "Try in project" }).click()
+  const dialog = page.getByRole("dialog", { name: "Try in project" })
+  await dialog.getByText("Test recovery in production.").waitFor()
+  await dialog.getByRole("radio", { name: "Post-training" }).click()
+  await dialog.getByText("Training steps · 120 → 60").waitFor()
+  await dialog.getByRole("radio", { name: "Inference" }).click()
+  await dialog.getByText("Concurrent requests · 1 → 2").waitFor()
+  await dialog.getByRole("radio", { name: "Agent" }).click()
+  await dialog.getByLabel("Failed case", { exact: true }).waitFor()
+  assert.doesNotMatch(await dialog.innerText(), /Private surrounding text|From this passage/)
+  await page.keyboard.press("Escape")
+  await dialog.waitFor({ state: "hidden" })
+  assert.deepEqual(errors, [])
+  console.log("Passed single-variable project drafts, benchmark approval, history and reading links.")
+} catch (error) {
+  if (page) console.error((await page.locator("body").innerText()).slice(-1500))
+  throw error
+} finally {
+  await browser?.close()
+  if (backend.exitCode === null && backend.pid) {
+    const end = new Promise(resolve => backend.once("exit", resolve))
+    backend.kill("SIGINT")
+    await end
+  }
+  rmSync(home, { recursive:true, force:true })
+}

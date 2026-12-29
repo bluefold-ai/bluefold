@@ -494,7 +494,7 @@ function Assistant(props: Source & {
             {!turns.length && !busy && (!question || prompts.some(p => p.text === draft)) && prompts.map(({ label, icon: Icon, text }) => <Button type="button" key={label} variant="outline" size="sm" className="gap-1 px-1.5"
               disabled={!!pending} onClick={() => suggest(text)}><Icon />{label}</Button>)}
             {!excerpt.parts && <Button type="button" variant="outline" size="sm" className="gap-1 px-1.5"
-              disabled={!!pending} onClick={() => props.plan(excerpt)}><FlaskConical />Plan experiment</Button>}
+              disabled={!!pending} onClick={() => props.plan(excerpt)}><FlaskConical />Try in project</Button>}
           </div>}
       </>}
       {turns.map(({ question, answer, by, context }, i) => <section key={i} data-exchange className="mt-5 grid gap-2">

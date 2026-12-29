@@ -223,7 +223,7 @@ def _guidance(a, b, cases, repeats, paired, regressed, unstable):
             return "review", "P95 latency fell and cost per pass rose. Check the extra spend against the time saved.", notes
         if b["p95Ms"] > a["p95Ms"] and b["costPerPass"] < a["costPerPass"]:
             return "review", "Cost per pass fell and P95 latency rose. Check the latency budget before adopting changes.", notes
-    return "review", "Review task outcomes alongside latency, throughput and cost under the same load.", notes
+    return "review", "Review task outcomes alongside latency, throughput and cost on the same inputs.", notes
 
 
 def summarize(rows, cases, repeats, before_seconds, after_seconds, *, before_hourly=None, after_hourly=None, options=None):

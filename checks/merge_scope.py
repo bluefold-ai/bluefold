@@ -8,7 +8,7 @@ OFFLINE = frozenset("""
     research deep-research switch-agent agent-accounts assistant resources usage research-search
     eval cycle efficiency harness optimization agent-run verification reproduction automatic-diagnosis
     connect connect-app understand improve settings workspaces training-start training-workspace
-    training-inputs post-training code windows home remote-gpu inference-benchmark research-workflow
+    training-inputs post-training code windows home remote-gpu inference-benchmark research-workflow reading-project
     auto-improve code-experiments tool-integrations extra-tools remote-jobs training-integrations
     training-lab training-loop training-hardware inference-range inference-live inference-local
     kernel-profile gpu-topology
@@ -16,6 +16,7 @@ OFFLINE = frozenset("""
 
 # An exact match (e.g. training-loop.tsx) takes precedence over a family.
 UI = {
+    "reading-project": ("reading-experiment", "reading-method", "reading-retry", "reading-training", "reading-inference", "reading-source"),
     "agent-accounts": ("claude-login",),
     "switch-agent": ("agent-", "agents", "turn-input"),
     "research-search": ("research-browser", "research-questions"),

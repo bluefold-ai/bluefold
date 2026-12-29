@@ -12,7 +12,7 @@ import { ProblemNote } from "@/parts/state"
 import { invalidLimit, OptimizationSetup, type Plan } from "@/parts/optimization-setup"
 
 type GpuMetric = { count: number; mean: number | null; peak: number | null }
-type Samples = {
+export type Samples = {
   samples: number; note: string
   devices: { memoryBusy?: GpuMetric; powerWatts?: GpuMetric; temperatureC?: GpuMetric
     index: string; name: string; peakMemoryMiB: number; totalMemoryMiB: number; meanUtilization: number; peakUtilization: number }[]
@@ -240,14 +240,14 @@ function GpuReading({ label, unit, metric, samples }: { label: string; unit: str
   </p>
 }
 
-function GpuReadings({ point }: { point: Level }) {
-  const note = point.summary.before.gpu?.note
-  const sharedNote = note && note === point.summary.after.gpu?.note
+export function GpuReadings({ summary }: { summary: Record<Side, { gpu?: Samples | null }> }) {
+  const note = summary.before.gpu?.note
+  const sharedNote = note && note === summary.after.gpu?.note
   return <section className="grid gap-3 border-t border-border pt-4">
     <SectionHeader title="GPU samples" inlineDescription description="Observed during active batches on each host." />
     <div className="grid gap-4 sm:grid-cols-2">
       {sides.map(side => {
-        const samples = point.summary[side].gpu
+        const samples = summary[side].gpu
         return <div key={side} className="min-w-0 text-xs">
           <h4 className="font-medium">{labels[side]}{samples && samples.samples > 0 ? " · " + count(samples.samples, "sample") : ""}</h4>
           {samples?.devices.map(gpu => <div key={gpu.index} className="mt-2 tabular-nums">
@@ -262,7 +262,7 @@ function GpuReadings({ point }: { point: Level }) {
         </div>
       })}
     </div>
-    {sides.some(s => point.summary[s].gpu?.devices.some(g => g.memoryBusy)) &&
+    {sides.some(s => summary[s].gpu?.devices.some(g => g.memoryBusy)) &&
       <p className="text-xs text-muted-foreground">Memory I/O busy measures time spent reading or writing device memory. Bandwidth and SM occupancy require separate counters.</p>}
     {sharedNote && <p className="text-xs text-muted-foreground">{note}</p>}
   </section>
@@ -433,7 +433,7 @@ export function OptimizationResults({ data: original, names, stale, reviewSweep,
       </section>
       <SectionHeader title={"Concurrency " + level + " · Paired results"} />
       <RequestBudget point={point} plan={settings} />
-      {settings.gpu && <GpuReadings point={point} />}
+      {settings.gpu && <GpuReadings summary={point.summary} />}
       <BenchmarkResults key={level} level={level} refined={levels.length > original.levels.length} names={names} summary={point.summary} {...props} />
     </>}
   </>
