@@ -241,23 +241,50 @@
   const motion = matchMedia("(prefers-reduced-motion: reduce)")
   const narration = {
     inference: [
-      [0, "Yoomi compares BF16 and INT4 on eight simulated refunds."],
-      [4, "INT4 is faster, but it calls a completed refund “pending.”"],
-      [8.6, "Two BF16 replies miss 250 ms. Most of that time goes into waiting for the first token."],
-      [13.3, "BF16 meets the deadline at concurrency 2 and misses twice at 4. Yoomi tests 3."],
-      [17, "All eight answers are correct and on time. Goodput rises from 12.50 to 14.29 per second."],
+      [0, "Compare serving speeds", "Yoomi compares BF16 and INT4 on eight simulated refunds."],
+      [4, "Find the wrong answer", "INT4 is faster, but it calls a completed refund “pending.”"],
+      [8.6, "Trace late replies", "Two BF16 replies miss 250 ms. Most of that time goes into waiting for the first token."],
+      [13.3, "Test concurrency 3", "BF16 meets the deadline at concurrency 2 and misses twice at 4. Yoomi tests 3."],
+      [17, "Verify all eight replies", "All eight answers are correct and on time. Goodput rises from 12.50 to 14.29 per second."],
     ],
     models: [
-      [0, "Yoomi inspects a simulated fine-tuning run for signs of overfitting."],
-      [3.1, "From step 60 to 120, training loss falls while validation loss climbs."],
-      [9.1, "Yoomi checks both readings at the same steps. Step 60 has the lower validation loss."],
+      [0, "Inspect the training run", "Yoomi inspects a simulated fine-tuning run for signs of overfitting."],
+      [3.1, "Compare loss curves", "From step 60 to 120, training loss falls while validation loss climbs."],
+      [9.1, "Check step 60", "Yoomi checks both readings at the same steps. Step 60 has the lower validation loss."],
     ],
     example: [
-      [0, "Yoomi replays a simulated refund. Both lookups fail, yet the agent reports success."],
-      [6.5, "Yoomi tests a rule to return “unknown” when the receipt is missing."],
-      [10.8, "The revised agent faces the same eight cases in three simulated rounds."],
-      [13.6, "All 24 checks pass. Yoomi still flags the limited evidence."],
+      [0, "Replay both lookups", "Yoomi replays a simulated refund. Both lookups fail, yet the agent reports success."],
+      [6.5, "Test a fallback rule", "Yoomi tests a rule to return “unknown” when the receipt is missing."],
+      [10.8, "Rerun the same cases", "The revised agent faces the same eight cases in three simulated rounds."],
+      [13.6, "Review the evidence", "All 24 checks pass. Yoomi still flags the limited evidence."],
     ],
+  }
+  // Keep the chapter controls and captions on the same timeline.
+  const chapters = new Map()
+  function buildChapters(path, video) {
+    const list = document.createElement("ol")
+    list.className = "chapters"
+    list.setAttribute("aria-label", "Jump to a step in the demo")
+    chapters.set(path, narration[path.id].map(([start, label]) => {
+      const item = document.createElement("li")
+      const button = document.createElement("button")
+      button.type = "button"
+      const time = document.createElement("span")
+      time.textContent = "0:" + String(Math.floor(start)).padStart(2, "0")
+      button.append(time, label)
+      button.addEventListener("click", () => {
+        // A reduced-motion visitor may seek before the first frame has loaded.
+        if (!video.readyState) video.preload = "auto"
+        video.currentTime = start
+        updateFrame(path)
+        // Respect a paused recording when someone is inspecting individual frames.
+        syncPlayback()
+      })
+      item.append(button)
+      list.append(item)
+      return button
+    }))
+    path.querySelector(".case-copy").append(list)
   }
   let active, visible = false, paused = motion.matches
   function syncPlayback() {
@@ -277,8 +304,15 @@
     // Start phone playback on the task, then bring the evidence pane into view.
     if (path.id === "inference") path.classList.toggle("task", !motion.matches && video.currentTime < 1.9)
     const cues = narration[path.id]
-    const cue = cues.filter(([start]) => start <= video.currentTime).pop()
-    if (get("commentary").textContent !== cue[1]) get("commentary").textContent = cue[1]
+    const index = cues.findLastIndex(([start]) => start <= video.currentTime)
+    const caption = cues[index][2]
+    if (get("commentary").textContent !== caption) {
+      get("commentary").textContent = caption
+      chapters.get(path).forEach((button, i) => {
+        if (i === index) button.setAttribute("aria-current", "step")
+        else button.removeAttribute("aria-current")
+      })
+    }
     const value = video.duration ? video.currentTime / video.duration : 0
     links[paths.indexOf(path)].style.setProperty("--played", value * 100 + "%")
   }
@@ -301,6 +335,7 @@
   }
   for (const [i, path] of paths.entries()) {
     const video = path.querySelector("video")
+    buildChapters(path, video)
     video.addEventListener("timeupdate", () => updateFrame(path))
     video.addEventListener("ended", () => {
       if (path === active) showPath(paths[(i + 1) % paths.length])
@@ -334,6 +369,10 @@
       scope.scrollIntoView({ block: "start" })
     }
   }
+  document.querySelector(".watch").addEventListener("click", event => {
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+    paused = false
+  })
   // A preview switch stays in place. Direct links still reveal the chosen panel.
   for (const link of links) {
     link.addEventListener("click", event => {

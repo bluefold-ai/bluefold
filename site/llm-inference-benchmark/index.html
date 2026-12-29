@@ -69,7 +69,7 @@
           <p>In the <a href="../#inference">desktop recording</a>, Yoomi pairs the replies for <strong>RF-001</strong>. The record says the refund cleared. BF16 answers <strong>settled</strong>. INT4 answers <strong>pending</strong> at every load. Its 7/8 score clears the 85% minimum, but it loses a case the baseline passed.</p>
           <h2>Where did BF16 slow down?</h2>
           <p>Yoomi traces two requests as concurrency rises from 2 to 4. RF-004 goes from 155 to 255 ms. RF-006 goes from 165 to 251 ms. Those two misses explain why raw throughput rises while goodput falls from 12.50 to 11.86 correct, on-time answers per second.</p>
-          <h2>What happens between those loads?</h2>
+          <h2 id="reproduce">What happens between those loads?</h2>
           <p>Yoomi tests concurrency 3. It replays the same eight prompts on both simulated endpoints with the same 250 ms deadline.</p>
           <p>This time RF-004 finishes in 188 ms and RF-006 in 166 ms. All eight answers are correct and on time. Goodput reaches <strong>14.29/s</strong>, up 14.3% from concurrency 2.</p>
           <p>To reproduce the numbers offline, open <strong>Inference → Explore example</strong> in Yoomi. Under <strong>Adjust limits</strong>, choose <strong>Highest goodput</strong> and select <strong>Recalculate</strong>. Inspect the paired replies at concurrency 4, then select <strong>Try concurrency 3</strong>.</p>
