@@ -74,6 +74,31 @@ window.bluefoldExperiment = (() => {
     return { k, rows, before, after, fixed, regressed, recovered, met }
   }
 
+  // Compare both budgets in the same order. Reverse each prefix AFTER choosing
+  // its samples so the order check cannot change the set of answers or its cost.
+  function compareBudget(recording, k, reverse = false) {
+    if (![3, 5, 7].includes(k)) throw new RangeError("Choose 3, 5 or 7 samples.")
+    const rows = recording.cases.map(({ id, question, expected, samples }) => {
+      const draws = samples.slice(0, k)
+      const baseline = samples.slice(0, 5)
+      if (reverse) {
+        draws.reverse()
+        baseline.reverse()
+      }
+      const selected = vote(draws)
+      return {
+        id, question, expected, ...selected, answers: draws.map(draw => draw.answer),
+        orderChanged: selected.tied && vote([...draws].reverse()).answer !== selected.answer,
+        tokens: sum(draws, tokens), baseline: sum(baseline, tokens),
+        correct: selected.answer === expected, baselineCorrect: vote(baseline).answer === expected
+      }
+    })
+    return {
+      rows, total: sum(rows, row => row.tokens), baseline: sum(rows, row => row.baseline),
+      correct: sum(rows, row => row.correct), original: sum(rows, row => row.baselineCorrect)
+    }
+  }
+
   // Reverse only the samples that took part in this vote. Leave the recording,
   // primary comparison and exported report in generation order.
   function compareOrder(study) {
@@ -133,5 +158,5 @@ window.bluefoldExperiment = (() => {
     ].join("\n")
   }
 
-  return { score, vote, report, show, readRecording, compareOrder }
+  return { score, vote, report, show, readRecording, compareOrder, compareBudget }
 })()

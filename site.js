@@ -2,6 +2,34 @@
   const { cases, score } = window.bluefoldSample
   const get = id => document.getElementById(id)
 
+  // Offer the right OS, but leave the architecture and package choice to the user.
+  // The release script updates only the links and notes in the footer.
+  const install = get("install")
+  const download = get("get-app")
+  const os = (navigator.userAgentData?.platform || navigator.platform || "").toLowerCase()
+  const mobile = /Android|iPhone|iPad|iPod/.test(navigator.userAgent) ||
+    (os.startsWith("mac") && navigator.maxTouchPoints > 1)
+  const platform = !mobile && [...document.querySelectorAll(".downloads [data-os]")]
+    .find(item => os.startsWith(item.dataset.os === "Windows" ? "win" : item.dataset.os.toLowerCase()))
+  if (platform && install.showModal) {
+    const label = "Download for " + platform.dataset.os
+    download.querySelector("span").textContent = get("install-title").textContent = label
+    download.setAttribute("aria-haspopup", "dialog")
+    get("install-links").append(...[...platform.querySelectorAll("a, p")].map(el => el.cloneNode(true)))
+    download.addEventListener("click", event => {
+      if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+      event.preventDefault()
+      install.showModal()
+    })
+    install.querySelector('a[href="#download"]').addEventListener("click", () => install.close())
+    install.addEventListener("click", event => {
+      if (event.target !== install) return
+      const box = install.getBoundingClientRect()
+      if (event.clientX < box.left || event.clientX > box.right ||
+          event.clientY < box.top || event.clientY > box.bottom) install.close()
+    })
+  }
+
   // Replay the offline exercise. The reports are the desktop exports for these runs.
   function cell(row, text, scope) {
     const el = document.createElement(scope ? "th" : "td")
@@ -60,7 +88,7 @@
 
   const buttons = [...document.querySelectorAll("[data-limit]")]
   let limit = null
-  let current = cases.at(-1)
+  let current = cases.find(row => row.name === "RF-012") || cases[0]
 
   // This is a closed, static sample. No user inputs, requests, or stored state.
   function result(row) {
@@ -106,6 +134,11 @@
       (late ? " Both missed the deadline." : "")
   }
 
+  const inline = matchMedia("(max-width: 860px)")
+  get("back-to-cases").addEventListener("click", () => {
+    get("cases").querySelector('[aria-pressed="true"]').focus()
+  })
+
   function render() {
     const tally = score(limit)
     // Each square is a case, in table order. One row per version.
@@ -113,7 +146,7 @@
       cases.map((row, x) => {
         const mark = document.createElementNS("http://www.w3.org/2000/svg", "rect")
         const pass = row[side] === row.expected && (!limit || row.ms <= limit)
-        const attrs = { x: x * 12, y: y * 12, width: 8, height: 8, rx: 1.5, fill: pass ? "#3f6992" : "#d7e0e8" }
+        const attrs = { x: x * 12, y: y * 12, width: 8, height: 8, rx: 1.5, fill: pass ? "#78ceb0" : "#f0877f" }
         for (const [k, v] of Object.entries(attrs)) mark.setAttribute(k, v)
         return mark
       })))
@@ -121,7 +154,7 @@
     get("what").textContent = limit ? "correct within " + limit / 1000 + " s" : "correct answers"
     get("takeaway").textContent = tally.before === tally.after
       ? "The gain disappears at two seconds. RF-018 is correct in v1.8, but takes 2.75 seconds."
-      : "Two fixes, one new failure. Check RF-012 to see what the higher score hides."
+      : "Two fixes, one new failure. Set the deadline to two seconds to see if the gain holds."
     get("cases").replaceChildren(...cases.map(row => {
       const tr = document.createElement("tr")
       const label = document.createElement("th")
@@ -129,7 +162,14 @@
       const pick = document.createElement("button")
       pick.type = "button"
       pick.textContent = row.name
-      pick.addEventListener("click", () => inspect(row))
+      pick.addEventListener("click", () => {
+        inspect(row)
+        if (inline.matches) {
+          const detail = document.querySelector("#example .detail")
+          detail.focus({ preventScroll: true })
+          detail.scrollIntoView({ block: "nearest" })
+        }
+      })
       label.append(pick)
       tr.append(label)
       for (const item of [row.before, row.after, (row.ms / 1000).toFixed(2) + " s", result(row)]) {
@@ -154,7 +194,8 @@
   document.querySelector("#example .demo").hidden = false
 
   const captions = {
-    score: "Evaluate groups RF-018 and RF-014 under Answer mismatch. Six of eight tasks passed.",
+    connect: "The second receipt lookup succeeded. The final answer still needs verification.",
+    score: "Evaluate flags a reply after a tool error on RF-018 and an answer mismatch on RF-014. Six of eight tasks passed.",
     diagnose: "Diagnose shows the expected and observed answers and contrasts RF-018 with a passing case.",
     improve: "Improve shows the proposed prompt change and the goal of fixing RF-018 while keeping RF-011 passing.",
     verify: "The recorded comparison flags RF-012 as a regression even though seven of eight cases passed.",
@@ -163,7 +204,6 @@
   }
   const more = get("more-views")
   const sections = document.querySelectorAll(".choices details[data-view]")
-  const inline = matchMedia("(max-width: 860px)")
   const tour = document.querySelector(".tour")
   const preview = get("preview")
   // On a phone, keep the screenshot next to the expanded step.
@@ -174,7 +214,9 @@
   }
   function showView(item) {
     const name = item.dataset.view
-    get("view").src = preview.href = "assets/" + name + ".png"
+    const asset = "assets/preview/" + name
+    get("view").srcset = asset + "-750.webp 750w, " + asset + "-1250.webp 1250w"
+    get("view").src = preview.href = "assets/dark/" + name + ".png"
     get("view").alt = captions[name]
     preview.setAttribute("aria-label", "Open full-size screenshot. " + captions[name])
     placePreview()
@@ -190,7 +232,7 @@
   }
 
   more.addEventListener("toggle", () => {
-    if (!more.open && more.querySelector("details[open]")) get("evaluate").open = true
+    if (!more.open && more.querySelector("details[open]")) get("connect").open = true
   })
 
   const paths = [...document.querySelectorAll(".path")]
@@ -206,6 +248,7 @@
 
   // Keep existing demo links useful, including direct visits and browser history.
   function reveal(id) {
+    if (!id) return showPath(paths[0])
     const path = paths.find(item => item.id === id)
     if (path) {
       showPath(path)
@@ -221,7 +264,17 @@
       scope.scrollIntoView({ block: "start" })
     }
   }
+  // A preview switch stays in place. Direct links still reveal the chosen panel.
+  for (const link of links) {
+    link.addEventListener("click", event => {
+      if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+      event.preventDefault()
+      showPath(get(link.hash.slice(1)))
+      if (link.hash !== location.hash) history.pushState(null, "", link.hash)
+    })
+  }
   for (const link of document.querySelectorAll('a[href^="#"]')) {
+    if (links.includes(link)) continue
     link.addEventListener("click", () => {
       if (link.hash === location.hash) reveal(link.hash.slice(1))
     })
