@@ -8,7 +8,7 @@ OFFLINE = frozenset("""
     research deep-research switch-agent agent-accounts assistant resources usage research-search
     eval cycle efficiency harness optimization agent-run verification reproduction automatic-diagnosis
     connect connect-app understand improve settings workspaces training-start training-workspace
-    training-inputs post-training code windows home remote-gpu inference-benchmark research-workflow reading-project
+    training-inputs post-training code team windows home remote-gpu inference-benchmark research-workflow reading-project
     auto-improve code-experiments tool-integrations extra-tools remote-jobs training-integrations
     training-lab training-loop training-hardware inference-range inference-live inference-local
     kernel-profile gpu-topology
@@ -29,6 +29,7 @@ UI = {
     "inference-benchmark": ("benchmark", "inference", "vllm"),
     "inference-live": ("gpu-", "live-inference"),
     "code": ("code-",),
+    "team": ("team-", "goal-check"),
     "tool-integrations": ("tool-", "profile-", "serving-"),
     "resources": ("tools", "resource-", "model", "computer", "hub-search", "completion", "input"),
     "settings": ("settings-", "preferences", "updates"),
@@ -60,6 +61,7 @@ def browser(path: Path) -> set[str]:
 # coverage, and a few modules have differently named tests.
 RELATED = {
     "api": "test_catalog test_server",
+    "team_plan": "test_team", "team_store": "test_team", "team_worker": "test_team test_team_terminal",
     "cli": "test_catalog test_regression_cli",
     "agent_login": "test_agent_login test_account_routing test_choices",
     "agents": "test_agents test_account_routing test_choices",

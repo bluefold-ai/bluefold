@@ -1,0 +1,190 @@
+import { Activity, useEffect, useState, type ReactNode } from "react"
+import { FileCode2, GitCompareArrows, History, ListChecks, MessageSquare, Plus, TerminalSquare, Trash2, Users } from "lucide-react"
+import { call, useCall } from "@/api"
+import { Button } from "@/components/ui/button"
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { DropdownMenu, DropdownMenuContent, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
+import type { Area, Team, TeamSummary, Worker } from "@/lib/team"
+import { cn } from "@/lib/utils"
+import { ProblemNote } from "@/parts/state"
+import { areas, provider, Review, working } from "@/parts/team-common"
+import { Conversation } from "@/parts/team-conversation"
+import { NewTeam } from "@/parts/team-plan"
+import { Changes, Files, Terminal } from "@/parts/team-workspace"
+import { useNativeWindows } from "@/platform"
+
+const panes = { Conversation: MessageSquare, Files: FileCode2, Changes: GitCompareArrows, Terminal: TerminalSquare }
+type Pane = keyof typeof panes
+
+function TaskButton({ worker, selected, choose }: { worker: Worker; selected: boolean; choose: () => void }) {
+  const busy = working(worker) || worker.terminal?.running
+  const status = worker.terminal?.running ? "Testing" : worker.applied ? "Applied"
+    : worker.state[0].toUpperCase() + worker.state.slice(1)
+  return <button className={cn("flex min-w-40 flex-1 flex-col gap-1 border-b-2 border-transparent px-4 py-2.5 text-left focus-ring-inset hover:bg-ghost-hover",
+    selected && "border-action bg-muted/40")} aria-label={worker.role} aria-pressed={selected} aria-description={status + " · " + provider[worker.agent] + " · " + worker.accountName} title={worker.role} onClick={choose}>
+    <span className="w-full truncate font-medium">{worker.role}</span>
+    <span className="flex w-full items-center gap-1.5 text-xs text-muted-foreground">
+      <span aria-hidden className={cn("size-1.5 shrink-0 rounded-full bg-gray-alpha-450",
+        busy ? "bg-action motion-safe:animate-pulse" : worker.state === "failed" ? "bg-destructive"
+          : worker.state === "paused" ? "bg-warning" : worker.state === "done" && "bg-success")} />
+      <span className="truncate">{status} · {provider[worker.agent]}{worker.account !== "default" && " · " + worker.accountName}</span>
+    </span>
+  </button>
+}
+
+function GoalMenu({ teams, selected, select }: { teams: TeamSummary[]; selected?: string; select: (id: string) => void }) {
+  const active = teams.filter(t => t.id !== selected && t.active).length
+  return <>
+    {teams.length > 0 && <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button variant="ghost" size="sm" aria-label="Saved goals" title="Saved goals"><History />
+          <span className="@max-lg:hidden">History</span>
+          {active > 0 && <span className="text-xs text-action-ink">{active} active</span>}
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="w-96 max-w-[90vw]">
+        <DropdownMenuRadioGroup value={selected} onValueChange={select}>
+          {teams.map(team => <DropdownMenuRadioItem key={team.id} value={team.id} className="h-auto">
+            <div className="min-w-0">
+              <p className="truncate">{team.goal}</p>
+              <p className="truncate text-xs text-muted-foreground">{areas[team.area]} · {team.summary}</p>
+            </div>
+          </DropdownMenuRadioItem>)}
+        </DropdownMenuRadioGroup>
+      </DropdownMenuContent>
+    </DropdownMenu>}
+    {selected && <Button variant="outline" size="sm" onClick={() => select("")}><Plus />New goal</Button>}
+  </>
+}
+
+function Board({ project, id, close, changed, menu }: {
+  project: string; id: string; close: () => void; changed: () => void; menu: ReactNode
+}) {
+  const { data: team, problem, reload } = useCall<Team>("team_status", { project, id }, t => t?.active ? 600 : !t ? 4000 : undefined)
+  const [selected, setSelected] = useState("")
+  const [view, setView] = useState<Pane>("Conversation")
+  const [archive, setArchive] = useState(false)
+  const [details, setDetails] = useState(false)
+  useEffect(() => { if (team) changed() }, [team?.active, changed])
+  if (!team) return problem ? <>
+    <div className="flex justify-end gap-2 p-2">{menu}</div>
+    <ProblemNote problem={problem}><Button variant="link" onClick={reload}>Retry</Button></ProblemNote>
+  </>
+    : <p role="status" className="p-6 text-muted-foreground">Opening team…</p>
+  const worker = team.workers.find(w => w.id === selected) ?? team.workers[0]
+  return <div className="@container flex min-h-0 min-w-0 flex-1 flex-col">
+    <header className="flex items-center gap-2 border-b px-4 py-2">
+      <div className="mr-auto min-w-0">
+        <h1 className="truncate text-sm font-medium" title={team.goal}>{team.goal}</h1>
+        <p className="truncate text-xs text-muted-foreground">{areas[team.area]} · {team.summary}</p>
+      </div>
+      <Button variant="ghost" size="sm" onClick={() => setDetails(true)}><ListChecks />Plan</Button>
+      {menu}
+      <Button variant="ghost" size="icon-sm" disabled={team.active > 0} aria-label="Delete team" title={team.active ? "Stop all tasks first" : "Delete team"}
+        onClick={() => setArchive(true)}><Trash2 /></Button>
+    </header>
+    <nav aria-label="Parallel tasks" className="flex shrink-0 divide-x overflow-x-auto border-b">
+      {team.workers.map(w => <TaskButton key={w.id} worker={w} selected={worker.id === w.id} choose={() => setSelected(w.id)} />)}
+    </nav>
+    <div className="flex shrink-0 gap-1 overflow-auto border-b px-3 py-1.5">
+      {(Object.keys(panes) as Pane[]).map(pane => {
+        const Icon = panes[pane]
+        return <Button key={pane} size="sm" variant="ghost" aria-label={pane} aria-pressed={view === pane}
+          title={pane} onClick={() => setView(pane === view ? "Conversation" : pane)}>
+          <Icon />{pane}
+          {pane === "Changes" && worker.changed.length > 0 && <span className="text-xs text-muted-foreground">{worker.changed.length}</span>}
+          {pane === "Terminal" && worker.terminal?.running && <span className="size-1.5 rounded-full bg-action motion-safe:animate-pulse" />}
+        </Button>
+      })}
+    </div>
+    {team.workers.map(w => {
+      const task = { project, team, worker: w, refresh: reload }
+      return <Activity key={w.id} mode={w.id === worker.id ? "visible" : "hidden"}>
+        <div className="flex min-h-0 min-w-0 flex-1">
+          <div className={cn("mx-auto flex min-w-0 flex-1 flex-col", view === "Conversation" ? "max-w-3xl" : "hidden @3xl:flex")}>
+            <Conversation {...task} />
+          </div>
+          <aside aria-label="Worktree" className={cn("flex min-w-0 flex-1 flex-col border-l bg-muted/20", view === "Conversation" && "hidden")}>
+            <Activity mode={view === "Files" ? "visible" : "hidden"}><Files {...task} /></Activity>
+            <Activity mode={view === "Changes" ? "visible" : "hidden"}><Changes {...task} /></Activity>
+            <Activity mode={view === "Terminal" ? "visible" : "hidden"}><Terminal {...task} /></Activity>
+          </aside>
+        </div>
+      </Activity>
+    })}
+    {details && <Dialog open onOpenChange={setDetails}>
+      <DialogContent className="sm:max-w-2xl">
+        <DialogHeader>
+          <DialogTitle>{areas[team.area]} plan</DialogTitle>
+          <DialogDescription className="whitespace-pre-wrap [overflow-wrap:anywhere]">{team.goal}</DialogDescription>
+        </DialogHeader>
+        <div className="grid min-w-0 gap-3 text-xm [overflow-wrap:anywhere]">
+          <p className="text-xs text-muted-foreground">{team.root} · {team.branch || "Detached"} · {team.head.slice(0, 8)}</p>
+          {team.workers.map(w => <div className="border-t pt-2" key={w.id}>
+            <h3 className="font-medium">{w.role} · {provider[w.agent]} · {w.accountName}</h3>
+            <p className="mt-1 whitespace-pre-wrap">{w.instruction}</p>
+          </div>)}
+          {team.files.length > 0 && <div>
+            <h3 className="font-medium">Shared files</h3>
+            {team.files.map(name => <code className="block text-xs" key={name}>{name}</code>)}
+          </div>}
+          <div><h3 className="font-medium">How to verify</h3>
+            <ul className="mt-1 list-disc space-y-1 pl-4">{team.checks.map(check => <li key={check}>{check}</li>)}</ul>
+          </div>
+        </div>
+      </DialogContent>
+    </Dialog>}
+    {archive && <Review title="Delete this team?" description="This permanently deletes the local conversations and worktrees, including any unapplied files. Applied changes stay in your source folder and you lose the undo action."
+      confirm="Delete team" danger cancel={() => setArchive(false)}
+      submit={async () => {
+        await call("archive_team", { project, id, approved: true })
+        close()
+      }}>
+      <p>{team.goal}</p>
+    </Review>}
+  </div>
+}
+
+function Sessions({ project, workspace }: { project: string; workspace: Area }) {
+  const list = useCall<TeamSummary[]>("team_list", { project }, teams => teams?.some(t => t.active) ? 3000 : undefined)
+  const [selected, setSelected] = useState<string>()
+  const teams = list.data ?? []
+  // Select once. Sorting by recent activity must never jump between conversations.
+  useEffect(() => {
+    if (!list.data || selected !== undefined) return
+    let recent: string[] = []
+    try { recent = JSON.parse(localStorage.getItem("bluefold-teams") ?? "[]") } catch { /* Private window. */ }
+    const last = Array.isArray(recent) && recent.find(id => list.data?.some(t => t.id === id))
+    setSelected(last || list.data[0]?.id || "")
+  }, [list.data, selected])
+  useEffect(() => {
+    if (!selected) return
+    // Save only opaque IDs, never project paths, goal text or chat history.
+    try {
+      const recent: string[] = JSON.parse(localStorage.getItem("bluefold-teams") ?? "[]")
+      localStorage.setItem("bluefold-teams", JSON.stringify([selected, ...recent.filter(id => id !== selected)].slice(0, 50)))
+    } catch { /* Recent activity is the fallback. */ }
+  }, [selected])
+  const menu = <GoalMenu teams={teams} selected={selected} select={setSelected} />
+  return <div className="flex h-[calc(100dvh-var(--bar-height))] min-w-0 flex-col text-xm">
+    {!selected && <div className="@container flex items-center gap-3 border-b px-4 py-2">
+      <span className="mr-auto inline-flex items-center gap-2 font-medium"><Users className="size-4" />Agent team</span>
+      {menu}
+    </div>}
+    <ProblemNote problem={list.problem}><Button variant="link" onClick={list.reload}>Retry</Button></ProblemNote>
+    {selected ? <Board project={project} id={selected} key={selected} menu={menu} changed={list.reload} close={() => { setSelected(""); list.reload() }} />
+      : selected !== undefined ? <NewTeam project={project} initial={teams[0]?.root ?? ""} initialArea={workspace}
+        onStart={team => { setSelected(team.id); list.reload() }} />
+        : !list.problem && <p role="status" className="p-6 text-muted-foreground">Loading goals…</p>}
+  </div>
+}
+
+export default function TeamPage({ project, workspace = "agent" }: { project: string | null; workspace?: Area }) {
+  const windows = useNativeWindows()
+  if (!project || windows) return <div className="mx-auto max-w-xl px-6 pt-[20vh]">
+    <h1 className="text-lg font-semibold">Team</h1>
+    <p className="mt-2 text-sm text-muted-foreground">{windows ? "Restart Bluefold with WSL to run project agents."
+      : "Choose or create a project in the title bar to start a team."}</p>
+  </div>
+  return <Sessions key={project} project={project} workspace={workspace} />
+}

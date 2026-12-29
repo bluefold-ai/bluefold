@@ -212,6 +212,22 @@ from .study_drafts import (
     research_source,
     save_research_draft,
 )
+from .team import (
+    archive_team,
+    save_team_file,
+    start_team,
+    team_check_history,
+    team_context,
+    team_control,
+    team_diff,
+    team_file,
+    team_files,
+    team_list,
+    team_patch,
+    team_status,
+    team_terminal,
+)
+from .team_plan import team_plan, team_preview, team_refine
 from .tool_inventory import tool_inventory, tool_support
 from .training_adapter import training_adapter
 from .training_audit import review_training_data, training_data_audit
@@ -251,6 +267,8 @@ from .workflows import run_workflow, workflow_preview, workflow_stability, workf
 from .zotero import zotero_library
 
 __all__ = [
+    "archive_team", "save_team_file", "start_team", "team_check_history", "team_context", "team_control", "team_diff", "team_file",
+    "team_files", "team_list", "team_patch", "team_status", "team_terminal", "team_plan", "team_preview", "team_refine",
     "project_experiments", "organize_experiment", "inference_versions", "inference_preview", "inference_comparison", "save_inference_comparison",
     "gpu_architectures", "review_metric_diagnosis", "inference_live_options", "inference_live_preview", "start_inference_live", "inference_live_sample", "stop_inference_live",
     "benchmark_example", "benchmark_options", "benchmark_preview", "run_benchmark", "benchmark_result", "benchmark_case", "cancel_benchmark", "remove_benchmark", "recent_benchmarks", "review_optimization",

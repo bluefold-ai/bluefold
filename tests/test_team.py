@@ -1,0 +1,359 @@
+"""Exercise the desktop API and detached workers against real disposable Git checkouts.
+
+Only process dispatch and provider responses are stand-ins. Worktrees, approval
+stamps, inboxes, task recovery and follow-ups all use their on-disk paths.
+"""
+
+import json
+import os
+import shutil
+import subprocess
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+from threading import Barrier
+from types import SimpleNamespace
+
+import pytest
+
+from bluefold import (
+    agent_accounts,
+    team,
+    team_git,
+    team_plan,
+    team_runtime,
+    team_worker,
+)
+from bluefold.engine import Problem, tasks
+
+pytestmark = pytest.mark.skipif(os.name != "posix" or not shutil.which("git"), reason="needs POSIX Git")
+
+BEFORE = "limit = 1\n"
+AFTER = "limit = 2\n"
+EDIT = dict(path="agent.py", old=BEFORE, new=AFTER)
+
+
+def git(root, *args):
+    return subprocess.check_output(
+        ["git", "-c", "core.hooksPath=/dev/null", "-c", "commit.gpgSign=false", "-c", "user.email=test@example.org",
+         "-c", "user.name=Test", *args], cwd=root,
+        env={"GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_NOSYSTEM": "1", "PATH": os.environ["PATH"]},
+    ).decode()
+
+
+class Dispatch:
+    def __init__(self, project, root):
+        self.root = root
+        self.project = str(project)
+        self.jobs, self.calls = {}, []
+        self.reply = lambda prompt, **options: dict(message="Reviewed.", edits=[])
+        self.plan = dict(project=self.project, root=str(root), goal="Make agent.py faster and cheaper", area="agent")
+        local = team_plan.team_plan(**self.plan)
+        self.request = dict(self.plan, head=local["head"], workers=local["workers"], files=["agent.py"])
+
+    def begin(self, kind, about, args, id, reason):
+        assert kind == "team" and args["worker"] == about["worker"] and args["id"] == about["team"]
+        assert id not in self.jobs and not args["terminal"]
+        self.jobs[id] = dict(state="running", args=args)
+
+    def raw(self, id):
+        if id not in self.jobs:
+            raise Problem("Lost worker", "not_found")
+        return self.jobs[id]
+
+    def invoke(self, profile, prompt, schema, role, model, effort, **options):
+        data = json.loads(prompt)
+        self.calls.append(dict(agent=profile.agent, account=profile.id, model=model, effort=effort, prompt=data))
+        assert str(self.root) in map(str, options["keep_out"])
+        return dict(answer=self.reply(data, **options))
+
+    def start(self, count=1):
+        self.request["workers"] = self.request["workers"][:count]
+        approval = team_plan.team_preview(**self.request)
+        self.session = team.start_team(**self.request, stamp=approval["stamp"], approved=True)
+        self.key = (self.project, self.session["id"])
+        return self.session
+
+    def worker(self, index=0):
+        return *self.key, self.session["workers"][index]["id"]
+
+    def status(self, index=0):
+        return team.team_status(*self.key)["workers"][index]
+
+    def run(self, index=0):
+        worker = self.worker(index)[-1]
+        job = next(k for k, v in reversed(self.jobs.items()) if v["args"]["worker"] == worker)
+        entry = self.jobs[job]
+        task = SimpleNamespace(id=job, tell=lambda **kw: None, check=lambda: None)
+        try:
+            team_worker.work(task, **entry["args"])
+        finally:
+            entry["state"] = "done"
+
+
+@pytest.fixture
+def desk(place, monkeypatch):
+    root, project = place / "repo", place / "project"
+    project.mkdir()
+    root.mkdir()
+    git(root, "init", "-q")
+    (root / "agent.py").write_text(BEFORE)
+    (root / "serve.py").write_text("unshared = 1\n")
+    git(root, "add", ".")
+    git(root, "commit", "-qm", "baseline")
+    dispatch = Dispatch(project, root)
+    monkeypatch.setattr(tasks, "begin", dispatch.begin)
+    monkeypatch.setattr(tasks, "raw", dispatch.raw)
+    monkeypatch.setattr(team_runtime, "invoke", dispatch.invoke)
+    return dispatch
+
+
+def test_review_local_plan_and_constrain_refinement(desk):
+    for area in ("agent", "inference", "training"):
+        plan = team_plan.team_plan(**dict(desk.plan, area=area, goal="只读 agent.py 优化延迟和成本"))
+        assert not any(worker["edit"] for worker in plan["workers"])
+        assert plan["selected"][0] == "agent.py"
+        assert len(plan["checks"]) >= 4
+    (desk.root / "agent.py").write_text("uncommitted\n")
+    preview = team_plan.team_preview(**desk.request)
+    assert preview["sources"] == {"agent.py": BEFORE}
+    approved = dict(desk.request, stamp=preview["stamp"])
+    for action in (team.start_team, team_plan.team_refine):
+        with pytest.raises(Problem):
+            action(**approved)
+        with pytest.raises(Problem):
+            action(**dict(approved, goal="changed"), approved=True)
+    assert not desk.jobs and not desk.calls and not team.team_list(desk.project)
+    roles = [dict(role="Maker", instruction="Test the limit"), dict(role="Reviewer", instruction="Compare costs")]
+    desk.reply = lambda prompt, **kw: dict(workers=roles)
+    improved = team_plan.team_refine(**approved, approved=True)
+    assert improved == [dict(w, **r) for w, r in zip(approved["workers"], roles, strict=True)]
+    assert desk.calls[0]["prompt"]["files"] == preview["sources"]
+    assert desk.calls[0]["agent"] == approved["workers"][0]["agent"]
+    roles[1]["edit"] = True
+    with pytest.raises(Problem):
+        team_plan.team_refine(**approved, approved=True)
+    with pytest.raises(Problem):
+        team.start_team(**dict(approved, workers=improved), approved=True)
+    assert not desk.jobs
+
+
+def test_concurrent_workers_pin_accounts_and_isolate_edits(desk):
+    work = agent_accounts.add("codex", "Work")["accounts"][-1]["id"]
+    workers = desk.request["workers"]
+    workers[0].update(account=work, model="chosen", effort="low")
+    workers[1].update(agent="codex")
+    session = desk.start(2)
+    assert session["active"] == 2 and len(desk.jobs) == 2
+    assert all(not {"job", "binding", "approvedFiles", "steers"}.intersection(w) for w in session["workers"])
+    assert all("goal" not in v["args"] and "files" not in v["args"] for v in desk.jobs.values())
+    assert desk.status()["accountName"] == "Work"
+    agent_accounts.select("codex", work)
+    gate = Barrier(2, timeout=10)
+
+    def answer(prompt, **options):
+        assert prompt["files"] == {"agent.py": BEFORE}
+        assert not prompt.get("handoff")
+        gate.wait()
+        return dict(message="Independent reply", edits=[EDIT] if prompt["allowEdits"] else [])
+
+    desk.reply = answer
+    with ThreadPoolExecutor(2) as pool:
+        list(pool.map(desk.run, (0, 1)))
+    calls = {c["account"]: c for c in desk.calls}
+    assert set(calls) == {work, "default"} and calls[work]["model"] == "chosen" and calls[work]["effort"] == "low"
+    assert team.team_file(*desk.worker(), "agent.py")["text"] == AFTER
+    assert team.team_file(*desk.worker(1), "agent.py")["text"] == BEFORE
+    assert (desk.root / "agent.py").read_text() == BEFORE
+    assert team.team_list(desk.project)[0]["active"] == 0
+    assert not team.team_list(str(desk.root))
+    with pytest.raises(Problem):
+        team.team_status(str(desk.root), session["id"])
+
+
+def test_steer_receipts_and_queued_followup_use_current_files(desk):
+    desk.start()
+    key = desk.worker()
+    with pytest.raises(Problem):
+        team.team_control(*key, "queue", "No approval")
+    with pytest.raises(Problem):
+        team.team_control(*key, "steer", "Too soon", approved=True)
+
+    def answer(prompt, emit, pending, **kw):
+        if len(desk.calls) == 2:
+            assert prompt["files"] == {"agent.py": AFTER}
+            assert prompt["request"] == "Verify the change"
+            assert dict(type="steer", text="Use two") in prompt["history"]
+            assert "Lost" not in str(prompt["history"]) and "Rejected" not in str(prompt["history"])
+            return dict(message="Reviewed", edits=[])
+        emit(dict(type="status", canSteer=True, text="Working"))
+        emit(dict(type="delta", text="Partial"))
+        assert desk.status()["stream"] == "Partial"
+        for text, accepted in (("Use two", True), ("Rejected", False)):
+            team.team_control(*key, "steer", text, approved=True)
+            update = pending()
+            assert update["text"] == text and desk.status()["pending"] == [text]
+            emit(dict(type="steer", id=update["id"], accepted=accepted))
+            assert not pending()
+        team.team_control(*key, "queue", "Verify the change", approved=True)
+        team.team_control(*key, "steer", "Lost", approved=True)
+        return dict(message="Changed the limit", edits=[EDIT])
+
+    desk.reply = answer
+    desk.run()
+    row = desk.status()
+    assert row["state"] == "done" and row["queue"] == row["pending"] == [] and not row["canSteer"]
+    assert len(desk.calls) == 2 and len(desk.jobs) == 1
+    assert any(e["type"] == "error" and "Rejected" in e["text"] for e in row["events"])
+    assert any(e["type"] == "system" and "Lost" in e["text"] for e in row["events"])
+
+
+def test_pause_resume_then_stop_running_turn(desk):
+    desk.start()
+    key = desk.worker()
+    team.team_control(*key, "queue", "Wait for me", approved=True)
+    team.team_control(*key, "pause")
+    with pytest.raises(tasks.Cancelled):
+        desk.run()
+    assert not desk.calls and desk.status()["state"] == "paused" and desk.status()["queue"] == ["Wait for me"]
+    with pytest.raises(Problem):
+        team.team_control(*key, "resume", approved=True)
+    team.team_control(*key, "resume", approved=True, stamp=team.team_context(*key)["stamp"])
+
+    def answer(prompt, check, **kw):
+        team.team_control(*key, "stop")
+        check()
+        pytest.fail("stop was ignored")
+
+    desk.reply = answer
+    with pytest.raises(tasks.Cancelled):
+        desk.run()
+    assert desk.status()["state"] == "stopped" and desk.status()["queue"] == []
+    assert len(desk.jobs) == 2 and len(desk.calls) == 1
+
+
+def test_explicit_handoff_followup_apply_and_undo(desk):
+    desk.start(2)
+    author, reviewer = desk.worker(), desk.worker(1)
+    desk.reply = lambda prompt, **kw: dict(message="Try limit two", edits=[EDIT]) if prompt["allowEdits"] else dict(message="Verified", edits=[])
+    with pytest.raises(Problem):
+        team.archive_team(*desk.key, approved=True)
+    desk.run()
+    desk.run(1)
+    assert desk.calls[1]["agent"] == "claude" and not desk.calls[1]["prompt"]["handoff"]
+    with pytest.raises(Problem):
+        team.team_context(*reviewer, fromWorker=reviewer[-1])
+    public = team.team_context(*reviewer)
+    private = team.team_context(*reviewer, fromWorker=author[-1])
+    assert "Try limit two" in private["handoff"] and "+limit = 2" in private["handoff"]
+    assert not public.get("handoff") and public["stamp"] != private["stamp"]
+    with pytest.raises(Problem):
+        team.team_control(*reviewer, "send", "Verify", approved=True, stamp=public["stamp"], fromWorker=author[-1])
+    team.team_control(*reviewer, "send", "Verify", approved=True, stamp=private["stamp"], fromWorker=author[-1])
+    desk.run(1)
+    assert desk.calls[-1]["prompt"]["handoff"] == private["handoff"]
+    assert desk.calls[-1]["prompt"]["files"] == {"agent.py": BEFORE}
+    with pytest.raises(Problem):
+        team.team_control(*reviewer, "send", "Check again", approved=True, stamp=public["stamp"])
+    team.team_control(*reviewer, "send", "Check again", approved=True, stamp=team.team_context(*reviewer)["stamp"])
+    desk.run(1)
+    assert not desk.calls[-1]["prompt"]["handoff"]
+    patch = team.team_diff(*author)
+    assert patch["files"] == ["agent.py"] and desk.status()["changed"] == ["agent.py"]
+    with pytest.raises(Problem):
+        team.team_patch(*author, "apply", patch["stamp"])
+    with pytest.raises(Problem):
+        team.team_patch(*author, "apply", "wrong", approved=True)
+    assert (desk.root / "agent.py").read_text() == BEFORE
+    team.team_patch(*author, "apply", patch["stamp"], approved=True)
+    assert (desk.root / "agent.py").read_text() == AFTER and desk.status()["applied"]
+    with pytest.raises(Problem):
+        team.team_context(*author)
+    team.team_patch(*author, "undo", patch["stamp"], approved=True)
+    assert (desk.root / "agent.py").read_text() == BEFORE and not desk.status()["applied"]
+    assert team.archive_team(*desk.key, approved=True) and not team.team_list(desk.project)
+    assert not Path(desk.session["workers"][0]["tree"]).exists()
+
+
+def test_reject_edits_outside_scope_and_read_only_worker(desk):
+    desk.start(2)
+    for index, edits in enumerate(([EDIT, dict(path="serve.py", old="1", new="2")], [EDIT])):
+        desk.reply = lambda prompt, edits=edits, **kw: dict(message="Unauthorized", edits=edits)
+        with pytest.raises(Problem) as error:
+            desk.run(index)
+        assert error.value.code == "agent_reply"
+        assert desk.status(index)["state"] == "failed"
+        assert not team.team_diff(*desk.worker(index))["files"]
+
+
+def test_reviewed_files_must_match_before_and_after_provider(desk):
+    desk.start()
+    key = desk.worker()
+    source = Path(desk.status()["tree"]) / "agent.py"
+    source.write_text("manual change\n")
+    with pytest.raises(Problem) as error:
+        desk.run()
+    assert error.value.code == "changed" and not desk.calls
+    preview = team.team_context(*key)
+    saved = team.team_file(*key, "agent.py")
+    assert "agent.py" in team.team_files(*key)
+    team.save_team_file(*key, "agent.py", BEFORE, saved["stamp"], approved=True)
+    with pytest.raises(Problem):
+        team.save_team_file(*key, "agent.py", AFTER, saved["stamp"], approved=True)
+    with pytest.raises(Problem):
+        team.team_control(*key, "resume", approved=True, stamp=preview["stamp"])
+    team.team_control(*key, "resume", approved=True, stamp=team.team_context(*key)["stamp"])
+
+    def reply(prompt, **kw):
+        source.write_text("new manual change\n")
+        return dict(message="Proposed", edits=[EDIT])
+
+    desk.reply = reply
+    with pytest.raises(Problem) as error:
+        desk.run()
+    assert error.value.code == "changed" and source.read_text() == "new manual change\n"
+    assert desk.status()["state"] == "failed" and (desk.root / "agent.py").read_text() == BEFORE
+
+
+def test_lost_jobs_are_recovered_without_replaying_requests(desk):
+    desk.start(2)
+    first, second = desk.jobs
+    desk.jobs.pop(first)
+    desk.jobs[second]["state"] = "failed"
+    assert team.team_list(desk.project)[0]["active"] == 0
+    for _ in range(2):
+        for row in team.team_status(*desk.key)["workers"]:
+            assert row["state"] == "failed" and sum(e["type"] == "error" for e in row["events"]) == 1
+    assert list(desk.jobs) == [second] and not desk.calls
+    key = desk.worker()
+    team.team_control(*key, "resume", approved=True, stamp=team.team_context(*key)["stamp"])
+    desk.run()
+    assert len(desk.calls) == 1 and desk.status()["state"] == "done" and desk.status(1)["state"] == "failed"
+
+
+def test_deleted_profile_blocks_dispatch_without_fallback(desk):
+    work = agent_accounts.add("codex", "Work")["accounts"][-1]["id"]
+    desk.request["workers"][0].update(account=work)
+    desk.start()
+    agent_accounts.forget("codex", work)
+    with pytest.raises(Problem):
+        desk.run()
+    assert not desk.calls and desk.status()["state"] == "failed"
+    with pytest.raises(Problem):
+        team.team_context(*desk.worker())
+
+
+def test_failed_setup_removes_partial_worktrees_before_dispatch(desk, monkeypatch):
+    create = team_git.create
+    trees = []
+
+    def fail_second(root, head, tree):
+        if trees:
+            raise Problem("Checkout failed")
+        create(root, head, tree)
+        trees.append(Path(tree))
+
+    monkeypatch.setattr(team_git, "create", fail_second)
+    with pytest.raises(Problem, match="Checkout failed"):
+        desk.start(2)
+    assert trees and not trees[0].exists()
+    assert not desk.jobs and not desk.calls and not team.team_list(desk.project)

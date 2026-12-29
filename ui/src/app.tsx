@@ -49,6 +49,7 @@ const ExperimentsPage = lazy(() => import("@/pages/experiments"))
 const TrainingComparisonPage = lazy(() => import("@/pages/training-comparison"))
 const BenchmarkPage = lazy(() => import("@/pages/benchmark"))
 const InferencePage = lazy(() => import("@/pages/inference"))
+const TeamPage = lazy(() => import("@/pages/team"))
 const CodePage = lazy(() => import("@/pages/code"))
 const RunPage = lazy(() => import("@/pages/run"))
 const NewRunPage = lazy(() => import("@/pages/new-run"))
@@ -187,7 +188,7 @@ function UsageButton({ project }: { project: string | null }) {
 }
 
 const evalPages = ["connect", "eval", "baseline", "live", "import", "regression", "examples"]
-const pages: Record<string, string> = { home: "Home", code: "Code", experiments: "Experiments", inference: "Inference", benchmark: "Inference benchmark", baseline: "Import agent results", connect: "Connect an agent", research: "Research", eval: "Monitor", live: "Live trace", import: "Import trace", regression: "Regression", examples: "Training examples", runs: "Runs", "training-compare": "Compare runs", "training-review": "Training review", prepare: "Prepare data", new: "New run", improve: "Plan runs", cycle: "Improvement", compare: "Compare", watch: "Watch", tools: "Tools", models: "Models", agents: "Agents", computers: "Computers" }
+const pages: Record<string, string> = { home: "Home", team: "Agent team", code: "Code", experiments: "Experiments", inference: "Inference", benchmark: "Inference benchmark", baseline: "Import agent results", connect: "Connect an agent", research: "Research", eval: "Monitor", live: "Live trace", import: "Import trace", regression: "Regression", examples: "Training examples", runs: "Runs", "training-compare": "Compare runs", "training-review": "Training review", prepare: "Prepare data", new: "New run", improve: "Plan runs", cycle: "Improvement", compare: "Compare", watch: "Watch", tools: "Tools", models: "Models", agents: "Agents", computers: "Computers" }
 
 export function App() {
   const route = useRoute()
@@ -201,6 +202,7 @@ export function App() {
   const [researchIntent, setResearchIntent] = useState<{ project: string | null; intent: ResearchLaunch }>()
   const [passage, setPassage] = useState<{ project: string | null; excerpt: ExcerptInput }>()
   const [editors, setEditors] = useState<{ project: string | null; workspace: Workspace; intent: CodeIntent; session: number }[]>([])
+  const [visitedTeam, setVisitedTeam] = useState(false)
   const [visitedResearch, setVisitedResearch] = useState(false)
   const [handoff, setHandoff] = useState<Handoff | null>(null)
   const [dataset, setDataset] = useState<DatasetDraft>()
@@ -211,7 +213,7 @@ export function App() {
   const detail = page === requested ? route[1] : undefined
   const workspace = useWorkspace(page, route)
   const nextPage = page === "cycle" ? "home" : evalPages.includes(page) ? "eval"
-    : ["home", "code", "research", "compare", "prepare", "new", "improve", "experiments", "inference", "benchmark", "training-compare", "training-review"].includes(page) ? page : "runs"
+    : ["home", "team", "code", "research", "compare", "prepare", "new", "improve", "experiments", "inference", "benchmark", "training-compare", "training-review"].includes(page) ? page : "runs"
   const next = page === "code" ? codeRoute(workspace) : page === "benchmark" && detail === "optimize" ? [nextPage, detail] : [nextPage]
   const { data: projects, problem, reload } = useCall<Project[]>("projects")
   const project = projects?.[0]?.folder ?? null
@@ -238,6 +240,7 @@ export function App() {
   const fromFiles = page === "new" && !detail && dataset?.project === project ? dataset : undefined
   const { data: runs, reload: reloadRuns } = useCall<Run[]>(project ? "runs" : null, { project }, rows => rows?.some(r => !over(r.state) && r.state !== "ready") ? 1500 : 5000)
 
+  useEffect(() => { if (page === "team") setVisitedTeam(true) }, [page])
   useEffect(() => { if (page === "research") setVisitedResearch(true) }, [page])
   useEffect(() => { if (!fromEval) setHandoff(null) }, [fromEval])
   // A split contains example text. Discard it when leaving the run or switching projects.
@@ -307,7 +310,7 @@ export function App() {
           </Sidebar>
           <div className="workspace-pane min-w-0 flex-1 bg-background">
             {/* Only the visible workspace can request the full pane. */}
-            <main className={cn("mx-auto w-full max-w-5xl px-4 py-5 sm:px-7", page !== "code" && page !== "research" && "sm:pt-6.5", page === "experiments" && "max-w-7xl", page === "code" && "max-w-none p-0 sm:px-0", page === "research" && "has-data-[pane=full]:max-w-none has-data-[pane=full]:p-0")}>
+            <main className={cn("mx-auto w-full max-w-5xl px-4 py-5 sm:px-7", page !== "code" && page !== "team" && page !== "research" && "sm:pt-6.5", page === "experiments" && "max-w-7xl", (page === "code" || page === "team") && "max-w-none p-0 sm:px-0", page === "research" && "has-data-[pane=full]:max-w-none has-data-[pane=full]:p-0")}>
               <OpenReadingSource.Provider value={page === "research" ? null : excerpt => {
                 setPassage({ project, excerpt })
                 go("research")
@@ -321,7 +324,10 @@ export function App() {
                   mode={page === "code" && project === editor.project && workspace === editor.workspace ? "visible" : "hidden"}>
                   <CodePage {...editor} />
                 </RetainedView>)}
-                {page === "research" || page === "code" ? null
+                {(visitedTeam || page === "team") && <RetainedView mode={page === "team" ? "visible" : "hidden"}>
+                  <TeamPage key={project} project={project} workspace={workspace} />
+                </RetainedView>}
+                {page === "research" || page === "code" || page === "team" ? null
                   : page === "cycle" ? <CyclePage key={JSON.stringify([project, detail, route[2], route[3]])} stage={detail === "workflow" || detail === "test" || detail === "experiment" || detail === "results" ? detail : stageFor(detail).id} focus={route[2]} project={project} runs={runs ?? []} research={research} />
                   : page === "experiments" ? <ExperimentsPage key={project} project={project} scope={workspaceId(detail) ?? "all"} focus={route[2]} />
                   : page === "training-compare" || page === "training-review" ? <TrainingComparisonPage key={JSON.stringify([project, page, detail, route[2]])} project={project} runs={runs ?? []} candidate={page === "training-compare" ? detail : undefined} baseline={route[2]} reviewId={page === "training-review" ? detail : undefined} />

@@ -1,0 +1,264 @@
+// Browser exercise for the local server, detached team workers and real Git worktrees.
+// The provider adapter is stubbed in this temporary home, including in child processes.
+import assert from "node:assert/strict"
+import { execFileSync, spawn } from "node:child_process"
+import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs"
+import { tmpdir } from "node:os"
+import { join, resolve } from "node:path"
+import { fileURLToPath } from "node:url"
+import { chromium } from "playwright"
+
+const root = fileURLToPath(new URL("../", import.meta.url))
+const home = realpathSync(mkdtempSync(join(tmpdir(), "bluefold-team-")))
+const screens = process.argv[2]
+if (screens) mkdirSync(screens, { recursive: true })
+const env = { HOME: home, PATH: "/usr/bin:/bin", BLUEFOLD_HOME: join(home, ".bluefold"), UV_OFFLINE: "1",
+  PYTHONDONTWRITEBYTECODE: "1", PYTHONPATH: home + ":" + root, TEST_WEB: resolve(process.env.BLUEFOLD_TEST_WEB || join(root, "bluefold/web")) }
+const repo = join(home, "serving")
+mkdirSync(repo)
+const git = (...args) => execFileSync("git", args, { cwd: repo, env })
+git("init", "-q")
+const file = join(repo, "inference.py")
+writeFileSync(file, "PREFILL_BATCH = 8\n")
+writeFileSync(join(repo, "notes.md"), "private notes\n")
+git("add", ".")
+git("-c", "user.email=test@example.org", "-c", "user.name=Test", "commit", "-qm", "Baseline")
+const log = join(home, "requests.jsonl")
+writeFileSync(log, "")
+const requests = () => readFileSync(log, "utf8").split("\n").filter(Boolean).map(line => JSON.parse(line))
+
+writeFileSync(join(home, "sitecustomize.py"), `
+import json, time
+from pathlib import Path
+from bluefold import team_runtime
+
+def respond(profile, prompt, schema, role, model=None, effort=None, **options):
+    home = Path.home()
+    data = json.loads(prompt)
+    with (home / "requests.jsonl").open("a") as stream:
+        print(json.dumps(dict(provider=profile.agent, account=profile.name, prompt=data)), file=stream)
+    assert list(data["files"]) == ["inference.py"]
+    if "workers" in data:
+        return {"answer": {"workers": [
+            dict(role=w["role"], instruction="Tune prefill batching in inference.py." if i == 0 else w["instruction"])
+            for i, w in enumerate(data["workers"])
+        ]}}
+    emit = options["emit"]
+    if data["role"] == "Inference engineer" and data["request"].startswith("Tune prefill"):
+        emit(dict(type="status", text="Inspecting inference.py", canSteer=True))
+        emit(dict(type="delta", text="The prefill batch is set to 8. I’ll compare a smaller batch against the same workload."))
+        end = time.monotonic() + 40
+        while time.monotonic() < end:
+            options["check"]()
+            steer = options["pending"]()
+            if steer:
+                emit(dict(type="steer", id=steer["id"], accepted=True))
+                return {"answer": dict(message="Reduced the prefill batch from 8 to 4. Check P95 under identical load.",
+                    edits=[dict(path="inference.py", old="PREFILL_BATCH = 8", new="PREFILL_BATCH = 4")])}
+            time.sleep(.05)
+        raise AssertionError("Missing steering instruction")
+    if data["role"] == "Output reviewer" and not (home / "review.started").exists():
+        (home / "review.started").touch()
+        emit(dict(type="status", text="Comparing outputs", canSteer=False))
+        for _ in range(800):
+            options["check"]()
+            time.sleep(.05)
+    if data["request"] == "Try another batch.":
+        assert "PREFILL_BATCH = 4  # local trial" in data["files"]["inference.py"]
+        emit(dict(type="status", text="Inspecting local changes", canSteer=False))
+        for _ in range(800):
+            options["check"]()
+            time.sleep(.05)
+    message = "Compare P95 at the same concurrency."
+    if data.get("handoff"):
+        assert "+PREFILL_BATCH = 4" in data["handoff"]
+        message = "Reviewed the proposed batch change."
+    elif data["request"] == "What should we measure next?":
+        assert "PREFILL_BATCH = 4" in data["files"]["inference.py"]
+        message = "Compare throughput and pass rate."
+    return {"answer": dict(message=message, edits=[])}
+
+team_runtime.invoke = respond
+`)
+
+const backend = spawn(join(root, ".venv/bin/python"), ["-c", `
+from pathlib import Path
+import os
+from bluefold import agent_accounts, agents, api, server
+agents.listing = lambda: []
+server.WEB = Path(os.environ["TEST_WEB"])
+agent_accounts.add("codex", "Engineering")
+api.make_project("Team tests")
+server.serve(port=0, browser=False)
+`], { cwd: home, env, stdio: ["ignore", "pipe", "inherit"] })
+
+let browser, page
+try {
+  const address = await new Promise((resolve, reject) => {
+    let text = ""
+    backend.stdout.on("data", data => {
+      text += data
+      const found = text.match(/open at (http:\S+)/)
+      if (found) resolve(found[1])
+    })
+    backend.on("error", reject)
+    backend.on("exit", () => reject(Error("Test server exited")))
+  })
+  const errors = []
+  browser = await chromium.launch()
+  page = await browser.newPage({ viewport: { width: 1320, height: 840 }, colorScheme: "dark" })
+  page.setDefaultTimeout(12000)
+  page.on("pageerror", error => errors.push(error.message))
+  await page.route("**/*", route => {
+    if (new URL(route.request().url()).origin === new URL(address).origin) return route.continue()
+    errors.push("Unexpected request outside Bluefold")
+    return route.abort()
+  })
+  const button = name => page.getByRole("button", { name, exact: true })
+  const field = name => page.getByLabel(name, { exact: true }).filter({ visible: true })
+  const click = name => button(name).click()
+  const shown = text => page.getByText(text, { exact: true }).filter({ visible: true }).first().waitFor()
+  async function shot(name) {
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), name)
+    if (screens) await page.screenshot({ path: join(screens, name + ".png"), animations: "disabled" })
+  }
+  const goal = "Lower P95 latency without losing correct answers."
+  await page.goto(address + "#/team")
+  await page.getByRole("radio", { name: "Inference", exact: true }).click()
+  await field("Goal").fill(goal)
+  await field("Source folder").fill(repo)
+  await shot("team-goal")
+  await click("Plan with Bluefold")
+  assert.ok(await field("Select inference.py").isChecked())
+  assert.ok(!await field("Select notes.md").isChecked())
+  await click("Add agent")
+  await field("Role 3").fill("Output reviewer")
+  await field("Instructions 3").fill("Check that output quality stays the same.")
+  await field("Agent 3").selectOption("codex")
+  await field("Account 3").selectOption({ label: "Engineering" })
+  assert.equal(requests().length, 0)
+  await click("Refine with Codex")
+  await click("Refine plan")
+  await page.getByRole("dialog").waitFor({ state: "hidden" })
+  assert.match(await field("Instructions 1").inputValue(), /Tune prefill/)
+  await shot("team-plan")
+  await click("Review plan")
+  assert.ok(await button("Start team").isDisabled())
+  assert.equal(requests().length, 1)
+  await page.getByRole("checkbox", { name: /^I approve/ }).check()
+  await click("Start team")
+  await shown("Inspecting inference.py")
+  await button("Output reviewer").filter({ hasText: "Running" }).waitFor()
+  await shot("team")
+  await click("Output reviewer")
+  await shown("Comparing outputs")
+  await click("Pause")
+  await click("Resume")
+  await click("Resume task")
+  await shown("Compare P95 at the same concurrency.")
+  await click("Inference engineer")
+  await field("Follow-up").fill("What should we measure next?")
+  await click("Queue")
+  await shown("Queued for the next turn")
+  await field("Follow-up").fill("Try a prefill batch of four.")
+  await click("Steer")
+  await shown("Compare throughput and pass rate.")
+  await shown("Try a prefill batch of four.")
+  await click("Changes")
+  await shown("+PREFILL_BATCH = 4")
+  await shot("team-changes")
+  assert.equal(readFileSync(file, "utf8"), "PREFILL_BATCH = 8\n")
+  await click("Benchmark reviewer")
+  await click("Conversation")
+  await field("Include teammate results").selectOption({ label: "Inference engineer · Codex" })
+  await field("Follow-up").fill("Review the proposed patch.")
+  await click("Send")
+  await shown("Teammate report and changes")
+  await click("Send follow-up")
+  await shown("Reviewed the proposed batch change.")
+  await click("Inference engineer")
+  await click("Files")
+  await field("File contents").fill("PREFILL_BATCH = 4  # local trial\n")
+  await click("Save file")
+  await shown("Saved inference.py")
+  await click("Terminal")
+  await field("Command").fill("grep 'local trial' inference.py && echo local-only")
+  await click("Run")
+  await click("Run command")
+  await shown("Exit 0")
+  await field("Compare command").fill("grep -q 'local trial' inference.py")
+  await click("Compare versions")
+  await click("Run both checks")
+  const result = "Baseline failed · Candidate passed"
+  await shown(result)
+  await shot("team-terminal")
+  await click("Changes")
+  await page.getByText(result, { exact: false }).filter({ visible: true }).waitFor()
+  await shot("team-verification")
+  await shown("+PREFILL_BATCH = 4  # local trial")
+  await click("Apply changes")
+  await click("Confirm apply")
+  await button("Undo changes").waitFor()
+  assert.equal(readFileSync(file, "utf8"), "PREFILL_BATCH = 4  # local trial\n")
+  await click("Undo changes")
+  await click("Confirm undo")
+  await button("Apply changes").waitFor()
+  assert.equal(readFileSync(file, "utf8"), "PREFILL_BATCH = 8\n")
+  await click("Conversation")
+  await field("Follow-up").fill("Try another batch.")
+  await click("Send")
+  await click("Send follow-up")
+  await shown("Inspecting local changes")
+  await click("Stop")
+  await shown("Stopped")
+  await click("New goal")
+  await field("Goal").waitFor()
+  await field("Goal").fill("Check a later change in inference.py")
+  await field("Source folder").fill(repo)
+  await click("Plan with Bluefold")
+  await click("Review plan")
+  await page.getByRole("checkbox", { name: /^I approve/ }).check()
+  await click("Start team")
+  await shown("Compare P95 at the same concurrency.")
+  await click("Terminal")
+  await page.getByText("Previous checks", { exact: true }).click()
+  await click("Use command")
+  assert.equal(await field("Compare command").inputValue(), "grep -q 'local trial' inference.py")
+  assert.doesNotMatch(await field("Terminal output").innerText(), /local trial/)
+  await click("Delete team")
+  await page.getByRole("dialog").getByRole("button", { name: "Delete team" }).click()
+  await field("Goal").waitFor()
+  await click("Saved goals")
+  await page.getByRole("menuitemradio", { name: /Lower P95 latency/ }).click()
+  await shown("Stopped")
+  await page.goto(address + "#/home")
+  await page.getByRole("link", { name: "Agent team", exact: true }).click()
+  await page.getByRole("heading", { name: goal }).waitFor()
+  await page.reload()
+  await page.getByRole("heading", { name: goal }).waitFor()
+  await shown("Compare throughput and pass rate.")
+  await page.setViewportSize({ width: 840, height: 660 })
+  await click("Files")
+  assert.equal(await field("File contents").inputValue(), "PREFILL_BATCH = 4  # local trial\n")
+  await shot("team-small")
+  await click("Delete team")
+  await page.getByRole("dialog").getByRole("button", { name: "Delete team" }).click()
+  await field("Goal").waitFor()
+  const sent = requests()
+  assert.ok(sent.some(r => r.account === "Engineering" && r.provider === "codex"))
+  assert.ok(sent.some(r => r.provider === "claude" && r.prompt.handoff))
+  assert.doesNotMatch(JSON.stringify(sent), /private notes|local-only/)
+  assert.deepEqual(errors, [])
+  console.log("Passed local planning, approved refinement, three workers, pause/resume/stop, steer/queue, handoff, file editing, terminal, paired checks, apply/undo and recovery.")
+} catch (error) {
+  if (page) console.error((await page.locator("body").innerText()).slice(-2000))
+  throw error
+} finally {
+  await browser?.close()
+  if (backend.exitCode === null && backend.pid) {
+    const end = new Promise(resolve => backend.once("exit", resolve))
+    backend.kill("SIGINT")
+    await end
+  }
+  rmSync(home, { recursive: true, force: true })
+}

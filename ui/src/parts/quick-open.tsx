@@ -32,6 +32,7 @@ function pages({ project, workspace, subject }: Context, windows: boolean) {
   }
   add("Agent home", House, "Agent", "home", "agent")
   if (!windows) {
+    add("Agent team", Bot, "Run Codex and Claude Code in parallel", "team")
     const code = {
       agent: ["Agent", "Edit files"], inference: ["Inference", "CUDA, Triton and model serving"],
       training: ["Post-training", "Training scripts, recipes and rewards"],
