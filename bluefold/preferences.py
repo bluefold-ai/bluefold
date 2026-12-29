@@ -1,5 +1,7 @@
 """Client defaults shared by windows using the same pomi home."""
 
+import re
+
 from .engine import Problem
 from .engine.api import call
 from .engine.files import home, locked, read_json, write_json
@@ -13,6 +15,7 @@ _CHOICES = {
     "readingFont": ("app", "serif"),
     "readingWidth": ("compact", "wide", "full"),
     "readingSpacing": ("tight", "normal", "relaxed"),
+    "readingBackground": re.compile(r"auto|#[0-9A-Fa-f]{6}"),
     "openReadingAssistant": (True, False),
     "fontSize": (12, 13, 14, 15, 16),
     "codeFont": ("system", "menlo", "consolas", "courier"),
@@ -32,6 +35,8 @@ _CHOICES = {
 
 def _valid(key, value):
     options = _CHOICES[key]
+    if isinstance(options, re.Pattern):
+        return type(value) is str and options.fullmatch(value) is not None
     # JSON booleans and floating-point numbers can compare equal to integers in Python.
     return type(value) is type(options[0]) and value in options
 

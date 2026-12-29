@@ -52,6 +52,9 @@ def test_color_theme_is_independent_of_light_and_dark_mode(settings, palette):
     {"colorTheme": "dark"}, {"colorTheme": False}, {"readingSize": 33}, {"readingFont": "private"},
     {"readingWidth": "private"}, {"readingWidth": 800}, {"reduceMotion": 1}, {"rememberLogs": "false"}, {"workflowAttempts": True},
     {"readingSpacing": "large"}, {"readingSpacing": 1.7}, {"openReadingAssistant": "false"}, {"openReadingAssistant": 0},
+    {"readingBackground": "#fff"}, {"readingBackground": "ffeedd"}, {"readingBackground": "#ffeeddaa"},
+    {"readingBackground": "#f1234z"}, {"readingBackground": "#ffeedd\n"}, {"readingBackground": "AUTO"},
+    {"readingBackground": "url(private)"}, {"readingBackground": False}, {"readingBackground": ["auto"]},
     {"workflowAttempts": 6}, {"startPage": []}, {"codeFont": {}}, {"logRefresh": 1}, {"liveRefresh": 0},
 ])
 def test_reject_whole_patch_without_echoing_input(settings, bad):
@@ -100,6 +103,17 @@ def test_reader_spacing_and_auto_open_reset_independently(settings, spacing):
     assert api.client_preferences() == {"readingSpacing": spacing, "openReadingAssistant": False}
     assert api.set_client_preferences({"readingSpacing": None}) == {"openReadingAssistant": False}
     assert api.set_client_preferences({"openReadingAssistant": None}) == {}
+
+
+def test_reading_background_persists_and_resets_without_changing_theme(settings):
+    other = {"theme": "dark", "readingFont": "serif"}
+    api.set_client_preferences(other)
+    for color in ("#000000", "#FFFFFF", "#D8e4aB", "auto"):
+        api.set_client_preferences({"readingBackground": color})
+        assert api.client_preferences() == {**other, "readingBackground": color}
+    assert api.set_client_preferences({"readingBackground": None}) == other
+    settings.write_text(json.dumps({**other, "readingBackground": "var(--background)"}))
+    assert api.client_preferences() == other
 
 
 def test_deep_research_can_be_the_first_tab(settings):

@@ -11,6 +11,7 @@ import { useTabClose, type TabClose } from "@/parts/reading-desk"
 import { useReadingAssistant } from "@/parts/reading-assistant"
 import { ReadingPane } from "@/parts/reading-pane"
 import { queueReadingWrite, ReadingOptions, useReadingPlace, type ReadingPlace } from "@/parts/reading-tools"
+import { useReadingPaper } from "@/parts/reading-background"
 import { ProblemNote } from "@/parts/state"
 import { useNativeWindows } from "@/platform"
 
@@ -202,6 +203,7 @@ export function Reader({ project, paper, saved, back, refresh, save, anchor, onC
   project: string | null; paper: Paper; saved?: Saved; back: () => void; refresh: () => void; save: (papers: Paper[]) => Promise<void>
 }) {
   const windows = useNativeWindows()
+  const sheet = useReadingPaper()
   const reader = useRef<HTMLDivElement>(null)
   const abstract = useRef<HTMLParagraphElement>(null)
   const overview = useRef<HTMLDivElement>(null)
@@ -399,7 +401,7 @@ export function Reader({ project, paper, saved, back, refresh, save, anchor, onC
       <div className="flex flex-wrap items-center gap-1"><ReadingOptions assistant />{trigger}{links}</div>
     </div>
     <div className="reading-layout relative flex min-h-0 flex-1">
-      <div ref={overview} data-reader-overview className="min-h-0 min-w-0 flex-1 overflow-y-auto">
+      <div {...sheet} ref={overview} data-reader-overview className="min-h-0 min-w-0 flex-1 overflow-y-auto">
         <article className="reading-column grid gap-6">
           {top}
           {status}

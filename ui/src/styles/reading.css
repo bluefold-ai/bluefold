@@ -7,6 +7,11 @@
 :root[data-reading-spacing="tight"] { --reading-line-height: 1.5; }
 :root[data-reading-spacing="relaxed"] { --reading-line-height: 1.9; }
 :root[data-reading-font="serif"] { --reading-font: Charter, "Bitstream Charter", Georgia, Cambria, ui-serif, serif; }
+.reading-surface :is(.reading-scroll, [data-reader-overview])[data-theme] {
+  background: var(--background);
+  color: var(--foreground);
+  --selection-tint: color-mix(in srgb, var(--action-ink) 12%, transparent);
+}
 .reading-copy, .reading-copy.post {
   font: 400 var(--reading-size, 17px)/var(--reading-line-height, 1.7) var(--reading-font);
   color: var(--foreground);

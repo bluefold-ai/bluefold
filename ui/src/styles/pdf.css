@@ -60,6 +60,16 @@
   width: 100%;
   height: 100%;
 }
+/* Tint the painted sheet, keeping PDF.js text, selection and annotation layers intact. */
+.pdfViewer[data-theme] .page {
+  isolation: isolate;
+  background: var(--background);
+}
+.pdfViewer[data-theme="light"] .canvasWrapper { mix-blend-mode: multiply; }
+.pdfViewer[data-theme="dark"] .canvasWrapper {
+  filter: invert(1) hue-rotate(180deg);
+  mix-blend-mode: screen;
+}
 .pdfViewer .canvasWrapper canvas {
   position: absolute;
   inset: 0;

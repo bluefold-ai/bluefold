@@ -9,6 +9,8 @@ import workerFile from "pdfjs-dist/build/pdf.worker.min.mjs?url"
 import { Button } from "@/components/ui/button"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuShortcut, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { activePane } from "@/parts/reading-desk"
+import { useReadingPaper } from "@/parts/reading-background"
+import { ReadingOptions } from "@/parts/reading-tools"
 import { PdfCitationPreview } from "@/parts/citation-preview"
 import { clearEvidence, revealEvidence, type ExcerptInput } from "@/parts/excerpt"
 import { Input } from "@/components/ui/input"
@@ -91,6 +93,7 @@ export default function Pdf({ url, title, page: start, onPage, onReaderPdf, lead
   onReaderPdf?: (pdf: ReaderPdf | undefined) => void
 }) {
   const box = useRef<HTMLDivElement>(null)
+  const paper = useReadingPaper()
   const sheets = useRef<HTMLDivElement>(null)
   const words = useRef<HTMLInputElement>(null)
   // Where reading goes on when this part of the window is hidden and shown again.
@@ -341,13 +344,14 @@ export default function Pdf({ url, title, page: start, onPage, onReaderPdf, lead
           </DropdownMenu>
           {tool("Zoom in", <Plus />, () => open && zoomStep(open.viewer, 1), undefined, "+")}
         </div>
+        <ReadingOptions pdf />
       </div>
       <div className="flex items-center gap-1">{actions}</div>
     </div>
     <div className="reading-layout relative flex min-h-0 flex-1">
       <div className="relative min-w-0 flex-1 bg-muted">
         <div ref={box} data-pdf-scroll="" tabIndex={0} role="region" aria-label={title} className="peer absolute inset-0 overflow-auto overscroll-contain outline-hidden [overflow-anchor:none]">
-          <div ref={sheets} className="pdfViewer" />
+          <div {...paper} ref={sheets} className="pdfViewer" />
           {open && <PdfCitationPreview sheets={sheets} viewer={open.viewer} />}
         </div>
         <div aria-hidden="true" className="pointer-events-none absolute inset-0 inset-ring-ring/50 peer-focus-visible:inset-ring" />
