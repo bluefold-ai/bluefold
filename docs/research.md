@@ -152,7 +152,7 @@ Removing a library item leaves question excerpts and report snapshots intact. De
 
 ## From a paper to an experiment
 
-[Open the self-consistency demo](https://bluefold-ai.github.io/yoomi/paper/) to follow one idea from a published paper to a local change plan.
+[Open the self-consistency demo](https://yoomi-labs.github.io/yoomi/paper/) to follow one idea from a published paper to a local change plan.
 
 1. Look up [2203.11171v4](https://arxiv.org/abs/2203.11171v4) in **Research**. Read Section 2. Write down the proposed change and the criterion for keeping it.
 2. Compare one greedy answer with a vote over five sampled answers on the same 16 problems. Select **Question 2** to inspect the numerical correction. Then try **Question 1**. What did the parser miss?
@@ -169,13 +169,13 @@ A guide is based only on the abstract. Yoomi checks the returned identifiers and
 
 ### Try a small study in your browser
 
-Start with a question you can check on the [simulated refund agent](https://bluefold-ai.github.io/yoomi/#stability). Does returning `unknown` when a receipt is missing prevent false confirmations while preserving valid ones?
+Start with a question you can check on the [simulated refund agent](https://yoomi-labs.github.io/yoomi/#stability). Does returning `unknown` when a receipt is missing prevent false confirmations while preserving valid ones?
 
 1. Hold the eight cases and their expected answers fixed. Choose **Retry once**. Read each column across all three runs and note which cases change.
 2. Choose **Return unknown**. Count how many cases pass every run. Check the cases with a valid receipt as well as the two missing receipts.
 3. Save both Markdown reports. For **Retry once**, 22 of 24 executions pass, but only 6 of 8 cases pass every run. For **Return unknown**, all 8 pass every run. The second run deliberately injects a retry timeout. The example tests a fallback rule and cannot estimate failure rates for a real model.
 
-For a follow-up, try to disprove the result. What happens when the first lookup fails but the retry returns a valid receipt? [Propose an experiment](https://github.com/bluefold-ai/yoomi/issues/new?template=experiment.yml) with an invented input, a baseline and a check that someone else can run.
+For a follow-up, try to disprove the result. What happens when the first lookup fails but the retry returns a valid receipt? [Propose an experiment](https://github.com/yoomi-labs/yoomi/issues/new?template=experiment.yml) with an invented input, a baseline and a check that someone else can run.
 
 ## Keep several sources open
 

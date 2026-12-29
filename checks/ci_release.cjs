@@ -16,7 +16,7 @@ if (patch) {
     "An application patch must advance the patch number of the installer series.")
 }
 const { runtime } = require("../desktop/update-runtime.json")
-const repo = "bluefold-ai/yoomi"
+const repo = "yoomi-labs/yoomi"
 const tag = "v" + version
 const sha = process.env.GITHUB_SHA
 const packages = names(version, schema) // Checks the same stable version syntax as the client.

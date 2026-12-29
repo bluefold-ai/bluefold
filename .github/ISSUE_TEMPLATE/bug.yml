@@ -6,7 +6,7 @@ body:
     attributes:
       value: |
         This report will be public. Leave out credentials, account details, private paths, raw logs, prompts and customer data.
-        [Report security problems privately](https://github.com/bluefold-ai/yoomi/security/advisories/new).
+        [Report security problems privately](https://github.com/yoomi-labs/yoomi/security/advisories/new).
   - type: input
     id: setup
     attributes:

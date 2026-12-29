@@ -1,7 +1,7 @@
 # Reporting a vulnerability
 
-[Report a vulnerability privately on GitHub](https://github.com/bluefold-ai/yoomi/security/advisories/new). Use this channel for problems such as an unexpected disclosure of trace data or access to a local project.
+[Report a vulnerability privately on GitHub](https://github.com/yoomi-labs/yoomi/security/advisories/new). Use this channel for problems such as an unexpected disclosure of trace data or access to a local project.
 
 Include the Yoomi version, operating system, affected feature and the smallest steps that demonstrate the impact. Use synthetic examples. Leave out credentials, private prompts, account details and customer data, even in a private report.
 
-Keep sensitive details out of public issues and pull requests. For ordinary bugs with a safe reproduction, [open a bug report](https://github.com/bluefold-ai/yoomi/issues/new?template=bug.yml).
+Keep sensitive details out of public issues and pull requests. For ordinary bugs with a safe reproduction, [open a bug report](https://github.com/yoomi-labs/yoomi/issues/new?template=bug.yml).

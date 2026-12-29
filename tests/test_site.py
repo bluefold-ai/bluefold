@@ -75,7 +75,7 @@ def test_site_release_links():
     root = Path(__file__).resolve().parents[1]
     version = json.loads((root / "desktop/package.json").read_text())["version"]
     html = (root / "site/index.html").read_text(encoding="utf-8")
-    base = f"https://github.com/bluefold-ai/yoomi/releases/download/v{version}/"
+    base = f"https://github.com/yoomi-labs/yoomi/releases/download/v{version}/"
     links = set(re.findall(r'href="([^"]+/releases/download/[^"]+)"', html))
     expected = {base + "SHA256SUMS"}
     brand = "Bluefold" if version in ("0.2.3", "0.2.4") else "Yoomi"
@@ -88,7 +88,7 @@ def test_site_release_links():
     feed = json.loads((root / "site/updates.json").read_text())
     assert feed["desktop"] == version
     app = feed["version"]
-    notes = f"https://github.com/bluefold-ai/yoomi/releases/tag/v{app}"
+    notes = f"https://github.com/yoomi-labs/yoomi/releases/tag/v{app}"
     assert f'href="{notes}">New in {app} ' in html
     assert f'href="{notes}">Release notes ' in html
     assert f"[Release notes]({notes})" in readme
@@ -181,7 +181,7 @@ def test_workspace_tour():
     assert f"<p>{tagline}</p>" in home
     assert f'<p align="center">{tagline}</p>' in readme
 
-    base = "https://bluefold-ai.github.io/yoomi/"
+    base = "https://yoomi-labs.github.io/yoomi/"
     assert tour.panels == ["inference", "models", "example"]
     assert tour.tabs == [f"#{panel}" for panel in tour.panels]
     links = [readme.index(base + tab) for tab in tour.tabs]
@@ -293,7 +293,7 @@ def test_site_discovery():
     from urllib.parse import unquote, urljoin, urlsplit
 
     site = Path(__file__).resolve().parents[1] / "site"
-    base = "https://bluefold-ai.github.io/yoomi/"
+    base = "https://yoomi-labs.github.io/yoomi/"
     pages = {base + p.relative_to(site).as_posix().removesuffix("index.html"): read_page(p)
              for p in site.rglob("index.html")}
     sitemap = ET.parse(site / "sitemap.xml")
@@ -337,7 +337,7 @@ def test_labs_links():
     assert {"#labs", "labs/", "paper/?k=3", "labs/template-overlap/"} <= home.links
     assert {"../paper/?k=3", "template-overlap/", "../#download"} <= labs.links
     for example in ("paper-to-experiment", "template-overlap"):
-        assert f"https://github.com/bluefold-ai/yoomi/tree/main/examples/{example}" in labs.links
+        assert f"https://github.com/yoomi-labs/yoomi/tree/main/examples/{example}" in labs.links
         assert (root / "examples" / example / "README.md").is_file()
 
 
@@ -417,7 +417,7 @@ def test_community_links():
     assert {"areas", "review"} <= projects.ids and "order" in paper.ids
     assert {"#community", "#stability", "#example", "#download", "#experiment"} <= page.links
     assert {"#connect", "#train", "#inference", "#research"} <= page.links
-    repo = "https://github.com/bluefold-ai/yoomi/"
+    repo = "https://github.com/yoomi-labs/yoomi/"
     hero = ("Star on GitHub", repo.rstrip("/"))
     result = ("Star Yoomi on GitHub", repo.rstrip("/"))
     assert hero in page.star_links and result in page.star_links

@@ -2,20 +2,20 @@
 
 Help developers tell whether a change improved their agent or model. Look for one case where a higher score hides a new failure, then show how to catch it next time.
 
-[Choose an open question](ROADMAP.md#now) · [Find a first issue](https://github.com/bluefold-ai/yoomi/issues?q=is%3Aissue%20is%3Aopen%20label%3A%22good%20first%20issue%22) · [Set up locally](#set-up) · [Offer a review](MAINTAINERS.md#offer-a-review)
+[Choose an open question](ROADMAP.md#now) · [Find a first issue](https://github.com/yoomi-labs/yoomi/issues?q=is%3Aissue%20is%3Aopen%20label%3A%22good%20first%20issue%22) · [Set up locally](#set-up) · [Offer a review](MAINTAINERS.md#offer-a-review)
 
 ## Pick a first contribution
 
-- **Try an experiment in your browser.** [Inspect question Q08](https://bluefold-ai.github.io/yoomi/paper/?k=3&q=Q08#order). Compare the same three answers in both orders. Which ties should the report call out? [Join the discussion](https://github.com/bluefold-ai/yoomi/issues/7) or [propose another experiment](https://github.com/bluefold-ai/yoomi/issues/new?template=experiment.yml) with a public paper and a measurable result.
-- **Share a failure case.** In the [refund demo](https://bluefold-ai.github.io/yoomi/#stability), compare **Retry once** and **Return unknown** on the second run. [What would you test next?](https://github.com/bluefold-ai/yoomi/issues/1) You can also [share an invented input and expected result](https://github.com/bluefold-ai/yoomi/issues/new?template=case.yml).
-- **Write a focused test.** Check that [an excerpt belongs to its cited paper](https://github.com/bluefold-ai/yoomi/issues/6), [a retry preserves the failed attempt](https://github.com/bluefold-ai/yoomi/issues/3), or [the browser and desktop agree at a deadline](https://github.com/bluefold-ai/yoomi/issues/2).
-- **Verify a setup.** Pick a gap in [tested configurations](README.md#tested-and-not-tested) and [report the result](https://github.com/bluefold-ai/yoomi/issues/new?template=compatibility.yml). Include the versions, settings and the first step that failed, if any.
+- **Try an experiment in your browser.** [Inspect question Q08](https://yoomi-labs.github.io/yoomi/paper/?k=3&q=Q08#order). Compare the same three answers in both orders. Which ties should the report call out? [Join the discussion](https://github.com/yoomi-labs/yoomi/issues/7) or [propose another experiment](https://github.com/yoomi-labs/yoomi/issues/new?template=experiment.yml) with a public paper and a measurable result.
+- **Share a failure case.** In the [refund demo](https://yoomi-labs.github.io/yoomi/#stability), compare **Retry once** and **Return unknown** on the second run. [What would you test next?](https://github.com/yoomi-labs/yoomi/issues/1) You can also [share an invented input and expected result](https://github.com/yoomi-labs/yoomi/issues/new?template=case.yml).
+- **Write a focused test.** Check that [an excerpt belongs to its cited paper](https://github.com/yoomi-labs/yoomi/issues/6), [a retry preserves the failed attempt](https://github.com/yoomi-labs/yoomi/issues/3), or [the browser and desktop agree at a deadline](https://github.com/yoomi-labs/yoomi/issues/2).
+- **Verify a setup.** Pick a gap in [tested configurations](README.md#tested-and-not-tested) and [report the result](https://github.com/yoomi-labs/yoomi/issues/new?template=compatibility.yml). Include the versions, settings and the first step that failed, if any.
 
 Keep raw logs, credentials, private prompts, local paths and customer data out of public reports. Use [private vulnerability reporting](#security-problems) for security issues.
 
 ## From a first pull request to reviewing changes
 
-1. **Check the latest comments.** If someone is working on a task, offer to verify it independently. Otherwise, leave a note with the case you plan to cover. For a new integration or scoring change, agree on a small example and the expected behavior in an [issue](https://github.com/bluefold-ai/yoomi/issues/new/choose) first.
+1. **Check the latest comments.** If someone is working on a task, offer to verify it independently. Otherwise, leave a note with the case you plan to cover. For a new integration or scoring change, agree on a small example and the expected behavior in an [issue](https://github.com/yoomi-labs/yoomi/issues/new/choose) first.
 2. **Open a draft pull request.** Fork the repository and work on a branch. Link the issue, show what happens before and after, and list the checks you ran. If you get stuck, share the smallest example and the question blocking you.
 3. **Review a related change.** Reproduce it independently. Report the environment, what you observed and anything you couldn’t verify. To keep helping, [choose an area and offer a review](MAINTAINERS.md#areas).
 

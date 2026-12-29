@@ -172,7 +172,7 @@ function Updates({ version }: { version?: string }) {
     <Row label={dev ? "Yoomi Dev" : "Yoomi"} description={version && "Version " + (state?.current ?? version)}>
       {bridge ? <Button variant="outline" size="sm" disabled={(!state && !error) || state?.busy}
         onClick={() => state ? void request(bridge.check) : void retryRead()}>{checking ? "Checking…" : !state && error ? "Retry" : "Check for Updates…"}</Button>
-        : <Button asChild variant="outline" size="sm"><a href="https://github.com/bluefold-ai/yoomi/releases/latest" target="_blank" rel="noreferrer">View releases<ArrowUpRight aria-hidden="true" /></a></Button>}
+        : <Button asChild variant="outline" size="sm"><a href="https://github.com/yoomi-labs/yoomi/releases/latest" target="_blank" rel="noreferrer">View releases<ArrowUpRight aria-hidden="true" /></a></Button>}
     </Row>
     {state?.phase && state.phase !== "idle" && <div className="py-3"><UpdateDetails /></div>}
     {bridge ? <Row label="Automatically check for updates" description="Check GitHub daily while Yoomi is open. You decide when to install.">

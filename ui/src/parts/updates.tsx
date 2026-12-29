@@ -162,7 +162,7 @@ export function UpdateDetails({ minimize }: { minimize?: () => void }) {
     {text && <p className="text-pretty text-muted-foreground">{text}</p>}
     <div className="flex flex-wrap items-center justify-end gap-1.5 empty:hidden">
       {(notes || phase === "error") && <Button asChild size="xs" variant="link" className="mr-auto text-muted-foreground">
-        <a href={"https://github.com/bluefold-ai/yoomi/releases/" + (notes ? "tag/v" + version : "latest")}
+        <a href={"https://github.com/yoomi-labs/yoomi/releases/" + (notes ? "tag/v" + version : "latest")}
           target="_blank" rel="noreferrer">{notes ? "Release notes" : "View releases"}<ArrowUpRight aria-hidden="true" /></a>
       </Button>}
       {confirmExit && !training ? <Button variant="ghost" size="sm" onClick={() => setConfirmExit(false)}>Cancel</Button>

@@ -1,6 +1,6 @@
 # Yoomi walkthroughs
 
-[Yoomi](../README.md) · [Website](https://bluefold-ai.github.io/yoomi/) · [Desktop setup](desktop.md) · [Settings and compatibility](reference.md)
+[Yoomi](../README.md) · [Website](https://yoomi-labs.github.io/yoomi/) · [Desktop setup](desktop.md) · [Settings and compatibility](reference.md)
 
 - [Benchmark inference](#optimize-inference) and compare token use, latency, and cost per correct answer.
 - [Fine-tune a model](#try-fine-tuning) and check whether it handles unfamiliar wording.
@@ -44,9 +44,9 @@ On a live source, **Watch with agent** authorizes one request to your chosen age
 
 ## Optimize inference
 
-**How many samples do you need?** [Compare three, five, and seven samples](https://bluefold-ai.github.io/yoomi/labs/#voting) from the same Qwen recording. The first three samples per question used 10,273 tokens in total. The first five used 17,220. Both scored 8/16. When we reversed each vote’s sample order, the scores changed to 5/16 and 10/16 because the first tied answer wins. [Replay the votes locally](../examples/paper-to-experiment/).
+**How many samples do you need?** [Compare three, five, and seven samples](https://yoomi-labs.github.io/yoomi/labs/#voting) from the same Qwen recording. The first three samples per question used 10,273 tokens in total. The first five used 17,220. Both scored 8/16. When we reversed each vote’s sample order, the scores changed to 5/16 and 10/16 because the first tied answer wins. [Replay the votes locally](../examples/paper-to-experiment/).
 
-**How many correct answers arrive on time?** Select **2 s** in the [refund demo](https://bluefold-ai.github.io/yoomi/#refund-comparison). The gain from 6/8 to 7/8 disappears. Both versions answer only 4/8 correctly within the deadline. To try this on desktop, expand **Scoring rules**, set **Deadline (s)** to **2** and choose **Apply**.
+**How many correct answers arrive on time?** Select **2 s** in the [refund demo](https://yoomi-labs.github.io/yoomi/#refund-comparison). The gain from 6/8 to 7/8 disappears. Both versions answer only 4/8 correctly within the deadline. To try this on desktop, expand **Scoring rules**, set **Deadline (s)** to **2** and choose **Apply**.
 
 With your own results, [compare P95 latency, tokens, and cost per pass](eval.md#read-the-measurements). Failed attempts count toward the cost.
 
@@ -60,7 +60,7 @@ With your own results, [compare P95 latency, tokens, and cost per pass](eval.md#
 
 **Compare recorded results.** [Import two versions](desktop.md#compare-inference-results) to compare answers and timing without sending new requests. Choose **Save comparison** to keep the measurements alongside your experiment.
 
-**Test a serving change.** Choose [**Inference → New benchmark**](desktop.md#benchmark-a-model-server). [Benchmark two endpoints](https://bluefold-ai.github.io/yoomi/llm-inference-benchmark/) with identical prompts. You can also test a [remote GPU over SSH](remote-gpu.md#run-an-inference-benchmark). Review the prompts and request count before sending. Inspect newly failing answers alongside P95 latency, throughput, and estimated cost per pass.
+**Test a serving change.** Choose [**Inference → New benchmark**](desktop.md#benchmark-a-model-server). [Benchmark two endpoints](https://yoomi-labs.github.io/yoomi/llm-inference-benchmark/) with identical prompts. You can also test a [remote GPU over SSH](remote-gpu.md#run-an-inference-benchmark). Review the prompts and request count before sending. Inspect newly failing answers alongside P95 latency, throughput, and estimated cost per pass.
 
 **Find a serving configuration.** [**Inference → Optimize inference**](remote-gpu.md#optimize-inference) tests several concurrency levels against the same baseline. [Inspect the results](../site/assets/inference.png) for throughput, first-token latency, and new failures. Adjust your quality or latency limits locally to see which tested settings qualify without sending the requests again.
 
@@ -68,7 +68,7 @@ With your own results, [compare P95 latency, tokens, and cost per pass](eval.md#
 
 **Use prior trials.** [Inspect training hardware](training-hardware.md) to compare VRAM, token rates and communication by step. [Experiment memory](experiment-memory.md) brings together earlier changes, failures and practice regressions before proposing a new value.
 
-**Inspect a run without a GPU.** Choose **Home → Analyze training → Explore example**. Start in **Post-training**. In this [simulated run](../site/assets/training.png), validation loss starts rising after step 60 while training loss keeps falling. [Check for overfitting](https://bluefold-ai.github.io/yoomi/llm-fine-tuning/) before deciding whether to try a shorter run.
+**Inspect a run without a GPU.** Choose **Home → Analyze training → Explore example**. Start in **Post-training**. In this [simulated run](../site/assets/training.png), validation loss starts rising after step 60 while training loss keeps falling. [Check for overfitting](https://yoomi-labs.github.io/yoomi/llm-fine-tuning/) before deciding whether to try a shorter run.
 
 **Did training help?** [Check your training data](post-training.md#check-data-before-training) before starting SFT or DPO. After training, choose [**Compare runs**](post-training.md#compare-practice-answers). A model going from 30/40 to 34/40 may have fixed five answers and broken one. Inspect that regression, then save a decision in **Experiments** before spending a held-out test.
 
@@ -76,13 +76,13 @@ With your own results, [compare P95 latency, tokens, and cost per pass](eval.md#
 
 On Apple silicon, Linux, or [WSL 2](desktop.md#train-with-wsl-2), start an empty project. Open **Post-training → Runs → Sample dataset** to review the model and training tool. Choose **Start training** to sort fictional customer messages. Yoomi installs the tool and downloads a small model (272 MB) if needed. On an M4 Pro, MLX-LM and the model took about 0.8 GB in total and training took about 40 seconds.
 
-**Can the model handle unfamiliar wording?** [Mask the product names](https://bluefold-ai.github.io/yoomi/labs/template-overlap/?row=2) in the sample or [audit the split locally](../examples/template-overlap/). All 17 sentence patterns in the test set appear among the 20 training patterns. In one trial, the model classified all 40 test messages correctly but only 13 of 20 reworded messages.
+**Can the model handle unfamiliar wording?** [Mask the product names](https://yoomi-labs.github.io/yoomi/labs/template-overlap/?row=2) in the sample or [audit the split locally](../examples/template-overlap/). All 17 sentence patterns in the test set appear among the 20 training patterns. In one trial, the model classified all 40 test messages correctly but only 13 of 20 reworded messages.
 
 ## Turn failures into tests
 
-A [refund agent](https://bluefold-ai.github.io/yoomi/ai-agent-evaluation/) says `settled`. Both lookups failed. The runtime finished normally, but the agent gave the wrong answer. **How do you fix that without breaking refunds that have a receipt?**
+A [refund agent](https://yoomi-labs.github.io/yoomi/ai-agent-evaluation/) says `settled`. Both lookups failed. The runtime finished normally, but the agent gave the wrong answer. **How do you fix that without breaking refunds that have a receipt?**
 
-[![Yoomi shows RF-018 with a failed task, an OK runtime and two HTTP 503 errors in the execution trace](../site/assets/eval.png)](https://bluefold-ai.github.io/yoomi/#desktop)
+[![Yoomi shows RF-018 with a failed task, an OK runtime and two HTTP 503 errors in the execution trace](../site/assets/eval.png)](https://yoomi-labs.github.io/yoomi/#desktop)
 
 On a fresh [**Home** screen](../site/assets/home.png), choose **Open sample project**. Yoomi opens RF-018 in a separate project. You can investigate all eight simulated refunds offline without a model, GPU or account.
 
@@ -93,7 +93,7 @@ On a fresh [**Home** screen](../site/assets/home.png), choose **Open sample proj
 | [**Improve**](../site/assets/improve.png) | Select **Prompt** and enter “Return unknown when both refund lookups fail.” Choose **Set a suite goal**, enter **85** for **Minimum pass rate (%)** and choose **Save change**. |
 | [**Verify**](../site/assets/verify.png) | Choose **Verify change**. Version 1.8 passed 7/8 cases (87.5%), yet **Suite goal missed** appears because a previously passing case failed. Select **Investigate RF-012** to see why Yoomi blocked the change. |
 
-**The sample compares two recorded versions.** It shows how a higher score can hide a regression. Your proposed prompt still needs a [fresh experiment](eval.md#compare-two-prompts). You can also [compare the eight cases in your browser](https://bluefold-ai.github.io/yoomi/#refund-comparison).
+**The sample compares two recorded versions.** It shows how a higher score can hide a regression. Your proposed prompt still needs a [fresh experiment](eval.md#compare-two-prompts). You can also [compare the eight cases in your browser](https://yoomi-labs.github.io/yoomi/#refund-comparison).
 
 ## Test your own agent
 
@@ -137,7 +137,7 @@ The command exits with code 1 and identifies T-03. Replace `candidate.jsonl` wit
 
 ## Your agent passed once. Will it pass again?
 
-[Try the refund agent in your browser](https://bluefold-ai.github.io/yoomi/#stability) without installing anything. With **Retry once**, all eight simulated refunds pass on the first run. On the second, the agent reports two refunds as settled after the retry times out. Switch to **Return unknown** and compare the results. [What would you test next?](https://github.com/bluefold-ai/yoomi/issues/1)
+[Try the refund agent in your browser](https://yoomi-labs.github.io/yoomi/#stability) without installing anything. With **Retry once**, all eight simulated refunds pass on the first run. On the second, the agent reports two refunds as settled after the retry times out. Switch to **Return unknown** and compare the results. [What would you test next?](https://github.com/yoomi-labs/yoomi/issues/1)
 
 **[Reproduce the browser demo offline](eval.md#try-a-fix-offline).** Start a fresh sample project. Before saving a plan, choose **Try a fix → Retry once → Run sample**. Across three runs, 22 of 24 checks pass, but only 6 of 8 cases pass every time. Open **Review report** to see why Yoomi blocks the change and save a Markdown summary. The simulation runs offline on all three platforms.
 
@@ -157,11 +157,11 @@ Open [**Search & compare**](research.md#search-and-compare) to check a claim acr
 
 ### Try a recorded experiment
 
-**[Can five answers beat one?](https://bluefold-ai.github.io/yoomi/paper/)** Try the idea behind [self-consistency](https://arxiv.org/abs/2203.11171v4) on 16 math problems. Your browser replays recorded Qwen2.5 1.5B Instruct answers. Change the vote size, inspect a question and save the report. No account or model download required.
+**[Can five answers beat one?](https://yoomi-labs.github.io/yoomi/paper/)** Try the idea behind [self-consistency](https://arxiv.org/abs/2203.11171v4) on 16 math problems. Your browser replays recorded Qwen2.5 1.5B Instruct answers. Change the vote size, inspect a question and save the report. No account or model download required.
 
-[![Yoomi compares greedy decoding and a five-sample vote on the same math problems](../site/paper/share.png)](https://bluefold-ai.github.io/yoomi/paper/)
+[![Yoomi compares greedy decoding and a five-sample vote on the same math problems](../site/paper/share.png)](https://yoomi-labs.github.io/yoomi/paper/)
 
-The vote improved exact matches from **3/16 to 8/16** at **4.9×** the token use. Four of the five fixes started with an unparsed answer. [Inspect the one numerical correction](https://bluefold-ai.github.io/yoomi/paper/?k=5&q=Q02) or [replay the study in Yoomi](../examples/paper-to-experiment/README.md). [Watch the walkthrough](https://bluefold-ai.github.io/yoomi/paper/walkthrough.mp4).
+The vote improved exact matches from **3/16 to 8/16** at **4.9×** the token use. Four of the five fixes started with an unparsed answer. [Inspect the one numerical correction](https://yoomi-labs.github.io/yoomi/paper/?k=5&q=Q02) or [replay the study in Yoomi](../examples/paper-to-experiment/README.md). [Watch the walkthrough](https://yoomi-labs.github.io/yoomi/paper/walkthrough.mp4).
 
 **Have a GPU server?** [Run the 16 questions remotely](../examples/paper-to-experiment/README.md#run-on-a-remote-gpu) and choose **Load recording** in the browser demo. You can inspect the results without uploading the file.
 
@@ -187,16 +187,16 @@ Today you choose the experiment and decide what to keep. Our goal is for Yoomi t
 
 ## Community
 
-[Find a project](https://bluefold-ai.github.io/yoomi/community/) · [Pick a first issue](https://github.com/bluefold-ai/yoomi/issues?q=is%3Aissue%20is%3Aopen%20label%3A%22good%20first%20issue%22) · [Start on GitHub](https://github.com/bluefold-ai/yoomi/issues/4) · [Community roadmap](../ROADMAP.md) · [Contributing](../CONTRIBUTING.md)
+[Find a project](https://yoomi-labs.github.io/yoomi/community/) · [Pick a first issue](https://github.com/yoomi-labs/yoomi/issues?q=is%3Aissue%20is%3Aopen%20label%3A%22good%20first%20issue%22) · [Start on GitHub](https://github.com/yoomi-labs/yoomi/issues/4) · [Community roadmap](../ROADMAP.md) · [Contributing](../CONTRIBUTING.md)
 
 Help us catch changes that look good on a scorecard but fail in practice. These questions use recorded or synthetic data. You can contribute a counterexample before writing any code.
 
 | Open review | What you can try |
 | --- | --- |
-| [Which ties affect a release decision?](https://github.com/bluefold-ai/yoomi/issues/7) | [Replay Q08](https://bluefold-ai.github.io/yoomi/paper/?k=3&q=Q08#order). Reverse the same three answers and compare with Q05, where both winners are wrong. |
-| [Can traces share a span ID safely?](https://github.com/bluefold-ai/yoomi/issues/8) | Sketch two OTLP traces. Show how you would keep their token counts and parent links separate in a batch preview. |
-| [Should a truncated answer get a vote?](https://github.com/bluefold-ai/yoomi/issues/9) | Use three simulated server responses to decide what evidence a replay needs to preserve. |
+| [Which ties affect a release decision?](https://github.com/yoomi-labs/yoomi/issues/7) | [Replay Q08](https://yoomi-labs.github.io/yoomi/paper/?k=3&q=Q08#order). Reverse the same three answers and compare with Q05, where both winners are wrong. |
+| [Can traces share a span ID safely?](https://github.com/yoomi-labs/yoomi/issues/8) | Sketch two OTLP traces. Show how you would keep their token counts and parent links separate in a batch preview. |
+| [Should a truncated answer get a vote?](https://github.com/yoomi-labs/yoomi/issues/9) | Use three simulated server responses to decide what evidence a replay needs to preserve. |
 
-Prefer a smaller task? [Review a refund decision](https://github.com/bluefold-ai/yoomi/issues/1), [share a synthetic failure](https://github.com/bluefold-ai/yoomi/issues/new?template=case.yml), [propose an experiment](https://github.com/bluefold-ai/yoomi/issues/new?template=experiment.yml) or [report a hardware test](https://github.com/bluefold-ai/yoomi/issues/new?template=compatibility.yml).
+Prefer a smaller task? [Review a refund decision](https://github.com/yoomi-labs/yoomi/issues/1), [share a synthetic failure](https://github.com/yoomi-labs/yoomi/issues/new?template=case.yml), [propose an experiment](https://github.com/yoomi-labs/yoomi/issues/new?template=experiment.yml) or [report a hardware test](https://github.com/yoomi-labs/yoomi/issues/new?template=compatibility.yml).
 
-**Interested in reviewing changes?** Choose [one of six areas](../MAINTAINERS.md#areas) and [offer a review](https://github.com/bluefold-ai/yoomi/issues/new?template=review.yml). Start with one case. If you want to stay involved, help choose the next regression test or look after a specific integration.
+**Interested in reviewing changes?** Choose [one of six areas](../MAINTAINERS.md#areas) and [offer a review](https://github.com/yoomi-labs/yoomi/issues/new?template=review.yml). Start with one case. If you want to stay involved, help choose the next regression test or look after a specific integration.

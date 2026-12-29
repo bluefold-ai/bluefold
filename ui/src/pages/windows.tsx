@@ -9,7 +9,7 @@ export function WindowsTraining() {
     <section className="grid min-w-0 gap-2 border-t border-border pt-5">
       <SectionHeader title="Train with WSL 2"
         description="Training, model downloads and agent planning require a Linux or macOS backend. On Windows, run Yoomi in Windows Subsystem for Linux (WSL 2)."
-        actions={<Button asChild variant="ghost"><a href="https://github.com/bluefold-ai/yoomi/blob/main/docs/desktop.md#windows" target="_blank" rel="noreferrer">Windows setup guide<ExternalLink aria-hidden="true" className="size-3.5" /></a></Button>} />
+        actions={<Button asChild variant="ghost"><a href="https://github.com/yoomi-labs/yoomi/blob/main/docs/desktop.md#windows" target="_blank" rel="noreferrer">Windows setup guide<ExternalLink aria-hidden="true" className="size-3.5" /></a></Button>} />
       {desktop && <p className="text-xm text-muted-foreground">After setup, choose <strong className="font-medium text-foreground">Yoomi → Restart with WSL 2</strong> in the app menu.</p>}
     </section>
   )

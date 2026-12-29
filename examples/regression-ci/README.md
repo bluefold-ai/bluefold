@@ -40,7 +40,7 @@ For your own project, replace the install step with one that pins a reviewed Yoo
     YOOMI_SHA: ${{ vars.YOOMI_SHA }}
   run: |
     [[ "$YOOMI_SHA" =~ ^[0-9a-f]{40}$ ]] || exit 2
-    python -I -m pip install "yoomi @ git+https://github.com/bluefold-ai/yoomi.git@${YOOMI_SHA}"
+    python -I -m pip install "yoomi @ git+https://github.com/yoomi-labs/yoomi.git@${YOOMI_SHA}"
 ```
 
 Replace the fixture paths with your own baseline and freshly measured candidate. Keep the baseline, task definitions and grading rules under review. Submitted files alone cannot prove that the agent ran. For a required release check, produce the candidate in an isolated evaluation job using the reviewed suite, then pass its output to this job. Keep private task files out of logs and artifacts.

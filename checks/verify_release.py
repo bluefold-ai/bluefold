@@ -14,10 +14,10 @@ from urllib.parse import quote, urlsplit
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 ROOT = Path(__file__).resolve().parents[1]
-RELEASES = "https://api.github.com/repos/bluefold-ai/yoomi/releases/"
+RELEASES = "https://api.github.com/repos/yoomi-labs/yoomi/releases/"
 LATEST = RELEASES + "latest"
-DOWNLOAD = "https://github.com/bluefold-ai/yoomi/releases/download/v"
-SITE = "https://bluefold-ai.github.io/yoomi/"
+DOWNLOAD = "https://github.com/yoomi-labs/yoomi/releases/download/v"
+SITE = "https://yoomi-labs.github.io/yoomi/"
 TARGETS = ("mac-arm64.dmg", "mac-x64.dmg", "win-x64.exe", "linux-x64.AppImage", "linux-x64.deb")
 MIB = 1024 * 1024
 

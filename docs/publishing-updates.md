@@ -94,7 +94,7 @@ Download the public manifest and packages into a fresh directory and run `node d
 
 ## Refresh the website
 
-The [project website](https://bluefold-ai.github.io/yoomi/) is served from the root of the `gh-pages` branch. Its source is [site/](../site/) on `main`. Keep the five installer URLs, checksums, displayed version, and upgrade instructions in `site/index.html` consistent with the README. The example uses synthetic data from the app. Check both the links and scores with Node installed and `pytest -q tests/test_site.py`. Preview with `python -m http.server --bind 127.0.0.1 --directory site`.
+The [project website](https://yoomi-labs.github.io/yoomi/) is served from the root of the `gh-pages` branch. Its source is [site/](../site/) on `main`. Keep the five installer URLs, checksums, displayed version, and upgrade instructions in `site/index.html` consistent with the README. The example uses synthetic data from the app. Check both the links and scores with Node installed and `pytest -q tests/test_site.py`. Preview with `python -m http.server --bind 127.0.0.1 --directory site`.
 
 After publishing a stable release, push only the reviewed site tree. From a clean checkout, confirm that the remote is correct, then run the following. A normal push will reject a concurrent deployment.
 

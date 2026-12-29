@@ -109,7 +109,7 @@ On 0.0.1–0.1.3, choose **Bluefold → Check for Updates… → Update**. From 
 
 - **Test and select a model.** Use an OpenAI-compatible server with structured JSON outputs for Research, Eval and Train. Saving a profile sends no requests. **Test it** sends one request, which may incur charges. On Windows, [switch to WSL 2](docs/desktop.md#train-with-wsl-2) first.
 - **Keep credentials out of profiles.** If your server requires a token, enter the name of a dedicated environment variable. Manage the same connections from the CLI with `bluefold servers`.
-- **Try a paper experiment.** [Run the 16 questions on your own server](https://github.com/bluefold-ai/yoomi/blob/v0.1.3/examples/paper-to-experiment/README.md#run-on-a-remote-gpu) with the separate Python example. In the [browser demo](https://bluefold-ai.github.io/yoomi/paper/), choose **Load recording** to compare the answers and token counts locally.
+- **Try a paper experiment.** [Run the 16 questions on your own server](https://github.com/yoomi-labs/yoomi/blob/v0.1.3/examples/paper-to-experiment/README.md#run-on-a-remote-gpu) with the separate Python example. In the [browser demo](https://yoomi-labs.github.io/yoomi/paper/), choose **Load recording** to compare the answers and token counts locally.
 
 On 0.0.1–0.1.2, choose **Bluefold → Check for Updates… → Update**. From the previous 0.2.0–0.6.0 series, [install 0.1.3 manually once](docs/desktop.md#updating-bluefold).
 
@@ -128,7 +128,7 @@ From the previous 0.2.0–0.6.0 series, [install 0.1.2 manually once](docs/deskt
 ## 0.1.1
 
 - **Choose a model for each agent.** The agent menu lists the models your agent offers and how much effort each one can spend. Search the list or type an ID. Bluefold remembers the last choice for each agent. The CLI has `bluefold agents models` and `--effort`.
-- **See your plan’s usage before you start.** The toolbar, the agent menu and **Agents** show how much of your Claude Code or Codex plan is used and when each limit resets. The numbers come from the agent’s own program. Bluefold never reads your sign-in, and no request goes to a model. Cursor’s CLI does not report usage, so Bluefold links to your account page. In the CLI, use `bluefold agents usage`. [What each agent reports](https://github.com/bluefold-ai/yoomi/blob/v0.1.1/README.md#choose-a-model-and-check-your-usage)
+- **See your plan’s usage before you start.** The toolbar, the agent menu and **Agents** show how much of your Claude Code or Codex plan is used and when each limit resets. The numbers come from the agent’s own program. Bluefold never reads your sign-in, and no request goes to a model. Cursor’s CLI does not report usage, so Bluefold links to your account page. In the CLI, use `bluefold agents usage`. [What each agent reports](https://github.com/yoomi-labs/yoomi/blob/v0.1.1/README.md#choose-a-model-and-check-your-usage)
 - **Count Bluefold’s own requests.** **Agents** lists requests and tokens for each agent, model and purpose. An improvement shows its tokens for each round, including proposals that were refused. Earlier versions left those out.
 - A message about a reached limit says when the limit resets.
 - Fixed: a model you typed for Cursor also became the default in Cursor’s CLI. If you did this in an earlier version, check which model the CLI uses.

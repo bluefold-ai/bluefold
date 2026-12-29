@@ -1,8 +1,8 @@
 blank_issues_enabled: true
 contact_links:
   - name: Report a vulnerability privately
-    url: https://github.com/bluefold-ai/yoomi/security/advisories/new
+    url: https://github.com/yoomi-labs/yoomi/security/advisories/new
     about: Share sensitive security findings with the maintainers.
   - name: Find a first contribution
-    url: https://github.com/bluefold-ai/yoomi/blob/main/CONTRIBUTING.md
+    url: https://github.com/yoomi-labs/yoomi/blob/main/CONTRIBUTING.md
     about: Pick a task, set up Yoomi and run the checks.
