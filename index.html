@@ -6,14 +6,14 @@
   <meta name="page-type" content="software">
   <meta name="site-kind" content="software">
   <meta name="theme-color" content="#0c0d0f">
-  <title>Yoomi — Train better. Run faster.</title>
-  <meta name="description" content="An open-source agent for LLM post-training and inference optimization.">
+  <title>Yoomi — Your personal agent for AI engineering.</title>
+  <meta name="description" content="Turn research into code, train models, speed up inference, and build agents with Yoomi.">
   <link rel="canonical" href="https://yoomi-labs.github.io/yoomi/">
-  <meta property="og:title" content="Yoomi — Train better. Run faster.">
+  <meta property="og:title" content="Yoomi — Your personal agent for AI engineering.">
   <meta property="og:type" content="website">
-  <meta property="og:description" content="An open-source agent for LLM post-training and inference optimization.">
+  <meta property="og:description" content="Turn research into code, train models, speed up inference, and build agents with Yoomi.">
   <meta property="og:image" content="https://yoomi-labs.github.io/yoomi/assets/yoomi.png">
-  <meta property="og:image:alt" content="Yoomi’s blue and green loop beside the words “Train better. Run faster.”">
+  <meta property="og:image:alt" content="Yoomi’s blue and green loop beside the words “Your personal agent for AI engineering.”">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta property="og:site_name" content="Yoomi">
@@ -28,7 +28,7 @@
       "url": "https://yoomi-labs.github.io/yoomi/",
       "codeRepository": "https://github.com/yoomi-labs/yoomi",
       "license": "https://github.com/yoomi-labs/yoomi/blob/main/LICENSE",
-      "description": "An open-source agent for LLM post-training and inference optimization.",
+      "description": "Turn research into code, train models, speed up inference, and build agents with Yoomi.",
       "image": "https://yoomi-labs.github.io/yoomi/assets/yoomi.png",
       "isAccessibleForFree": true,
       "runtimePlatform": [
@@ -41,6 +41,8 @@
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="site.css">
   <link rel="stylesheet" href="home.css">
+  <link rel="stylesheet" href="runs.css">
+  <script src="runs.js" defer></script>
   <script src="workbench.js" defer></script>
   <script src="stability.js" defer></script>
   <script src="sample.js" defer></script>
@@ -57,8 +59,8 @@
     <a class="skip" href="#main">Skip to content</a>
     <a class="brand" href="#top"><img src="icon.svg" width="32" height="32" alt="">Yoomi</a>
     <nav aria-label="Main">
-      <a href="#workflows">Demos</a>
-      <a href="#experiments">Experiments</a>
+      <a href="#runs">Real runs</a>
+      <a href="#inside">Product tour</a>
       <a href="#labs">Labs</a>
       <a href="https://github.com/yoomi-labs/yoomi/blob/main/docs/desktop.md">Docs</a>
       <a href="#community">Community</a>
@@ -71,9 +73,9 @@
     <section class="hero" aria-labelledby="headline">
       <div class="wrap intro">
         <div class="pitch">
-          <h1 id="headline">Train better. <span>Run faster.</span></h1>
-          <p>An open-source agent for LLM post-training and inference optimization.</p>
-          <p class="promise">Set a budget. Yoomi tests changes on your GPU and flags regressions.</p>
+          <h1 id="headline">Your personal agent <span>for AI engineering.</span></h1>
+          <p>Turn research into code, train models, speed up inference, and build agents with Yoomi.</p>
+          <p class="promise">It works with Codex and Claude Code, learning from your experiments to decide what to try next.</p>
           <dialog id="install" aria-labelledby="install-title" aria-describedby="install-note">
             <form method="dialog"><button aria-label="Close installer list">×</button></form>
             <h2 id="install-title">Download Yoomi</h2>
@@ -83,59 +85,146 @@
           </dialog>
           <div class="actions">
             <a class="primary" id="get-app" href="#download"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg> <span>Download Yoomi</span></a>
-            <a class="tour-link" href="#inference"><svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true" stroke="currentColor" stroke-width="1.5" fill="none" stroke-linecap="round"><rect x="4.5" y="3.5" width="11" height="13" rx="2"/><path d="M1.5 6v8m17-8v8"/></svg>Inference demo</a>
+            <a class="tour-link" href="#runs">Explore real runs <span aria-hidden="true">↓</span></a>
           </div>
           <div class="release-links">
+            <a href="https://github.com/yoomi-labs/yoomi/blob/main/LICENSE">Open source</a>
             <a class="platforms" href="#download">macOS, Windows &amp; Linux</a>
             <a class="whats-new" href="https://github.com/yoomi-labs/yoomi/releases/tag/v0.2.7">New in 0.2.7 <span aria-hidden="true">↗</span></a>
           </div>
         </div>
-        <figure class="loss" aria-labelledby="loss-title">
-          <figcaption>
-            <strong id="loss-title"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 10 5-10 5L2 8l10-5ZM2 12l10 5 10-5M2 16l10 5 10-5"/></svg>LoRA fine-tuning</strong>
-            <span>Simulated data</span>
-          </figcaption>
-          <div class="trial-body">
-            <div id="curve-panel">
-              <div class="loss-key">
-                <span>Training loss <b id="loss-train">0.91</b></span>
-                <span>Validation loss <b id="loss-valid">1.07</b></span>
-              </div>
-              <div id="loss-plot" hidden>
-                <svg viewBox="0 0 520 174" role="img" aria-label="Training loss falls through step 120. Validation loss reaches a low at step 60, then rises.">
-                  <defs>
-                    <linearGradient id="under-loss" x1="0" x2="0" y1="0" y2="1">
-                      <stop stop-color="#7ebaff" stop-opacity=".21"/><stop offset="1" stop-color="#7ebaff" stop-opacity=".015"/>
-                    </linearGradient>
-                    <pattern id="loss-gap" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(35)">
-                      <path d="M0 0V5" stroke="#7bd3ae" stroke-opacity=".44" stroke-width="1.5"/>
-                    </pattern>
-                  </defs>
-                </svg>
-                <input type="range" min="0" max="120" step="30" value="60" aria-label="Inspect training step" aria-describedby="loss-note">
-              </div>
-              <div id="loss-ticks" aria-hidden="true"><span>0</span><span>30</span><span>60</span><span>90</span><span>120</span></div>
-              <noscript>From step 60 to 120, training loss falls to 0.48 while validation loss rises to 1.26. <a href="https://github.com/yoomi-labs/yoomi/blob/main/docs/post-training.md#inspect-a-run-without-training">Compare the runs</a></noscript>
-            </div>
-            <div id="trial-panel" hidden>
-              <div class="trial-key">Separate runs on the same 40 receipts</div>
-              <div id="trial-results" aria-live="polite" aria-atomic="true"></div>
-              <p id="trial-case"></p>
-            </div>
+        <section id="inside" class="product-shots" aria-label="Inside Yoomi">
+          <ol class="tour-steps">
+            <li><a href="assets/slides/agent-review.webp" data-mobile="assets/slides/agent-review-mobile.webp" data-note="Codex proposed 6 training steps. Claude Code checked the baseline and suggested 8, with zero regressions allowed. Translated from the recorded exchange.">Agent review</a></li>
+            <li><a href="assets/slides/trial-results.webp" data-mobile="assets/slides/trial-results-mobile.webp" data-note="After 8 steps, SmolLM2 scored 10/40, up from 9/40. Yoomi found that all 9 previously correct answers failed and recommended keeping the baseline.">Trial results</a></li>
+            <li><a href="assets/slides/token-flow.webp" data-mobile="assets/slides/token-flow-mobile.webp" data-note="Follow a Qwen2.5 request from prefill to decode on a Modal T4. Timings come from a recorded GPU trace. Memory paths are schematic.">Token flow</a></li>
+            <li><a href="assets/slides/gpu-layout.webp" data-mobile="assets/slides/gpu-layout-mobile.webp" data-note="Explore the 132 streaming multiprocessors in an NVIDIA H100 SXM. This reference diagram uses published hardware specifications.">GPU architecture</a></li>
+            <li><a href="assets/slides/cuda-kernels.webp" data-note="Inspect one attention kernel among 28,700 CUDA launches recorded on a Modal T4, then ask an agent what to test.">CUDA kernels</a></li>
+            <li><a href="assets/slides/agents-1.webp" data-mobile="assets/slides/agent-trace-mobile.webp" data-demo="#stability" data-note="Both receipt lookups failed. The refund agent still said “settled.” Try another rule on eight simulated refunds.">Agent trace</a></li>
+          </ol>
+          <noscript>
+            <a class="slide" href="assets/slides/agent-review.webp">
+              <img src="assets/slides/agent-review.webp" width="2440" height="1858" alt="Claude Code reviews the 9/40 baseline and proposes 8 steps with no regressions. English translation of a recorded review.">
+            </a>
+          </noscript>
+        </section>
+        <section class="project-loop" aria-labelledby="goal-title">
+          <h2 id="goal-title">“Make my model faster without breaking a single answer.”</h2>
+          <ol>
+            <li>
+              <h3>Start with your goal</h3>
+              <p>Give Yoomi a workload and a budget. It can trace a slow token to a CUDA kernel or find a paper that suggests a better approach.</p>
+              <a href="#research">Turn a paper into a test →</a>
+            </li>
+            <li>
+              <h3>Test the change</h3>
+              <p>Have Codex draft the kernel edit and Claude Code review it in Yoomi. After you approve the change, compare latency and answers on the same prompts.</p>
+              <a href="https://github.com/yoomi-labs/yoomi/blob/main/docs/kernel-profiling.md#compare-a-kernel-change">Compare kernel launches ↗</a>
+            </li>
+            <li>
+              <h3>Pick up where you left off</h3>
+              <p>Your evals, failures, and baselines stay with the project when you switch agents. Yoomi uses previous runs to suggest a setting you haven’t tried.</p>
+              <a href="https://github.com/yoomi-labs/yoomi/blob/main/docs/experiment-memory.md">See how project memory works ↗</a>
+            </li>
+          </ol>
+        </section>
+      </div>
+    </section>
+    <section id="runs" aria-labelledby="runs-title">
+      <div class="wrap">
+        <h2 id="runs-title">Two experiments you can reproduce</h2>
+        <p>We used MLX on an Apple M4 Pro. Open any screenshot at full size or inspect the recorded answers below.</p>
+        <template id="inspect-case">
+          <div class="inspection">
+            <button type="button" aria-label="Previous case">‹</button>
+            <div role="status" aria-atomic="true"><strong></strong><p></p></div>
+            <button type="button" aria-label="Next case">›</button>
           </div>
-          <div class="trial-footer">
-            <div class="trial-finding" role="status" aria-atomic="true">
-              <img src="icon.svg" width="24" height="24" alt="Yoomi">
-              <div><strong id="finding-title">Try a shorter run</strong>
-                <p id="loss-note">Validation loss is lowest at step 60.</p>
+        </template>
+        <div class="run-notes" id="results">
+          <article id="banking77">
+            <div class="run-copy">
+              <h3>A higher score hid 7 new mistakes</h3>
+              <p>We fine-tuned SmolLM2 with LoRA on four Banking77 categories. After 12 steps, it routed 62 of 80 practice tickets correctly. Validation loss was still falling.</p>
+              <p><strong>Codex proposed 24 steps.</strong> After approval, Yoomi ran a fresh trial with the same data, seed and initial learning rate.</p>
+              <p><strong>9 fixes, 7 regressions.</strong> The score rose to 64/80, but all 7 new errors sent transfer cancellations to the refund queue. We kept the 12-step model and left the final test set untouched.</p>
+              <details>
+                <summary>How Codex chose the trial</summary>
+                <p>We gave Codex the baseline metrics and a budget for one run. Of 24, 48 and 72 steps, it chose the smallest increase because validation loss was still falling at step 12.</p>
+                <p>Codex proposed two accuracy checks. Get at least 63 tickets right and keep all 62 previous successes. The trial kept only 55.</p>
+                <a href="https://github.com/yoomi-labs/yoomi/blob/main/examples/post-training/banking77/proposal.json">Read the request and proposal ↗</a>
+              </details>
+              <details>
+                <summary>Inspect all 80 tickets</summary>
+                <div class="run-view">
+                  <div id="routing" class="run-panel">
+                    <h4>Banking77 <span>· SmolLM2 135M</span></h4>
+                    <p class="measure"><strong>62 <span>→</span> 64</strong> correct out of 80 tickets</p>
+                    <div class="inspect" hidden>
+                      <div class="tiles" aria-hidden="true"></div>
+                      <div class="tile-key">
+                        <span class="retained">55 still right</span><span class="fixed">9 fixed</span>
+                        <span class="regressed">7 new errors</span><span class="failing">9 still wrong</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </details>
+              <div class="sources">
+                <a href="https://github.com/yoomi-labs/yoomi/tree/main/examples/post-training/banking77">Reproduce the fine-tune ↗</a>
+                <a href="assets/runs/banking77.json" download>Results (JSON)</a>
               </div>
             </div>
-            <button type="button" id="trial-next" hidden>
-              <span>Compare runs</span>
-              <svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10h14m-6-6 6 6-6 6"/></svg>
-            </button>
-          </div>
-        </figure>
+            <section id="routing-shots" class="product-shots" aria-label="Banking77 training in Yoomi">
+              <ol class="tour-steps">
+                <li><a href="assets/slides/banking-review.webp" data-mobile="assets/slides/banking-review-mobile.webp" data-note="In this recorded review, Codex proposes 24 training steps and sets a test on the same 80 Banking77 tickets.">Codex proposal</a></li>
+                <li><a href="assets/slides/real-1.webp" data-mobile="assets/slides/real-1-mobile.webp" data-note="Yoomi pairs all 80 tickets. The score improves, yet 7 previously correct answers fail.">Compare runs</a></li>
+                <li><a href="assets/slides/real-2.webp" data-mobile="assets/slides/real-2-mobile.webp" data-note="The longer run mistook a transfer cancellation for a refund. Ticket from PolyAI Banking77, CC BY 4.0.">Inspect a ticket</a></li>
+                <li><a href="assets/slides/real-3.webp" data-note="Validation loss fell to 0.119. The saved experiment still recommends keeping the original run.">Check loss</a></li>
+              </ol>
+            </section>
+          </article>
+          <article id="docs-assistant">
+            <div class="run-copy">
+              <h3>Did caching change any answers?</h3>
+              <p>We asked Qwen2.5 for the right Yoomi command on 12 tasks. Every prompt shared the same 834 tokens of instructions and CLI help.</p>
+              <p><strong>We cached that prefix once.</strong> MLX measured three rounds per mode. Median time to first token fell from 109.3 to 12.5 ms, excluding the 104.4 ms cache build.</p>
+              <p><strong>Yoomi caught 3 wrong commands.</strong> All 12 answers were identical in both modes. Each run scored 9/12, short of the 12/12 required for release.</p>
+              <details>
+                <summary>Which commands did it miss?</summary>
+                <ul>
+                  <li>Compare two agents in CI — returned <code>comparison</code> instead of <code>regression</code>.</li>
+                  <li>Export to TensorBoard — returned <code>log</code> instead of <code>curves</code>.</li>
+                  <li>Merge a trained model — returned <code>new</code> instead of <code>merge</code>.</li>
+                </ul>
+              </details>
+              <details>
+                <summary>Inspect all 12 timings</summary>
+                <div class="run-view">
+                  <div id="latency" class="run-panel">
+                    <h4>CLI assistant <span>· Qwen2.5 0.5B</span></h4>
+                    <p class="measure"><strong>109.3 <span>→</span> 12.5 ms</strong> median time to first token</p>
+                    <div class="inspect" hidden>
+                      <div class="run-latencies" aria-hidden="true"></div>
+                      <div class="bar-key"><span>Full prompt</span><span>Warm cache</span></div>
+                    </div>
+                  </div>
+                </div>
+              </details>
+              <div class="sources">
+                <a href="https://github.com/yoomi-labs/yoomi/tree/main/examples/inference/docs-assistant">Reproduce the benchmark ↗</a>
+                <a href="assets/runs/docs-assistant.json" download>Results (JSON)</a>
+              </div>
+            </div>
+            <section id="assistant-shots" class="product-shots" aria-label="Qwen2.5 command checks in Yoomi">
+              <ol class="tour-steps">
+                <li><a href="assets/slides/real-4.webp" data-note="We imported both sets of answers into Yoomi. Three questions failed with and without the cache.">Verify replies</a></li>
+                <li><a href="assets/slides/real-5.webp" data-mobile="assets/slides/real-5-mobile.webp" data-note="For CLI-08, Qwen2.5 returned log twice. Exporting to TensorBoard requires curves.">Compare answers</a></li>
+                <li><a href="assets/slides/real-6.webp" data-note="Yoomi suggests clarifying the prompt. Review the proposed change before testing it.">Plan a change</a></li>
+              </ol>
+            </section>
+          </article>
+        </div>
       </div>
     </section>
     <span id="models" aria-hidden="true"></span>
@@ -147,6 +236,7 @@
             <a href="#post-training" aria-current="location">Post-training</a>
             <a href="#inference">Inference</a>
             <a href="#profiling">Profiling</a>
+            <a href="#example">Agents</a>
           </div>
           <p class="tour-note">Product screenshots · Simulated data</p>
         </div>
@@ -205,8 +295,22 @@
             </ol>
           </div>
         </section>
+        <section id="example" class="path" aria-labelledby="agents-question">
+          <div class="case-copy">
+            <h3 id="agents-question">Why did the agent confirm a refund?</h3>
+            <p>Both receipt lookups failed. Should the agent retry or return <strong>unknown</strong>? Yoomi tests each rule on eight simulated refunds over three runs.</p>
+            <a class="guide" href="#stability">Compare both rules <span aria-hidden="true">↓</span></a>
+            <ol class="tour-steps">
+              <li><a href="assets/slides/agents-1.webp" data-mobile="assets/slides/agents-1-mobile.webp" data-note="The receipt service returned HTTP 503 twice. The agent still marked the refund as settled.">Replay both lookups</a></li>
+              <li><a href="assets/slides/agents-2.webp" data-mobile="assets/slides/agents-2-mobile.webp" data-note="When the receipt is missing, ask the agent to return “unknown.”">Test a fallback rule</a></li>
+              <li><a href="assets/slides/agents-3.webp" data-mobile="assets/slides/agents-3-mobile.webp" data-note="Yoomi tests the revised rule on the same eight simulated cases in three rounds.">Rerun the same cases</a></li>
+              <li><a href="assets/slides/agents-4.webp" data-mobile="assets/slides/agents-4-mobile.webp" data-note="All 24 checks pass in simulation. Try real requests before deciding whether to ship.">Review the evidence</a></li>
+            </ol>
+          </div>
+        </section>
         <div class="workbench-links">
           <strong>Explore the tools</strong>
+          <a href="#loss-demo">Compare loss curves</a>
           <a href="#train">Fine-tune a model</a>
           <a href="#serving">Benchmark a server</a>
           <a href="https://github.com/yoomi-labs/yoomi/blob/main/docs/kernel-profiling.md">Read a GPU profile</a>
@@ -214,6 +318,61 @@
         </div>
       </div>
     </section>
+    <details id="loss-demo" class="wrap">
+      <summary>Try a simulated fine-tune</summary>
+      <div class="compare-loss">
+        <div>
+          <h2>Would you stop at step 60?</h2>
+          <p>Move along the curve to compare training and validation loss. Then compare the answers from three runs on the same 40 receipts.</p>
+        </div>
+        <figure class="loss" aria-labelledby="loss-title">
+          <figcaption>
+            <strong id="loss-title"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 10 5-10 5L2 8l10-5ZM2 12l10 5 10-5M2 16l10 5 10-5"/></svg>LoRA fine-tuning</strong>
+            <span>Simulated data</span>
+          </figcaption>
+          <div class="trial-body">
+            <div id="curve-panel">
+              <div class="loss-key">
+                <span>Training loss <b id="loss-train">0.91</b></span>
+                <span>Validation loss <b id="loss-valid">1.07</b></span>
+              </div>
+              <div id="loss-plot" hidden>
+                <svg viewBox="0 0 520 174" role="img" aria-label="Training loss falls through step 120. Validation loss reaches a low at step 60, then rises.">
+                  <defs>
+                    <linearGradient id="under-loss" x1="0" x2="0" y1="0" y2="1">
+                      <stop stop-color="#7ebaff" stop-opacity=".21"/><stop offset="1" stop-color="#7ebaff" stop-opacity=".015"/>
+                    </linearGradient>
+                    <pattern id="loss-gap" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(35)">
+                      <path d="M0 0V5" stroke="#7bd3ae" stroke-opacity=".44" stroke-width="1.5"/>
+                    </pattern>
+                  </defs>
+                </svg>
+                <input type="range" min="0" max="120" step="30" value="60" aria-label="Inspect training step" aria-describedby="loss-note">
+              </div>
+              <div id="loss-ticks" aria-hidden="true"><span>0</span><span>30</span><span>60</span><span>90</span><span>120</span></div>
+              <noscript>From step 60 to 120, training loss falls to 0.48 while validation loss rises to 1.26. <a href="https://github.com/yoomi-labs/yoomi/blob/main/docs/post-training.md#inspect-a-run-without-training">Compare the runs</a></noscript>
+            </div>
+            <div id="trial-panel" hidden>
+              <div class="trial-key">Separate runs on the same 40 receipts</div>
+              <div id="trial-results" aria-live="polite" aria-atomic="true"></div>
+              <p id="trial-case"></p>
+            </div>
+          </div>
+          <div class="trial-footer">
+            <div class="trial-finding" role="status" aria-atomic="true">
+              <img src="icon.svg" width="24" height="24" alt="Yoomi">
+              <div><strong id="finding-title">Try a shorter run</strong>
+                <p id="loss-note">Validation loss is lowest at step 60.</p>
+              </div>
+            </div>
+            <button type="button" id="trial-next" hidden>
+              <span>Compare runs</span>
+              <svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10h14m-6-6 6 6-6 6"/></svg>
+            </button>
+          </div>
+        </figure>
+      </div>
+    </details>
     <section id="train" class="showcase" aria-labelledby="train-title">
       <div class="wrap">
         <div class="feature-text">
@@ -485,21 +644,7 @@
       </div>
     </details>
     <details id="optional">
-      <summary class="wrap">Optional tools · Evaluate an agent</summary>
-      <div class="wrap">
-        <section id="example" class="optional-tour" aria-labelledby="agents-question">
-          <div class="case-copy">
-            <h3 id="agents-question">Why did the agent confirm a refund?</h3>
-            <p>Both simulated receipt lookups failed. Yoomi tests a rule for missing receipts and checks the other cases for regressions.</p>
-            <ol class="tour-steps">
-              <li><a href="assets/slides/agents-1.webp" data-note="The receipt service returned HTTP 503 twice. The agent still marked the refund as settled.">Replay both lookups</a></li>
-              <li><a href="assets/slides/agents-2.webp" data-note="When the receipt is missing, ask the agent to return “unknown.”">Test a fallback rule</a></li>
-              <li><a href="assets/slides/agents-3.webp" data-note="Yoomi tests the revised rule on the same eight simulated cases in three rounds.">Rerun the same cases</a></li>
-              <li><a href="assets/slides/agents-4.webp" data-note="All 24 checks pass. Repeating eight cases still leaves other failures untested.">Review the evidence</a></li>
-            </ol>
-          </div>
-        </section>
-      </div>
+      <summary class="wrap">Agent evaluation · Compare versions and investigate regressions</summary>
     <section id="desktop" class="tint" aria-labelledby="workspace-title">
      <div class="wrap">
       <div class="section-head">
@@ -575,7 +720,10 @@
         <h2 id="study-title">Your agent passed once. <em>Will it pass again?</em></h2>
         <p>Compare two rules for missing receipts on the same eight simulated refunds. Which rule would you trust after three runs?</p>
         <p>Try it without installing Yoomi or connecting a model.</p>
-        <a href="https://github.com/yoomi-labs/yoomi/blob/main/docs/eval.md#try-a-fix-offline">Repeat the experiment in Yoomi <span aria-hidden="true">↗</span></a>
+        <div class="study-links">
+          <a href="#example">See the agent trace <span aria-hidden="true">↑</span></a>
+          <a href="https://github.com/yoomi-labs/yoomi/blob/main/docs/eval.md#try-a-fix-offline">Run it in Yoomi <span aria-hidden="true">↗</span></a>
+        </div>
       </div>
       <div class="demo app-frame" aria-labelledby="stability-heading" role="region">
         <div class="experiment">

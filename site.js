@@ -254,6 +254,8 @@
     const frame = gallery.querySelector(".slide")
     const rotate = gallery.querySelector(".rotate")
     const caption = gallery.querySelector("p")
+    // Keep navigation above captures of different heights so it stays in reach.
+    if (path.classList.contains("product-shots")) gallery.prepend(gallery.querySelector("figcaption"))
     path.setAttribute("aria-roledescription", "carousel")
     path.append(gallery)
     let index = 0
@@ -279,7 +281,7 @@
       const step = steps[index]
       const img = new Image()
       pending = img
-      img.alt = step.textContent
+      img.alt = step.dataset.note || step.textContent
       img.src = source(step)
       frame.setAttribute("aria-busy", "true")
       // Keep the last decoded image and its caption together during a slow request.
@@ -311,7 +313,14 @@
       })
       gallery.querySelector(".slide-count").textContent = (index + 1) + " / " + steps.length
       caption.querySelector("strong").textContent = step.textContent
-      caption.querySelector("span").textContent = step.dataset.note
+      const note = caption.querySelector("span")
+      note.textContent = step.dataset.note
+      if (step.dataset.demo) {
+        const demo = document.createElement("a")
+        demo.href = step.dataset.demo
+        demo.textContent = "Test a fix →"
+        note.append(" ", demo)
+      }
       schedule()
     }
     function select(target) {
@@ -352,7 +361,7 @@
         select(index + (dx < 0 ? 1 : -1))
       }
     }, {passive:false})
-    // Hidden tabs, the closed Agent section and offscreen tours cost no image requests.
+    // Hidden tabs and offscreen tours cost no image requests.
     function updateSize() {
       if (visible && pending?.getAttribute("src") !== source(steps[index])) show(index)
     }
@@ -366,7 +375,7 @@
       if (document.hidden) stop()
     })
   }
-  for (const path of [...paths, get("example")]) buildGallery(path)
+  for (const path of document.querySelectorAll(".product-shots, .path")) buildGallery(path)
 
   // Keep existing demo links useful, including direct visits and browser history.
   function reveal(id) {
@@ -398,12 +407,13 @@
       if (link.hash !== location.hash) history.pushState(null, "", link.hash)
     })
   }
-  for (const link of document.querySelectorAll('a[href^="#"]')) {
-    if (links.includes(link)) continue
-    link.addEventListener("click", () => {
-      if (link.hash === location.hash) reveal(link.hash.slice(1))
-    })
-  }
+  // A second click on the current hash won't fire hashchange. Include links
+  // added when a screenshot finishes loading.
+  document.addEventListener("click", event => {
+    if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+    const link = event.target.closest('a[href^="#"]')
+    if (link && link.hash === location.hash) reveal(link.hash.slice(1))
+  })
   window.addEventListener("hashchange", () => reveal(location.hash.slice(1)))
   reveal(location.hash.slice(1))
   // WebKit can restore the top of the page after opening a linked disclosure.
