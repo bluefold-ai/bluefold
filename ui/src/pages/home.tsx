@@ -33,12 +33,12 @@ function Launch({ icon: Icon, page, title, detail, params = [], compact }: {
   icon: LucideIcon; page: string; title: string; detail?: string; params?: string[]; compact?: boolean
 }) {
   return <a href={at(page, ...params)} aria-label={title} aria-description={detail} title={compact ? detail : undefined} className={cn(row, compact && "group min-h-9 py-1.5")}>
-    <Icon aria-hidden="true" className={detail ? "size-4 shrink-0 text-(--action) dark:text-(--ring)" : "size-4 shrink-0 text-muted-foreground"} />
+    <Icon aria-hidden="true" className="size-4 shrink-0 text-muted-foreground group-hover:text-action-ink" />
     <span className={cn("min-w-0 flex-1", !compact && detail && "grid items-center gap-y-0.5 @lg:grid-cols-[10.25rem_minmax(0,1fr)]")}>
       <span className={detail ? "font-medium" : undefined}>{title}</span>
       {!compact && detail && <span className="text-xs leading-4 text-muted-foreground">{detail}</span>}
     </span>
-    {compact && <ChevronRight aria-hidden="true" className="size-3.5 shrink-0 text-muted-foreground group-hover:text-foreground" />}
+    {compact && <ChevronRight aria-hidden="true" className="size-3.5 shrink-0 text-muted-foreground group-hover:text-foreground pointer-fine:opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100" />}
   </a>
 }
 
@@ -177,10 +177,10 @@ function Modules({ workspace, panel }: { workspace: Workspace; panel?: string })
       return <h2 key={id} className="min-w-0">
         <button type="button" aria-expanded={active} aria-controls={active ? "home-panel" : undefined}
           onClick={() => active ? go("home", workspace) : go("home", target, id === "research" ? "research" : "shortcuts")}
-          className="group flex min-h-11 w-full items-center justify-center gap-2 rounded-lg px-1.5 py-2 text-xm font-medium focus-ring hover:bg-control-hover aria-expanded:bg-control-pressed aria-expanded:text-action-ink">
-          <Icon aria-hidden className="size-4 shrink-0 text-action-ink" />
+          className="group flex min-h-11 w-full items-center gap-2 rounded-lg px-2 @xl:justify-center py-2 text-xm font-medium focus-ring hover:bg-control-hover aria-expanded:bg-control-pressed">
+          <Icon aria-hidden className="size-4 shrink-0 text-muted-foreground group-hover:text-foreground group-aria-expanded:text-action-ink" />
           {title}
-          <ChevronDown aria-hidden className="size-3.5 shrink-0 text-muted-foreground group-aria-expanded:rotate-180" />
+          <ChevronDown aria-hidden className="ml-auto size-3.5 shrink-0 text-muted-foreground group-aria-expanded:rotate-180 @xl:ml-0" />
         </button>
       </h2>
     })}

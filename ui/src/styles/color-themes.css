@@ -40,15 +40,15 @@
   --selection: #30547e;
   --selection-foreground: #fff;
   --ring: #8cbeff;
-  --action: #3572d9;
-  --action-hover: #2c66c9;
+  --action: #326bc6;
+  --action-hover: #295faf;
   --accent: var(--action);
   --accent-foreground: #fff;
 
   /* Controls need a clearer edge than dividers, also on raised panels. */
   --outline-border: #727c8a;
   --outline-border-hover: #9ba9bc;
-  --button-border: var(--outline-border);
+  --button-border: color-mix(in srgb, var(--outline-border) 60%, var(--background));
   --button-border-hover: var(--outline-border-hover);
   --input: var(--outline-border);
   --input-hover: var(--outline-border-hover);

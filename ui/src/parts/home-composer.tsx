@@ -95,7 +95,7 @@ export function HomeComposer({ input, workspace, project, runs, panel, task, dis
     box.style.height = box.scrollHeight + "px"
   }, [question, input])
 
-  return <div className="min-w-0 rounded-2xl border border-outline-border bg-field-surface p-2.5 transition-colors focus-within:border-input-focus">
+  return <div className="min-w-0 rounded-2xl border border-input bg-card p-2.5 shadow-xs transition-colors hover:border-input-hover focus-within:border-input-focus focus-within:hover:border-input-focus">
     {source && <div className="mx-1 mb-1 inline-flex max-w-[calc(100%-0.5rem)] items-center gap-1.5 rounded-md bg-control-pressed py-0.5 pr-0.5 pl-2 text-xs">
       <Paperclip className="size-3.5 shrink-0 text-action-ink" aria-hidden />
       <span className="truncate" title={source.label}>{source.label}</span>
@@ -179,7 +179,7 @@ export function HomeComposer({ input, workspace, project, runs, panel, task, dis
           className={cn("ml-auto px-1 text-xs tabular-nums", tooLong && "text-destructive")}>{length} / 1200</span>}
       </div>
       <Button aria-label={pending ? "Queue follow-up" : "Preview request"} title={pending ? "Queue follow-up (Enter)" : "Preview request (Enter)"} size="icon"
-        className="rounded-full disabled:bg-card disabled:text-muted-foreground" disabled={!value || tooLong || full} loading={disabled} onClick={submit}>
+        className="rounded-xl disabled:bg-field-surface disabled:text-muted-foreground" disabled={!value || tooLong || full} loading={disabled} onClick={submit}>
         {pending ? <ListPlus /> : <ArrowUp />}
       </Button>
     </div>
