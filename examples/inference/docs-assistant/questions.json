@@ -1,0 +1,14 @@
+[
+  ["How do I count the tokens in my questions?", "tokens"],
+  ["Which command changes a running job's time limit?", "limit"],
+  ["How can I split one dataset into training, practice and test files?", "split"],
+  ["How do I stop a training run?", "stop"],
+  ["How can I compare two agent versions for regressions in CI?", "regression"],
+  ["Which command starts training and follows its progress?", "run"],
+  ["How do I list the base models on this computer?", "models"],
+  ["How can I export run metrics to TensorBoard?", "curves"],
+  ["Which command sends a local notification to all my projects?", "notify"],
+  ["How do I check three data files without creating a run?", "check"],
+  ["Which command makes a single model for Ollama or vLLM from a finished run?", "merge"],
+  ["How do I open the desktop window?", "open"]
+]

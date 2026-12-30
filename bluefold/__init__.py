@@ -1,3 +1,3 @@
-"""Train better. Run faster."""
+"""Your personal agent for AI engineering."""
 
 __version__ = "0.2.7"

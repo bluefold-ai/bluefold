@@ -127,6 +127,54 @@ def test_inference_recording_and_local_experiment():
         assert f"{median(times):.1f} ms" in home
 
 
+def test_homepage_measured_runs():
+    """Rescore both downloads offline, then check the numbers and verdicts a visitor sees."""
+    import sys
+
+    root = Path(__file__).resolve().parents[1]
+    home = (root / "site/index.html").read_text(encoding="utf-8")
+    readme = (root / "README.md").read_text(encoding="utf-8")
+
+    def recording(path, script):
+        example = root / "examples" / path
+        link = f"assets/runs/{example.name}.json"
+        download = root / "site" / link
+        assert f'href="{link}" download' in home
+        assert f"/tree/main/examples/{path}" in home
+        assert f"](examples/{path}/)" in readme
+        assert download.read_bytes() == (example / "results.json").read_bytes()
+        subprocess.run([sys.executable, str(example / script), "--check", str(download)],
+                       cwd=root, check=True, timeout=30)
+        return json.loads(download.read_text(encoding="utf-8"))
+
+    training = recording("post-training/banking77", "run.py")
+    practice = training["practice"]
+    advice = json.loads((root / "examples/post-training/banking77/proposal.json").read_text(encoding="utf-8"))
+    assert advice["agent"] == "codex" and advice["input"]["source"] == "training"
+    assert advice["proposal"]["setting"] == "maxSteps" and advice["proposal"]["value"] == 24
+    assert "Codex proposed 24 steps." in home
+    assert training["recommendation"]["action"] == "revise"
+    assert [(item["key"], item["before"], item["after"]) for item in training["changes"]] == [("maxSteps", 12, 24)]
+    assert f'{practice["before"]} <span>→</span> {practice["after"]}</strong> correct out of {practice["total"]}' in home
+    assert f'{practice["before"]}/80 → {practice["after"]}/80' in readme
+    for outcome, label in (("retained", "still right"), ("fixed", "fixed"),
+                           ("regressed", "new errors"), ("failing", "still wrong")):
+        assert f'class="{outcome}">{practice[outcome]} {label}' in home
+    broken = [row for row in training["cases"] if row["outcome"] == "regressed"]
+    assert len(broken) == 7 and all(row["expected"] == "CANCEL" and row["after"] == "REFUND" for row in broken)
+
+    inference = recording("inference/docs-assistant", "bench.py")
+    stats = inference["summary"]
+    assert inference["chip"] == "Apple M4 Pro" and inference["prefix_tokens"] == 834
+    assert inference["rounds"] == 3 and len(inference["rows"]) == stats["same_ids"] == 12
+    assert all(row["full_answer"] == row["reuse_answer"] for row in inference["rows"])
+    assert stats["full_correct"] == stats["reuse_correct"] == 9
+    assert inference["yoomi_regression"]["status"] == "failed"
+    before, after = (f'{stats[mode + "_median_ms"]:.1f}' for mode in ("full", "reuse"))
+    assert f"{before} <span>→</span> {after} ms" in home and f"{before} ms to {after} ms" in readme
+    assert all(f'{inference["prefix_build_ms"]:.1f} ms' in page for page in (home, readme))
+
+
 def test_workbench_examples():
     """Bind the interactive training plot, estimated prefix totals and profiling demo to their source data."""
     import re
@@ -200,7 +248,7 @@ def test_workspace_tour():
                 self.tabs.append(fields["href"])
             if fields.get("class") == "path":
                 self.panels.append(fields["id"])
-            if fields.get("class") in {"path", "optional-tour"}:
+            if fields.get("class") in {"path", "product-shots"}:
                 self.tour_section = fields["id"]
                 self.slides[self.tour_section] = []
             if tag == "a" and "data-note" in fields:
@@ -229,18 +277,19 @@ def test_workspace_tour():
     home = (root / "site/index.html").read_text(encoding="utf-8")
     tour.feed(home)
     readme = (root / "README.md").read_text(encoding="utf-8")
-    title = "Train better. Run faster."
-    tagline = "An open-source agent for LLM post-training and inference optimization."
+    title = "Your personal agent for AI engineering."
+    package_description = "An open-source desktop agent for AI research, post-training, inference, and agent development."
     assert f"<title>Yoomi — {title}</title>" in home
     heading = home.split('<h1 id="headline">', 1)[1].split('</h1>', 1)[0]
     assert heading.replace("<span>", "").replace("</span>", "") == title
-    assert f"{title} {tagline}" in (root / "bluefold/cli.py").read_text(encoding="utf-8")
-    assert tagline in (root / "pyproject.toml").read_text(encoding="utf-8")
+    assert f"{title} {package_description}" in (root / "bluefold/cli.py").read_text(encoding="utf-8")
+    assert package_description in (root / "pyproject.toml").read_text(encoding="utf-8")
     workbench = (root / "ui/src/pages/home.tsx").read_text(encoding="utf-8")
     assert all(term in workbench for term in ("Post-training", "Inference", "GPU profiling", "View experiments"))
-    assert f'content="{title} {tagline}"' in (root / "ui/index.html").read_text(encoding="utf-8")
-    assert json.loads((root / "desktop/package.json").read_text(encoding="utf-8"))["description"] == tagline
+    assert f'content="{title} {package_description}"' in (root / "ui/index.html").read_text(encoding="utf-8")
+    assert json.loads((root / "desktop/package.json").read_text(encoding="utf-8"))["description"] == package_description
     assert (root / "site/icon.svg").read_bytes() == (root / "ui/public/icon.svg").read_bytes()
+    tagline = "Turn research into code, train models, speed up inference, and build agents with Yoomi."
     assert f'<meta name="description" content="{tagline}">' in home
     assert f'<meta property="og:description" content="{tagline}">' in home
     assert f"<p>{tagline}</p>" in home
@@ -249,6 +298,16 @@ def test_workspace_tour():
     assert 'src="docs/brand/readme.png"' in readme
     profile = (root / "docs/brand/organization.md").read_text(encoding="utf-8")
     assert title in profile and tagline in profile
+    promise = "It works with Codex and Claude Code, learning from your experiments to decide what to try next."
+    assert f'<p class="promise">{promise}</p>' in home
+    assert f'<p align="center">{promise}</p>' in readme
+    assert promise in profile
+    guidelines = (root / "docs/brand/README.md").read_text(encoding="utf-8")
+    assert all(line in guidelines for line in (title, tagline, promise))
+    assert f'<meta property="og:title" content="Yoomi — {title}">' in home
+    for document in (home, readme, profile):
+        assert "docs/experiment-memory.md" in document
+        assert "docs/kernel-profiling.md#compare-a-kernel-change" in document
     brand = (root / "ui/scripts/brand-assets.mjs").read_text(encoding="utf-8")
     assert title in brand and "site/assets/loop.svg" in brand and (root / "site/assets/loop.svg").is_file()
     for path, width, height in (
@@ -263,20 +322,36 @@ def test_workspace_tour():
         assert int.from_bytes(png[20:24], "big") == height
 
     base = "https://yoomi-labs.github.io/yoomi/"
-    assert tour.panels == ["post-training", "inference", "profiling"]
+    assert tour.panels == ["post-training", "inference", "profiling", "example"]
     assert tour.tabs == [f"#{panel}" for panel in tour.panels]
     for document in (readme, profile):
         links = [document.index(base + tab) for tab in [*tour.tabs, "#experiments"]]
         assert links == sorted(links)
     assert f"](docs/pictures/inference-debug.gif)]({base}#inference)" in readme
     assert (root / "docs/pictures/inference-debug.gif").read_bytes().startswith(b"GIF89a")
-    assert list(tour.slides) == [*tour.panels, "example"]
+    assert list(tour.slides) == ["inside", "routing-shots", "assistant-shots", *tour.panels]
+    shots = {
+        "inside": ["agent-review", "trial-results", "token-flow", "gpu-layout", "cuda-kernels", "agents-1"],
+        "routing-shots": ["banking-review", "real-1", "real-2", "real-3"],
+        "assistant-shots": ["real-4", "real-5", "real-6"],
+    }
+    assert tour.slides["inside"][-1]["data-demo"] == "#stability"
+    assert f"](site/assets/slides/agents-1.webp)]({base}#example)" in readme
+    for section, names in shots.items():
+        assert [slide["href"] for slide in tour.slides[section]] == [f"assets/slides/{name}.webp" for name in names]
+        for slide in tour.slides[section]:
+            for key in ("href", "data-mobile"):
+                if key in slide:
+                    assert (root / "site" / slide[key]).read_bytes()[8:12] == b"WEBP"
+    for name in [*shots["inside"], "agent-review-light"]:
+        assert f"site/assets/slides/{name}.webp" in readme
+        assert (root / "site/assets/slides" / f"{name}.webp").is_file()
     for panel, count in (("post-training", 3), ("inference", 5), ("profiling", 4), ("example", 4)):
         name = {"example": "agents", "post-training": "training"}.get(panel, panel)
         assert len(tour.slides[panel]) == count
         for i, slide in enumerate(tour.slides[panel], 1):
             assert slide["href"] == f"assets/slides/{name}-{i}.webp"
-            if panel in {"post-training", "profiling"}:
+            if panel in {"post-training", "profiling", "example"}:
                 assert slide["data-mobile"] == f"assets/slides/{name}-{i}-mobile.webp"
             for src in {slide["href"], slide.get("data-mobile", slide["href"])}:
                 data = (root / "site" / src).read_bytes()

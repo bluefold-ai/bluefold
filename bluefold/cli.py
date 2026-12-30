@@ -365,7 +365,7 @@ def cmd_unpack(a):
 
 def parser():
     p = cli.parser()
-    p.description = "Train better. Run faster. An open-source agent for LLM post-training and inference optimization. Run yoomi without a command to open the app."
+    p.description = "Your personal agent for AI engineering. An open-source desktop agent for AI research, post-training, inference, and agent development. Run yoomi without a command to open the app."
     sub = next(x for x in p._actions if isinstance(x, argparse._SubParsersAction))
     regression_cli.register(sub)
     common = argparse.ArgumentParser(add_help=False)
