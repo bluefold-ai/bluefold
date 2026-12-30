@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react"
-import { History, Pencil, Search, Trash2 } from "lucide-react"
+import { Copy, Star, History, Pencil, Search, Trash2 } from "lucide-react"
 import { call, useAction, useCall } from "@/api"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
@@ -7,9 +7,10 @@ import { Input } from "@/components/ui/input"
 import { ago } from "@/lib/words"
 import { ProblemNote } from "./state"
 
-export type ChatSummary = { id: string; title: string; updatedAt: string; count: number }
+export type ChatSummary = { id: string; title: string; updatedAt: string; count: number; favorite?: boolean }
 type Props = {
   project: string | null; current?: string; disabled: boolean
+  other: (id: string) => boolean
   hasDraft: (id: string) => boolean
   resume: (chat: ChatSummary) => void; deleted: (id: string) => void
 }
@@ -37,7 +38,7 @@ export function ChatHistory(props: Props) {
   </Dialog>
 }
 
-function HistoryList({ project, current, hasDraft, resume, deleted, close }: Props & { close: () => void }) {
+function HistoryList({ project, current, other, hasDraft, resume, deleted, close }: Props & { close: () => void }) {
   const { data: chats, problem, reload } = useCall<ChatSummary[]>("list_home_chats", { project })
   const list = useRef<HTMLUListElement>(null)
   const field = useRef<HTMLInputElement>(null)
@@ -77,7 +78,7 @@ function HistoryList({ project, current, hasDraft, resume, deleted, close }: Pro
     <DialogHeader>
       <DialogTitle>{mode ? mode.action === "rename" ? "Rename chat" : "Delete chat?" : "Chat history"}</DialogTitle>
       <DialogDescription className="[overflow-wrap:anywhere]">
-        {mode?.action === "delete" ? <>“{mode.chat.title}” will be deleted from this device.
+        {mode?.action === "delete" ? <>“{mode.chat.title}” and its saved drafts will be deleted from this device.
           {hasDraft(mode.chat.id) && " This also discards unsent messages for this chat."} This can’t be undone.</>
           : mode ? "Use a name you can search for later." :
             project ? "Chats saved on this device for the current project." : "Chats saved on this device without a project."}
@@ -102,7 +103,9 @@ function HistoryList({ project, current, hasDraft, resume, deleted, close }: Pro
           if (event.nativeEvent.isComposing || event.keyCode === 229 || !results?.length) return
           if (event.key === "Enter") {
             event.preventDefault()
-            choose(results[0])
+            const value = event.currentTarget.value.trim().toLowerCase()
+            const match = chats?.find(chat => chat.title.toLowerCase().includes(value))
+            if (match) choose(match)
           } else if (event.key === "ArrowDown" || event.key === "ArrowUp") {
             event.preventDefault()
             list.current?.children[event.key === "ArrowDown" ? 0 : results.length - 1]?.querySelector("button")?.focus()
@@ -128,9 +131,20 @@ function HistoryList({ project, current, hasDraft, resume, deleted, close }: Pro
               {chat.count} {chat.count === 1 ? "turn" : "turns"} · {ago(chat.updatedAt)}
             </span>
           </button>
+          <Button size="icon-sm" variant="ghost" className="text-muted-foreground" disabled={action.going}
+            aria-pressed={!!chat.favorite} aria-label={"Star " + chat.title} title={chat.favorite ? "Remove star" : "Star chat"}
+            onClick={() => action.run(async () => {
+              await call("favorite_home_chat", { project, chat_id: chat.id, favorite: !chat.favorite })
+              reload()
+            })}><Star className={chat.favorite ? "fill-current text-action-ink" : ""} /></Button>
+          <Button size="icon-sm" variant="ghost" className="text-muted-foreground" disabled={action.going}
+            aria-label={"Duplicate " + chat.title} title="Duplicate chat" onClick={() => action.run(async () => {
+              const copy = await call<ChatSummary>("copy_home_chat", { project, chat_id: chat.id })
+              choose(copy)
+            })}><Copy /></Button>
           <Button size="icon-sm" variant="ghost" className="text-muted-foreground" aria-label={"Rename " + chat.title} title="Rename chat"
             onClick={() => { edit(chat.title); change({ chat, action: "rename" }) }}><Pencil /></Button>
-          <Button size="icon-sm" variant="ghost" className="text-muted-foreground hover:text-destructive" aria-label={"Delete " + chat.title} title="Delete chat"
+          <Button size="icon-sm" variant="ghost" className="text-muted-foreground hover:text-destructive" aria-label={"Delete " + chat.title} disabled={other(chat.id)} title={other(chat.id) ? "Close the other view first" : "Delete chat"}
             onClick={() => change({ chat, action: "delete" })}><Trash2 /></Button>
         </li>)}
       </ul> : !problem && <p role="status" className="py-6 text-center text-sm text-muted-foreground">

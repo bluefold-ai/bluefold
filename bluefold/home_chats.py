@@ -6,6 +6,7 @@ import json
 import os
 import re
 import sqlite3
+import uuid
 from pathlib import Path
 
 from . import benchmark_optimization, flow_advisor, traces, training_recipe
@@ -56,6 +57,11 @@ def _store(project, *, writing=False, create=False):
                 db.execute("""CREATE TABLE IF NOT EXISTS turns (
                     seq INTEGER PRIMARY KEY, chat TEXT NOT NULL REFERENCES chats(id) ON DELETE CASCADE,
                     id TEXT NOT NULL, body TEXT NOT NULL, UNIQUE(chat,id))""")
+                db.execute("""CREATE TABLE IF NOT EXISTS favorites (
+                    chat TEXT PRIMARY KEY REFERENCES chats(id) ON DELETE CASCADE)""")
+                db.execute("""CREATE TABLE IF NOT EXISTS drafts (
+                    id TEXT PRIMARY KEY, chat TEXT REFERENCES chats(id) ON DELETE CASCADE,
+                    updated TEXT NOT NULL, payload TEXT NOT NULL)""")
                 db.execute("CREATE INDEX IF NOT EXISTS by_chat ON turns(chat,seq)")
             elif not db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='chats'").fetchone():
                 # A reader can arrive just before the first write commits.
@@ -137,11 +143,21 @@ def _read_turn(row):
     if len(row["body"].encode()) > 65536:
         raise ValueError("Oversized saved turn")
     turn = json.loads(row["body"])
+    execution = turn.pop("execution", None)
     if turn.keys() != set(_FIELDS) or _id(turn["id"]) != row["id"] or turn["workspace"] not in ("training", "inference", "agent"):
         raise ValueError("Invalid saved turn")
     for key, limit in (("question", 1200), ("answer", 2400), ("experiment", 900), ("verification", 900), ("agent", 512), ("stamp", 128)):
         traces.field(turn[key], limit, key, multiline=True, optional=key in ("verification", "experiment"))
     _result(turn["tool"], turn["result"])
+    if execution is not None:
+        if not isinstance(execution, dict) or not isinstance(execution.get("arguments"), dict) or any(
+            type(execution.get(k)) is not int or execution[k] < 0 for k in ("agentMs", "toolMs")
+        ):
+            raise ValueError("Invalid saved execution")
+        files = execution.get("files")
+        if not isinstance(files, list) or len(files) > 4 or not all(isinstance(name, str) for name in files):
+            raise ValueError("Invalid attachment names")
+        turn["execution"] = execution
     data = turn["data"]
     if data is not None:
         if "metrics" in data:
@@ -179,6 +195,8 @@ def append_turn(project, chat_id, source, turn, *, previous):
     """Write only a final, validated reply. Never recreate a chat deleted during generation."""
     chat_id = _id(chat_id)
     saved = {key: turn[key] for key in _FIELDS}
+    if "execution" in turn:
+        saved["execution"] = turn["execution"]
     saved["id"] = _id(saved["id"])
     body = json.dumps(saved, allow_nan=False, ensure_ascii=False)
     if len(body.encode()) > 65536:
@@ -204,7 +222,12 @@ def list_home_chats(project=None):
     with _store(project) as db:
         if db is None:
             return []
-        return [dict(row) for row in db.execute(_SUMMARY + " ORDER BY updatedAt DESC, rowid DESC")]
+        favorites = {row[0] for row in db.execute("SELECT chat FROM favorites")} if _table(db, "favorites") else set()
+        rows = [dict(row) for row in db.execute(_SUMMARY + " ORDER BY updatedAt DESC, rowid DESC")]
+        for row in rows:
+            if row["id"] in favorites:
+                row["favorite"] = True
+        return sorted(rows, key=lambda row: row["id"] not in favorites)
 
 
 @call
@@ -242,3 +265,94 @@ def delete_home_chat(chat_id, project=None):
         _summary(db, chat_id)
         db.execute("DELETE FROM chats WHERE id=?", (chat_id,))
         return dict(removed=True)
+
+
+def _table(db, name):
+    # Pre-existing chat databases are upgraded lazily on the first write.
+    return db is not None and db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?", (name,)).fetchone()
+
+
+@call
+def favorite_home_chat(chat_id, favorite, project=None):
+    chat_id = _id(chat_id)
+    if type(favorite) is not bool:
+        raise Problem("Choose whether to star this chat.")
+    with _store(project, writing=True, create=True) as db:
+        _summary(db, chat_id)
+        db.execute("INSERT OR IGNORE INTO favorites VALUES(?)" if favorite else "DELETE FROM favorites WHERE chat=?", (chat_id,))
+        return dict(favorite=favorite)
+
+
+@call
+def copy_home_chat(chat_id, project=None, through=None):
+    """Snapshot an exact prefix. A copy shares neither mutable turns nor private drafts."""
+    original = home_chat(chat_id, project)
+    turns = original["turns"]
+    if through is not None:
+        end = _id(through)
+        index = next((i for i, item in enumerate(turns) if item["id"] == end), None)
+        if index is None:
+            raise Problem("This turn is no longer available. Reopen the chat.", "changed")
+        turns = turns[:index + 1]
+    new_id = str(uuid.uuid4())
+    base = re.sub(r"^(?:(?:Branch|Copy)(?: [0-9]+)? · )+", "", original["title"])
+    label = "Branch" if through else "Copy"
+    with _store(project, writing=True) as db:
+        _check(db, original["id"], original["turns"][-1]["id"], original["source"])
+        titles = {row[0] for row in db.execute("SELECT title FROM chats")}
+        title = f"{label} · {base}"[:100]
+        number = 2
+        while title in titles:
+            title = f"{label} {number} · {base}"[:100]
+            number += 1
+        db.execute("INSERT INTO chats VALUES(?,?,?,?)", (new_id, title, _now(), json.dumps(original["source"])))
+        db.executemany("INSERT INTO turns(chat,id,body) VALUES(?,?,?)",
+                       [(new_id, t["id"], json.dumps(t, ensure_ascii=False)) for t in turns])
+    return home_chat(new_id, project)
+
+
+def _draft(payload):
+    if not isinstance(payload, dict) or set(payload) != {"question", "queue", "source"}:
+        raise Problem("Choose a draft to save.")
+    _source_key(payload["source"])
+    question, queue = payload["question"], payload["queue"]
+    if (not isinstance(queue, list) or len(queue) > 5 or not isinstance(question, str)
+            or len(question) > 1200 or not (question.strip() or queue)):
+        raise Problem("Save up to 1,200 characters and five queued questions.")
+    traces.field(question, 1200, "draft", multiline=True, optional=True)
+    for text in queue:
+        traces.field(text, 1200, "draft", multiline=True)
+    return payload
+
+
+@call
+def save_home_draft(payload, project=None, chat_id=None):
+    """Only explicit text snapshots. No attachment bytes, provider or confirmation state."""
+    body = _draft(payload)
+    key = str(uuid.uuid4())
+    with _store(project, writing=True, create=True) as db:
+        if chat_id is not None:
+            chat_id = _id(chat_id)
+            _summary(db, chat_id)
+            source = db.execute("SELECT source FROM chats WHERE id=?", (chat_id,)).fetchone()[0]
+            if _source_key(json.loads(source)) != _source_key(body["source"]):
+                raise Problem("The draft belongs to a different context.")
+        db.execute("INSERT INTO drafts VALUES(?,?,?,?)", (key, chat_id, _now(), json.dumps(body)))
+    return dict(id=key)
+
+
+@call
+def list_home_drafts(project=None):
+    with _store(project) as db:
+        if not _table(db, "drafts"):
+            return []
+        return [dict(id=_id(row["id"]), chatId=row["chat"], updated=row["updated"], **_draft(json.loads(row["payload"])))
+                for row in db.execute("SELECT * FROM drafts ORDER BY updated DESC")]
+
+
+@call
+def delete_home_draft(draft_id, project=None):
+    with _store(project, writing=True) as db:
+        if not _table(db, "drafts") or not db.execute("DELETE FROM drafts WHERE id=?", (_id(draft_id),)).rowcount:
+            raise Problem("Draft not found.", "not_found")
+    return dict(removed=True)

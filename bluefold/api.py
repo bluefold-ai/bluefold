@@ -93,7 +93,17 @@ from .home_agent import (
     home_agent_status,
     stop_home_agent,
 )
-from .home_chats import delete_home_chat, home_chat, list_home_chats, rename_home_chat
+from .home_chats import (
+    copy_home_chat,
+    delete_home_chat,
+    delete_home_draft,
+    favorite_home_chat,
+    home_chat,
+    list_home_chats,
+    list_home_drafts,
+    rename_home_chat,
+    save_home_draft,
+)
 from .inference_experiments import (
     inference_comparison,
     inference_preview,
@@ -292,6 +302,7 @@ __all__ = [
     "team_files", "team_list", "team_patch", "team_status", "team_terminal", "team_plan", "team_preview", "team_refine",
     "project_experiments", "organize_experiment", "inference_versions", "inference_preview", "inference_comparison", "save_inference_comparison",
     "flow_agent_preview", "review_flow", "home_agent_preview", "ask_home_agent", "home_agent_status", "stop_home_agent",
+    "copy_home_chat", "favorite_home_chat", "save_home_draft", "list_home_drafts", "delete_home_draft",
     "list_home_chats", "home_chat", "rename_home_chat", "delete_home_chat",
     "gpu_architectures", "review_metric_diagnosis", "inference_live_options", "inference_live_preview", "start_inference_live", "inference_live_sample", "stop_inference_live",
     "benchmark_advisor_preview", "review_benchmark", "benchmark_example", "benchmark_options", "benchmark_preview", "run_benchmark", "benchmark_result", "benchmark_case", "cancel_benchmark", "remove_benchmark", "recent_benchmarks", "review_optimization",

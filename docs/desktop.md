@@ -163,13 +163,23 @@ Select text in an answer, a local result or an expanded measurements table and c
 
 Expand **Experiment & verification** under a reply to see the proposed change and copy the experiment brief. After a second question, open **Ask Yoomi** above the conversation to jump to any question in this chat. If you scroll back while waiting, **New reply** takes you to the start of the new turn. **Latest** takes you to the end of a long answer.
 
+#### Work on two questions at once
+
+While a reply is running, choose **Open chats → Open new chat**. Each view has its own agent selection, attachments, approvals and Stop button. Switch back from **Open chats** to read the reply. An unread dot marks new results. **Close this view** is available for an idle view without unsent work. Keep the same project open. A provider may limit simultaneous requests and charge for each.
+
+Use **Attach files** or paste an image into the editor. Long pasted text becomes a file. Attach up to four UTF-8 text files or logs (16,000 characters each) or PNG, JPEG and WebP images (2 MiB each). For images select a vision model on an OpenAI-compatible or Ollama server. Expand each attachment in the preview and check for sensitive data. Files are sent for one turn. History records file names and the agent’s answer, which can quote the files. Reattach files for a new request.
+
+Expand **Run details** to check elapsed time, tool inputs and any result data. On a saved turn, **Message actions** lets you branch through that reply or edit and regenerate the question with the preceding context. The original chat stays intact. A regenerated request still needs review. In History use the star to keep a chat at the top, or duplicate it to make a full independent copy.
+
 #### Save and reopen a conversation
 
 The first preview offers **Save chat and attached results on this device**, on by default. Each chat keeps the most recent 100 completed exchanges, including attached measurements and local tool results. Yoomi stores them in local SQLite files under `home-chats` in its data folder, without application-level encryption. Turn the switch off before sending the first question for a temporary chat. This setting applies to the current conversation. The provider may still keep requests and [Agent usage](#usage) is recorded separately.
 
 Open **History** beside **Ask Yoomi** or press **Ctrl+Shift+H** on Home. Search by title, use **↑** or **↓** to select a chat and press **Enter** to open it. You can also rename or delete a chat here. History is separate for each project and for chats without a project. Reopening a chat restores the attachment and results without contacting an agent or rerunning tools. A new preview includes up to three previous turns and their tool summaries. Check the full request before each send. Deleting a chat leaves its original runs and benchmarks intact.
 
-Switching modules in the same project keeps your chat, draft and queue in memory and closes any pending approval. Choose **New chat** or change the attachment to start a fresh conversation. If you leave a saved chat with unsent text, its **Draft** label in History marks a draft or queued questions kept in this window. Return to the chat to continue editing. Each chat keeps its own draft and queue. Drafts, queued questions, temporary chats and partial replies are never saved to History. They disappear when you change projects or close the window. An approved request may finish and save its completed answer after the window closes. Use **Stop** to interrupt it.
+Switching modules in the same project keeps your chat, draft and queue in memory and closes any pending approval. Choose **New chat** or change the attachment to start a fresh conversation. If you leave a saved chat with unsent text, its **Draft** label in History marks a draft or queued questions kept in this window. Return to the chat to continue editing. Each chat keeps its own draft and queue. Temporary chats and partial replies stay out of History. In-memory drafts and queues disappear when you change projects or close the window.
+
+To keep a text snapshot across restarts, use **Saved drafts → Save a copy**. It includes the message, queued text and run reference. Finish any queue edit before saving. Files and approvals stay out of the snapshot. In an empty editor, open **Saved drafts** to restore or delete it. Saved copies remain on this device unencrypted until deleted. Deleting a linked chat also deletes its saved drafts. Temporary chats do not offer this option. An approved request may finish and save its completed answer after the window closes. Use **Stop** to interrupt it.
 
 ### Quick open
 

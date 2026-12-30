@@ -1,4 +1,5 @@
-import { useId, useLayoutEffect, useRef, useState, type RefObject } from "react"
+import { FileList, useAttachments, type Attachment } from "./home-files"
+import { type ReactNode, useId, useLayoutEffect, useRef, useState, type RefObject } from "react"
 import { ArrowUp, Bot, Gauge, Layers, ListPlus, Paperclip, SquareSlash, X } from "lucide-react"
 import { Popover } from "radix-ui"
 import { type Run } from "@/api"
@@ -26,6 +27,7 @@ const placeholders = {
 }
 
 type Props = {
+  files: Attachment[]; setFiles: (items: Attachment[]) => void; drafts?: ReactNode
   input: RefObject<HTMLTextAreaElement | null>
   workspace: Workspace; project: string | null; runs?: Run[]; panel?: string
   task: ReturnType<typeof useTaskAgent>; disabled: boolean; pending: boolean; full: boolean; editingQueue: boolean
@@ -34,7 +36,8 @@ type Props = {
 }
 
 export function HomeComposer({ input, workspace, project, runs, panel, task, disabled, pending, full, editingQueue,
-  question, source, prompts, edit, choose, submit }: Props) {
+  question, source, prompts, edit, choose, submit, files, setFiles, drafts }: Props) {
+  const { picker, paste } = useAttachments(files, setFiles, disabled || pending)
   const id = useId()
   const [selected, select] = useState(0)
   const [manual, show] = useState(false)
@@ -97,6 +100,7 @@ export function HomeComposer({ input, workspace, project, runs, panel, task, dis
   }, [question, input])
 
   return <div className="min-w-0 rounded-2xl border border-input bg-card p-2.5 shadow-xs transition-colors hover:border-input-hover focus-within:border-input-focus/60 focus-within:hover:border-input-focus/60">
+    <FileList files={files} remove={disabled ? undefined : i => setFiles(files.filter((_, n) => n !== i))} />
     {source && <div className="mx-1 mb-1 inline-flex max-w-[calc(100%-0.5rem)] items-center gap-1.5 rounded-md bg-control-pressed py-0.5 pr-0.5 pl-2 text-xs">
       <Paperclip className="size-3.5 shrink-0 text-action-ink" aria-hidden />
       <span className="truncate" title={source.label}>{source.label}</span>
@@ -112,6 +116,7 @@ export function HomeComposer({ input, workspace, project, runs, panel, task, dis
           className={cn("max-h-[min(12rem,26dvh)] resize-none rounded-none border-0 bg-transparent px-1.5 pt-1 pb-2 text-[0.9375rem] leading-relaxed placeholder:text-muted-foreground hover:bg-transparent focus-visible:ring-0 md:text-[0.9375rem]",
             follow || pending ? "min-h-11" : "min-h-[4.25rem]")}
           placeholder={placeholder}
+          onPaste={paste}
           onCompositionStart={() => { composing.current = true }}
           onCompositionEnd={() => { composing.current = false }}
           onChange={e => {
@@ -168,6 +173,8 @@ export function HomeComposer({ input, workspace, project, runs, panel, task, dis
       <div className="flex min-w-0 flex-1 flex-wrap items-center gap-0.5 text-muted-foreground">
         {!pending && <>
           <AttachRun workspace={workspace} project={project} runs={runs} source={source} choose={target => apply(question, target)} disabled={disabled} />
+          {picker}
+          {!disabled && drafts}
           {!question && <Button size="icon-sm" variant="ghost" aria-label="Prompt shortcuts" title="Prompt shortcuts (/)"
             className="text-muted-foreground" disabled={disabled} onClick={() => { input.current?.focus(); dismiss(false); show(true) }}>
             <SquareSlash />

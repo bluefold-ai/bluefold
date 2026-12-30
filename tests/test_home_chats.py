@@ -250,3 +250,70 @@ def test_restore_rejects_changed_context_and_invalid_tool_payloads(place, change
         api.home_chat(chat)
     assert damaged.value.code == "not_ready"
     assert api.delete_home_chat(chat) == {"removed": True}
+
+
+def test_chat_copies_favorites_and_draft_snapshots(place):
+    chat = fresh()
+    first, second = turn("First"), turn("Second")
+    first["execution"] = dict(agentMs=20, toolMs=1, arguments={}, files=["loss.csv"])
+    home_chats.append_turn(None, chat, SOURCE, first, previous=None)
+    home_chats.append_turn(None, chat, SOURCE, second, previous=first["id"])
+    draft = dict(question=" private draft ", queue=["One", "Two"], source=SOURCE)
+    key = api.save_home_draft(draft, chat_id=chat)["id"]
+    other = str(place)
+    assert not api.list_home_drafts(other)
+    with pytest.raises(Problem):
+        api.delete_home_draft(key, other)
+    with pytest.raises(Problem):
+        api.copy_home_chat(chat, through=fresh())
+    with pytest.raises(Problem):
+        api.save_home_draft(dict(draft, attachments=[]))
+    copy = api.copy_home_chat(chat)
+    branch = api.copy_home_chat(chat, through=first["id"])
+    assert branch["turns"] == [first] and copy["turns"] == [first, second]
+    assert len({chat, branch["id"], copy["id"]}) == 3
+    api.favorite_home_chat(chat, True)
+    assert api.list_home_chats()[0]["favorite"]
+    api.favorite_home_chat(chat, False)
+    assert not any(item.get("favorite") for item in api.list_home_chats())
+    saved, = api.list_home_drafts()
+    assert saved["question"] == draft["question"] and saved["queue"] == draft["queue"]
+    assert "private draft" not in json.dumps(copy)
+    api.delete_home_chat(chat)
+    assert not api.list_home_drafts()
+    assert api.home_chat(branch["id"]) == branch
+    standalone = api.save_home_draft(dict(draft, source=None))
+    api.delete_home_draft(standalone["id"])
+    assert not api.list_home_drafts()
+
+
+def test_attachment_digest_blocks_replacement_and_raw_contents_are_not_saved(place, monkeypatch):
+    monkeypatch.setattr(platforms, "WINDOWS", False)
+    text = dict(name="loss.csv", kind="text", content="private-data Qwen/Qwen3-4B")
+    image = dict(name="a.png", kind="image/png", content="iVBORw0KGgo=")
+    files = [text, image]
+    preview = api.home_agent_preview("Compare", attachments=files)
+    assert "training_recipe" not in preview["tools"]
+    assert text["content"] in preview["message"] and image["content"] not in preview["message"]
+    with pytest.raises(Problem):
+        api.home_agent_preview("Compare", attachments=[dict(text, name="../loss")])
+    with pytest.raises(Problem):
+        api.home_agent_preview("Compare", attachments=[text] * 5)
+    chat = dict(id=fresh(), project=None, previous=None, sourceLabel=None, workspace="training", agentLabel="Server")
+    args = dict(question="Compare", stamp=preview["stamp"], preview=preview["message"], chat=chat, approved=True,
+                request_id=fresh(), agent="local")
+    calls = []
+
+    def ask(*_, **kwargs):
+        calls.append(kwargs["images"])
+        return dict(answer=dict(answer="Compare.", experiment="", verification="", action=dict(name="none")))
+
+    monkeypatch.setattr(agents, "ask", ask)
+    with pytest.raises(Problem):
+        api.ask_home_agent(**args, attachments=[text, dict(image, content="iVBORw0KGgoA")])
+    assert not calls
+    api.ask_home_agent(**args, attachments=files)
+    assert calls == [[image]]
+    saved = api.home_chat(chat["id"])
+    assert saved["turns"][0]["execution"]["files"] == ["loss.csv", "a.png"]
+    assert all(item["content"] not in json.dumps(saved) for item in files)
