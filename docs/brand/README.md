@@ -7,7 +7,7 @@ Use **Your own AI research team.** on the banner, homepage and share images. Int
 
 **GitHub repository About**
 
-> Your own AI research team. Yoomi runs fine-tuning experiments on your GPU, benchmarks inference and checks each answer for regressions. Plan trials with Codex or Claude Code.
+> An open-source agent to evaluate and optimize your LLMs, inference, and agents.
 
 **Organization bio**
 
