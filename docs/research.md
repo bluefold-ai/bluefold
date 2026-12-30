@@ -74,7 +74,7 @@ Start from a saved draft. Review every allowed change and the total budget befor
 | Workspace | What changes | What to check |
 | --- | --- | --- |
 | Agent | **Explore retry limits automatically** in a compatible workflow. Choose the allowed retry counts, rounds and seconds. | Each round runs against the same regression suite. A lost pass stops the experiment. Additional limits are exploratory and leave the original plan intact. |
-| Inference | **Automatic comparisons** varies concurrency within the approved range. | Review prompts, endpoint, rounds, request and output limits and time. Yoomi stops on a missed quality target or regression. Check throughput alongside p95 latency. |
+| Inference | **Automatic comparisons** varies concurrency within the approved range. | Review prompts, endpoint, rounds, request and output limits and time. Yoomi stops on a missed quality target or regression. Check throughput alongside p95 latency. Each round measures a setting once, so repeat the comparison before relying on a small gain. |
 | Post-training | **Auto training with a budget** on the ready local draft starts at the planned step count. | Review the minutes and allowed intermediate step counts toward the baseline. Compare practice answers and keep the test set separate. |
 
 Cancel a running task to stop further work. Requests already sent can still incur charges. Resource limits bound the work Yoomi schedules. Price estimates use available measurements and rates. They cannot cap a provider's invoice. Review the results before adopting a change.

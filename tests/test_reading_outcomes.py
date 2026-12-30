@@ -43,7 +43,7 @@ def test_only_linked_results(place):
     assert not (place / "eval").exists()
 
 
-@pytest.mark.parametrize(("matches", "status"), [((0, 1, 2), "improved"), ((0, 1), "review"), ((0, 2, 3), "regressed")])
+@pytest.mark.parametrize(("matches", "status"), [(tuple(range(7)), "improved"), ((0, 1, 2), "review"), ((0, 1), "review"), ((0, 2, 3), "regressed")])
 def test_practice_only_even_when_loss_goes_down(place, new, matches, status, monkeypatch):
     new("--system", "PRIVATE instruction")
     p = Project(place)
@@ -61,6 +61,7 @@ def test_practice_only_even_when_loss_goes_down(place, new, matches, status, mon
                                "Practice loss 1.3 → 0.8123"]
     if status == "regressed":
         assert "7 steps" in result["nextStep"]
+    assert ("luck" in result["summary"]) == (matches == (0, 1, 2))  # one fix with nothing lost
     (p.folder(ONE) / "job.json").unlink()
     stale = check(place, "training", TWO, "inconclusive", 5)
     assert stale["stamp"] != result["stamp"] and not stale["facts"]

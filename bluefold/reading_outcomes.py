@@ -19,7 +19,7 @@ from . import (
 )
 from .engine import Problem
 from .engine.api import call
-from .engine.evidence import ENOUGH
+from .engine.evidence import ENOUGH, clean
 from .engine.files import digest, read_lines
 from .engine.project import Project
 
@@ -396,6 +396,9 @@ def _training(project, key):
     if any(isinstance(row.question, str) and row.question in sample for row in Project(project).part(key, "practice")):
         return _result(value, proof, "review", "The practice gain includes sample cases.",
                        "Repeat the comparison with independent examples from your project.", *facts)
+    if clean(n, scores["fixed"])[0] == "candidate":
+        return _result(value, proof, "review", "The practice gain can still be luck.",
+                       "Compare both runs on fresh questions before adopting the candidate.", *facts)
     return _result(value, proof, "improved", "More practice answers passed without regressions.",
                    "Verify the candidate on independent held-out cases before adopting it.", *facts)
 

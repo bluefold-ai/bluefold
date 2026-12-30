@@ -65,7 +65,7 @@ function ReviewLoop({ config, recipient, disabled, onStart }: {
           <p className="font-medium">{destination(data.target)}</p>
           {data.target ? <p>Each job transfers its configuration, {count(data.trainRows, "training row")} and {count(data.practiceRows, "practice example")} over SSH. Yoomi may install the trainer and download the model there. GPU charges may apply.</p> : <p>Yoomi collects missing practice answers locally before the first trial.</p>}
           {data.needsReference && <p className="text-warning">One additional reference run trains first on this GPU. Its measurements can change the initial choices below. The same time limit covers all jobs.</p>}
-          {config.reading_draft && <p>Start {config.reading_draft} first. Try only the step limits below, in order. Stop on a clean gain or incomplete evidence.</p>}
+          {config.reading_draft && <p>Start {config.reading_draft} first. Try only the step limits below, in order. Stop on a clear gain or incomplete evidence.</p>}
           <p className="text-muted-foreground">The final test stays private. Each trial writes a separate configuration and keeps the baseline intact.</p>
         </section>
         <section aria-label="Candidate changes" className="grid gap-2">
@@ -173,7 +173,7 @@ export function AutoTraining({ project, runs, initial, onStart }: {
     ...(guided && task.active ? { agent: task.active.agent, model: task.active.model, effort: task.active.effort, _account: task.selected?.profile?.id } : { agent: "fixed" }),
   }
   return <section aria-label="Auto training setup" className="grid min-w-0 gap-4">
-    <p className="max-w-[76ch] text-sm text-muted-foreground">Train one change at a time and compare the same practice questions. Stop on a measured gain without regressions, insufficient evidence or the budget limit.</p>
+    <p className="max-w-[76ch] text-sm text-muted-foreground">Train one change at a time and compare the same practice questions. Stop on a clear gain without regressions, insufficient evidence or the budget limit. Fewer than five fixes can be luck and only make a candidate.</p>
     <div className="grid gap-4 sm:grid-cols-2">
       <div className="grid min-w-0 content-start gap-2">
         <Option label="Baseline run" entries={available.map(r => [r.run, r.run])} value={base.run} set={v => { setFrom(v); setDestination(undefined) }} />

@@ -79,7 +79,7 @@ def test_two_budgeted_trials_reuse_first_job_and_keep_source(original, request_a
     task = done(api.start_training_loop(**request_args, stamp=plan["stamp"], approved=True))
     assert task["state"] == "done", task
     assert task["result"]["runs"] == [TWO, "run-0003"]
-    assert task["result"]["best"] == "run-0003"
+    assert task["result"]["best"] is None and "run-0003 is the strongest candidate. 3 more" in task["result"]["outcome"]
     method = api.reading_training_source(".", TWO)
     assert api.reading_training_source(".", "run-0003") == dict(method, after=8)
     for run in (TWO, "run-0003"):

@@ -53,7 +53,7 @@ In **Optimize**, choose a numeric setting such as `max_retries` and enter altern
 
 Use stable case IDs and identical inputs. Failures to run or parse a check can use the shared retry allowance. A valid regression stays recorded. The assigned agent can choose the next value using aggregate measurements, or Yoomi can search locally. Commands run with your permissions. A time limit cannot cap charges from an external service. Use local checks or configure separate spending limits.
 
-Review the repeat measurements before keeping a value. Two consistent measurements provide a useful check, but variable workloads still need representative samples. **Memory** keeps results and notes after team deletion. Share a confirmed method to offer its direction as a hypothesis to another project on this device. The receiving project needs its own baseline and verification.
+The best value of the search may only have been lucky. So Yoomi runs it and the current value three more times each, taking turns. Every new run of the value must beat every new run of the current one, with no lost pass. A value that changes nothing passes this in at most one of 20 experiments. Leave time for these six runs in the limit, and review them before keeping a value. Variable workloads still need representative samples. **Memory** keeps results and notes after team deletion. Share a confirmed method to offer its direction as a hypothesis to another project on this device. The receiving project needs its own baseline and verification.
 
 ## Edit code with an agent
 

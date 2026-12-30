@@ -2,6 +2,7 @@
 
 import json
 import time
+from statistics import median
 
 from . import projects, team_git, team_runtime
 from .diagnosis import TEXT, _object
@@ -11,7 +12,7 @@ from .engine.files import digest, home, now
 from .team_plan import approved_only, profile_for, require_stamp
 from .team_store import changes, event, idle, member, remember, transaction, view
 from .team_terminal import _command, checkout
-from .team_trials import LOWER, prepare, result, verdict
+from .team_trials import LOWER, REPEATS, prepare, result, verdict
 
 _ADVISOR = """Choose the next index (zero-based) into the remaining numeric candidates for a bounded experiment.
 Prefer measured improvements without regressions. Try a different region after failures.
@@ -109,6 +110,7 @@ class _Experiment:
         self.patch, self.versions = _unchanged(session, row, self.plan)
         self.base = None
         self.results = []
+        self.fresh = {"baseline": [], "candidate": []}
 
     def check(self):
         self.stop_check()
@@ -225,17 +227,24 @@ class _Experiment:
             if all(r["verdict"] == "failed" for r in self.results):
                 raise Problem("No candidate produced a valid measurement. Inspect the check output.", "measurement")
             return None, "No candidate improved the metric while protecting the same cases."
-        # Reverse the order for confirmation. Both candidate samples must beat
-        # both baselines. Even a single lost baseline pass disqualifies a value.
-        repeat = self.measure("Confirm candidate", best["setting"])
-        baseline = self.measure("Confirm baseline", before)
-        self.check()
-        if (not all(r["cases"] for r in [repeat, baseline]) or
-                any(verdict(self.metric, b, c) != "improved" for b in [self.base, baseline] for c in [best, repeat])):
-            return None, "The improvement did not hold on repeat checks. The worktree is unchanged."
+        # The search kept its luckiest measurement, so only fresh runs decide. The two sides
+        # take turns going first, and one pair that does not hold ends the confirmation.
+        turns = [("candidate", best["setting"]), ("baseline", before)]
+        for n in range(REPEATS):
+            for side, value in turns if n % 2 == 0 else turns[::-1]:
+                self.fresh[side].append(self.measure(f"Confirm {side}", value))
+                if not self.holds():
+                    return None, "The improvement did not hold on repeat checks. The worktree is unchanged."
         _unchanged(self.session, self.row, self.plan)
         self.check()
-        return best, "The candidate beat both baseline measurements without losing passing cases."
+        return best, f"All {REPEATS} repeats of the candidate beat all {REPEATS} repeats of the baseline without losing passing cases."
+
+    def holds(self):
+        baselines, candidates = self.fresh["baseline"], self.fresh["candidate"]
+        return (all(run["cases"] for run in baselines + candidates)
+                # Even a single pass lost since the first measurement disqualifies a value.
+                and not any(verdict(self.metric, self.base, c) == "regression" for c in candidates)
+                and all(verdict(self.metric, b, c) == "improved" for b in baselines for c in candidates))
 
 
 def report(loop):
@@ -257,7 +266,8 @@ def run(session, row, task, check):
         winner, reason = trial.execute()
         trial.check()
         if winner:
-            trial.loop["winner"] = dict(value=winner["setting"], score=winner["value"], baseline=trial.base["value"],
+            baseline, score = (median(run["value"] for run in trial.fresh[side]) for side in ("baseline", "candidate"))
+            trial.loop["winner"] = dict(value=winner["setting"], score=score, baseline=baseline,
                                         stamp=digest([task.id, trial.plan["stamp"], winner["setting"]]))
         trial.loop.update(state="verified" if winner else "inconclusive", reason=reason)
         return dict(code=0, output=reason), reason

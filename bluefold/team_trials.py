@@ -13,6 +13,7 @@ from .team_plan import profile_for
 from .team_store import idle, member, transaction
 
 LOWER = {"p95_ms", "loss", "memory_mb", "cost"}
+REPEATS = 3  # fresh runs of each side. By luck alone, all of one side beat all of the other in 1 of 20 experiments
 METRICS = LOWER | {"pass_rate", "accuracy", "throughput", "score"}
 # Replace one number, never an expression or interpolated shell fragment.
 _SCALAR = re.compile(
@@ -93,8 +94,8 @@ def prepare(session, row, config):
         raise Problem("The setting changed. Review the experiment again.", "changed")
     if len(set(patch) | {path}) > 8:
         raise Problem("Limit the worktree patch to eight files including the chosen setting.")
-    stamp = digest(["team-loop-v1", session["id"], row["id"], row["binding"], session["head"], snap["stamp"], config, setting])
-    plan = dict(config=config, setting=setting, stamp=stamp, maxRuns=config["trials"] + 3 + config["retries"],
+    stamp = digest(["team-loop-v2", session["id"], row["id"], row["binding"], session["head"], snap["stamp"], config, setting])
+    plan = dict(config=config, setting=setting, stamp=stamp, maxRuns=config["trials"] + 1 + 2 * REPEATS + config["retries"],
                 maxRequests=config["trials"] if config["advisor"] else 0)
     versions = {value: text[:start] + json.dumps(value) + text[end:] for value in config["values"]}
     return plan, snap, patch, versions

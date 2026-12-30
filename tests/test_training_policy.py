@@ -42,7 +42,7 @@ def samples(p, run, **metrics):
 def test_quality_requires_matching_evidence_and_no_regressions(reference):
     candidate(reference, timeLimitMinutes=1)
     result = assess(".", ONE, TWO, "quality", "batch")
-    assert result["status"] == "improved" and result["fixed"] == 1 and result["paired"] == 30
+    assert result["status"] == "candidate" and result["fixed"] == 1 and result["paired"] == 30
     assert (result["before"], result["after"]) == (2, 3)
     assert assess(".", ONE, TWO, "quality", "maxSteps")["status"] == "inconclusive"
     other = candidate(reference, matches=(0, 2, 3, 4))
@@ -53,6 +53,17 @@ def test_quality_requires_matching_evidence_and_no_regressions(reference):
     assert assess(".", ONE, changed, "quality", "batch")["status"] == "inconclusive"
     (reference.folder(TWO) / "answers/practice.jsonl").unlink()
     assert assess(".", ONE, TWO, "quality", "batch")["status"] == "inconclusive"
+
+
+@pytest.mark.parametrize(("fixed", "status", "chance"), [(1, "candidate", "50.0%"), (4, "candidate", "6.2%"), (5, "improved", "3.1%")])
+def test_a_gain_that_can_be_luck_is_a_candidate(reference, fixed, status, chance):
+    trial = candidate(reference, matches=range(2 + fixed))
+    result = assess(".", ONE, trial, "quality", "batch")
+    assert (result["status"], result["fixed"], result["regressed"]) == (status, fixed, 0) and chance in result["reason"]
+    # An agent reads the same word for the same trial in the history and in the rounds.
+    plan = proposal(".", ONE, "quality", "batch", [8], [dict(run=trial, changed=dict(batch=2), result=result)])
+    facts = json.loads(plan["message"].split("\n\n", 1)[1])
+    assert [facts[k][0]["status"] for k in ("practiceHistory", "rounds")] == [status, status]
 
 
 def test_remote_context_and_replanning(reference):

@@ -50,6 +50,10 @@ def test_the_number_of_questions_that_would_settle_it():
     assert evidence.needed(40, 3, 3) is None
 
 
+def test_fixes_that_can_be_luck_make_a_candidate():
+    assert [evidence.clean(30, fixed) for fixed in (1, 4, 5)] == [("candidate", 0.5), ("candidate", 0.0625), ("improved", 0.03125)]
+
+
 # Verdicts
 
 

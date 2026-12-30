@@ -15,12 +15,14 @@ from . import (
     training_workflow,
 )
 from .engine import Problem, job
+from .engine.evidence import clean
 from .engine.project import Project
+from .verdict import luck
 
 _MIN_SAMPLES = 3
 _MIN_GAIN = .02
 _GOALS = {
-    "quality": "Fix at least one practice answer without losing any previously correct answer.",
+    "quality": "Fix as many practice answers as possible without losing any previously correct answer. Fewer than five fixes can be luck.",
     "speed": "Raise median token throughput by at least 2% with no practice regression.",
     "memory": "Lower peak sampled GPU memory by at least 2% with no practice regression.",
 }
@@ -123,8 +125,10 @@ def assess(project, baseline, candidate, goal, setting):
     if scores["regressed"]:
         return dict(**facts, status="regressed", reason="At least one previously correct practice answer regressed.")
     if goal == "quality":
-        if scores["fixed"]:
-            return dict(**facts, status="improved", reason="More correct practice answers with no regressions.")
+        if fixed := scores["fixed"]:
+            status, chance = clean(scores["paired"], fixed)
+            reason = f"{fixed} more practice answer{'s' * (fixed != 1)} right and none lost. {luck(chance)}."
+            return dict(**facts, status=status, reason=reason)
         return dict(**facts, status="unchanged", reason="No change in the paired practice answers.")
     if not facts["samples"]:
         return dict(**facts, status="inconclusive", reason="Need at least three matched hardware readings and comparable peaks.")
@@ -176,7 +180,7 @@ def _rounds(rounds):
             if key not in training_sweep._AXES or type(value) not in (int, float):
                 continue
             item = dict(setting=key, value=value)
-            if result.get("status") in ("failed", "improved", "unchanged", "regressed", "inconclusive"):
+            if result.get("status") in ("failed", "improved", "candidate", "unchanged", "regressed", "inconclusive"):
                 item["status"] = result["status"]
             if result.get("code") in training_optimization._FAILURES:
                 item["failure"] = result["code"]

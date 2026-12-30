@@ -48,14 +48,18 @@ def test_numeric_candidates_only_and_matched_output():
 def test_measure_repeat_and_accept_only_in_worktree(console):  # noqa: F811
     key = console.worker()
     plan = begin(console)
-    assert plan["maxRuns"] == 7 and plan["maxRequests"] == 0
+    assert plan["maxRuns"] == 11 and plan["maxRequests"] == 0
     with pytest.raises(Problem):
         team.team_terminal(*key, "echo interference", approved=True)
     console.run()
     loop = console.status()["loop"]
     assert loop["state"] == "verified", loop
-    assert [r["verdict"] for r in loop["runs"]] == ["baseline", "improved", "improved", "regression", "improved", "baseline"]
-    assert loop["winner"]["value"] == 4
+    search, repeats = loop["runs"][:4], loop["runs"][4:]
+    assert [r["verdict"] for r in search] == ["baseline", "improved", "improved", "regression"]
+    # Three fresh runs of each side, and they take turns going first.
+    assert [r["label"] for r in repeats] == ["Confirm " + side for side in ("candidate", "baseline", "baseline", "candidate", "candidate", "baseline")]
+    assert [r["verdict"] for r in repeats] == ["improved", "baseline", "baseline", "improved", "improved", "baseline"]
+    assert (loop["winner"]["value"], loop["winner"]["baseline"], loop["winner"]["score"]) == (4, 98, 96)
     report = api.team_context(*key)["history"][-1]
     assert report["type"] == "experiment" and "p95_ms" in report["text"]
     assert "easy" not in report["text"] and "hard" not in report["text"] and "printf" not in report["text"]
@@ -88,7 +92,7 @@ def test_approved_only_limit_retry_and_stale_winner(console):  # noqa: F811
     console.run()
     loop = console.status()["loop"]
     assert loop["retries"] == 1 and loop["runs"][0]["code"] == 6
-    assert len(loop["runs"]) == 5
+    assert len(loop["runs"]) == 9
     (Path(console.status()["tree"]) / "agent.py").write_text("limit = 999\n")
     with pytest.raises(Problem, match="changed"):
         api.keep_team_trial(*key, loop["winner"]["stamp"], approved=True)
@@ -132,6 +136,26 @@ fi
     loop = console.status()["loop"]
     assert loop["state"] == "inconclusive" and loop["winner"] is None
     assert team.team_file(*console.worker(), "agent.py")["text"] == AFTER
+
+
+@pytest.mark.parametrize(("baselines", "candidates", "runs", "winner"), [
+    ((100, 100, 104, 102), (90, 95, 93, 97), 8, (102, 95)),  # the lucky 90 of the search decides nothing and is not reported
+    ((100, 100, 96), (90, 95, 97), 6, None),  # one repeat of the baseline beats one of the candidate
+    ((100, 100), (90, 101), 4, None),  # the first pair does not hold, so nothing more is run
+])
+def test_only_fresh_repeats_decide(console, baselines, candidates, runs, winner):  # noqa: F811
+    folder = console.root.parent / "numbers"
+    folder.mkdir()
+    for side, numbers in (("2", baselines), ("4", candidates)):
+        (folder / side).write_text("\n".join(map(str, numbers)) + "\n")
+    check = f"""file='{folder}'/$(awk '{{print $3}}' agent.py)
+printf '{{"p95_ms":%s,"cases":{{"easy":true}}}}\\n' "$(head -1 "$file")"
+sed 1d "$file" > "$file.next" && mv "$file.next" "$file" """
+    begin(console, values=[4], trials=1, retries=0, command=check)
+    console.run()
+    loop = console.status()["loop"]
+    assert len(loop["runs"]) == runs and loop["state"] == ("verified" if winner else "inconclusive"), loop
+    assert (loop["winner"] and (loop["winner"]["baseline"], loop["winner"]["score"])) == winner
 
 
 def test_time_budget_stops_a_command_and_cleans_up(console):  # noqa: F811

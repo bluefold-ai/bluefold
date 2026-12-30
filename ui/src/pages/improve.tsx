@@ -173,6 +173,7 @@ function SessionView({ project, session, runs, onChange }: { project: string; se
   }, [who, going, session.rounds.length, read, peek])
   const using = named({ model: session.model ?? [...session.rounds].reverse().find(r => r.model)?.model ?? null, effort: session.effort ?? null }, reading.data?.models)
   const first = find(session.startingRun)
+  const next = session.best ?? loop?.candidate ?? session.startingRun
   const result = (r?: Run) => r && <span className="mt-1.5 flex flex-wrap items-center gap-x-5 gap-y-1 text-foreground"><RunBadge state={r.state} />{r.answers?.practice && <Share count={r.answers.practice} />}{r.practiceLossAfter !== null && <span className="tabular-nums">Practice loss {loss(r.practiceLossAfter)}</span>}</span>
 
   return (
@@ -225,7 +226,7 @@ function SessionView({ project, session, runs, onChange }: { project: string; se
       {session.outcome && (
         <section className="grid gap-3 rounded-(--radius-panel) border border-border p-panel">
           <p className="max-w-[72ch] text-sm text-pretty">{session.outcome}</p>
-          <Button asChild size="sm" className="w-fit"><a href={at("runs", session.best ?? session.startingRun)}>Open {session.best ?? session.startingRun}</a></Button>
+          <Button asChild size="sm" className="w-fit"><a href={at("runs", next)}>Open {next}</a></Button>
         </section>
       )}
       <Dialog open={shown !== null} onOpenChange={open => { if (!open) setShown(null) }}>

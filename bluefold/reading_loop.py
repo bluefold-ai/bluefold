@@ -126,7 +126,7 @@ def _next(loop, original, options):
         return None, "Candidate pass rate missed the quality target."
     if not issues and gain > (prior["gain"] if prior else 0):
         loop["best"] = row["level"]
-        row["reason"] = "Improved against the paired baseline."
+        row["reason"] = "Best so far, measured once. Repeat it before relying on a small gain."
     else:
         row["reason"] = issues[0] if issues else "No further improvement."
         loop["boundary"] = row["level"]
