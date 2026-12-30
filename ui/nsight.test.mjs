@@ -76,6 +76,30 @@ const fp = (prefix, a, m, fma, sm = "smsp") => ["add", "mul", "fma"].map((op, i)
 const tensor = "sm__ops_path_tensor_src_bf16_dst_fp32"
 const traffic = ["dram__bytes.sum", "byte", 1e6]
 
+test("shared memory is measured per block and direction-specific DRAM counts remain independent", () => {
+  const kernel = launch([
+    ["launch__shared_mem_per_block_static", "byte/block", 0],
+    ["launch__shared_mem_per_block_dynamic", "byte/block", 16384],
+    ["dram__bytes_read.sum", "byte", 300], ["dram__bytes_write.sum", "byte", 700],
+    ["dram__bytes.sum", "byte", 1100],
+  ])
+  const { staticSharedBytes, dynamicSharedBytes, dramReadBytes, dramWriteBytes, memory } = kernel.counters
+  assert.deepEqual([staticSharedBytes, dynamicSharedBytes, dramReadBytes, dramWriteBytes], [0, 16384, 300, 700])
+  assert.equal(memory.DRAM.bytes, 1100)
+
+  const partial = launch([
+    ["launch__shared_mem_per_block_static", "Kbyte/block", 32],
+    ["launch__shared_mem_per_block_dynamic", "byte/second", 42],
+    ["dram__bytes_read.sum", "byte", 0], ["dram__bytes_write.sum", "Gbyte", 22],
+  ], "N/A")
+  assert.equal(partial.counters.staticSharedBytes, null)
+  assert.equal(partial.counters.dynamicSharedBytes, null)
+  assert.equal(partial.counters.dramReadBytes, 0)
+  assert.equal(partial.counters.dramWriteBytes, null)
+  assert.equal(partial.counters.memory.DRAM.bytes, null)
+  assert.equal(launch([["launch__shared_mem_per_block_static", "byte/block", 99]], "N/A").counters.staticSharedBytes, 99)
+})
+
 test("a roofline uses operation counts for one precision and bytes at exactly one boundary", () => {
   const kernel = launch([
     ...fp("f", 1e6, 2e6, 1e6), ...fp("d", 0, 0, 5, "sm"),

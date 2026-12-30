@@ -89,10 +89,12 @@ Run these checks in `ui/` with the same Playwright setup. They use isolated proj
 | `node training-hardware.mjs` | Training hardware, phase timers and a batch-size trial |
 | `node --experimental-strip-types --test nsight.test.mjs` | Offline Nsight Compute and Systems CSV parsing |
 | `node inference-local.mjs` | Offline inference sweep, simulated regression and vLLM timing analysis without a project or provider |
+| `node inference-agent.mjs` | Local evidence preview, simulated Codex and Claude Code review, cited launch navigation and an editable change draft |
 | `node --experimental-strip-types --test vllm.test.mjs` | vLLM result validation, missing server timings and sensitive text removal |
 | `node training-start.mjs` | First run, dataset import, reviewed cases and local sample setup with simulated training |
 | `node training-workspace.mjs` | SFT and DPO checks, run comparisons, practice reviews and manual trials |
 | `node post-training.mjs` | SFT replay, live DPO metrics, paired readings, manual and watched agent reviews, trial drafts and planner selection |
+| `node training-agent.mjs` | Inspect post-training signals, review a local check with a second agent and create a single-setting draft without training |
 | `node eval.mjs` | Trace previews and redaction, paired answers, regression scoring, DPO handoff and responsive layouts |
 | `node switch-agent.mjs` | Agent, model and effort selection across Eval, Train, and Research, browser sign-in recovery, plan usage, saved preferences, and consent |
 | `node agent-accounts.mjs` | Sign in with a disposable CLI, cancel authorization and check that switching accounts never repeats a request |

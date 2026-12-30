@@ -1,5 +1,5 @@
 import { PlanWithTeam } from "@/parts/team-launch"
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState, type ReactNode, type Ref } from "react"
 import { ArrowLeftRight, ChevronRight, RefreshCw } from "lucide-react"
 import { call, useAction, useCall, type Run } from "@/api"
 import { Button } from "@/components/ui/button"
@@ -13,6 +13,10 @@ import { cn } from "@/lib/utils"
 import { count, loss, number, settingNames, shortModel } from "@/lib/words"
 import { ProblemNote } from "@/parts/state"
 import { TrainingMethod } from "@/parts/reading-training"
+import { FlowAgent } from "@/parts/inference-flow-agent"
+import { EditExperiment } from "@/parts/code-launch"
+import { practiceEvidence, practiceFilter, type ResponseCounts } from "@/lib/training-practice-evidence"
+import type { Evidence } from "@/lib/inference-agent-evidence"
 import { useNativeWindows } from "@/platform"
 import { at, go } from "@/route"
 
@@ -36,6 +40,7 @@ type Comparison = {
   followUp?: { setting: string; before: number; after: number; stamp: string } | null
   changes: { key: string; label: string; before: Setting; after: Setting }[]
   loss: { before: number; after: number; delta: number } | null
+  responseCounts?: ResponseCounts
   practice: Record<Outcome, number> & { total: number; paired: number; before: number | null; after: number | null }
   cases: { id: string; outcome: Outcome }[]
 }
@@ -58,8 +63,12 @@ function PracticeCase({ project, data, id }: { project: string | null; data: Com
   </dl>
 }
 
-function Cases({ project, data }: { project: string | null; data: Comparison }) {
-  const [filter, choose] = useState<Outcome | "all">("all")
+function Cases({ project, data, initial }: { project: string | null; data: Comparison; initial?: Outcome | "all" }) {
+  const [filter, choose] = useState<Outcome | "all">(initial ?? "all")
+  const cases = useRef<HTMLElement>(null)
+  useEffect(() => {
+    if (initial) cases.current?.scrollIntoView({ block: "center" })
+  }, [initial])
   const [open, expand] = useState<string>()
   const [shown, show] = useState(6)
   const rows = filter === "all" ? order.flatMap(key => data.cases.filter(c => c.outcome === key))
@@ -69,7 +78,7 @@ function Cases({ project, data }: { project: string | null; data: Comparison }) 
     expand(undefined)
     show(6)
   }
-  return <section aria-label="Practice cases" className="grid min-w-0 gap-2">
+  return <section ref={cases} aria-label="Practice cases" className="grid min-w-0 gap-2">
     <div role="group" aria-label="Filter cases" className="flex flex-wrap gap-1 tabular-nums">
       <Button variant="ghost" size="sm" aria-pressed={filter === "all"} onClick={() => select("all")}>All cases</Button>
       {order.map(key => data.practice[key] > 0 &&
@@ -103,15 +112,64 @@ function setting(value: Setting) {
   return value
 }
 
-function Results({ data, review }: { data: Comparison; review?: Review }) {
+function Repetition({ counts, paired, ref }: { counts: ResponseCounts; paired: number; ref: Ref<HTMLDetailsElement> }) {
+  const labels = { reference: "Reference", baseline: "Baseline", candidate: "Candidate" }
+  return <details ref={ref} className="text-xs tabular-nums">
+    <summary className="w-fit cursor-pointer rounded-sm focus-ring">
+      Most frequent answer · Candidate {counts.candidate.mostFrequent}/{paired} · Reference {counts.reference.mostFrequent}/{paired}
+    </summary>
+    <div className="mt-2 grid max-w-xl gap-1.5">
+      {(["reference", "baseline", "candidate"] as const).map(key => {
+        const { distinct, mostFrequent, blank } = counts[key]
+        return <div key={key} className="grid grid-cols-[5rem_1fr_auto] items-center gap-2">
+          <span>{labels[key]}</span>
+          <div aria-hidden className="h-1.5 overflow-hidden rounded-sm bg-muted">
+            <div className={cn("h-full", key === "candidate" ? "bg-chart-4" : "bg-muted-foreground/60")}
+              style={{ width: mostFrequent / paired * 100 + "%" }} />
+          </div>
+          <span>{mostFrequent}/{paired} · {distinct} distinct{blank > 0 && " · " + blank + " blank"}</span>
+        </div>
+      })}
+      <p className="text-muted-foreground">Each bar counts the most common nonempty answer in that set. The answer may differ between sets.</p>
+    </div>
+  </details>
+}
+
+function Results({ data, project, review, children }: { data: Comparison; project: string | null; review?: Review; children?: ReactNode }) {
   const windows = useNativeWindows()
   const p = data.practice
   const delta = data.loss?.delta
-  return <section aria-label="Practice results" className="grid min-w-0 gap-2 border-t border-border pt-4">
-    <SectionHeader title="Practice results" actions={!data.example && !review?.stale && <>
-      {data.baseline && <Button asChild variant="ghost" size="sm"><a href={at("runs", data.baseline)}>Open baseline</a></Button>}
-      <Button asChild variant="outline" size="sm"><a href={at("runs", data.candidate)}>Open candidate</a></Button>
+  const summary = useRef<HTMLElement>(null)
+  const differences = useRef<HTMLDetailsElement>(null)
+  const repetition = useRef<HTMLDetailsElement>(null)
+  const [target, select] = useState<{ filter: Outcome | "all"; sequence: number }>()
+  function locate(row: Evidence) {
+    const detail = row.stage === "recipe" ? differences.current : "mostFrequentNonempty" in row.metrics ? repetition.current : null
+    if (detail) {
+      detail.open = true
+      detail.scrollIntoView({ block: "center" })
+      return
+    }
+    const filter = practiceFilter(row)
+    if (filter === "all" || !data.cases.length) summary.current?.scrollIntoView({ block: "center" })
+    else select(previous => ({ filter, sequence: (previous?.sequence ?? 0) + 1 }))
+  }
+  const results = <section ref={summary} aria-label="Practice results" className="grid min-w-0 gap-2 border-t border-border pt-4">
+    <SectionHeader title="Practice results" actions={!review?.stale && <>
+      {!data.example && data.baseline && <Button asChild variant="ghost" size="sm"><a href={at("runs", data.baseline)}>Open baseline</a></Button>}
+      {!data.example && <Button asChild variant="outline" size="sm"><a href={at("runs", data.candidate)}>Open candidate</a></Button>}
+      <FlowAgent origin={data.stamp} snapshot={() => practiceEvidence(data)} locate={locate}
+        sourceId={review ? "training-review:" + review.id : data.example ? undefined : "run:" + data.candidate}
+        handoff={(_, goal) => <EditExperiment label="Draft code change"
+          experiment={{ workspace: "training", name: "Practice review", instruction: goal }} />} />
     </>} />
+    {!review?.stale && p.regressed > 0 && p.before != null && p.after != null && p.after > p.before &&
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-l-2 border-destructive pl-3">
+        <span>Higher score, but the candidate missed {p.regressed} of {p.before} cases the baseline got right.</span>
+        <Button size="sm" variant="link" onClick={() => select(previous => ({
+          filter: "regressed", sequence: (previous?.sequence ?? 0) + 1,
+        }))}>Inspect regressions</Button>
+      </div>}
     <div className="flex flex-wrap items-baseline gap-x-5 gap-y-1 tabular-nums">
       {p.paired > 0 && <span className="font-medium">Exact matches {p.before} → {p.after} of {p.paired}</span>}
       <span>{p.paired} of {p.total} paired</span>
@@ -131,7 +189,8 @@ function Results({ data, review }: { data: Comparison; review?: Review }) {
     {(p.capped > 0 || p.unverified > 0) && <p className="text-warning">
       {[p.capped > 0 && p.capped + " capped", p.unverified > 0 && p.unverified + " unverified"].filter(Boolean).join(" · ")}
     </p>}
-    {data.changes.length > 0 && <details>
+    {p.paired > 0 && data.responseCounts && <Repetition counts={data.responseCounts} paired={p.paired} ref={repetition} />}
+    {data.changes.length > 0 && <details ref={differences}>
       <summary className="w-fit cursor-pointer rounded-sm font-medium focus-ring">{count(data.changes.length, "difference")} between runs</summary>
       <table className="mt-2 w-full table-fixed text-left tabular-nums">
         <thead className="text-xs text-muted-foreground"><tr><th>Setting</th><th>Baseline</th><th>Candidate</th></tr></thead>
@@ -148,6 +207,11 @@ function Results({ data, review }: { data: Comparison; review?: Review }) {
       ? "Use WSL 2 to plan a new trial."
       : "Open the candidate and choose Plan a trial or Review trial on supported local runs. Change one setting and repeat."}</p>}
   </section>
+  return <>
+    {results}
+    {children}
+    {!review?.stale && data.cases.length > 0 && <Cases key={target?.sequence} data={data} project={project} initial={target?.filter} />}
+  </>
 }
 
 function FollowUp({ project, data }: { project: string; data: Comparison }) {
@@ -267,9 +331,9 @@ function Live({ project, runs, candidate, baseline }: { project: string; runs: R
     {!data && !problem && <p role="status">Checking practice answers…</p>}
     {data && <>
       {data.baseline && <TrainingMethod project={project} run={data.candidate} baseline={data.baseline} />}
-      <Results data={data} />
-      <Recommendation data={data} project={project} />
-      {data.cases.length > 0 && <Cases key={data.stamp} data={data} project={project} />}
+      <Results key={data.stamp} data={data} project={project}>
+        <Recommendation data={data} project={project} />
+      </Results>
       <Decision key={data.stamp} data={data} project={project} refresh={reload} />
     </>}
     <Button size="sm" variant="ghost" className="justify-self-start" onClick={reload}>
@@ -299,9 +363,9 @@ function Saved({ project, id }: { project: string; id: string }) {
         : <p className="text-muted-foreground">This review records a practice decision only. Held-out results are separate.</p>}
     </section>
     {comparison.baseline && <TrainingMethod project={project} run={comparison.candidate} baseline={comparison.baseline} />}
-    <Results data={comparison} review={data} />
-    {!stale && comparison.followUp && <Recommendation data={comparison} project={project} />}
-    {!stale && comparison.cases.length > 0 && <Cases key={id} data={comparison} project={project} />}
+    <Results key={id} data={comparison} project={project} review={data}>
+      {!stale && comparison.followUp && <Recommendation data={comparison} project={project} />}
+    </Results>
   </>
 }
 
@@ -313,9 +377,9 @@ function Walkthrough() {
       actions={<Button variant="outline" size="sm" asChild><a href={at("watch", "example", "sft")}>View training log</a></Button>} />
     <ProblemNote problem={problem} />
     {data && <>
-      <Results data={data} />
-      <Recommendation data={data} simulate={simulate} />
-      <Cases key={data.stamp} data={data} project={null} />
+      <Results key={data.stamp} data={data} project={null}>
+        <Recommendation data={data} simulate={simulate} />
+      </Results>
       <div className="grid justify-items-start gap-2 border-t border-border pt-4">
         <p>{steps === 60 ? "Open RF-030 to see why the higher score hides a payment error." :
           "RF-030 stays correct at 90 steps. Three more receipts now match the reference than at 120 steps. Use fresh examples to check whether the improvement holds."}</p>

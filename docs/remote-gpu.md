@@ -4,6 +4,7 @@ You can keep Yoomi on a laptop and run inference or training on hardware you con
 
 | Goal | Where to start | What runs remotely |
 | --- | --- | --- |
+| [Follow an inference request](#follow-an-inference-request) | **Inference → Inference flow** | The example, saved requests and file analysis work offline |
 | [Monitor a running server](#monitor-a-running-server) | **Inference → Live monitor** | Read-only engine metrics and optional NVIDIA GPU queries |
 | [Inspect multiple GPUs](multi-gpu.md) | **Inference → Live monitor → GPU topology** | Approved topology query and optional DCGM traffic readings |
 | [Analyze a kernel](kernel-profiling.md) | **Inference → Live monitor → CUDA kernel profile** | Saved Nsight exports are read locally |
@@ -33,6 +34,114 @@ Set limits for total duration, time to first token (TTFT) or average time per su
 If present, **Client queue** shows time waiting at the load generator before dispatch. **Server queue** and **Server TTFT** use [optional server arrays in the detailed result](https://github.com/vllm-project/vllm/blob/main/vllm/benchmarks/serve.py#L429-L441). Each column shows the number of readings and a P95 over that measured subset. Use the sort control to find requests with the longest waits.
 
 Sort by **TTFT** or **TPOT** to inspect the slowest requests by original number. Compare similar prompt and output lengths. Check [server metrics](https://docs.vllm.ai/en/latest/design/metrics/) for queueing, prefill, decoding and cache pressure before attributing a delay to one cause.
+
+## Follow an inference request
+
+Open **Inference → Inference flow → Example**. Select **Prefill**, advance one step to see the first token, then step through **Decode**. The example uses simulated measurements. Playback illustrates a typical autoregressive decoder, with groups of tokens for long outputs. Its speed and the arrows are schematic. A stream event can contain several tokens.
+
+![An example request at output token 33 of 64, with the GPU execution details open.](pictures/inference-flow.png)
+
+| Evidence | How to inspect it |
+| --- | --- |
+| Recorded GPU execution | Open **GPU trace**. Choose the prompt length, trial and KV setting. Select a token and a decoder layer to see the work behind that step. The recording opens offline. |
+| CUDA launches for one token | Open **CUDA kernels** to [trace a PyTorch operation to its GPU kernels](#trace-a-token-to-cuda-kernels). Inspect the included T4 recording or import a compact Kineto capture. |
+| Individual request | Select **Saved run**, or open **Inference flow** on a benchmark result. Choose the load, case and attempt. Select **Baseline** or **Candidate** in the comparison to inspect its timings. Check both answers before accepting a speedup. **Plan with team** drafts a follow-up test for a current saved run. Review the goal before sending it. |
+| Detailed serving benchmark | Open **vLLM JSON** and select a completed request, or choose **View flow** in the report analyzer. Try the [simulated file](../examples/inference/vllm-simulated.json). The longest completion appears first. The stream chart preserves the largest gap in each group of events. |
+| Running server | In **Live monitor**, choose **View flow**. Select a GPU, step back through samples or follow the latest poll. **Open snapshot** stops polling and carries one sample in memory until you leave the flow. |
+| Kernel or kernel group | Use **Open Nsight profile CSV** on the flow page. Choose a [Compute raw export or Systems kernel summary](kernel-profiling.md). The profile is independent of request timing. Systems totals cover multiple launches. |
+
+**Read the timing strip.** Client time to first token includes transport and waiting. The remaining time includes delivery and any trailing overhead. Compare the server queue, prefill and decode readings separately. An endpoint can supply explicit `prefill_time_ms` and `decode_time_ms` in response metrics. For [vLLM per-request metrics](https://github.com/vllm-project/vllm/blob/main/docs/features/per_request_metrics.md), `generation_time_ms` measures the first-to-last output interval. Server TTFT starts at scheduling. A dash means that a measurement is unavailable. Each [live P95](https://docs.vllm.ai/en/stable/design/metrics/) may describe a different request, so the map never adds them into a timeline.
+
+**Check memory pressure.** Select **KV cache**. Change the layer count, KV heads, head size, precision or block size to estimate one sequence. This local calculation assumes uniform full-attention layers. It counts K and V for each cached position, then rounds up to whole blocks. The latest sampled token enters KV on the next forward pass. Prefix sharing, sharding, replication, eviction and allocator overhead can change physical usage. The engine pool reading stays separate from this estimate.
+
+**Inspect the GPU.** Select device memory, L2, L1/TEX or the SMs. Compare bytes transferred at each boundary, sector hit rates, registers and shared memory per block when the [Nsight Compute counters](https://docs.nvidia.com/nsight-compute/ProfilingGuide/index.html) are available. The same data can cross several boundaries. Check the suggested experiment on a matched workload before attributing a delay to any one component.
+
+### Investigate with your agent
+
+1. Select a stage, token or CUDA launch and choose **Investigate with agent**. Give a goal and a constraint, such as reducing decode latency while preserving the exact output tokens. Playback pauses. In Live monitor the sample stays selected while polling continues.
+2. Choose **Review request** to inspect the measurements and the exact message. Select a connected agent, account and model. Approving **Ask agent** sends one request and may use your provider quota. The summary omits raw captures, paths, prompts, model names and kernel symbols. Check anything you type yourself.
+3. The agent cites measurements, considers another explanation and can choose one local check. Use the crosshair next to a row to inspect the corresponding stage or launch. For a group it opens the longest launch. Select **View investigation** to return.
+4. Choose **Review with agent** to challenge the proposal with the new results. You can switch from Codex to Claude Code here. Inspect and approve the new message separately. A separate Nsight profile has no automatic link to the selected request.
+5. **Draft code change** and **Plan with team** carry the cited measurements and verification criteria into an editable draft. Team planning requires an open project. The investigation itself never changes files or launches a benchmark. Copy the brief before leaving the flow if you want to keep it.
+
+Try the T4 recording at token 12, layer 9. Ask whether attention computation or data movement deserves investigation first. In the attention check, 1,288 decode copies took 59.08 ms in total. All have matching five-dimensional input shapes consistent with expanded groups. Of the 21.13 ms in concatenations, 14.75 ms have shapes consistent with appending a position. These subsets overlap the operator totals. Confirm the call sites before changing the implementation and compare unprofiled runs at the same workload.
+
+### Inspect one token on a T4
+
+Open **GPU trace**, choose **1,492 input tokens**, then click token 24. Use the arrow keys to step through tokens or decoder layers. Turn **KV off** and back on at the same position. The uncached pass processes 1,515 positions. With KV on, the model reuses 1,514 positions and processes one. Select **KV cache** to see the tensor payload, then **Device memory** to compare peak allocations. Temporary tensors also affect that peak.
+
+The [recording](../ui/src/lib/modal-t4-sample.json) uses Qwen2.5-1.5B-Instruct in FP16, batch size one and 24 greedy outputs. For each synthetic prompt the script warms both settings, alternates their order across four timed pairs and checks token IDs against the first uncached trial. Matching IDs establish repeatability on that prompt. Evaluate answer quality separately on graded examples.
+
+- **Median** compares full durations on the GPU host, from tokenization through final text decoding. This excludes model loading, the network and serving queues. The diagram shows the selected individual trial. The first token comes from prefill.
+- **Forward pass by token** compares CUDA event intervals for the model call and greedy selection. Gray bars show the opposite KV setting for the same trial. Dispatch gaps can contribute. Host arrival times include synchronization.
+- **Decoder layers** uses an additional instrumented run for each setting. Attention includes projections. Other time is block duration minus attention and MLP. Hooks add overhead, so this run stays out of the speed comparison.
+- **Device limits** come from the GPU runtime. Capacity and maximum thread counts do not measure cache hit rates or occupancy. For those, open an independent Nsight Compute profile.
+
+To repeat the [capture](../examples/inference/modal_flow.py), use a separate authenticated Python 3.12 environment with `modal==1.7.1`. Check your [Modal credits and rates](https://modal.com/pricing) first. This command starts a temporary T4 job and consumes compute credits.
+
+```sh
+python examples/inference/modal_flow.py t4.json --run-gpu
+```
+
+Choose **Open GPU trace JSON** and select the new file (up to 2 MiB). The reader validates the measurements locally. The script saves configuration, timing, memory and equality checks. It omits prompts, responses and token IDs.
+
+### Trace a token to CUDA kernels
+
+Open **Inference flow → CUDA kernels**. In the offline recording, compare layer 2 of tokens 1 and 2. Find `self_attn.q_proj` and inspect the `aten::addmm` launch. The same PyTorch operation uses different CUDA kernels as the query shrinks to one position.
+
+| Output token | Input to the query projection | Kernel | Grid | Threads per block | GPU duration |
+| --- | --- | --- | --- | --- | --- |
+| 1 · Prefill | 1,492 × 1,536 | GEMM | 12 × 6 × 1 | 256 | 175.261 µs |
+| 2 · Decode | 1 × 1,536 | GEMV | 192 × 1 × 1 | 128 | 24.928 µs |
+
+The T4 ran Qwen2.5-1.5B-Instruct in FP16 with KV caching. All 28,700 launches mapped to a token, with 1,169 in prefill and 1,197 in each of 23 decode steps. The 24 greedy token IDs matched the unprofiled run.
+
+- **Compare operators.** Expand the comparison to see how much kernel time each module and operator accounts for in each phase. Under `self_attn`, `aten::copy_` and `aten::cat` together took 80.21 ms of the 598.85 ms GPU sum during decode. Select a cell to see the slowest launch in that group. Inspect the input shapes to distinguish KV growth from other concatenations.
+- **Navigate.** From the built-in **GPU trace** with 1,492 input tokens and KV on, choose **Inspect CUDA kernels** to open the same token and layer in the separate Kineto recording. Focus the timeline and press **←** or **→** to move between launches, **+** or **−** to zoom and **0** to fit.
+- **Read the timeline.** Each CPU API bar shows the call that submitted the GPU work. In this run 11,399 kernels started before that call returned. The interval between the two starts includes dispatch overhead. Summed kernel durations can double-count overlapping streams.
+- **Check performance separately.** Hooks, shape recording and trace exports between four-token windows add overhead. Use the timed **GPU trace** trials for latency comparisons. Kineto estimates occupancy. For hardware counters and cache hit rates, see [Nsight Compute](kernel-profiling.md).
+
+#### Repeat the T4 capture
+
+Use a separate authenticated Python 3.12 environment with `modal==1.7.1`. The [capture script](../examples/inference/modal_kernels.py) starts a temporary T4 job, downloads a pinned model revision and uses a synthetic prompt. Check [Modal credits and rates](https://modal.com/pricing) before running it. Each invocation with `--run-gpu` consumes compute credits.
+
+```sh
+python examples/inference/modal_kernels.py kernels.json --run-gpu
+```
+
+Choose a new output filename for each run. Add `--short` for a shorter prompt or `--no-cache` to recompute the prefix. Open **Inference flow → CUDA kernels → Open kernel JSON** and select the compact file. Yoomi validates it locally, up to 16 MiB and 160,000 mapped launches.
+
+#### Convert your own PyTorch trace offline
+
+1. Record CPU and CUDA activities with `torch.profiler.profile`, CUPTI available and `record_shapes=True`. Wrap each output step in `record_function("flow.token.N")`, starting at 1 for prefill. Nest `flow.layer.L.module` ranges inside it, for example `flow.layer.2.self_attn.q_proj`. Layers start at 1. Use 0 for work outside decoder blocks, such as `flow.layer.0.lm_head`.
+2. Export one profiler window with `export_chrome_trace`. Save the following fields in `metadata.json`, substituting your actual values. Use the full 40-character model revision. Set `sameTokens` to true only if the profiled and reference token IDs match.
+
+```json
+{
+  "format": "yoomi.kineto.v1",
+  "project": "Hugging Face Transformers",
+  "model": "Qwen/Qwen2.5-1.5B-Instruct",
+  "revision": "989aa7980e4cf806f80c7fef2b1adb7bc71aa306",
+  "torch": "2.7.1+cu126",
+  "cuda": "12.6",
+  "gpu": "Tesla T4",
+  "framework": "4.53.3",
+  "attention": "sdpa",
+  "layers": 28,
+  "inputTokens": 1492,
+  "outputTokens": 24,
+  "cache": true,
+  "sameTokens": true
+}
+```
+
+Run the [converter](../examples/inference/kineto_flow.py) from the repository root with Python 3.12. It also accepts `.json.gz` traces. Import the new `kernels.json` file as above.
+
+```sh
+python examples/inference/kineto_flow.py trace.json kernels.json --metadata metadata.json
+```
+
+The converter links CUDA correlation IDs to runtime or driver calls, then reads the enclosing token, innermost module and operator on that CPU thread. It never infers ownership from overlapping GPU times. Missing or ambiguous links, missing token ranges and incomplete launch geometry count toward `unmapped`. Missing module or operator labels appear as `other`. Keep raw traces private. The compact file retains names, tensor shapes and run metadata while omitting tensor values and stack traces.
 
 ## Monitor a running server
 

@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { Bot, CheckCheck, ChevronRight, Database, FlaskConical, Gauge, SlidersHorizontal, TriangleAlert, Activity } from "lucide-react"
 import { call, useAction, useCall, type Run } from "@/api"
 import { Button } from "@/components/ui/button"
@@ -9,6 +9,10 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { SectionHeader } from "@/components/ui/page-header"
 import { cn } from "@/lib/utils"
 import { count, number, settingNames } from "@/lib/words"
+import { readings } from "@/lib/inference-agent"
+import type { Evidence } from "@/lib/inference-agent-evidence"
+import { trainingEvidence } from "@/lib/training-agent-evidence"
+import { withPracticeEvidence, type PracticeReport } from "@/lib/training-practice-evidence"
 import { useNativeWindows } from "@/platform"
 import { at, go } from "@/route"
 import { Approval } from "./agent-approval"
@@ -16,6 +20,7 @@ import { useAgentChoice } from "./agent-switcher"
 import { ProblemNote } from "./state"
 import { MetricDiagnosis, type Analysis, type Finding as Pattern } from "./metric-diagnosis"
 import { EditExperiment } from "./code-launch"
+import { FlowAgent } from "./inference-flow-agent"
 import { trainingBaseline } from "./training-code-comparison"
 import { TrainingHardware, type Hardware } from "./training-hardware"
 import { TrainingSweep } from "./training-sweep"
@@ -88,7 +93,9 @@ function Coach({ source, packet, baseline, close }: { source: Source; packet: Pa
   </Dialog>
 }
 
-function NewTrial({ source, trial, options, preset }: { source: Source; trial: TrainingReport["trial"]; options: TrialOptions; preset?: Change }) {
+function NewTrial({ source, trial, options, preset, proposed }: {
+  source: Source; trial: TrainingReport["trial"]; options: TrialOptions; preset?: Change; proposed?: boolean
+}) {
   const [open, setOpen] = useState(false)
   const initial = preset ?? trial
   const [key, pick] = useState(initial?.setting ?? "maxSteps")
@@ -103,8 +110,8 @@ function NewTrial({ source, trial, options, preset }: { source: Source; trial: T
     go("runs", made.run)
   })
   return <>
-    <Button size="sm" variant={trial ? "default" : "outline"} onClick={() => { action.clear(); setOpen(true) }}>
-      <FlaskConical />{preset ? "Review suggested change" : trial ? "Review trial" : "Plan a trial"}
+    <Button size="sm" variant={trial || proposed ? "default" : "outline"} onClick={() => { action.clear(); setOpen(true) }}>
+      <FlaskConical />{proposed ? "Review proposed trial" : preset ? "Review suggested change" : trial ? "Review trial" : "Plan a trial"}
     </Button>
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogContent>
@@ -197,9 +204,13 @@ function StageDetail({ stage, report }: { stage: Stage; report: TrainingReport }
     "Waiting for training metrics. A recipe alone cannot confirm that a run started." : "No validation loss recorded. Check a fixed validation split at regular steps."}</p>
 }
 
-export function TrainingWorkflow({ report, source, example = false }: { report: TrainingReport; source: Source; example?: boolean }) {
+export function TrainingWorkflow({ report, source, example = false, pause, seek }: {
+  report: TrainingReport; source: Source; example?: boolean; pause?: () => void; seek?: (step: number) => void
+}) {
   const windows = useNativeWindows()
   const [selected, setSelected] = useState<Stage>()
+  const [cited, cite] = useState<Evidence>()
+  const detail = useRef<HTMLDivElement>(null)
   const [request, setRequest] = useState<Packet>()
   const { recipe, metrics, step, findings, trial, comparison, experiment } = report
   const validation = metrics.find(m => m.key === "evalLoss")
@@ -238,13 +249,45 @@ export function TrainingWorkflow({ report, source, example = false }: { report: 
     ].filter(Boolean).join("\n"),
   }} />
   const draft = !windows && report.trialOptions && <NewTrial key={report.trialOptions.stamp + trial?.stamp} source={source} trial={trial} options={report.trialOptions} />
+  // Linked candidates need paired review first. A running mirror or an external
+  // log cannot supply a verified local training job for an editable trial.
+  const options = !example && !comparison && !report.remote && source.project && source.run ? report.trialOptions : null
+  const investigation = <FlowAgent origin={JSON.stringify([source.project, source.path, source.run, example])}
+    sourceId={source.project && source.run ? "run:" + source.run : undefined}
+    pause={pause} snapshot={async () => {
+      const data = trainingEvidence(report, active, example)
+      if (comparison && source.project && source.run && comparison.scores.every(s => s.rows)) {
+        const pair = await call<PracticeReport>("training_comparison", {
+          project: source.project, candidate: source.run, baseline: comparison.run,
+        })
+        return withPracticeEvidence(data, pair)
+      }
+      if (options) data.settings = options.values
+      return data
+    }} locate={row => {
+      if (row.stage) setSelected(row.stage)
+      if (row.step != null) seek?.(row.step)
+      cite(row)
+      requestAnimationFrame(() => detail.current?.scrollIntoView({ block: "nearest" }))
+    }} handoff={({ finding: { setting, value } }, goal) => <>
+      {options && setting && setting !== "none" && value != null && <>
+        <p className="w-full font-medium tabular-nums">{changeText({ setting, before: options.values[setting], after: value })}</p>
+        <NewTrial source={source} options={options} trial={null} proposed
+          preset={{ setting, before: options.values[setting], after: value }} />
+      </>}
+      {comparison && source.run && <Button asChild size="sm" variant="outline">
+        <a href={at("training-compare", source.run, comparison.run)}>Check paired answers</a>
+      </Button>}
+      <EditExperiment label="Draft code change" experiment={{ workspace: "training", name: "Post-training experiment", instruction: goal, baseline }} />
+    </>} />
   return <section aria-label="Post-training workflow" className="@container grid min-w-0 gap-3 rounded-(--radius-panel) border border-border bg-card p-panel text-xm">
     <SectionHeader title="Post-training workflow" description={summary || "Only observed signals are shown. Select a stage to inspect the evidence."} actions={<>
       {!!report.metricSeries?.length && <TrainingMetrics series={report.metricSeries} />}
       {hasRollouts && <Button asChild size="sm" variant="outline"><a href={at("watch", "inspect", "rollouts")}>Inspect rollouts</a></Button>}
       {!experiment && !comparison && edit}
       {!experiment && plan.length > 0 && <CopyButton value={instruction} label="Copy experiment plan" />}
-      {!windows && report.review && <Button variant="outline" size="sm" onClick={() => setRequest(report.review ?? undefined)}><Bot />Ask my agent</Button>}
+      {!windows && report.review && <Button variant="ghost" size="sm" title="Review the full summary once with your default agent"
+        onClick={() => setRequest(report.review ?? undefined)}><Bot />Quick suggestion</Button>}
       {!windows && source.project && source.run && report.trialOptions && !comparison && <TrainingSweep key={source.run} project={source.project} run={source.run} />}
       {!trial && draft}
     </>} />
@@ -254,7 +297,7 @@ export function TrainingWorkflow({ report, source, example = false }: { report: 
         const warning = findings.some(f => f.stage === key && f.level !== "info")
         return <div key={key} className="flex min-w-0 items-center gap-1 @2xl:contents">
           {index !== 0 && <ChevronRight aria-hidden className="hidden size-3.5 shrink-0 text-subtle-foreground @2xl:block" />}
-          <button type="button" aria-pressed={active === key} onClick={() => setSelected(key)}
+          <button type="button" aria-pressed={active === key} onClick={() => { setSelected(key); cite(undefined) }}
             className={cn("focus-ring flex min-w-0 flex-1 items-center justify-between gap-1.5 rounded-lg border border-border bg-background px-3 py-2 text-left transition-colors hover:bg-control-hover @2xl:grid",
               active === key && "border-chart-4 bg-chart-primary-fill ring-1 ring-chart-4/15")}>
             <span className="flex items-center gap-1.5 font-medium"><Icon aria-hidden className="size-3.5 shrink-0" />{name}
@@ -264,7 +307,16 @@ export function TrainingWorkflow({ report, source, example = false }: { report: 
         </div>
       })}
     </div>
-    <div className="min-w-0 leading-5"><StageDetail report={report} stage={active} /></div>
+    <div ref={detail} className="grid min-w-0 grid-cols-1 items-start gap-3 leading-5 @2xl:grid-cols-[minmax(0,1fr)_auto]">
+      <div className="grid min-w-0 gap-2">
+        {cited && <section aria-label="Cited training evidence" className="border-l-2 border-action pl-3 text-xs">
+          <strong className="font-medium">Snapshot · {cited.label}</strong>
+          <p className="text-muted-foreground tabular-nums">{readings(cited)}</p>
+        </section>}
+        <StageDetail report={report} stage={active} />
+      </div>
+      <div className="flex min-w-0 flex-wrap gap-1">{investigation}</div>
+    </div>
     {report.analysis && <MetricDiagnosis analysis={report.analysis} source={source} baseline={baseline} example={example}
       watchable={!example && !!source.run && (!!source.path || report.state === "running")}
       actions={item => diagnosisAction(report, source, example, windows, item)} />}
@@ -312,6 +364,16 @@ export function TrainingWorkflow({ report, source, example = false }: { report: 
 
 export function RunWorkflow({ project, run }: { project: string; run: Run }) {
   const source = { project, run: run.run }
-  const { data, problem } = useCall<TrainingReport>("training_workflow", source, ["running","waiting","stalled"].includes(run.state) ? 2000 : undefined)
+  const { data, problem, reload } = useCall<TrainingReport>("training_workflow", source, ["running","waiting","stalled"].includes(run.state) ? 2000 : undefined)
+  // Refresh the report in place. A completed job or a new practice score must
+  // not discard a pending agent reply or change an approved snapshot.
+  const revision = JSON.stringify([run.state, run.answers?.practice, run.answers?.["practice-before"]])
+  const previous = useRef(revision)
+  useEffect(() => {
+    if (previous.current !== revision) {
+      previous.current = revision
+      reload()
+    }
+  }, [revision, reload])
   return data ? <TrainingWorkflow report={data} source={source} /> : <ProblemNote problem={problem} />
 }

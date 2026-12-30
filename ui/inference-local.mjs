@@ -26,7 +26,7 @@ try {
     backend.on("exit", () => reject(Error("Test service exited")))
   })
   const errors = [], calls = []
-  const allowed = new Set(["platform", "version", "projects", "tasks", "agent_preference",
+  const allowed = new Set(["platform", "version", "projects", "tasks", "agent_preference", "notification_inbox",
     "client_preferences", "set_client_preferences", "benchmark_example"])
   browser = await chromium.launch()
   page = await browser.newPage({ viewport: { width: 1250, height: 850 } })
@@ -170,6 +170,13 @@ try {
   })
   await heading("Request timings")
   assert.doesNotMatch(await main.textContent(), /PRIVATE_/)
+  await button("View flow").click()
+  await role("group", "Inference pipeline").waitFor()
+  await main.getByText("Request #2", { exact: true }).waitFor()
+  await role("combobox", "Completed request").click()
+  await page.getByRole("option", { name: /Request #4 / }).click()
+  await main.getByText("Request #4", { exact: true }).waitFor()
+  await button("Hide flow").click()
   await role("spinbutton", "Total time limit (ms)").fill("400")
   await main.getByText("2 of 4 requests met all selected limits · 1 confirmed/s").waitFor()
   await role("spinbutton", "Time per output token limit (ms)").fill("70")
@@ -196,6 +203,10 @@ try {
   })
   await main.getByText(/Choose a single JSON result/).waitFor()
   assert.doesNotMatch(await main.textContent(), /Request timings|confirmed\/s|PRIVATE_/)
+  await link("Back to inference").click()
+  await link("Explore inference flow").click()
+  await heading("Inference flow")
+  await (await import("./inference-flow-check.mjs")).checkFlow({ page, main, button, role, shot, report })
   assert.equal(calls.filter(name => name === "benchmark_example").length, exampleCalls)
   assert.ok(!existsSync(join(env.BLUEFOLD_HOME, "projects.json")))
   assert.deepEqual(errors, [])
