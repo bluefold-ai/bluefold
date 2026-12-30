@@ -61,7 +61,7 @@ try {
     }
   }
   await page.goto(address)
-  await heading("Yoomi")
+  await heading("Post-training")
   await shot("home")
   await button("Settings").click()
   const appearance = page.getByRole("dialog", { name: "Settings" })

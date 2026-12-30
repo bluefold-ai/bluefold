@@ -66,7 +66,7 @@ assert b"SENSITIVE_" not in (Path(project) / "eval" / "traces.sqlite3").read_byt
   page.setDefaultTimeout(12000)
   page.on("pageerror", e => errors.push(e.message))
   page.on("response", r => { if (r.status() >= 400) errors.push(new URL(r.url()).pathname) })
-  const local = new Set(["automatic_diagnosis", "platform", "projects", "tasks", "runs", "agent_preference", "client_preferences",
+  const local = new Set(["automatic_diagnosis", "platform", "projects", "tasks", "runs", "agent_preference", "notification_inbox", "client_preferences",
     "traces", "trace", "monitor_insights", "agent_scorecard", "plan_trace_change", "prompt_experiments"])
   await page.route("**/*", route => {
     const url = new URL(route.request().url())
@@ -89,7 +89,7 @@ assert b"SENSITIVE_" not in (Path(project) / "eval" / "traces.sqlite3").read_byt
   }
 
   const diagnose = () => page.locator("aside").getByRole("link", { name: "Diagnose", exact: true }).click()
-  await page.goto(address)
+  await page.goto(address + "#/home/agent")
   await diagnose()
   const harness = page.getByRole("region", { name: "Harness diagnostics" })
   await harness.getByText("Repeated after success", { exact: true }).waitFor()

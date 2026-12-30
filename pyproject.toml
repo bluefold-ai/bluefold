@@ -5,13 +5,13 @@ build-backend = "hatchling.build"
 [project]
 name = "yoomi"
 version = "0.2.6"
-description = "An open-source agent for inference optimization, model improvement, and agent evaluation."
+description = "An open-source agent for LLM post-training and inference optimization."
 readme = "README.md"
 license = "Apache-2.0"
 license-files = ["LICENSE", "NOTICE", "THIRD_PARTY_NOTICES.md"]
 requires-python = ">=3.11"
 authors = [{ name = "The Yoomi authors" }]
-keywords = ["ai-research", "machine-learning", "experiments", "agent-evaluation", "observability", "post-training", "fine-tuning", "lora", "evaluation", "agents"]
+keywords = ["llm", "post-training", "fine-tuning", "lora", "inference", "benchmarking", "gpu-profiling", "experiments", "evaluation", "machine-learning"]
 classifiers = [
   "Development Status :: 3 - Alpha",
   "Intended Audience :: Developers",

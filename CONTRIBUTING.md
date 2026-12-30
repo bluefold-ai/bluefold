@@ -1,15 +1,16 @@
 # Working on Yoomi
 
-Help developers tell whether a change improved their agent or model. Look for one case where a higher score hides a new failure, then show how to catch it next time.
+Help engineers train and serve models on their own hardware. A useful contribution can be a tiny training log, a reproducible benchmark, a GPU profile with a missing counter or a test that catches a misleading comparison.
 
 [Choose an open question](ROADMAP.md#now) · [Find a first issue](https://github.com/yoomi-labs/yoomi/issues?q=is%3Aissue%20is%3Aopen%20label%3A%22good%20first%20issue%22) · [Set up locally](#set-up) · [Offer a review](MAINTAINERS.md#offer-a-review)
 
 ## Pick a first contribution
 
-- **Try an experiment in your browser.** [Inspect question Q08](https://yoomi-labs.github.io/yoomi/paper/?k=3&q=Q08#order). Compare the same three answers in both orders. Which ties should the report call out? [Join the discussion](https://github.com/yoomi-labs/yoomi/issues/7) or [propose another experiment](https://github.com/yoomi-labs/yoomi/issues/new?template=experiment.yml) with a public paper and a measurable result.
-- **Share a failure case.** In the [refund demo](https://yoomi-labs.github.io/yoomi/#stability), compare **Retry once** and **Return unknown** on the second run. [What would you test next?](https://github.com/yoomi-labs/yoomi/issues/1) You can also [share an invented input and expected result](https://github.com/yoomi-labs/yoomi/issues/new?template=case.yml).
-- **Write a focused test.** Check that [an excerpt belongs to its cited paper](https://github.com/yoomi-labs/yoomi/issues/6), [a retry preserves the failed attempt](https://github.com/yoomi-labs/yoomi/issues/3), or [the browser and desktop agree at a deadline](https://github.com/yoomi-labs/yoomi/issues/2).
-- **Verify a setup.** Pick a gap in [tested configurations](README.md#tested-and-not-tested) and [report the result](https://github.com/yoomi-labs/yoomi/issues/new?template=compatibility.yml). Include the versions, settings and the first step that failed, if any.
+- **Post-training** · [Inspect the synthetic support messages](https://yoomi-labs.github.io/yoomi/labs/template-overlap/). Run `python3 examples/template-overlap/audit.py` with Python 3.11+ and propose a case that a duplicate check misses.
+- **Inference** · [Check the eight simulated requests](https://yoomi-labs.github.io/yoomi/llm-inference-benchmark/). Add a [test](tests/test_benchmark_goodput.py) for a reply exactly at a latency limit. Which replies should count toward goodput?
+- **GPU profiling** · [Open the kernel example](docs/kernel-profiling.md) or [inspect a vLLM report](docs/remote-gpu.md#analyze-a-vllm-report). [Share a synthetic case](https://github.com/yoomi-labs/yoomi/issues/new?template=case.yml) where one missing measurement changes the diagnosis.
+- **Experiments** · [Replay Q08](https://yoomi-labs.github.io/yoomi/paper/?k=3&q=Q08#order) with the same three answers in both orders. [Review the tie cases](https://github.com/yoomi-labs/yoomi/issues/7) or [propose an experiment](https://github.com/yoomi-labs/yoomi/issues/new?template=experiment.yml) with one change and a measurable result.
+- **Hardware support** · Pick a gap in [tested configurations](docs/reference.md#tested-and-not-tested) and [report the result](https://github.com/yoomi-labs/yoomi/issues/new?template=compatibility.yml). Include versions, settings and the first step that failed, if any.
 
 Keep raw logs, credentials, private prompts, local paths and customer data out of public reports. Use [private vulnerability reporting](#security-problems) for security issues.
 
@@ -28,6 +29,7 @@ From the root of your fork, use [uv](https://docs.astral.sh/uv/) with Python 3.1
 ```sh
 uv venv
 uv pip install -e ".[dev]"
+.venv/bin/pytest -q tests/test_training_comparison.py tests/test_benchmark_goodput.py tests/test_gpu_diagnosis.py
 .venv/bin/pytest -q tests/test_trace_readers.py
 .venv/bin/pytest -q tests/test_remote_recording.py
 .venv/bin/pytest -q -rs tests/test_paper_replay.py tests/test_site.py  # browser comparisons need Node
@@ -165,6 +167,8 @@ This exercises extraction and startup using simulated WSL kernel and path inform
 | `bluefold/agents.py`, `plan.py`, `improve.py`, `verdict.py` | Who plans, how, and the last check |
 | `bluefold/choices.py`, `spent.py` | The models and plan limits an agent reports, and the count of our own requests |
 | `bluefold/computers.py`, `there.py` | Training on another computer. `there.py` runs on that one, with nothing but Python |
+| `bluefold/training_comparison.py`, `training_loop.py` | Practice comparisons and controlled post-training trials |
+| `bluefold/benchmarks.py`, `benchmark_optimization.py` | Inference measurements, constraints and recommendations |
 | `bluefold/traces.py`, `trace_readers.py`, `trace_review.py`, `trace_watch.py` | Agent Eval, local collection, labels, regression suites and the handoff to Train |
 | `bluefold/logs.py`, `evals.py`, `convert.py` | Reading what other tools write: logs, results, examples |
 | `bluefold/merge.py`, `endpoint.py` | Handing a finished run to other tools |
@@ -178,7 +182,7 @@ Use [private vulnerability reporting](SECURITY.md) for security problems. Leave 
 ## Rules
 
 - **Say what was tried.** `tested` in `catalog.py` and `agents.py` names a version, and only when the real program was on the other side. Everything else is called "not tested".
-- **No surprise on the network.** A new address, or anything new that leaves the computer, has to be started by the person, and stands in the table in the README.
+- **Keep network access explicit.** Users initiate new connections or transfers. Document new destinations and the data sent in the [network access table](docs/reference.md#without-internet).
 - **Test questions stay back.** Nothing may read, show or send them before they are used.
 - **A reader brings a real file.** Put a small file that the tool itself wrote into `tests/files`, without names, addresses and paths of a person.
 - **Plain words.** Errors and texts say what happened and what to do next, in one or two short sentences.

@@ -53,7 +53,7 @@ https://github.com/yoomi-labs/yoomi
 
 ## r/LocalLLaMA · Use the current Project Showcase thread
 
-I'm a maintainer of Yoomi, an open-source desktop app for inspecting model and agent evals. I wanted to see which answers changed when I changed the scoring rule, without paying for another inference run.
+I'm a maintainer of Yoomi, an open-source agent for LLM post-training and inference optimization. I wanted to see which answers changed when I changed the scoring rule, without paying for another inference run.
 
 Here's a browser replay of Qwen2.5 1.5B Instruct on 16 arithmetic questions, recorded with llama-cpp-python. Reverse the first three samples per question and the score drops from 8/16 to 5/16. On Q08, one output failed to parse, so 70 and 56 tied. Our scorer takes the first answer among the tied leaders. Switch to five samples and the overall score moves in the opposite direction.
 

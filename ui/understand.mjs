@@ -30,7 +30,7 @@ try {
   page = await browser.newPage({ userAgent: "Mozilla/5.0 (Macintosh) BluefoldDesktop/test", viewport: { width: 1250, height: 820 } })
   page.setDefaultTimeout(12000)
   page.on("pageerror", e => errors.push(e.message))
-  const local = new Set(["platform", "projects", "tasks", "runs", "agent_preference", "client_preferences", "make_project",
+  const local = new Set(["platform", "projects", "tasks", "runs", "agent_preference", "notification_inbox", "client_preferences", "make_project",
     "example_traces", "traces", "trace", "monitor_insights", "import_trace", "label_trace", "paper_library"])
   await page.route("**/*", route => {
     const url = new URL(route.request().url())
@@ -55,7 +55,7 @@ try {
     }
     if (screens) await page.screenshot({ path: join(screens, name + ".png") })
   }
-  await page.goto(address)
+  await page.goto(address + "#/home/agent")
   await button("Open sample project").waitFor()
   await button("Open sample project").click()
   await page.getByRole("heading", { name: "RF-018", exact: true }).waitFor()

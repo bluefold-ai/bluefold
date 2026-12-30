@@ -53,7 +53,7 @@ try {
   const shot = async name => {
     if (screens) await page.screenshot({ path: join(screens, name + ".png"), fullPage: true })
   }
-  await page.goto(address)
+  await page.goto(address + "#/home/agent")
   await page.getByRole("link", { name: /^Connect an agent/ }).click()
   const connect = page.url()
   await page.getByLabel("Source folder or Python script").fill(src)

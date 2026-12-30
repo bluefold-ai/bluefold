@@ -13,9 +13,9 @@ import { at, go } from "@/route"
 export type Workspace = Preferences["workspace"]
 export const codeRoute = (workspace: Workspace) => workspace === "agent" ? ["code"] : ["code", workspace]
 const workspaces = {
-  agent: { title: "Agent", icon: Bot, description: "Diagnose failures and verify fixes" },
-  training: { title: "Post-training", icon: Layers, description: "Train models and review runs" },
-  inference: { title: "Inference", icon: Gauge, description: "Compare quality, cost and latency" },
+  training: { title: "Post-training", icon: Layers, description: "Fine-tune models and inspect training logs" },
+  inference: { title: "Inference", icon: Gauge, description: "Benchmark servers and profile GPUs" },
+  agent: { title: "Agent", icon: Bot, description: "Diagnose agent failures and verify fixes" },
 }
 
 export const workspaceId = (value?: string) => value && Object.hasOwn(workspaces, value) ? value as Workspace : undefined
@@ -84,11 +84,8 @@ export function WorkspaceNav({ workspace, page, detail, focus, runs }: Props) {
     <Switcher workspace={workspace} />
     <SidebarGroup>
       <SidebarItem label="Home" href={at("home", workspace)} active={page === "home" || page === "inference" && detail !== "live" && detail !== "flow"} icon={<House />} />
-      {!windows && item("team", "Agent team", <UsersRound />)}
-      {!windows && <SidebarItem label="Code" icon={<CodeXml />} href={at(...codeRoute(workspace))} active={page === "code"} />}
       {item("experiments", "Experiments", <FlaskConical />)}
       {workspace === "agent" && item("eval", "Monitor", <ChartNoAxesCombined />)}
-      {item("research", "Research", <BookOpen />)}
     </SidebarGroup>
     {training && <SidebarGroup label="Train">
       {item("runs", "Runs", <Rows3 />, runs)}
@@ -116,6 +113,11 @@ export function WorkspaceNav({ workspace, page, detail, focus, runs }: Props) {
       {item("compare", "Compare files", <GitCompareArrows />)}
       {!windows && item("agents", "Model servers", <Server />)}
     </SidebarGroup>}
+    <SidebarGroup className="mt-1 border-t border-sidebar-border pt-2">
+      {item("research", "Research", <BookOpen />)}
+      {!windows && <SidebarItem label="Code" icon={<CodeXml />} href={at(...codeRoute(workspace))} active={page === "code"} />}
+      {!windows && item("team", "Agent team", <UsersRound />)}
+    </SidebarGroup>
     <SidebarGroup label="Resources" secondary>
       {item("tools", "Tools", <Package />)}
       {!windows && item("models", "Models", <HardDrive />)}

@@ -13,12 +13,12 @@ body:
     attributes:
       label: Which area would you like to review?
       options:
-        - Agent evaluation
-        - Observability
-        - Research
         - Post-training
         - Inference & GPU
         - Desktop
+        - Research
+        - Observability
+        - Agent evaluation
     validations:
       required: true
   - type: textarea
@@ -26,7 +26,7 @@ body:
     attributes:
       label: What could you check?
       description: Describe one case you can reproduce or one decision you could help with. A link to a public example is optional.
-      placeholder: I can check whether importing two OTLP traces with a shared span ID mixes up the token totals. I can run the Python tests on Linux.
+      placeholder: I can check whether a faster endpoint still meets the quality threshold when one answer is truncated. I can run the Python tests on Linux.
     validations:
       required: true
   - type: dropdown

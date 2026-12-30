@@ -37,7 +37,7 @@ export type Preferences = {
 export const defaults: Preferences = {
   theme: "system", colorTheme: "bluefold", font: "system", fontSize: 13, readingSize: 17, readingFont: "app", readingWidth: "wide",
   readingSpacing: "normal", readingBackground: "auto", openReadingAssistant: true, codeFont: "system", reduceMotion: false,
-  sidebarCollapsed: false, startPage: "home", workspace: "agent", homeMode: "manual", researchTab: "discover",
+  sidebarCollapsed: false, startPage: "home", workspace: "training", homeMode: "manual", researchTab: "discover",
   showRecent: true, rememberLogs: true, liveRefresh: 2, logRefresh: 5, workflowAttempts: 1,
   automaticAnnouncements: false, taskNotifications: true, notificationBanners: true,
 }

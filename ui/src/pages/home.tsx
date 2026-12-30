@@ -3,7 +3,10 @@ import { useWorkspaceField } from "@/parts/workspace-memory"
 import { useState } from "react"
 import { SegmentedControl, SegmentedControlItem } from "@/components/ui/segmented-control"
 import { Assistant, type ResearchAction } from "@/parts/assistance"
-import { Activity, Layers, ArrowRight, ChartNoAxesCombined, CodeXml, ListChecks, Plug, Radio, Route, Upload, Database, type LucideIcon } from "lucide-react"
+import {
+  Activity, ArrowRight, ChartNoAxesCombined, ChevronRight, CodeXml, Cpu, Database, FlaskConical,
+  Gauge, Layers, ListChecks, Network, Plug, Radio, Route, ShieldCheck, Timer, Upload, type LucideIcon,
+} from "lucide-react"
 import { call, going, useAction, useCall, type Project, type Run } from "@/api"
 import { Button } from "@/components/ui/button"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
@@ -25,15 +28,16 @@ type Props = {
 
 const row = "-mx-2 flex min-h-10 min-w-0 items-center gap-3 rounded-md px-2 py-2 text-left text-xm focus-ring hover:bg-control-hover active:bg-control-pressed"
 
-function Launch({ icon: Icon, page, title, detail, params = [] }: {
-  icon: LucideIcon; page: string; title: string; detail?: string; params?: string[]
+function Launch({ icon: Icon, page, title, detail, params = [], stacked }: {
+  icon: LucideIcon; page: string; title: string; detail?: string; params?: string[]; stacked?: boolean
 }) {
-  return <a href={at(page, ...params)} className={row}>
+  return <a href={at(page, ...params)} className={cn(row, stacked && "group")}>
     <Icon aria-hidden="true" className={detail ? "size-4 shrink-0 text-(--action) dark:text-(--ring)" : "size-4 shrink-0 text-muted-foreground"} />
-    <span className={cn("min-w-0 flex-1", detail && "grid items-center gap-y-0.5 @lg:grid-cols-[10.25rem_minmax(0,1fr)] @3xl:grid-cols-[12rem_minmax(0,1fr)]")}>
+    <span className={cn("min-w-0 flex-1", detail && "grid items-center gap-y-0.5", !stacked && detail && "@lg:grid-cols-[10.25rem_minmax(0,1fr)] @3xl:grid-cols-[12rem_minmax(0,1fr)]")}>
       <span className={detail ? "font-medium" : undefined}>{title}</span>
       {detail && <span className="text-xs leading-4 text-muted-foreground">{detail}</span>}
     </span>
+    {stacked && <ChevronRight aria-hidden="true" className="size-3.5 shrink-0 text-muted-foreground group-hover:text-foreground" />}
   </a>
 }
 
@@ -102,7 +106,7 @@ export function HomePage({ research, project, onSample }: Props) {
     <header className="flex flex-wrap items-center justify-between gap-3">
       <div className="min-w-0">
         <h1 className="text-page font-semibold tracking-tight">{windows ? "Yoomi for Windows" : "Yoomi"}</h1>
-        {!project && <p className="mt-1 text-xm text-muted-foreground">AI builds it. Yoomi makes it better.</p>}
+        {!project && <p className="mt-1 text-xm text-muted-foreground">Inspect agent traces and verify fixes on saved cases.</p>}
       </div>
       {!windows && <SegmentedControl aria-label="Work mode" value={mode} onValueChange={setMode}>
         <SegmentedControlItem value="manual">Manual</SegmentedControlItem>
@@ -201,15 +205,34 @@ export function TrainingHome({ project, runs }: { project: string | null; runs?:
   const action = current && trainingStep(current, visible, windows)
   const recent = (filter === "In progress" ? running : current ? [current, ...visible.filter(r => r !== current)] : []).slice(0, 5)
   const target = at(windows ? "prepare" : project ? "new" : "runs")
-  return <div className={cn("@container mx-auto grid w-full grid-cols-1 gap-6", current ? "max-w-workspace" : welcome)}>
-    <header className="flex flex-wrap items-center justify-between gap-2">
+  const trainingActions = <div className="flex flex-wrap items-center gap-2">
+    <Button variant={action ? "outline" : "default"} asChild><a href={target}>{windows ? "Prepare data" : project ? "New run" : "Set up training"}<ArrowRight /></a></Button>
+    <TrainingRecipe />
+  </div>
+  return <div className={cn("@container mx-auto grid w-full max-w-[49rem] grid-cols-1 gap-6", current ? "max-w-workspace" : "min-h-[calc(100dvh-var(--bar-height)-4rem)] content-center")}>
+    {current ? <header className="flex flex-wrap items-center justify-between gap-2">
       <h1 className="text-page font-semibold tracking-tight">Post-training</h1>
-      <div className="flex flex-wrap items-center gap-2">
-        <TrainingRecipe />
-        <Button variant={action ? "outline" : "default"} asChild><a href={target}>{windows ? "Prepare data" : project ? "New run" : "Set up training"}<ArrowRight /></a></Button>
-      </div>
-    </header>
-    {current && action ? <section className="grid min-w-0 grid-cols-1 gap-3">
+      {trainingActions}
+    </header> : <div className="grid min-w-0 grid-cols-1 gap-6 @2xl:grid-cols-2 @2xl:gap-12">
+      <section aria-label="Post-training" className="flex min-w-0 flex-col items-start gap-3">
+        <h1 className="flex items-center gap-2 text-page font-semibold tracking-tight"><Layers className="size-5 text-action-ink" aria-hidden />Post-training</h1>
+        <p className="flex-1 text-xm text-pretty text-muted-foreground">{windows
+          ? "Prepare SFT or DPO data and inspect training logs. To train, choose Yoomi → Restart with WSL 2."
+          : "Fine-tune a model with LoRA, inspect training loss and compare answers across runs."}</p>
+        {trainingActions}
+      </section>
+      <section aria-label="Inference" className="flex min-w-0 flex-col items-start gap-3">
+        <h2 className="flex items-center gap-2 text-page font-semibold tracking-tight"><Gauge className="size-5 text-action-ink" aria-hidden />Inference</h2>
+        <p className="flex-1 text-xm text-pretty text-muted-foreground">{windows
+          ? "Compare saved responses, latency and cost. Use WSL 2 to benchmark a model server."
+          : "Benchmark model servers and compare latency, throughput and cost on the same tasks."}</p>
+        <div className="flex flex-wrap items-center gap-2">
+          <Button asChild><a href={at("home", "inference")}>Open inference<ArrowRight /></a></Button>
+          <Button size="sm" variant="outline" asChild><a href={at("baseline", "inference")}><Upload />Import results</a></Button>
+        </div>
+      </section>
+    </div>}
+    {current && action && <section className="grid min-w-0 grid-cols-1 gap-3">
       <SegmentedControl aria-label="Run activity" className="justify-self-start" value={filter} onValueChange={setFilter}>
         <SegmentedControlItem value="Recent">Recent</SegmentedControlItem>
         <SegmentedControlItem value="In progress">In progress · {running.length}</SegmentedControlItem>
@@ -219,18 +242,35 @@ export function TrainingHome({ project, runs }: { project: string | null; runs?:
         <p className="text-xm text-muted-foreground">{action.detail}</p>
         <Button size="sm" asChild><a href={action.href}>{action.title}<ArrowRight /></a></Button>
       </div>
-    </section> : <div className="grid justify-items-start gap-1 text-xm">
-      <p className="text-muted-foreground">Find a training issue, test one change and see which answers improved or regressed.</p>
-      <a href={at("watch", "example", "sft")} className="rounded-sm underline underline-offset-2 focus-ring">Explore an SFT example</a>
-    </div>}
-    <section className={cn("grid grid-cols-1", current ? "pt-2" : "border-t border-border pt-5")}>
-      <h2 className="mb-2 text-xs font-medium text-muted-foreground">Training tools</h2>
-      <Launch icon={Activity} page="watch" title="Analyze training" detail="Inspect a run and get a suggested experiment from its metrics" />
-      <Launch icon={Layers} page="watch" params={["inspect", "rollouts"]} title="Inspect rollouts" detail="Compare rewards, adjust component weights and inspect changes in rankings" />
-      <Launch icon={Database} page="examples" title="Use corrected answers" detail="Create training examples from reviewed labels" />
-      {!windows && <Launch icon={Route} page="improve" title="Plan training runs" detail="Start with an agent or a fixed workflow" />}
-      <Launch icon={ListChecks} page="compare" title="Compare evaluations" detail="Review two results on the same tasks" />
-    </section>
-    {windows && <p className="text-xm text-muted-foreground">Use WSL 2 to run training. You can prepare data and review results here.</p>}
+    </section>}
+    {!current && <section className="grid gap-2 rounded-lg bg-muted/55 px-4 py-3 text-xm" aria-label="Offline examples">
+      <p className="text-muted-foreground">Explore simulated runs offline. No GPU, model download or agent account needed.</p>
+      <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
+        <a href={at("watch", "example", "sft")} className="rounded-sm font-medium text-action-ink underline-offset-4 focus-ring hover:underline">Explore an SFT example</a>
+        <a href={at("benchmark", "example")} className="rounded-sm font-medium text-action-ink underline-offset-4 focus-ring hover:underline">Explore an inference example</a>
+      </div>
+    </section>}
+    <div className="grid min-w-0 grid-cols-1 gap-6 @2xl:grid-cols-2 @2xl:gap-12">
+      <section className="min-w-0" aria-label="Training tools">
+        <h2 className="mb-1 border-b pb-2 text-section font-semibold">Training tools</h2>
+        <Launch stacked icon={Activity} page="watch" title="Analyze training" detail="Inspect a log and follow metrics by step" />
+        <Launch stacked icon={Layers} page="watch" params={["inspect", "rollouts"]} title="Inspect rollouts" detail="Compare rewards and adjust their weights" />
+        {!windows && <Launch stacked icon={Route} page="improve" title="Plan training runs" detail="Test changes within a trial budget" />}
+        <Launch stacked icon={ListChecks} page="compare" title="Compare evaluations" detail="Check two results on the same tasks" />
+        <Launch stacked icon={Database} page="examples" title="Use corrected answers" detail="Turn reviewed labels into training examples" />
+      </section>
+      <section className="min-w-0" aria-label="GPU profiling">
+        <h2 className="mb-1 border-b pb-2 text-section font-semibold">GPU profiling</h2>
+        <Launch stacked icon={Cpu} page="tools" params={["nsight", "inference"]} title="CUDA kernel profile" detail="Open an Nsight capture or try a simulated kernel" />
+        <Launch stacked icon={Timer} page="tools" params={["torch", "training"]} title="PyTorch Profiler" detail="Inspect CPU and GPU activity in a trace" />
+        <Launch stacked icon={Network} page="tools" params={["nccl", "training"]} title="NCCL Tests" detail="Compare collective bandwidth by message size" />
+        <Launch stacked icon={ShieldCheck} page="tools" params={["sanitizer", "training"]} title="Compute Sanitizer" detail="Review CUDA memory errors and data races" />
+        <Launch stacked icon={Activity} page="inference" params={["live"]} title="Live monitor" detail="Check server queues and GPU activity" />
+      </section>
+    </div>
+    <div className="flex flex-wrap items-center justify-between gap-2 border-t pt-3 text-xm">
+      <a href={at("experiments")} className="inline-flex items-center gap-2 rounded-sm py-1 font-medium text-action-ink focus-ring hover:underline"><FlaskConical className="size-4" aria-hidden />View experiments</a>
+      {current && <a href={at("home", "inference")} className="inline-flex items-center gap-2 rounded-sm py-1 font-medium text-action-ink focus-ring hover:underline">Open inference<ArrowRight className="size-4" aria-hidden /></a>}
+    </div>
   </div>
 }

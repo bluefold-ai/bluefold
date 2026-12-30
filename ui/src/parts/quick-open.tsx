@@ -30,6 +30,28 @@ function pages({ project, workspace, subject }: Context, windows: boolean) {
   function add(title: string, icon: LucideIcon, detail: string, ...path: string[]) {
     entries.push({ title, icon, detail, href: at(...path) })
   }
+  add("Post-training home", Layers, "Fine-tune models and inspect training logs", "home", "training")
+  add("Inference", Gauge, "Benchmark servers and compare results", "inference")
+  add("Experiments", FlaskConical, "All workspaces", "experiments")
+  add("Explore an SFT example", Activity, "Post-training · Offline", "watch", "example", "sft")
+  add("Explore an inference example", Gauge, "Inference · Offline", "benchmark", "example")
+  add("Runs", Rows3, "Post-training", "runs")
+  if (windows) add("Prepare data", FileText, "Post-training", "prepare")
+  else {
+    if (project) add("New run", Layers, "Post-training", "new")
+    add("Plan runs", Route, "Post-training", "improve")
+  }
+  add("Compare runs", GitCompareArrows, "Post-training · Practice answers", "training-compare")
+  add("Training examples", Database, "Post-training", "examples")
+  add("Watch", Activity, "Post-training · Logs", "watch")
+  add("Compare files", GitCompareArrows, "Evaluations", "compare")
+  add("Inference flow", Workflow, "Tokens, prefill, decode, KV cache and GPU memory", "inference", "flow")
+  add("Live monitor", Activity, "Inference · Engine metrics and GPU profiling", "inference", "live")
+  if (!windows) {
+    add("Inference benchmark", Gauge, "Inference · Model servers", "benchmark")
+    add("Optimize inference", SlidersHorizontal, "Inference · Benchmark", "benchmark", "optimize")
+  }
+  add("Import inference results", Upload, "Inference", "baseline", "inference")
   add("Agent home", House, "Agent", "home", "agent")
   if (!windows) {
     add("Agent team", Bot, "Run Codex and Claude Code in parallel", "team")
@@ -42,7 +64,6 @@ function pages({ project, workspace, subject }: Context, windows: boolean) {
       add(workspace === key ? "Code" : name + " code", CodeXml, name + " · " + description, ...codeRoute(key))
     }
   }
-  add("Experiments", FlaskConical, "All workspaces", "experiments")
   add("Monitor", ChartNoAxesCombined, "Agent · Traces", "eval")
   add("Research", BookOpen, "Reading and evidence", "research")
   for (const stage of stages) {
@@ -55,27 +76,8 @@ function pages({ project, workspace, subject }: Context, windows: boolean) {
   add("Import a trace", Upload, "Agent", "import")
   add("Live trace", Radio, "Agent", "live")
   add("Regression", ClipboardCheck, "Agent", "regression")
-  add("Post-training home", Layers, "Post-training", "home", "training")
-  add("Runs", Rows3, "Post-training", "runs")
-  if (windows) add("Prepare data", FileText, "Post-training", "prepare")
-  else {
-    if (project) add("New run", Layers, "Post-training", "new")
-    add("Plan runs", Route, "Post-training", "improve")
-  }
-  add("Compare runs", GitCompareArrows, "Post-training · Practice answers", "training-compare")
-  add("Training examples", Database, "Post-training", "examples")
-  add("Watch", Activity, "Post-training · Logs", "watch")
-  add("Compare files", GitCompareArrows, "Evaluations", "compare")
-  add("Inference", Gauge, "Compare versions", "inference")
-  add("Inference flow", Workflow, "Tokens, prefill, decode, KV cache and GPU memory", "inference", "flow")
-  add("Live monitor", Activity, "Inference · Engine and GPU metrics", "inference", "live")
-  if (!windows) {
-    add("Inference benchmark", Gauge, "Inference · Model servers", "benchmark")
-    add("Optimize inference", SlidersHorizontal, "Inference · Benchmark", "benchmark", "optimize")
-  }
-  add("Import inference results", Upload, "Inference", "baseline", "inference")
   add("Tools", Package, "Resources", "tools")
-  for (const report of reports) entries.push({ title: report.title, icon: Activity, detail: "Tools · " + report.formats, href: reportRoute(report, workspace) })
+  for (const report of reports) entries.push({ title: report.title, icon: Activity, detail: (report.id === "nsight" ? "GPU profiling · " : "Tools · ") + report.formats, href: reportRoute(report, workspace) })
   if (!windows) {
     add("Agents", Bot, "Resources · Model servers", "agents")
     add("Models", HardDrive, "Resources", "models")

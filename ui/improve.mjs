@@ -99,7 +99,7 @@ try {
   const field = name => role(["Evidence", "Test inputs"].includes(name) ? "combobox" : "textbox", name)
   const see = text => page.getByText(text, { exact: true }).first().waitFor()
   const consent = page.getByRole("checkbox")
-  await page.goto(address)
+  await page.goto(address + "#/home/agent")
   await button("Open sample project").click()
   await role("heading", "RF-018").waitFor()
   await link("Reply after a tool error").click()

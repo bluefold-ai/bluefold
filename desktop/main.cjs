@@ -260,10 +260,10 @@ async function open() {
     // The same project has three different sidebars. Test each in the packaged
     // client, including its lazy-loaded pages, without changing launch preferences.
     const views = [
-      ['', platform === 'windows' ? 'Yoomi for Windows' : 'Yoomi', 'Agent',
-        ['Monitor', 'Evaluate', 'Diagnose', 'Improve', 'Verify', 'Regression', 'Compare']],
-      ['#/home/training', 'Post-training', 'Post-training',
+      ['', 'Post-training', 'Post-training',
         ['Runs', 'Training examples', 'Watch', 'Compare', platform === 'windows' ? 'Prepare data' : 'Plan runs']],
+      ['#/home/agent', platform === 'windows' ? 'Yoomi for Windows' : 'Yoomi', 'Agent',
+        ['Monitor', 'Evaluate', 'Diagnose', 'Improve', 'Verify', 'Regression', 'Compare']],
       ['#/home/inference', 'Inference', 'Inference', ['Import results', 'Compare files']],
       ['#/experiments', 'Experiments', 'Inference', []],
     ]

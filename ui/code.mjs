@@ -146,7 +146,7 @@ try {
     for (const part of [edit.old.trim(), edit.new.trim()]) assert.ok(lines.includes(part), "Missing in diff: " + part)
     assert.equal(read(), original, "Reviewing the diff must not write the file")
   }
-  await page.goto(address)
+  await page.goto(address + "#/home/agent")
   await page.evaluate(() => { window.bluefoldChooseAgentFolder = async () => null })
   await sidebar("Code")
   const shot = async name => {

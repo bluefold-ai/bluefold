@@ -71,7 +71,7 @@ try {
   const shot = async name => {
     if (screens) await page.screenshot({ path: join(screens, name + ".png"), fullPage: true })
   }
-  await page.goto(address)
+  await page.goto(address + "#/home/agent")
   await button("Open sample project").click()
   await role("heading", "RF-018").waitFor()
   await side("Home")

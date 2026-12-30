@@ -123,8 +123,8 @@ function General({ close }: { close: () => void }) {
   const shortcuts = windows ? [["tools", "Tools"]] : [["tools", "Tools"], ["models", "Models"], ["computers", "Computers"]]
   return <>
     <Choice name="startPage" label="Open on launch" options={[["home", "Home"], ["experiments", "Experiments"], ["eval", "Monitor"], ["runs", "Runs"], ["research", "Research"]]} />
-    <Choice name="workspace" label="Home workspace" options={[["agent", "Agent"], ["training", "Post-training"], ["inference", "Inference"]]} />
-    {!windows && <Choice name="homeMode" label="Default Home mode"
+    <Choice name="workspace" label="Home workspace" options={[["training", "Post-training"], ["inference", "Inference"], ["agent", "Agent"]]} />
+    {!windows && <Choice name="homeMode" label="Default Home mode" description="Applies to the Agent workspace."
       options={[["manual", "Manual"], ["agent", "Agent"]]} />}
     <Choice name="researchTab" label="Research starts in"
       options={[["discover", "Inbox"], ["library", "Library"], ["questions", "Questions"], ["compare", "Search & compare"], ["deep", "Deep research"]]} />

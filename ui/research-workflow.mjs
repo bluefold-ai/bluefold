@@ -113,7 +113,7 @@ try {
   const trials = page.getByRole("region", {name:"Controlled experiments"})
   const history = trials.getByRole("region", {name:"Trial history"})
   const instruction = "Leave the refund status unknown when a lookup returns no receipt."
-  await page.goto(address)
+  await page.goto(address + "#/home/agent")
   await button("Open sample project").click()
   await button("Research this failure").click()
   await page.getByLabel("Research question").fill("How can we recover from tool failures?")

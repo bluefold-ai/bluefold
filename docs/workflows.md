@@ -2,30 +2,25 @@
 
 [Yoomi](../README.md) · [Website](https://yoomi-labs.github.io/yoomi/) · [Desktop setup](desktop.md) · [Settings and compatibility](reference.md)
 
-- [Benchmark inference](#optimize-inference) and compare token use, latency, and cost per correct answer.
-- [Fine-tune a model](#try-fine-tuning) and check whether it handles unfamiliar wording.
-- [Investigate a refund failure](#turn-failures-into-tests) or [test your own agent](#test-your-own-agent).
-- [Check a change in CI](#catch-regressions-before-merging) and [test repeatability](#your-agent-passed-once-will-it-pass-again).
-- [Turn a paper into an experiment](#from-paper-to-experiment) or [choose a reviewer](#work-manually-or-with-your-own-agent).
+- [Fine-tune a model](#try-fine-tuning) and check how it handles unfamiliar wording.
+- [Benchmark inference](#optimize-inference) and compare latency, throughput and cost per correct answer.
+- [Profile a CUDA kernel](kernel-profiling.md) or [inspect training hardware](training-hardware.md).
+- [Compare a smaller model with your current deployment](#could-a-smaller-model-replace-yours).
+- [Turn a paper into an experiment](#from-paper-to-experiment), [test your own agent](#test-your-own-agent) or [check a change in CI](#catch-regressions-before-merging).
 
 ## Try the development build
 
-- **Post-training** · [Inspect rollouts](post-training.md#inspect-training-rollouts) to spot conflicting reward scores. [Review a follow-up](post-training.md#review-a-follow-up) when a shorter training schedule fixes some cases and breaks others.
-- **Inference** · [Explore a simulated sweep or inspect a vLLM report locally](remote-gpu.md#explore-inference-without-a-server). [Test an intermediate load](remote-gpu.md#test-an-intermediate-load) when latency limits throughput, then [verify the recommendation](remote-gpu.md#verify-a-recommendation) on the same workload.
-- **Agent** · [Test a Python function](connect.md#test-and-improve-a-python-function), review a proposed fix and rerun the same tasks before keeping the change.
+Run [the current checkout](../README.md#command-line) to try the latest version of Yoomi. The following examples work without a GPU, model download or agent account.
+
+- **Post-training** · [Inspect a simulated LoRA run](post-training.md#inspect-a-run-without-training). Review the answer that gets worse in the shorter run. [Try a follow-up](post-training.md#review-a-follow-up) with your own saved runs.
+- **Inference** · [Explore a simulated sweep](remote-gpu.md#explore-inference-without-a-server) or [analyze a vLLM report](remote-gpu.md#analyze-a-vllm-report). Inspect the server queue for request 4.
+- **Profiling** · [Compare two simulated kernels](kernel-profiling.md). Switch between a reduction and a matrix multiply. Check which operation comes closest to the memory bandwidth limit.
 
 ## How it works
 
-**One project, three workspaces.** Use the switcher at the top of the sidebar to move between **Agent**, **Post-training** and **Inference**. Open [**Experiments**](desktop.md#experiments) from any workspace to find a plan, reopen a retest, review a training run or compare versions. Pinned and archived entries stay with the project.
+Use the switcher at the top of the sidebar to move between **Post-training**, **Inference** and **Agent**. Your project stays open. Use [**Experiments**](desktop.md#experiments) to pin a training run, reopen a benchmark or compare versions. The [experiment history](experiment-memory.md) can help you avoid repeating a trial.
 
-Start in **Agent** to investigate a failure. **Home** brings back your planned change or last result. Expand **Evidence** for logs, comparisons and [decision history](eval.md#record-a-decision).
-
-| Stage | What to do |
-| --- | --- |
-| **Evaluate** | Compare answers on matched tasks. Check [latency, cost, and repeatability](eval.md#evaluate-an-agent-under-limits). |
-| **Diagnose** | [Explore findings in Monitor](eval.md#understand-your-traces) or [ask your own agent](eval.md#ask-your-own-agent) to identify patterns across recent traces. |
-| **Improve** | [Compare two prompts](eval.md#compare-two-prompts) or [plan a change](eval.md#plan-and-verify-a-change) to a tool, memory, workflow, or model. Link a [research report](research.md#deep-research) or [fine-tune on separate examples](eval.md#send-corrections-to-train). |
-| **Verify** | Check for regressions and bring back results from your test environment. [Check a suite goal](eval.md#check-a-suite-goal) for pass rate, P95 duration, tokens per pass, or cost per pass. |
+For an optional second opinion, [choose a reviewer](#work-manually-or-with-your-own-agent). You can always inspect the metrics and plan a trial yourself.
 
 ## Metrics → Diagnosis → Experiment → Verification
 
@@ -44,9 +39,11 @@ On a live source, **Watch with agent** authorizes one request to your chosen age
 
 ## Optimize inference
 
+**Will a prefix cache help?** On one M4 Pro, the median time to the first token fell from 142.1 ms to 13.0 ms with a warm shared prefix. Building the cache cost 141.9 ms up front. [Estimate the savings for 1–24 requests](https://yoomi-labs.github.io/yoomi/#experiments) or [run the MLX script](../examples/inference/prefix-cache/) to test 24 requests that share a 1,093-token prefix. The script runs outside Yoomi.
+
 **How many samples do you need?** [Compare three, five, and seven samples](https://yoomi-labs.github.io/yoomi/labs/#voting) from the same Qwen recording. The first three samples per question used 10,273 tokens in total. The first five used 17,220. Both scored 8/16. When we reversed each vote’s sample order, the scores changed to 5/16 and 10/16 because the first tied answer wins. [Replay the votes locally](../examples/paper-to-experiment/).
 
-**How many correct answers arrive on time?** Select **2 s** in the [refund demo](https://yoomi-labs.github.io/yoomi/#refund-comparison). The gain from 6/8 to 7/8 disappears. Both versions answer only 4/8 correctly within the deadline. To try this on desktop, expand **Scoring rules**, set **Deadline (s)** to **2** and choose **Apply**.
+**How many correct answers arrive on time?** Open [the simulated inference example](remote-gpu.md#explore-inference-without-a-server). Two correct replies arrive late at concurrency 4. Choose **Try concurrency 3** to check the same 250 ms deadline on the same eight prompts.
 
 With your own results, [compare P95 latency, tokens, and cost per pass](eval.md#read-the-measurements). Failed attempts count toward the cost.
 
@@ -68,7 +65,7 @@ With your own results, [compare P95 latency, tokens, and cost per pass](eval.md#
 
 **Use prior trials.** [Inspect training hardware](training-hardware.md) to compare VRAM, token rates and communication by step. [Experiment memory](experiment-memory.md) brings together earlier changes, failures and practice regressions before proposing a new value.
 
-**Inspect a run without a GPU.** Choose **Home → Analyze training → Explore example**. Start in **Post-training**. In this [simulated run](../site/assets/training.png), validation loss starts rising after step 60 while training loss keeps falling. [Check for overfitting](https://yoomi-labs.github.io/yoomi/llm-fine-tuning/) before deciding whether to try a shorter run.
+**Inspect a run without a GPU.** Choose **Post-training → Home → Analyze training → Explore example**. In this [simulated run](../site/assets/training.png), validation loss starts rising after step 60 while training loss keeps falling. [Check for overfitting](https://yoomi-labs.github.io/yoomi/llm-fine-tuning/) before deciding whether to try a shorter run.
 
 **Did training help?** [Check your training data](post-training.md#check-data-before-training) before starting SFT or DPO. After training, choose [**Compare runs**](post-training.md#compare-practice-answers). A model going from 30/40 to 34/40 may have fixed five answers and broken one. Inspect that regression, then save a decision in **Experiments** before spending a held-out test.
 
@@ -78,13 +75,23 @@ On Apple silicon, Linux, or [WSL 2](desktop.md#train-with-wsl-2), start an empty
 
 **Can the model handle unfamiliar wording?** [Mask the product names](https://yoomi-labs.github.io/yoomi/labs/template-overlap/?row=2) in the sample or [audit the split locally](../examples/template-overlap/). All 17 sentence patterns in the test set appear among the 20 training patterns. In one trial, the model classified all 40 test messages correctly but only 13 of 20 reworded messages.
 
+## Could a smaller model replace yours?
+
+Suppose an 8B model routes support tickets. You want to try a 3B model on your own hardware. The steps below describe an experiment you can run. We have [tested training through 0.6B](reference.md#tested-and-not-tested) so far.
+
+1. **Set the acceptance criteria.** Choose a minimum pass rate, a P95 latency limit and the errors that would rule out a switch. Reserve a separate final test set. Check for [reused templates](https://yoomi-labs.github.io/yoomi/labs/template-overlap/) even when no two prompts match exactly.
+2. **Try the smaller model first.** In [Inference → Import results](desktop.md#compare-inference-results), import one JSONL file per version. Use the same IDs, prompts and reference labels for both models. Select the current model as **Baseline** and the smaller model as **Candidate**. Filter by **Regression**, inspect new mistakes, then choose **Save comparison**. If the smaller model already meets your targets, skip fine-tuning.
+3. **Test training separately.** If failures cluster around one category, check the labels first. [Train a LoRA adapter](post-training.md#check-data-before-training) on separate examples. Compare its practice answers with the untuned 3B model to isolate the effect of training. The [training final test](post-training.md#saved-evidence) compares the adapter with its own base. A comparison with the 8B model needs a separate evaluation.
+4. **Check the deployment.** Record each model revision, adapter and serving configuration. Verify what each server loaded. [Benchmark the two running endpoints](remote-gpu.md#run-an-inference-benchmark) on matched requests under the same load. Use practice inputs to choose settings. Once those settings are fixed, compare both systems on the reserved cases.
+5. **Review the trade-off.** Reopen both comparisons in **Experiments**. Check critical failures, latency and cost per correct answer. The [cost estimate](remote-gpu.md#how-a-setting-qualifies) excludes training and idle capacity. If the same GPU still runs around the clock, higher throughput may leave your bill unchanged.
+
 ## Turn failures into tests
 
 A [refund agent](https://yoomi-labs.github.io/yoomi/ai-agent-evaluation/) says `settled`. Both lookups failed. The runtime finished normally, but the agent gave the wrong answer. **How do you fix that without breaking refunds that have a receipt?**
 
 [![Yoomi shows RF-018 with a failed task, an OK runtime and two HTTP 503 errors in the execution trace](../site/assets/eval.png)](https://yoomi-labs.github.io/yoomi/#desktop)
 
-On a fresh [**Home** screen](../site/assets/home.png), choose **Open sample project**. Yoomi opens RF-018 in a separate project. You can investigate all eight simulated refunds offline without a model, GPU or account.
+On [**Agent → Home**](../site/assets/home.png), choose **Open sample project**. Yoomi opens RF-018 in a separate project. You can investigate all eight simulated refunds offline without a model, GPU or account.
 
 | Step | What to try |
 | --- | --- |
@@ -97,7 +104,16 @@ On a fresh [**Home** screen](../site/assets/home.png), choose **Open sample proj
 
 ## Test your own agent
 
-On **Home**, use **Manual** mode to work locally. Native Windows opens in this mode. If you already have a project open, choose **New project** from the project menu to keep your evaluation separate.
+Start in **Agent** to investigate a failure. **Home** brings back your planned change or last result. Expand **Evidence** for logs, comparisons and [decision history](eval.md#record-a-decision).
+
+| Stage | What to do |
+| --- | --- |
+| **Evaluate** | Compare answers on matched tasks. Check [latency, cost, and repeatability](eval.md#evaluate-an-agent-under-limits). |
+| **Diagnose** | [Explore findings in Monitor](eval.md#understand-your-traces) or [ask your own agent](eval.md#ask-your-own-agent) to identify patterns across recent traces. |
+| **Improve** | [Compare two prompts](eval.md#compare-two-prompts) or [plan a change](eval.md#plan-and-verify-a-change) to a tool, memory, workflow, or model. Link a [research report](research.md#deep-research) or [fine-tune on separate examples](eval.md#send-corrections-to-train). |
+| **Verify** | Check for regressions and bring back results from your test environment. [Check a suite goal](eval.md#check-a-suite-goal) for pass rate, P95 duration, tokens per pass, or cost per pass. |
+
+On **Agent → Home**, use **Manual** mode to work locally. Native Windows opens in this mode. If you already have a project open, choose **New project** from the project menu to keep your evaluation separate.
 
 | What you have | Choose on Home | Next step |
 | --- | --- | --- |
@@ -167,13 +183,13 @@ The vote improved exact matches from **3/16 to 8/16** at **4.9×** the token use
 
 ## Work manually or with your own agent
 
-Use [Codex, Claude Code or a local model](reference.md#your-agent-your-own-sign-in). You can also [connect a remote GPU](remote-gpu.md).
+For a second opinion, connect [Codex, Claude Code or a local model](reference.md#your-agent-your-own-sign-in). You can also [connect a remote GPU](remote-gpu.md) for training or inference without choosing an assistant.
 
 Open [Settings](desktop.md#settings) from the bottom of the sidebar or press **⌘,** or **Ctrl+,** to choose fonts, a theme, an agent and workflow defaults.
 
 Use **Manual** for local checks. After a local training run finishes, **Post-training → Plan runs** offers **Fixed plan**. Use **Post-training → Watch** to follow logs, including jobs you started elsewhere.
 
-On **Home**, choose **Agent** to **Analyze traces** or **Find research**. On Windows, first choose **Yoomi → Restart with WSL 2**. Try “How often did tasks fail even when the runtime reported success?” Preview the request and approve what goes to the selected agent. Review its evidence and edit the proposed change before saving. Use the picker beside the send button to select an assistant for this task. Click the [Usage](reference.md#choose-a-model-and-check-your-usage) icon beside **Settings** for plan limits and token counts. [See what your agent receives](reference.md#your-agent-your-own-sign-in).
+On **Agent → Home**, choose **Agent** to **Analyze traces** or **Find research**. On Windows, first choose **Yoomi → Restart with WSL 2**. Try “How often did tasks fail even when the runtime reported success?” Preview the request and approve what goes to the selected agent. Review its evidence and edit the proposed change before saving. Use the picker beside the send button to select an assistant for this task. Click the [Usage](reference.md#choose-a-model-and-check-your-usage) icon beside **Settings** for plan limits and token counts. [See what your agent receives](reference.md#your-agent-your-own-sign-in).
 
 ![Choosing a reviewer for one sample trace with model, effort and simulated plan limits](pictures/switch-agent.png)
 
@@ -181,15 +197,13 @@ Yoomi sends no telemetry. You can [work offline](reference.md#without-internet) 
 
 ## Long-term vision
 
-*An agent that builds better AI.*
-
-Today you choose the experiment and decide what to keep. Our goal is for Yoomi to use the failures and decisions in your project to recommend a change to a retry policy, training recipe, or model server setting and show you how to test it on your tasks.
+Our goal is to make model training and optimization accessible to every AI engineer. We want to make it easier to trace a model from its training run to the server benchmark, reproduce a result on different hardware and decide which configuration to keep. [See the roadmap](../ROADMAP.md#now).
 
 ## Community
 
 [Find a project](https://yoomi-labs.github.io/yoomi/community/) · [Pick a first issue](https://github.com/yoomi-labs/yoomi/issues?q=is%3Aissue%20is%3Aopen%20label%3A%22good%20first%20issue%22) · [Start on GitHub](https://github.com/yoomi-labs/yoomi/issues/4) · [Community roadmap](../ROADMAP.md) · [Contributing](../CONTRIBUTING.md)
 
-Help us catch changes that look good on a scorecard but fail in practice. These questions use recorded or synthetic data. You can contribute a counterexample before writing any code.
+Help us improve [training comparisons](post-training.md#compare-practice-answers), [GPU diagnostics](remote-gpu.md#diagnose-a-slow-model) and [inference benchmarks](remote-gpu.md#run-an-inference-benchmark). The following open reviews use recorded or synthetic data. You can contribute a counterexample before writing any code.
 
 | Open review | What you can try |
 | --- | --- |

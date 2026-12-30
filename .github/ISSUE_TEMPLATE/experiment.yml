@@ -6,13 +6,13 @@ body:
       value: |
         A small question is enough. You can propose a study before running it.
         Share public sources and synthetic or public inputs only. Keep private notes, logs, credentials and customer data out of this public issue.
-        [Research guide](https://github.com/yoomi-labs/yoomi/blob/main/docs/research.md#from-a-paper-to-an-experiment) · [Try a small example](https://yoomi-labs.github.io/yoomi/#stability)
+        [Research guide](https://github.com/yoomi-labs/yoomi/blob/main/docs/research.md#from-a-paper-to-an-experiment) · [Try a small example](https://yoomi-labs.github.io/yoomi/#post-training)
   - type: textarea
     id: question
     attributes:
       label: What would you like to test?
       description: Include a paper link or identifier if it inspired the experiment. Describe the prediction in your own words.
-      placeholder: Does returning unknown after a failed lookup prevent false confirmations without hiding a valid receipt?
+      placeholder: Can a shorter LoRA run improve receipt classification without breaking any previous passes?
     validations:
       required: true
   - type: textarea
@@ -20,7 +20,7 @@ body:
     attributes:
       label: What changes and what stays fixed?
       description: Give a baseline, one change, and the public or synthetic cases that both versions should see.
-      placeholder: Compare Retry once with Return unknown on the same eight simulated refunds, three runs per rule.
+      placeholder: Compare 90 and 120 training steps. Keep the base model, training examples, seed and practice questions fixed.
     validations:
       required: true
   - type: textarea
@@ -28,7 +28,7 @@ body:
     attributes:
       label: How should we judge the result?
       description: Name a metric, a result that would challenge your prediction, and any limits on the conclusion.
-      placeholder: Count cases passing every run. Reject the change if it ever misses a confirmed payment. The simulation cannot establish real-world failure rates.
+      placeholder: Count fixes and regressions. Inspect every newly wrong answer before trying the candidate on a fresh test set.
     validations:
       required: true
   - type: textarea

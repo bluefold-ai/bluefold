@@ -94,7 +94,8 @@ def test_approved_worker_matches_identity_without_changing_service_verification(
     original_post = Chat.do_POST
 
     def wait_for_sampler(self):
-        time.sleep(.25)  # Hold measured windows open for the 200 ms sampler.
+        # Allow multiple 200 ms sampling intervals when other workers delay the fake GPU process.
+        time.sleep(.65)
         original_post(self)
 
     monkeypatch.setattr(Chat, "do_POST", wait_for_sampler)

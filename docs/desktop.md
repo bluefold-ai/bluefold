@@ -1,6 +1,6 @@
 # Yoomi desktop
 
-[Yoomi](https://yoomi-labs.github.io/yoomi/) is an open-source agent for inference optimization, model improvement, and agent evaluation.
+[Yoomi](https://yoomi-labs.github.io/yoomi/) is an open-source agent for LLM post-training and inference optimization.
 
 [Download Yoomi 0.2.6](https://github.com/yoomi-labs/yoomi/releases/tag/v0.2.6) for your operating system. The app includes Python, uv and the interface. If you use Yoomi 0.2.5 or Bluefold, [install Yoomi manually once](#updating-yoomi).
 
@@ -8,45 +8,55 @@
 
 ## Your first investigation
 
-Watch Yoomi work with simulated data before connecting any hardware or accounts.
+Try the simulated examples without a GPU, model download or agent account. In Yoomi 0.2.6, use the workspace switcher at the top of the sidebar to choose **Post-training** or **Inference**.
 
-- **Inference** — [Trace two late requests and test a new load](https://yoomi-labs.github.io/yoomi/#inference), then [benchmark your server](remote-gpu.md#run-an-inference-benchmark).
-- **Models** — [Compare two checkpoints](https://yoomi-labs.github.io/yoomi/#models), then [fine-tune a classifier](workflows.md#try-fine-tuning).
-- **Agents** — [Replay two failed lookups and test a fix](https://yoomi-labs.github.io/yoomi/#example), then [connect your agent](connect.md).
+In a fresh [source build](../README.md#command-line), **Post-training → Home** has shortcuts to **Explore an SFT example**, **Explore an inference example** and **CUDA kernel profile**. Choose **View experiments** to return to saved work.
 
-[Yoomi Labs](https://yoomi-labs.github.io/yoomi/#labs) also lets you [compare sampling budgets](https://yoomi-labs.github.io/yoomi/#sampling), [check for reused templates](https://yoomi-labs.github.io/yoomi/#overlap) and [inspect paired answers](https://yoomi-labs.github.io/yoomi/#refund-comparison) in the browser.
+| Question | Try it on desktop | Learn more |
+| --- | --- | --- |
+| Would a shorter run fix the model? | **Post-training → Home → Analyze training → Explore example**. Select **Validate**, then **Compare example answers**. Inspect RF-030. | [Replay the training run](post-training.md#inspect-a-run-without-training) |
+| Which requests missed the deadline? | **Inference → Explore example**. Choose **Goodput** at concurrency 4, then **Try concurrency 3**. | [Check the replies](remote-gpu.md#explore-inference-without-a-server) |
+| Is a kernel limited by memory or compute? | **Inference → Live monitor → CUDA kernel profile → Explore kernel example**. Compare the reduction and matrix multiply. | [Read the roofline](kernel-profiling.md#interpret-a-point) |
+
+You can also [watch the post-training demo](https://yoomi-labs.github.io/yoomi/#post-training), [inspect a serving change](https://yoomi-labs.github.io/yoomi/#inference) or [audit a dataset](https://yoomi-labs.github.io/yoomi/labs/template-overlap/) in your browser.
+
+### Use your own data
+
+**Training data.** [Check a dataset](post-training.md#check-data-before-training) for conflicting labels and split overlap. Start with a [sample classifier](workflows.md#try-fine-tuning) if you want to try the workflow first.
+
+Training packages, model weights, and third-party agents are separate. In an empty project, open **Post-training → Runs → Sample dataset** to check local requirements. **Start training** installs the training tool and downloads a 272 MB base model if needed. The tool can take considerably more space than the model. For offline training, [prepare a kit](reference.md#without-internet) on a compatible machine.
+
+**Training logs.** Open **Post-training → Watch** to [read a training log](post-training.md#open-your-own-run). To [compare practice answers](post-training.md#compare-practice-answers) from finished Yoomi runs, choose **Post-training → Runs → Compare runs**. Save the decision in [**Experiments**](#experiments) and run any final test separately.
+
+**Inference results.** [Import two versions](#compare-inference-results) with matching cases, [compare server reports](serving-results.md) or [benchmark two running endpoints](#benchmark-a-model-server). To inspect a slowdown, [compare server queues with GPU activity](remote-gpu.md#diagnose-a-slow-model) or [open a saved Nsight profile](kernel-profiling.md#use-a-capture).
+
+**Inspect your tools.** In a source build, open [**Resources → Tools**](tools.md). Check a local environment or saved SSH host. Drop a benchmark or profiler export on **Open report** for local analysis. Use **Watch** for growing training logs.
+
+**Use a remote GPU.** Choose **Inference → Model servers** for HTTPS. Add an SSH computer in **Resources → Computers** and select it in [**Inference → Benchmark**](#benchmark-a-model-server) for automatic forwarding. On Windows, [switch to WSL 2](#train-with-wsl-2) first. [Set up a remote connection](remote-gpu.md).
+
+### Find a tool
+
+[Experiments](#experiments), **Research** and **Resources** are available across workspaces. On macOS, Linux or WSL 2, the source build also offers [Code tasks](connect.md#code-experiments) in each workspace.
+
+**Start with a paper.** Open **Research** to [search for papers](research.md#find-something-worth-testing) or look one up by arXiv ID. Save a paper and write down one change you could test. You can [attach the citation](eval.md#plan-and-verify-a-change) to an evaluation plan. Use [Deep research](research.md#deep-research) to compare several sources and bring one proposed experiment into a case plan. Check the quoted passages, save your assessment and [return to the report](research.md#check-the-findings-against-your-own-agent) after verification to see decisions and regressions. Research never starts a run.
 
 ### Try the sample agent
 
-On **Home**, select **Manual**, then **Open sample project**. Yoomi creates a separate local project with two versions of a simulated refund agent. The sample works offline without a model download, GPU, or agent account.
+On **Agent → Home**, select **Manual**, then **Open sample project**. Yoomi creates a separate local project with two versions of a simulated refund agent. The sample works offline without a model download, GPU, or agent account.
 
 1. Yoomi opens **RF-018** in version **1.7**. The lookup and retry both failed, but the agent reported a settled payment.
 2. Select **Plan a change**, choose **Prompt**, and enter “Report unknown when neither lookup returns a receipt.” Choose **Save change**, then **Verify change** to compare **1.7** with the recorded **1.8** results. Two cases improved and one got worse. Open **RF-012** to inspect the new failure.
 3. Expand **Scoring rules**, enter **2** in **Deadline (s)** and choose **Apply**. Both versions answered four of eight cases correctly within the deadline. [Try more checks](../examples/agent-eval/README.md) using cost limits and repeated runs.
 
-### Use your own data
+### Inspect an agent run
 
-**Start with saved answers.** Choose **Home → Manual → Import agent results**. Open **Example JSONL and optional fields** to check the format. [Try three sample tasks](eval.md#start-with-your-own-results).
+**Start with saved answers.** Choose **Agent → Home → Manual → Import agent results**. Open **Example JSONL and optional fields** to check the format. [Try three sample tasks](eval.md#start-with-your-own-results).
 
-**Watch your app run.** Choose **Home → Connect an agent** to [detect a Python entry point or receive OpenTelemetry traces](connect.md). Try the simulated refund lookup without a model account.
+**Watch your app run.** Choose **Agent → Home → Connect an agent** to [detect a Python entry point or receive OpenTelemetry traces](connect.md). Try the simulated refund lookup without a model account.
 
-**Start with an agent run.** [Try a simulated failure in your browser](https://yoomi-labs.github.io/yoomi/#stability) or inspect your own work in the app. For a recent session on this computer, choose **Home → Connect an agent**, select **Codex** or **Claude Code**, then choose **Find sessions**. Pick a project, preview the steps and import up to 12 sessions. [See where Yoomi looks and what it saves](eval.md#connect-an-agent).
+**Start with an agent run.** [Try a simulated failure in your browser](https://yoomi-labs.github.io/yoomi/#stability) or inspect your own work in the app. For a recent session on this computer, choose **Agent → Home → Connect an agent**, select **Codex** or **Claude Code**, then choose **Find sessions**. Pick a project, preview the steps and import up to 12 sessions. [See where Yoomi looks and what it saves](eval.md#connect-an-agent).
 
 Open **Monitor** and [select a finding](eval.md#understand-your-traces) to see which traces need attention. For a failed tool call, open the trace and check whether a retry succeeded. You can do this offline without asking an agent for help.
-
-### Find a tool
-
-Choose the workspace name at the top of the sidebar. **Agent** has the four improvement stages and **Evidence**. **Post-training** checks training data, tracks runs and compares practice answers. **Inference** runs paired benchmarks and compares recorded results. [Experiments](#experiments), **Research** and **Resources** are available across workspaces. In a source build on macOS, Linux or WSL 2, each workspace has its own [Code tasks](connect.md#code-experiments) with a shared diff and approval flow.
-
-**Compare trained models.** In **Post-training → Runs**, choose [**Compare runs**](post-training.md#compare-practice-answers). Inspect the changes against another run or the base model. Save the decision in **Experiments** and run any final test separately.
-
-**Inspect a training run.** Choose **Post-training → Home → Analyze training** to [replay your metrics](post-training.md), compare training and validation loss, and design a trial with one changed setting. Choose **Explore example** to try it without a GPU.
-
-**Start with a paper.** Open **Research** to [search for papers](research.md#find-something-worth-testing) or look one up by arXiv ID. Save a paper and write down one change you could test. You can [attach the citation](eval.md#plan-and-verify-a-change) to an evaluation plan. Use [Deep research](research.md#deep-research) to compare several sources and bring one proposed experiment into a case plan. Check the quoted passages, save your assessment and [return to the report](research.md#check-the-findings-against-your-own-agent) after verification to see decisions and regressions. Research never starts a run.
-
-**Inspect your tools.** In a source build, open [**Resources → Tools**](tools.md). Check a local environment or saved SSH host. Drop a benchmark or profiler export on **Open report** for local analysis. Use **Watch** for growing training logs.
-
-**Use a remote GPU.** Choose **Inference → Model servers** for HTTPS. Add an SSH computer in **Resources → Computers** and select it in [**Inference → Benchmark**](#benchmark-a-model-server) for automatic forwarding. On Windows, [switch to WSL 2](#train-with-wsl-2) first. [Set up a remote connection](remote-gpu.md).
 
 ### Test a change
 
@@ -58,8 +68,6 @@ Start a new project for your own data. [Choose a local session](eval.md#connect-
 - **To test a model change**, [prepare corrections from separate examples](eval.md#send-corrections-to-train) and fine-tune a model. In **Post-training → Plan runs**, use **Fixed plan** to work without an agent or **Use agent** for suggested settings. Check the model against the same regression cases, then test the full agent separately.
 
 Once you have results for the same case, [record your decision](eval.md#record-a-decision) and open **Repeat** to plan the next change.
-
-Training packages, model weights, and third-party agents are separate. In an empty project, open **Post-training → Runs → Sample dataset** to check local requirements. **Start training** installs the training tool and downloads a 272 MB base model if needed. The tool can take considerably more space than the model. For offline training, [prepare a kit](../README.md#without-internet) on a compatible machine.
 
 <a name="updating-bluefold"></a>
 
@@ -122,11 +130,11 @@ Messages are shared only by windows using the same Yoomi home. The inbox keeps t
 
 ## Workspace
 
-Yoomi opens in **Agent** by default. Switching workspaces changes the sidebar and Home page while keeping the current project. Use the project menu in the toolbar to change folders. Opening a specific result takes you to the relevant workspace. Only an explicit workspace selection changes your Home preference.
+A fresh [source build](../README.md#command-line) opens in **Post-training**. Use **Switch workspace** to change the sidebar and save your Home preference. Opening a result or following a shortcut leaves that preference intact. Your project stays open across workspaces. Use the project menu in the toolbar to change folders.
 
 On **Agent → Home**, choose **Manual** to work without an agent. Choose **Agent** to ask a question with **Analyze traces** or **Find research**. Review the request before sending. On Windows, [restart with WSL 2](#train-with-wsl-2) to use an agent.
 
-The **Improvement** group follows four stages. **Evaluate** scores your agent’s tasks. **Diagnose** links failures to evidence. **Improve** lets you plan a change or compare prompts. **Verify** checks the results against the same tasks. Under **Evidence**, choose **Observe** for recorded activity and **Repeat** for decision history. **Research** stays available from any stage.
+In **Agent**, the **Improvement** group follows four stages. **Evaluate** scores your agent’s tasks. **Diagnose** links failures to evidence. **Improve** lets you plan a change or compare prompts. **Verify** checks the results against the same tasks. Under **Evidence**, choose **Observe** for recorded activity and **Repeat** for decision history. **Research** stays available from any stage.
 
 The [Research library](research.md) and [reading positions](research.md#read-a-paper) are shared across projects in the same Yoomi home.
 
@@ -144,7 +152,7 @@ In **Monitor**, choose **Preview trace** on a row to see the task, expected answ
 
 ### Experiments
 
-Open **Experiments** to see the active work in this project. Existing projects populate the list from their saved records. **New experiment** offers a change plan, a results import, a training run, an inference benchmark or a recorded comparison. Native Windows offers training data preparation until you switch to WSL 2.
+Open **Experiments** to see the active work in this project. Existing projects populate the list from their saved records. **New experiment** lets you start a training run, benchmark an endpoint, compare saved results, plan an agent change or import responses. Native Windows offers training data preparation until you switch to WSL 2.
 
 ![A pinned change plan, an inference regression, a training run and a recorded decision in the same project](pictures/experiments.png)
 
@@ -193,13 +201,13 @@ Choose **Agent → Evidence → Regression**. Select the baseline and candidate,
 
 If an agent is missing, choose **Manage agents** to check setup. If Claude Code signs out while selected, open the task’s agent menu and choose **Sign in to Claude Code**. Your draft stays in place. You can also [add a backup account](reference.md#switch-accounts) and enable automatic switching for new requests.
 
-For example, ask Codex to review a trace, then switch to Claude Code to study a paper. **Post-training → Plan runs** starts with **Fixed plan**. Choose **Use agent** if you want the selected agent to propose settings. See [agent setup](../README.md#your-agent-your-own-sign-in).
+For example, ask Codex to review a trace, then switch to Claude Code to study a paper. **Post-training → Plan runs** starts with **Fixed plan**. Choose **Use agent** if you want the selected agent to propose settings. See [agent setup](reference.md#your-agent-your-own-sign-in).
 
 ### Usage
 
 Click the **Usage** icon beside **Settings** at the bottom of the sidebar. The popover shows saved plan limits and reset times, including activity outside Yoomi. Switching accounts here leaves your task and default agent unchanged.
 
-If the list is empty, choose **Find agents**. Refresh the selected account for a new reading. See [what each agent reports](../README.md#choose-a-model-and-check-your-usage).
+If the list is empty, choose **Find agents**. Refresh the selected account for a new reading. See [what each agent reports](reference.md#choose-a-model-and-check-your-usage).
 
 Open either view in the popover without leaving your work.
 
@@ -308,7 +316,7 @@ sudo apt install --allow-downgrades ./Yoomi-0.2.6-linux-x64.deb
 
 The AppImage keeps a copy of its Python runtime under `$XDG_DATA_HOME/bluefold` (normally `~/.local/share/bluefold`) so training environments still work after the image unmounts.
 
-For a machine without a graphical desktop, use the CLI or [connect to it over SSH](../README.md#a-graphics-card-of-your-own) from a training-capable Yoomi client.
+For a machine without a graphical desktop, use the CLI or [connect to it over SSH](reference.md#a-graphics-card-of-your-own) from a training-capable Yoomi client.
 
 ## Command line
 

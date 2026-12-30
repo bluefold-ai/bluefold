@@ -1,3 +1,3 @@
-"""AI builds it. Yoomi makes it better."""
+"""Train better. Run faster."""
 
 __version__ = "0.2.6"
