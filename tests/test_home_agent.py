@@ -1,0 +1,249 @@
+"""Consent, local tool boundaries and follow-ups from Ask Yoomi. No external provider."""
+
+import json
+from unittest.mock import Mock
+
+import pytest
+
+from bluefold import (
+    agents,
+    api,
+    benchmark_transport,
+    diagnosis,
+    platforms,
+    training_trial,
+)
+from bluefold.engine import Problem, tasks
+from bluefold.engine.project import Project
+
+from .conftest import write
+from .test_home_inference import saved
+
+QUESTION = "下一步该做什么实验？"
+ADVICE = dict(answer="先检查验证集。", experiment="只调整训练步数。", verification="比较同一批练习样本。")
+MODEL = "Qwen/Qwen3-4B"
+RECIPE = dict(model=MODEL, method="dpo", tuning="qlora", template="qwen3_nothink")
+TURN = dict(question=QUESTION, **ADVICE, result="One regression.")
+
+
+@pytest.fixture(autouse=True)
+def agent(monkeypatch):
+    def refuse(*args, **kwargs):
+        pytest.fail("A Home turn must not run a job, contact an endpoint or save a draft.")
+
+    monkeypatch.setattr(platforms, "WINDOWS", False)
+    monkeypatch.setattr(tasks, "begin", refuse)
+    monkeypatch.setattr(benchmark_transport, "open_target", refuse)
+    monkeypatch.setattr(training_trial, "draft", refuse)
+    ask = Mock(return_value=dict(answer=dict(**ADVICE, action=dict(name="none"))))
+    monkeypatch.setattr(agents, "ask", ask)
+    return ask
+
+
+def approve(question=QUESTION, **data):
+    packet = api.home_agent_preview(question, **data)
+    return dict(question=question, **data, approved=True, stamp=packet["stamp"], preview=packet["message"],
+                agent="codex", model="chosen", effort="medium")
+
+
+def facts(request):
+    return json.loads(request["preview"].rsplit("\n\n", 1)[-1])
+
+
+def propose(agent, tool, args):
+    agent.return_value = dict(answer=dict(**ADVICE, action=dict(name=tool, **args)))
+
+
+def test_only_one_exact_approved_request(agent, place):
+    request = approve()
+    assert facts(request) == dict(question=QUESTION, history=[])
+    for changed in (dict(approved=False), dict(approved=1), dict(stamp="stale"), dict(preview=request["preview"] + " "),
+                    dict(question="Something else"), dict(history=[TURN]), dict(source="training", run="example"),
+                    dict(model="--flag")):
+        with pytest.raises(Problem):
+            api.ask_home_agent(**(request | changed))
+    agent.assert_not_called()
+    assert api.ask_home_agent(**request) == dict(**ADVICE, tool="none", result=None)
+    agent.assert_called_once()
+    selected, message, schema = agent.call_args.args
+    kwargs = agent.call_args.kwargs
+    assert selected == "codex" and message == request["preview"]
+    assert (kwargs["model"], kwargs["effort"], kwargs["role"], kwargs["use"]) == ("chosen", "medium", diagnosis.ROLE, "analysis")
+    assert place / "home" in kwargs["keep_out"]
+    assert not schema["additionalProperties"] and set(schema["required"]) == {*ADVICE, "action"}
+    assert [a["properties"]["name"]["enum"] for a in schema["properties"]["action"]["anyOf"]] == [["none"], ["plan_benchmark"]]
+
+
+def test_local_comparison_is_only_shared_in_an_approved_followup(agent):
+    source = dict(source="training", run="example")
+    first = approve(**source)
+    assert "RF-030" not in first["preview"] and facts(first)["training"]["simulated"]
+    propose(agent, "compare_practice", {})
+    local = api.ask_home_agent(**first)["result"]["summary"]
+    assert all(a["required"] == ["name"] for a in agent.call_args.args[2]["properties"]["action"]["anyOf"])
+    assert all(value in local for value in ("RF-030", "60 steps settled", "90 steps pending"))
+    history = [dict(TURN, result=local)]
+    follow = approve("为什么？", history=history, **source)
+    assert facts(follow)["history"] == history
+    with pytest.raises(Problem, match="changed"):
+        api.ask_home_agent(**(follow | dict(history=[TURN])))
+    agent.assert_called_once()
+    propose(agent, "none", {})
+    api.ask_home_agent(**follow)
+    assert agent.call_count == 2 and agent.call_args.args[1] == follow["preview"]
+
+
+@pytest.mark.parametrize("bad", [
+    dict(question=" "), dict(question="x" * 1201), dict(question="PRIVATE\x00"),
+    dict(source="training"), dict(run="example"), dict(source="other", run="example"),
+    dict(source="training", run="run-0001"), dict(project="PRIVATE", run="example", source="inference"),
+    dict(history=[TURN] * 4), dict(history=[dict(TURN, path="PRIVATE")]),
+    dict(history=[dict(TURN, answer="")]), dict(history=[dict(TURN, result="x" * 901)]),
+])
+def test_invalid_snapshot_fails_locally(agent, bad):
+    with pytest.raises(Problem) as error:
+        approve(**bad)
+    assert "PRIVATE" not in str(error.value)
+    agent.assert_not_called()
+
+
+def test_saved_training_only_proposes_a_trial_and_rechecks_evidence(agent, place, new):
+    new("--system", "PRIVATE_SYSTEM")
+    api.open_project(str(place))
+    project = Project(place)
+    run = "run-0001"
+    with project.lock():
+        project.add("ended", run, state="finished", endedBy="done", step=10)
+        project.add("answered", run, part="practice", matches=14, rows=30, note="PRIVATE_NOTE")
+        project.add("answered", run, part="test", matches=987, rows=999)
+    path = project.folder(run) / "metrics.jsonl"
+    write(path, [dict(step=10, loss=0.82, PRIVATE_METRIC=753)])
+    request = approve(source="training", run=run, project=str(place))
+    data = facts(request)["training"]
+    assert not data["simulated"] and data["practice"] == {"practice": {"matches": 14, "rows": 30}}
+    assert all(value not in request["preview"] for value in (run, str(place), "PRIVATE", "987", "753"))
+    assert data["trialSettings"]["maxSteps"] == 10
+    change = dict(setting="maxSteps", value=6)
+    propose(agent, "training_trial", change)
+    history = project.history.read_bytes()
+    result = api.ask_home_agent(**request)["result"]
+    assert result["change"] == change and result["settings"] == data["trialSettings"]
+    assert "stamp" not in result and history == project.history.read_bytes()
+    assert str(place) in agent.call_args.kwargs["keep_out"]
+    write(path, [dict(step=10, loss=0.51)])
+    with pytest.raises(Problem, match="changed"):
+        api.ask_home_agent(**request)
+    agent.assert_called_once()
+    request = approve(source="training", run=run, project=str(place))
+    for proposal in (dict(setting="maxSteps", value=10), dict(setting="seed", value=999), dict(setting="batch", value=True)):
+        propose(agent, "training_trial", proposal)
+        with pytest.raises(Problem):
+            api.ask_home_agent(**request)
+
+
+def test_matching_measurements_cannot_be_substituted_from_another_run(agent, place, new):
+    api.open_project(str(place))
+    for run in ("run-0001", "run-0002"):
+        new()
+        write(Project(place).folder(run) / "metrics.jsonl", [dict(step=10, loss=0.36)])
+    first, second = (approve(source="training", project=str(place), run=r) for r in ("run-0001", "run-0002"))
+    assert first["preview"] == second["preview"] and first["stamp"] != second["stamp"]
+    with pytest.raises(Problem, match="changed"):
+        api.ask_home_agent(**(first | dict(run=second["run"])))
+    agent.assert_not_called()
+
+
+def test_real_sweep_reranks_only_saved_loads_with_no_private_labels(agent, place, monkeypatch):
+    key = saved(place, monkeypatch, True)
+    request = approve(source="inference", run=key, project=str(place))
+    assert all(value not in request["preview"] for value in (key, str(place), "PRIVATE"))
+    propose(agent, "rank_benchmark", dict(goal="latency"))
+    report = api.ask_home_agent(**request)["result"]["report"]
+    assert not report["simulated"] and report["goal"] == "latency"
+    assert len(report["rows"]) == len(facts(request)["inference"]["rows"]) == 6
+    assert "PRIVATE" not in json.dumps(report)
+    agent.assert_called_once()
+
+
+def test_missing_prices_are_not_offered_for_ranking(agent, place, monkeypatch):
+    key = saved(place, monkeypatch, True)
+    request = approve(source="inference", run=key, project=str(place))
+    assert "Cost ranking is unavailable" in request["preview"]
+    propose(agent, "rank_benchmark", dict(goal="cost"))
+    response = api.ask_home_agent(**request)
+    assert response["answer"] == ADVICE["answer"] and "prices" in response["result"]["summary"]
+    options = agent.call_args.args[2]["properties"]["action"]["anyOf"]
+    ranking = next(option["properties"] for option in options if option["properties"]["name"]["enum"] == ["rank_benchmark"])
+    assert "cost" not in ranking["goal"]["enum"]
+    agent.assert_called_once()
+
+
+def test_simulated_ranking_can_include_midpoint(agent):
+    request = approve(source="inference", run="example")
+    propose(agent, "rank_benchmark", dict(goal="goodput"))
+    result = api.ask_home_agent(**request)["result"]
+    assert "Simulated" in result["summary"] and "concurrency 3" in result["summary"]
+    assert result["report"]["simulated"] and len(result["report"]["rows"]) == 8
+    assert result["sweep"] == dict(goal="goodput", levels=[1, 2, 3, 4])
+    assert "lost a correct baseline answer at every tested load" in result["summary"]
+    agent.assert_called_once()
+
+
+def test_editable_recipe_honors_the_requested_model_and_template(agent):
+    request = approve(f"为 {MODEL} 生成 DPO 的 QLoRA 配方，模板为 qwen3_nothink。")
+    propose(agent, "training_recipe", dict(RECIPE, template="llama3"))
+    recipe = api.ask_home_agent(**request)["result"]
+    assert recipe["recipe"] == RECIPE and "LLaMA-Factory" in recipe["summary"]
+    assert "archive" not in recipe and "command" not in recipe
+    agent.assert_called_once()
+
+
+def test_recipe_only_uses_ids_from_the_users_most_recent_model_request(agent):
+    for placeholder in ("owner/model", "organization/repository", "SFT/DPO", "34/40", "120 tok/s"):
+        preview = api.home_agent_preview(f"How do I train {placeholder}?", history=[dict(TURN, answer=MODEL, result=MODEL)])
+        assert "training_recipe" not in preview["tools"]
+    prior = [dict(TURN, question=f"Please fine-tune {MODEL}.")]
+    follow = approve("At 34/40, try DPO and QLoRA with template qwen3_nothink.", history=prior)
+    propose(agent, "training_recipe", RECIPE)
+    assert api.ask_home_agent(**follow)["result"]["recipe"] == RECIPE
+    changed = approve("Switch to another/base.", history=prior)
+    for model in ("owner/model", "wrong/base", MODEL):
+        propose(agent, "training_recipe", dict(RECIPE, model=model))
+        with pytest.raises(Problem) as error:
+            api.ask_home_agent(**changed)
+        assert error.value.code == "agent_reply"
+
+
+def test_benchmark_plan_does_not_launch_a_job(agent):
+    request = approve("Plan a latency benchmark")
+    sweep = dict(levels=[1, 2, 4], goal="latency")
+    propose(agent, "plan_benchmark", sweep)
+    assert api.ask_home_agent(**request)["result"]["sweep"] == sweep
+    agent.assert_called_once()
+
+
+@pytest.mark.parametrize("patch", [
+    *[dict(action=dict(name=key)) for key in ("run_shell", "training_trial", "rank_benchmark", "compare_practice", [])],
+    dict(answer=""), dict(experiment="x" * 901), dict(verification=None), dict(command="run"),
+    dict(action={}), dict(action=[]), dict(action="{"), dict(action=None),
+    dict(action=dict(name="none", extra=True)), dict(action=dict(RECIPE, name="training_recipe", model="../PRIVATE")),
+    dict(action=dict(name="plan_benchmark", goal="bad", levels=[1, 2])),
+    *[dict(action=dict(name="plan_benchmark", goal="cost", levels=levels))
+      for levels in ([1], [1, 1], [2, 1], [0, 1], [1, 9], [True, 2], [1, 2.5])],
+])
+def test_invalid_or_unoffered_tool_fails_without_agent_retry(agent, patch):
+    agent.return_value["answer"].update(patch)
+    with pytest.raises(Problem) as error:
+        api.ask_home_agent(**approve())
+    assert "PRIVATE" not in str(error.value)
+    agent.assert_called_once()
+
+
+def test_native_windows_can_preview_but_cannot_send(agent, monkeypatch):
+    monkeypatch.setattr(platforms, "WINDOWS", True)
+    request = approve(source="inference", run="example")
+    assert facts(request)["inference"]["simulated"]
+    with pytest.raises(Problem, match="WSL") as error:
+        api.ask_home_agent(**request)
+    assert error.value.code == "not_supported"
+    agent.assert_not_called()

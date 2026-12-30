@@ -9,7 +9,7 @@ import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { ProblemNote } from "./state"
 
-type Preset = { model?: string; method?: string; rows?: number }
+type Preset = { model?: string; method?: string; rows?: number; template?: string; tuning?: string }
 type Recipe = {
   version: string; files: Record<string, string>; command: string; warnings: string[]; data: string
   archive: string; filename: string; batch: number; updates: number | null
@@ -63,10 +63,11 @@ function Bundle({ result, edit }: { result: Recipe; edit: () => void }) {
   </div>
 }
 
-function Builder({ model, method, rows }: Preset) {
+function Builder({ model, method, rows, template, tuning: strategy }: Preset) {
   const preset = method && Object.hasOwn(methods, method) ? method : "sft"
   const [values, setValues] = useState<Record<string, string>>({
-    model: model || modelExample, method: preset, tuning: "lora", template: model && model !== modelExample ? "" : "qwen3_nothink",
+    model: model || modelExample, method: preset, tuning: strategy ?? "lora",
+    template: template ?? (model && model !== modelExample ? "" : "qwen3_nothink"),
     revision: "main", devices: "1", microBatch: "1", accumulation: "8", rows: rows ? String(rows) : "",
     length: "2048", epochs: "1", seed: "42", scheduler: "cosine", precision: "bf16", warmup: "0.1",
     rank: "8", alpha: "16", dropout: "0", target: "all", beta: "0.1", gamma: "0.5", smoothing: "0",
@@ -182,9 +183,9 @@ function Builder({ model, method, rows }: Preset) {
   </form>
 }
 
-export function TrainingRecipe(props: Preset) {
+export function TrainingRecipe({ label = "Build recipe", ...props }: Preset & { label?: string }) {
   return <Dialog>
-    <DialogTrigger asChild><Button type="button" variant="outline" size="sm"><FileCog />Build recipe</Button></DialogTrigger>
+    <DialogTrigger asChild><Button type="button" variant="outline" size="sm"><FileCog />{label}</Button></DialogTrigger>
     <DialogContent className="sm:max-w-3xl">
       <DialogHeader>
         <DialogTitle>Build a training recipe</DialogTitle>

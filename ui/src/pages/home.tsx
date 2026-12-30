@@ -11,6 +11,7 @@ import { call, going, useAction, useCall, type Project, type Run } from "@/api"
 import { Button } from "@/components/ui/button"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { cn } from "@/lib/utils"
+import { HomeChat } from "@/parts/home-chat"
 import { TrainingRecipe } from "@/parts/training-recipe"
 import { trainingStep } from "@/lib/training"
 import { ago } from "@/lib/words"
@@ -210,6 +211,7 @@ export function TrainingHome({ project, runs }: { project: string | null; runs?:
     <TrainingRecipe />
   </div>
   return <div className={cn("@container mx-auto grid w-full max-w-[49rem] grid-cols-1 gap-6", current ? "max-w-workspace" : "min-h-[calc(100dvh-var(--bar-height)-4rem)] content-center")}>
+    {!windows && <HomeChat project={project} runs={runs} />}
     {current ? <header className="flex flex-wrap items-center justify-between gap-2">
       <h1 className="text-page font-semibold tracking-tight">Post-training</h1>
       {trainingActions}

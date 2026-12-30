@@ -6,6 +6,7 @@ import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { fileURLToPath } from "node:url"
 import { chromium } from "playwright"
+import { checkHomeChat } from "./home-chat-checks.mjs"
 
 const root = fileURLToPath(new URL("../", import.meta.url))
 const place = realpathSync(mkdtempSync(join(tmpdir(), "bluefold-home-")))
@@ -64,6 +65,7 @@ try {
   await main.getByRole("region", { name: "GPU profiling" }).waitFor()
   assert.equal(await button("Open sample project").count(), 0)
   await shot("workbench")
+  await checkHomeChat({ browser, root, address, env })
   await narrow("workbench-narrow")
   await page.emulateMedia({ colorScheme: "dark" })
   await page.waitForSelector("html.dark")

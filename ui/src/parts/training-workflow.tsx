@@ -93,10 +93,12 @@ function Coach({ source, packet, baseline, close }: { source: Source; packet: Pa
   </Dialog>
 }
 
-function NewTrial({ source, trial, options, preset, proposed }: {
+export function NewTrial({ source, trial, options, preset, proposed, onClose }: {
   source: Source; trial: TrainingReport["trial"]; options: TrialOptions; preset?: Change; proposed?: boolean
+  /** Home provides its own trigger to refresh the source before opening this dialog. */
+  onClose?: () => void
 }) {
-  const [open, setOpen] = useState(false)
+  const [open, setOpen] = useState(!!onClose)
   const initial = preset ?? trial
   const [key, pick] = useState(initial?.setting ?? "maxSteps")
   const [text, edit] = useState(initial ? String(initial.after) : "")
@@ -110,10 +112,10 @@ function NewTrial({ source, trial, options, preset, proposed }: {
     go("runs", made.run)
   })
   return <>
-    <Button size="sm" variant={trial || proposed ? "default" : "outline"} onClick={() => { action.clear(); setOpen(true) }}>
+    {!onClose && <Button size="sm" variant={trial || proposed ? "default" : "outline"} onClick={() => { action.clear(); setOpen(true) }}>
       <FlaskConical />{proposed ? "Review proposed trial" : preset ? "Review suggested change" : trial ? "Review trial" : "Plan a trial"}
-    </Button>
-    <Dialog open={open} onOpenChange={setOpen}>
+    </Button>}
+    <Dialog open={open} onOpenChange={next => { setOpen(next); if (!next) onClose?.() }}>
       <DialogContent>
         <DialogHeader><DialogTitle>Draft one change from {source.run}</DialogTitle>
           <DialogDescription>Keep the base model, data splits, seed and all other settings. Start training separately after you review the draft.</DialogDescription>

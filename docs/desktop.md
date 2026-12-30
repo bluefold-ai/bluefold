@@ -138,6 +138,17 @@ In **Agent**, the **Improvement** group follows four stages. **Evaluate** scores
 
 The [Research library](research.md) and [reading positions](research.md#read-a-paper) are shared across projects in the same Yoomi home.
 
+### Ask Yoomi
+
+Open **Post-training → Home** to ask about training or inference. On Windows, [restart with WSL 2](#train-with-wsl-2) first. Choose one of the two sample questions to explore simulated data, or use **Add context** to select a training run or a recent completed benchmark from your project. You can also ask a question without attaching anything.
+
+1. Describe the decision you need to make. For example, ask “Which run kept the most previously correct answers?” or “Which concurrency level meets my latency target?”
+2. Press **Enter** to preview the request. **Shift+Enter** adds a line. Inspect the measurements and expand **Full request and available tools** to see the text that will be shared. Remove sensitive details from your question. Choose an agent and model, then approve and send. Your provider may charge for each turn.
+3. Check the agent’s interpretation against the local measurements. A lower training loss can coincide with worse validation results. A faster endpoint can lose a correct answer. A local tool runs after the agent replies. Choose **Ask about this result** to prepare a follow-up that includes its summary.
+4. Ask a follow-up or review a suggested change. To draft a recipe, include the exact model ID and chat template. For a concurrency test, review the proposed levels and select both endpoints in the benchmark editor. Saving a trial draft and starting a job each require a separate action.
+
+Home keeps up to 12 turns in memory while the page is open. Each new preview includes up to three previous turns and their local tool summaries. **New chat**, changing context, changing projects or leaving Home clears the conversation. Use **Copy experiment brief** before moving to another workspace. [Agent usage](#usage) is recorded separately.
+
 ### Quick open
 
 Press `⌘K` on macOS or `Ctrl+K` on Windows and Linux. Type a page name, case ID, experiment title, run name or research question. Choose a category to browse without typing. Use ↑ and ↓ to select a result, Enter to open it and Esc to close. Searching stays on your computer. Opening a result never starts a job.

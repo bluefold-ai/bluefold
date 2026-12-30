@@ -9,7 +9,7 @@ import { Input } from "@/components/ui/input"
 import { PageHeader, SectionHeader } from "@/components/ui/page-header"
 import { Progress } from "@/components/ui/progress"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { clearSweep, currentSweep, observedEndpoint, proposedLevels, type SweepSuggestion } from "@/lib/diagnosis-sweep"
+import { clearSweep, currentSweep, observedEndpoint, proposedLevels, type SweepDraft } from "@/lib/diagnosis-sweep"
 import { cn } from "@/lib/utils"
 import { count } from "@/lib/words"
 import { BenchmarkResults, type Summary } from "@/parts/benchmark-results"
@@ -217,14 +217,17 @@ function Review({ project, config, preview, edit, method }: {
   </>
 }
 
-function SweepBrief({ suggestion }: { suggestion: SweepSuggestion }) {
-  return <section aria-label="Experiment from Live monitor" className="grid min-w-0 gap-1.5 border-l-2 border-chart-4 pl-3 leading-5">
-    <h2 className="font-medium">Live monitor · {suggestion.title}</h2>
-    <p>{suggestion.evidence} · {suggestion.experiment}</p>
+function SweepBrief({ suggestion }: { suggestion: SweepDraft }) {
+  const home = suggestion.source === "home"
+  const source = home ? "Ask Yoomi" : "Live monitor"
+  return <section aria-label={"Experiment from " + source} className="grid min-w-0 gap-1.5 border-l-2 border-chart-4 pl-3 leading-5">
+    <h2 className="font-medium">{source} · {home ? "Proposed " + suggestion.goal + " test · Concurrency " + suggestion.levels.join(" → ") : suggestion.title}</h2>
+    <p>{!home && suggestion.evidence + " · "}{suggestion.experiment}</p>
     <p className="text-xs text-muted-foreground">Check · {suggestion.guardrail}</p>
-    {suggestion.gpuReference && <p className="text-xs text-muted-foreground">Enable Sample NVIDIA GPUs on the matched endpoint to check the host GPU on a repeat. Sampling covers the entire device.
+    {!home && suggestion.gpuReference && <p className="text-xs text-muted-foreground">Enable Sample NVIDIA GPUs on the matched endpoint to check the host GPU on a repeat. Sampling covers the entire device.
       {suggestion.gpuHypothesis && " Yoomi will compare the lowest and highest loads in both sweeps to check whether the predicted pattern repeats."}</p>}
-    <p className="text-xs text-muted-foreground">{suggestion.tp ?
+    <p className="text-xs text-muted-foreground">{home ?
+      "Choose both endpoints and review the workload and limits. Only the goal and concurrency levels carry over from chat." : suggestion.tp ?
       "Use two existing endpoints with the same model and different tensor parallel settings. Yoomi cannot change or validate worker placement. Inspect both endpoints at each matched load, then repeat with Verify recommendation." :
       "This sweep varies client concurrency only. Compare graded requests at each load, then use Verify recommendation to repeat the sweep. Server settings stay unchanged."}</p>
   </section>
@@ -240,9 +243,10 @@ function destinationKey(target: Destination, options: Options) {
   return host && "ssh://" + host + ":" + target.port
 }
 
-function initial(options: Options, optimize: boolean, suggestion?: SweepSuggestion): Config {
+function initial(options: Options, optimize: boolean, suggestion?: SweepDraft): Config {
   const servers = options.servers.filter(s => s.ready)
   const side = (index: number): Side => {
+    if (suggestion?.source === "home") return { target: { server: "" }, maxTokens: 64, temperature: 0 }
     if (suggestion?.tp) return {
       target: index ? { server: "" } : observedEndpoint(suggestion, options), maxTokens: 64, temperature: 0,
       servingNote: tpNote(index ? suggestion.tp.after : suggestion.tp.before),
@@ -255,17 +259,21 @@ function initial(options: Options, optimize: boolean, suggestion?: SweepSuggesti
     const target = selected ? { server: selected.id } : { computer: options.computers[0].name, port: 8000, model: "" }
     return { target, maxTokens: 64, temperature: 0 }
   }
-  return { before: side(0), after: side(1), version: null, repeats: 1, concurrency: 1, warmup: 1, timeout: 60,
-    ...(optimize && { optimization: suggestion ? { ...defaultPlan, levels: proposedLevels(suggestion), goal: suggestion.goal,
-      stream: suggestion.goal === "latency" } : defaultPlan }) }
+  const plan = suggestion?.source === "home"
+    ? { ...defaultPlan, levels: suggestion.levels, goal: suggestion.goal }
+    : suggestion ? { ...defaultPlan, levels: proposedLevels(suggestion), goal: suggestion.goal, stream: suggestion.goal === "latency" }
+    : defaultPlan
+  return { before: side(0), after: side(1), version: null, repeats: 1, concurrency: plan.levels[0], warmup: 1, timeout: 60,
+    ...(optimize && { optimization: plan }) }
 }
 
 function Setup({ project, options, copy, optimize, suggestion }: {
-  project: string; options: Options; copy?: Config; optimize: boolean; suggestion?: SweepSuggestion
+  project: string; options: Options; copy?: Config; optimize: boolean; suggestion?: SweepDraft
 }) {
   const [config, set] = useState<Config>(() => copy ? { ...copy, confirmOf: undefined, refineOf: undefined, gpuReference: undefined, gpuHypothesis: undefined, gpuSignals: undefined } : initial(options, optimize, suggestion))
-  const tp = suggestion?.tp
-  const shared = !!suggestion && !tp
+  const live = suggestion?.source === "home" ? undefined : suggestion
+  const tp = live?.tp
+  const shared = !!live && !tp
   const fields = shared ? (["before"] as const) : sides
   const label = (key: keyof typeof titles) => shared ? "Shared" : titles[key]
   const [preview, show] = useState<{ packet: Preview; config: Config }>()
@@ -297,11 +305,11 @@ function Setup({ project, options, copy, optimize, suggestion }: {
     set({ ...config, ...patch })
   }
   function changePlan(optimization: Plan) {
-    const match = suggestion && observedEndpoint(suggestion, options)
+    const match = live && observedEndpoint(live, options)
     const sameTarget = match && JSON.stringify(match) === JSON.stringify(before.target)
-    const gpuReference = optimization.gpu && sameTarget ? suggestion?.gpuReference : undefined
+    const gpuReference = optimization.gpu && sameTarget ? live?.gpuReference : undefined
     update({ optimization, concurrency: optimization.levels[0] ?? 1,
-      gpuReference, gpuSignals: gpuReference ? suggestion?.gpuSignals : undefined, gpuHypothesis: gpuReference ? suggestion?.gpuHypothesis : undefined })
+      gpuReference, gpuSignals: gpuReference ? live?.gpuSignals : undefined, gpuHypothesis: gpuReference ? live?.gpuHypothesis : undefined })
   }
   function change(key: keyof typeof titles, patch: Partial<Side>) {
     // Consent to host-wide monitoring does not carry over to a different endpoint.
@@ -341,7 +349,7 @@ function Setup({ project, options, copy, optimize, suggestion }: {
         <OptimizationSetup plan={plan} update={changePlan} hosts={hosts} />
       </fieldset>}
       <fieldset className={section} disabled={action.going}>
-        <SectionHeader title={shared ? "Shared endpoint" : "Endpoints"} actions={!suggestion && <Button variant="ghost" size="sm" type="button"
+        <SectionHeader title={shared ? "Shared endpoint" : "Endpoints"} actions={!live && <Button variant="ghost" size="sm" type="button"
           onClick={() => update({ before: after, after: before })}><ArrowLeftRight />Swap endpoints</Button>} />
         <div className={"grid min-w-0 grid-cols-1 gap-4 @2xl:gap-y-2 " + (plan ?
           "@2xl:grid-cols-[6rem_minmax(0,2fr)_repeat(3,minmax(0,1fr))]" :
@@ -354,7 +362,8 @@ function Setup({ project, options, copy, optimize, suggestion }: {
         {tp && <p className="text-xs text-muted-foreground">Baseline TP {tp.before} · Candidate TP {tp.after}. Output limit, temperature and quantization labels are linked across both endpoints.</p>}
         {duplicate && <p className="text-warning">Select a separate endpoint for the candidate tensor parallel setting.</p>}
         {missing && <p className="text-warning">{tp ?
-          "Choose two running endpoints. The candidate is never selected automatically." : suggestion ?
+          "Choose two running endpoints. The candidate is never selected automatically." : suggestion?.source === "home" ?
+          "Choose a baseline and a candidate endpoint to preview requests." : live ?
           "Choose the monitored server or SSH computer. No unique ready profile matched the connection." :
           "An endpoint is missing or unavailable. Choose a configured endpoint for each side."}</p>}
         {ssh && <p className="text-xs text-muted-foreground">Yoomi opens a temporary SSH tunnel to a running chat server on the remote computer. Enter only the name of a local key variable. Never paste a secret.</p>}
@@ -420,7 +429,7 @@ function Setup({ project, options, copy, optimize, suggestion }: {
         <p className="text-xs text-muted-foreground">Repeats per case · Warmup per endpoint{plan && " and level"} · Timeout in seconds per request</p>
         {invalidLevels && <p className="text-warning">Choose at least two levels within the workload size. Each level needs that many distinct cases.</p>}
         {over && <p className="text-warning">Use at most 100 cases and 500 requests including warmups.</p>}
-        {same && !suggestion && <p>Both sides use the same settings. This tests repeatability.</p>}
+        {same && (!suggestion || suggestion.source === "home" && !missing) && <p>Both sides use the same settings. This tests repeatability.</p>}
         {suggestion && (version == null || selected?.sample) && <p className="text-xs text-muted-foreground">This sample tests the setup. Select a recorded workload to evaluate your own cases.</p>}
       </fieldset>
       <ProblemNote problem={action.problem} />
@@ -461,7 +470,7 @@ function Example() {
   </>
 }
 
-function Create({ project, copyId, optimize, suggestion }: { project: string; copyId?: string; optimize: boolean; suggestion?: SweepSuggestion }) {
+function Create({ project, copyId, optimize, suggestion }: { project: string; copyId?: string; optimize: boolean; suggestion?: SweepDraft }) {
   const { data, problem, reload } = useCall<Options>("benchmark_options", { project })
   const copy = useCall<Result>(copyId ? "benchmark_result" : null, { project, id: copyId })
   if (problem || copy.problem) return <ProblemNote problem={problem ?? copy.problem}>

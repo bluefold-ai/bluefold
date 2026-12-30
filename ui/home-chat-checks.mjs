@@ -1,0 +1,117 @@
+// One isolated test agent. All preview, approval, tool dispatch and follow-up calls use the local API.
+import assert from "node:assert/strict"
+import { mkdirSync, writeFileSync } from "node:fs"
+import { join } from "node:path"
+
+export async function checkHomeChat({ browser, root, address, env }) {
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 }, reducedMotion: "reduce" })
+  const calls = [], errors = []
+  const program = join(env.HOME, "home-responder.py")
+  mkdirSync(env.BLUEFOLD_HOME, { recursive: true })
+  writeFileSync(join(env.BLUEFOLD_HOME, "agents.json"), JSON.stringify({
+    home_test: { name: "Home test", command: [join(root, ".venv/bin/python"), "-I", program] },
+  }))
+  writeFileSync(program, `import sys, json
+request = sys.stdin.read()
+tool, args = "none", {}
+if "Why that answer?" in request:
+    assert "RF-030" in request and "Which LoRA run" in request
+elif "Which LoRA run" in request:
+    assert "RF-030" not in request and "validation_rise" in request
+    tool = "compare_practice"
+elif "speed up inference" in request:
+    assert "RF-030" not in request and "Which LoRA run" not in request
+    tool, args = "rank_benchmark", {"goal": "goodput"}
+elif "Qwen/Qwen3-4B" in request:
+    tool, args = "training_recipe", dict(model="Qwen/Qwen3-4B", template="qwen3", method="sft", tuning="lora")
+else:
+    raise AssertionError("Unexpected request")
+print(json.dumps(dict(answer="Reviewed locally.", experiment="Change one setting.",
+                      verification="Keep correct answers.", action=dict(name=tool, **args))))
+`)
+  page.setDefaultTimeout(12000)
+  page.on("pageerror", error => errors.push(error.message))
+  await page.route("**/*", route => {
+    const request = route.request()
+    const url = new URL(request.url())
+    const method = url.pathname.slice(5)
+    if (url.origin !== new URL(address).origin || ["run_benchmark", "start", "draft_training_trial", "start_team"].includes(method)) {
+      errors.push(url.pathname)
+      return route.abort()
+    }
+    if (method === "agents") return route.fulfill({ json: [
+      {name: "Home test", id: "home_test", installed: true, signedIn: true, kind: "program", models: null},
+    ] })
+    if (method === "agent_preference") return route.fulfill({ json: { agent: "home_test", model: null, effort: null } })
+    if (method === "agent_choices") return route.fulfill({ json: null })
+    if (method === "ask_home_agent") calls.push(request.postDataJSON())
+    return route.continue()
+  })
+  try {
+    await page.goto(address)
+    const home = page.getByRole("region", { name: "Ask Yoomi" })
+    const button = name => home.getByRole("button", { name, exact: true })
+    const input = home.getByRole("textbox")
+    const approve = home.getByRole("checkbox")
+    const send = button("Send to agent")
+    async function sendOnce() {
+      await approve.waitFor()
+      assert.ok(await send.isDisabled() && !await approve.isChecked())
+      await approve.check()
+      await send.click()
+      await input.waitFor()
+      assert.ok(calls.at(-1).approved && calls.at(-1).agent === "home_test")
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390)
+    }
+    await button("Which LoRA run should I keep?").click()
+    await input.press("Shift+Enter")
+    assert.match(await input.inputValue(), /\n/)
+    await input.press("Enter")
+    await approve.check()
+    await button("Back to editing").click()
+    assert.equal(calls.length, 0)
+    await button("Preview request").click()
+    await sendOnce()
+    await home.getByText(/Simulated RF-030/).waitFor()
+    assert.equal(calls[0].run, "example")
+    assert.equal(calls[0].source, "training")
+    await button("Ask about this result").click()
+    assert.match(await input.inputValue(), /latest local result/)
+    assert.equal(calls.length, 1)
+    await input.fill("Why that answer?")
+    await input.press("Enter")
+    await sendOnce()
+    assert.equal(calls[1].history.length, 1)
+    assert.match(calls[1].history[0].result, /RF-030/)
+    await button("Choose context").click()
+    await page.getByRole("menuitem", { name: "Inference example" }).click()
+    assert.equal(await home.getByRole("log").count(), 0)
+    await input.fill("Can I speed up inference?")
+    await input.press("Enter")
+    await sendOnce()
+    await home.getByText(/Simulated sweep.*concurrency 3/).waitFor()
+    assert.deepEqual(calls[2].history, [])
+    await button("Review benchmark").waitFor()
+    await home.getByText("Compare loads").click()
+    assert.ok(await home.getByRole("table").last().isVisible())
+    await button("New chat").click()
+    await input.fill("Prepare SFT with Qwen/Qwen3-4B and template qwen3")
+    await input.press("Enter")
+    await sendOnce()
+    await button("Review recipe").click()
+    await page.getByRole("dialog").locator('input[value="Qwen/Qwen3-4B"]').waitFor()
+    await page.keyboard.press("Escape")
+    await button("New chat").click()
+    await button("Can I speed up inference without losing accuracy?").click()
+    await input.press("Enter")
+    await sendOnce()
+    await button("Review benchmark").click()
+    const draft = page.getByRole("region", { name: "Experiment from Ask Yoomi" })
+    await draft.getByText(/goodput test.*1 → 2 → 3 → 4/).waitFor()
+    assert.equal(new URL(page.url()).hash, "#/benchmark/optimize")
+    assert.equal(calls.length, 5)
+    assert.deepEqual(errors, [])
+  } finally {
+    await page.close()
+  }
+}

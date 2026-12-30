@@ -87,6 +87,7 @@ from .engine.project import Project
 from .experiments import experiment_preview, run_experiment
 from .flow_advisor import flow_agent_preview, review_flow
 from .gpu_hardware import gpu_architectures
+from .home_agent import ask_home_agent, home_agent_preview
 from .inference_experiments import (
     inference_comparison,
     inference_preview,
@@ -284,7 +285,7 @@ __all__ = [
     "archive_team", "save_team_file", "start_team", "team_check_history", "team_context", "team_control", "team_diff", "team_file",
     "team_files", "team_list", "team_patch", "team_status", "team_terminal", "team_plan", "team_preview", "team_refine",
     "project_experiments", "organize_experiment", "inference_versions", "inference_preview", "inference_comparison", "save_inference_comparison",
-    "flow_agent_preview", "review_flow",
+    "flow_agent_preview", "review_flow", "home_agent_preview", "ask_home_agent",
     "gpu_architectures", "review_metric_diagnosis", "inference_live_options", "inference_live_preview", "start_inference_live", "inference_live_sample", "stop_inference_live",
     "benchmark_advisor_preview", "review_benchmark", "benchmark_example", "benchmark_options", "benchmark_preview", "run_benchmark", "benchmark_result", "benchmark_case", "cancel_benchmark", "remove_benchmark", "recent_benchmarks", "review_optimization",
     "tool_inventory", "tool_support", "training_reward_columns", "inference_range", "inference_range_import", "inference_range_preview",
