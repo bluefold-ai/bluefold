@@ -51,6 +51,37 @@ async function checkGallery(gallery) {
   await checkSlide(0)
 }
 
+async function checkAgentTour(page) {
+  await page.locator('#inside [data-demo="#stability"]').click()
+  const testFix = page.locator('#inside figcaption a[href="#stability"]')
+  await testFix.click()
+  await page.locator("#stability[open] > summary").click()
+  await testFix.click()
+  await page.locator('[data-policy="retry"]').click()
+  assert.match(await page.locator("#evidence").innerText(), /22 of 24/)
+  await page.locator('[data-policy="unknown"]').click()
+  assert.match(await page.locator("#evidence").innerText(), /24 checks passed/)
+  assert.equal(await page.locator("#verdict").innerText(), "Incomplete evidence")
+  await page.locator('#stability a[href="#example"]').click()
+  const tour = page.locator("#example")
+  await tour.locator('.slide[data-step="1"] img').waitFor()
+  assert.equal(await page.locator('.paths [aria-current="location"]').getAttribute("href"), "#example")
+  assert(await page.locator(".paths").evaluate(el => el.scrollWidth <= el.clientWidth + 1))
+  for (const step of [1, 2, 3, 4]) {
+    if (step > 1) await tour.locator(".next").click()
+    const img = tour.locator(`.slide[data-step="${step}"] img`)
+    await img.waitFor()
+    const suffix = page.viewportSize().width <= 700 ? "-mobile" : ""
+    assert((await img.getAttribute("src")).endsWith(`/agents-${step}${suffix}.webp`))
+  }
+  await tour.locator(".next").click()
+  await tour.locator('.slide[data-step="1"] img').waitFor()
+  await page.locator('.paths a[href="#post-training"]').click()
+  assert(await tour.isHidden())
+  await page.locator('.paths a[href="#example"]').click()
+  assert(await tour.isVisible())
+}
+
 const engine = process.argv.includes("--webkit") ? webkit : chromium
 const browser = await engine.launch()
 try {
@@ -82,6 +113,7 @@ try {
     await checkCalculator(page, width)
     if ([320, 1204].includes(width)) {
       for (const gallery of galleries) await checkGallery(gallery)
+      await checkAgentTour(page)
     }
   }
   assert.deepEqual(errors, [])

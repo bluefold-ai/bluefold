@@ -99,6 +99,7 @@
             <li><a href="assets/slides/token-flow.webp" data-mobile="assets/slides/token-flow-mobile.webp" data-note="Follow a Qwen2.5 request from prefill to decode on a Modal T4. Timings come from a recorded GPU trace. Memory paths are schematic.">Token flow</a></li>
             <li><a href="assets/slides/gpu-layout.webp" data-mobile="assets/slides/gpu-layout-mobile.webp" data-note="Explore the 132 streaming multiprocessors in an NVIDIA H100 SXM. This reference diagram uses published hardware specifications.">GPU architecture</a></li>
             <li><a href="assets/slides/cuda-kernels.webp" data-note="Inspect one attention kernel among 28,700 CUDA launches recorded on a Modal T4, then ask an agent what to test.">CUDA kernels</a></li>
+            <li><a href="assets/slides/agents-1.webp" data-mobile="assets/slides/agent-trace-mobile.webp" data-demo="#stability" data-note="Both receipt lookups failed. The refund agent still said “settled.” Try another rule on eight simulated refunds.">Agent trace</a></li>
           </ol>
           <noscript>
             <a class="slide" href="assets/slides/agent-review.webp">
@@ -214,6 +215,7 @@
             <a href="#post-training" aria-current="location">Post-training</a>
             <a href="#inference">Inference</a>
             <a href="#profiling">Profiling</a>
+            <a href="#example">Agents</a>
           </div>
           <p class="tour-note">Product screenshots · Simulated data</p>
         </div>
@@ -269,6 +271,19 @@
               <li><a href="assets/slides/profiling-2.webp" data-mobile="assets/slides/profiling-2-mobile.webp" data-note="Only one request is confirmed within both limits of 400 ms total and 70 ms per output token.">Set two timing limits</a></li>
               <li><a href="assets/slides/profiling-3.webp" data-mobile="assets/slides/profiling-3-mobile.webp" data-note="Request 4 took 350 ms to produce its only token. Time per subsequent token is unavailable.">Check the first token</a></li>
               <li><a href="assets/slides/profiling-4.webp" data-mobile="assets/slides/profiling-4-mobile.webp" data-note="The server reports 280 ms in its queue. Check queueing before tuning the model.">Trace the server queue</a></li>
+            </ol>
+          </div>
+        </section>
+        <section id="example" class="path" aria-labelledby="agents-question">
+          <div class="case-copy">
+            <h3 id="agents-question">Why did the agent confirm a refund?</h3>
+            <p>Both receipt lookups failed. Should the agent retry or return <strong>unknown</strong>? Yoomi tests each rule on eight simulated refunds over three runs.</p>
+            <a class="guide" href="#stability">Compare both rules <span aria-hidden="true">↓</span></a>
+            <ol class="tour-steps">
+              <li><a href="assets/slides/agents-1.webp" data-mobile="assets/slides/agents-1-mobile.webp" data-note="The receipt service returned HTTP 503 twice. The agent still marked the refund as settled.">Replay both lookups</a></li>
+              <li><a href="assets/slides/agents-2.webp" data-mobile="assets/slides/agents-2-mobile.webp" data-note="When the receipt is missing, ask the agent to return “unknown.”">Test a fallback rule</a></li>
+              <li><a href="assets/slides/agents-3.webp" data-mobile="assets/slides/agents-3-mobile.webp" data-note="Yoomi tests the revised rule on the same eight simulated cases in three rounds.">Rerun the same cases</a></li>
+              <li><a href="assets/slides/agents-4.webp" data-mobile="assets/slides/agents-4-mobile.webp" data-note="All 24 checks pass in simulation. Try real requests before deciding whether to ship.">Review the evidence</a></li>
             </ol>
           </div>
         </section>
@@ -608,21 +623,7 @@
       </div>
     </details>
     <details id="optional">
-      <summary class="wrap">Optional tools · Evaluate an agent</summary>
-      <div class="wrap">
-        <section id="example" class="optional-tour" aria-labelledby="agents-question">
-          <div class="case-copy">
-            <h3 id="agents-question">Why did the agent confirm a refund?</h3>
-            <p>Both simulated receipt lookups failed. Yoomi tests a rule for missing receipts and checks the other cases for regressions.</p>
-            <ol class="tour-steps">
-              <li><a href="assets/slides/agents-1.webp" data-note="The receipt service returned HTTP 503 twice. The agent still marked the refund as settled.">Replay both lookups</a></li>
-              <li><a href="assets/slides/agents-2.webp" data-note="When the receipt is missing, ask the agent to return “unknown.”">Test a fallback rule</a></li>
-              <li><a href="assets/slides/agents-3.webp" data-note="Yoomi tests the revised rule on the same eight simulated cases in three rounds.">Rerun the same cases</a></li>
-              <li><a href="assets/slides/agents-4.webp" data-note="All 24 checks pass. Repeating eight cases still leaves other failures untested.">Review the evidence</a></li>
-            </ol>
-          </div>
-        </section>
-      </div>
+      <summary class="wrap">Agent evaluation · Compare versions and investigate regressions</summary>
     <section id="desktop" class="tint" aria-labelledby="workspace-title">
      <div class="wrap">
       <div class="section-head">
@@ -698,7 +699,10 @@
         <h2 id="study-title">Your agent passed once. <em>Will it pass again?</em></h2>
         <p>Compare two rules for missing receipts on the same eight simulated refunds. Which rule would you trust after three runs?</p>
         <p>Try it without installing Yoomi or connecting a model.</p>
-        <a href="https://github.com/yoomi-labs/yoomi/blob/main/docs/eval.md#try-a-fix-offline">Repeat the experiment in Yoomi <span aria-hidden="true">↗</span></a>
+        <div class="study-links">
+          <a href="#example">See the agent trace <span aria-hidden="true">↑</span></a>
+          <a href="https://github.com/yoomi-labs/yoomi/blob/main/docs/eval.md#try-a-fix-offline">Run it in Yoomi <span aria-hidden="true">↗</span></a>
+        </div>
       </div>
       <div class="demo app-frame" aria-labelledby="stability-heading" role="region">
         <div class="experiment">

@@ -248,7 +248,7 @@ def test_workspace_tour():
                 self.tabs.append(fields["href"])
             if fields.get("class") == "path":
                 self.panels.append(fields["id"])
-            if fields.get("class") in {"path", "optional-tour", "product-shots"}:
+            if fields.get("class") in {"path", "product-shots"}:
                 self.tour_section = fields["id"]
                 self.slides[self.tour_section] = []
             if tag == "a" and "data-note" in fields:
@@ -312,19 +312,21 @@ def test_workspace_tour():
         assert int.from_bytes(png[20:24], "big") == height
 
     base = "https://yoomi-labs.github.io/yoomi/"
-    assert tour.panels == ["post-training", "inference", "profiling"]
+    assert tour.panels == ["post-training", "inference", "profiling", "example"]
     assert tour.tabs == [f"#{panel}" for panel in tour.panels]
     for document in (readme, profile):
         links = [document.index(base + tab) for tab in [*tour.tabs, "#experiments"]]
         assert links == sorted(links)
     assert f"](docs/pictures/inference-debug.gif)]({base}#inference)" in readme
     assert (root / "docs/pictures/inference-debug.gif").read_bytes().startswith(b"GIF89a")
-    assert list(tour.slides) == ["inside", "routing-shots", "assistant-shots", *tour.panels, "example"]
+    assert list(tour.slides) == ["inside", "routing-shots", "assistant-shots", *tour.panels]
     shots = {
-        "inside": ["agent-review", "trial-results", "token-flow", "gpu-layout", "cuda-kernels"],
+        "inside": ["agent-review", "trial-results", "token-flow", "gpu-layout", "cuda-kernels", "agents-1"],
         "routing-shots": ["banking-review", "real-1", "real-2", "real-3"],
         "assistant-shots": ["real-4", "real-5", "real-6"],
     }
+    assert tour.slides["inside"][-1]["data-demo"] == "#stability"
+    assert f"](site/assets/slides/agents-1.webp)]({base}#example)" in readme
     for section, names in shots.items():
         assert [slide["href"] for slide in tour.slides[section]] == [f"assets/slides/{name}.webp" for name in names]
         for slide in tour.slides[section]:
@@ -339,7 +341,7 @@ def test_workspace_tour():
         assert len(tour.slides[panel]) == count
         for i, slide in enumerate(tour.slides[panel], 1):
             assert slide["href"] == f"assets/slides/{name}-{i}.webp"
-            if panel in {"post-training", "profiling"}:
+            if panel in {"post-training", "profiling", "example"}:
                 assert slide["data-mobile"] == f"assets/slides/{name}-{i}-mobile.webp"
             for src in {slide["href"], slide.get("data-mobile", slide["href"])}:
                 data = (root / "site" / src).read_bytes()

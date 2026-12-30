@@ -18,6 +18,7 @@ Use the source build of Yoomi with an isolated project. Keep account names and l
 | Trial results | **Compare runs → Practice results**. The 8-step trial fixed 10 questions and lost all 9 previously correct answers. Keep this 40-question example separate from Banking77. |
 | Token flow and CUDA kernels | **Inference flow → GPU trace / CUDA kernels**. The [bundled Modal T4 recordings](../remote-gpu.md#inspect-one-token-on-a-t4) use a synthetic prompt and real GPU timing measurements. Component paths are schematic. |
 | GPU architecture | **Live monitor → Explore GPU architectures**. The H100 SXM diagram shows the catalog entry with 132 SMs selected. |
+| Agent trace | **Monitor → RF-018 → Try a fix**. The [refund simulation](../../examples/agent-eval/) compares two fallback rules over three rounds. Retry passes 22/24 checks. Returning unknown passes 24/24. The separate version comparison uses one run per version. |
 | Banking77 | **Investigate with agent → Compare runs → Regressed**. The [recorded Codex proposal](../../examples/post-training/banking77/proposal.json) uses the 12-step baseline. The ticket comes from [PolyAI Banking77](https://huggingface.co/datasets/PolyAI/banking77), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). |
 | CLI assistant | **Regression → Compare answers → Diagnose**. We imported the 12 generated replies per mode. Only MLX measured first-token latency. The final screenshot shows a proposed change awaiting review. |
 
