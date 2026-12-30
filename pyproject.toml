@@ -5,7 +5,7 @@ build-backend = "hatchling.build"
 [project]
 name = "yoomi"
 version = "0.2.6"
-description = "An open-source agent for LLM post-training and inference optimization."
+description = "An open-source desktop agent for AI research, post-training, inference, and agent development."
 readme = "README.md"
 license = "Apache-2.0"
 license-files = ["LICENSE", "NOTICE", "THIRD_PARTY_NOTICES.md"]

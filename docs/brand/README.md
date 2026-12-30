@@ -1,8 +1,19 @@
 # Yoomi on GitHub
 
-Use **Fine-tune LLMs. Speed up inference.** on the banner and this description for both the organization and the repository.
+Use **Your personal agent for AI engineering.** on the banner, homepage and share images. Introduce Yoomi first. Codex and Claude Code are tools people can use inside Yoomi.
 
-> Yoomi is an open-source desktop agent that runs experiments with Codex or Claude Code.
+> Turn research into code, train models, speed up inference, and build agents with Yoomi.
+> It works with Codex and Claude Code, learning from your experiments to decide what to try next.
+
+**GitHub repository About**
+
+> Your personal agent for AI engineering. Turn papers into code, train models, optimize inference down to the GPU kernel, and build agents with Codex or Claude Code. Yoomi runs your evals and learns from past experiments.
+
+**Organization bio**
+
+> We build Yoomi, an open-source personal agent for AI engineering. It learns from your experiments to help you build better models and agents.
+
+Show what carries over when a user changes coding agents. [Experiment memory](../experiment-memory.md) uses saved results from the project to guide the next trial. Keep claims about learning tied to those records. Avoid implying that Yoomi continually retrains its own model.
 
 Follow the headline with the user's goal, the one change tested and the verdict on the same tasks. Name the model and hardware alongside any speed claim. Show regressions even when the score improves. Label simulations wherever they appear.
 

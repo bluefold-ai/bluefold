@@ -277,8 +277,8 @@ def test_workspace_tour():
     home = (root / "site/index.html").read_text(encoding="utf-8")
     tour.feed(home)
     readme = (root / "README.md").read_text(encoding="utf-8")
-    title = "Fine-tune LLMs. Speed up inference."
-    package_description = "An open-source agent for LLM post-training and inference optimization."
+    title = "Your personal agent for AI engineering."
+    package_description = "An open-source desktop agent for AI research, post-training, inference, and agent development."
     assert f"<title>Yoomi — {title}</title>" in home
     heading = home.split('<h1 id="headline">', 1)[1].split('</h1>', 1)[0]
     assert heading.replace("<span>", "").replace("</span>", "") == title
@@ -289,7 +289,7 @@ def test_workspace_tour():
     assert f'content="{title} {package_description}"' in (root / "ui/index.html").read_text(encoding="utf-8")
     assert json.loads((root / "desktop/package.json").read_text(encoding="utf-8"))["description"] == package_description
     assert (root / "site/icon.svg").read_bytes() == (root / "ui/public/icon.svg").read_bytes()
-    tagline = "Yoomi is an open-source desktop agent that runs experiments with Codex or Claude Code."
+    tagline = "Turn research into code, train models, speed up inference, and build agents with Yoomi."
     assert f'<meta name="description" content="{tagline}">' in home
     assert f'<meta property="og:description" content="{tagline}">' in home
     assert f"<p>{tagline}</p>" in home
@@ -298,6 +298,16 @@ def test_workspace_tour():
     assert 'src="docs/brand/readme.png"' in readme
     profile = (root / "docs/brand/organization.md").read_text(encoding="utf-8")
     assert title in profile and tagline in profile
+    promise = "It works with Codex and Claude Code, learning from your experiments to decide what to try next."
+    assert f'<p class="promise">{promise}</p>' in home
+    assert f'<p align="center">{promise}</p>' in readme
+    assert promise in profile
+    guidelines = (root / "docs/brand/README.md").read_text(encoding="utf-8")
+    assert all(line in guidelines for line in (title, tagline, promise))
+    assert f'<meta property="og:title" content="Yoomi — {title}">' in home
+    for document in (home, readme, profile):
+        assert "docs/experiment-memory.md" in document
+        assert "docs/kernel-profiling.md#compare-a-kernel-change" in document
     brand = (root / "ui/scripts/brand-assets.mjs").read_text(encoding="utf-8")
     assert title in brand and "site/assets/loop.svg" in brand and (root / "site/assets/loop.svg").is_file()
     for path, width, height in (

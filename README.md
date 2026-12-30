@@ -1,8 +1,9 @@
 <h1 align="center">
-  <a href="https://yoomi-labs.github.io/yoomi/"><img src="docs/brand/readme.png" width="100%" alt="Yoomi — Fine-tune LLMs. Speed up inference."></a>
+  <a href="https://yoomi-labs.github.io/yoomi/"><img src="docs/brand/readme.png" width="100%" alt="Yoomi — Your personal agent for AI engineering."></a>
 </h1>
 
-<p align="center">Yoomi is an open-source desktop agent that runs experiments with Codex or Claude Code.</p>
+<p align="center">Turn research into code, train models, speed up inference, and build agents with Yoomi.</p>
+<p align="center">It works with Codex and Claude Code, learning from your experiments to decide what to try next.</p>
 
 <p align="center">
   <strong><a href="#download-the-desktop-app">Download</a></strong>
@@ -12,9 +13,11 @@
    ·  <a href="CONTRIBUTING.md">Contribute</a>
 </p>
 
-Give Yoomi a goal and a GPU budget. Review the proposed change, run it locally or over SSH, then compare answers on the same tasks. You can also inspect existing logs and profiles or try offline examples without an account.
+**“Make my model faster without breaking a single answer.”** Give Yoomi a goal like this and a budget. It can [turn a paper into an experiment](docs/workflows.md#from-paper-to-experiment), [coordinate Codex and Claude Code](docs/connect.md#run-a-team-in-yoomi) on your code, and benchmark the change on your own workload. You review the diff and decide what to keep.
 
-## How Codex and Claude Code reviewed one training run
+**Your project remembers what worked.** Yoomi keeps your evals, failed cases, and run history together. Switch coding agents or upgrade models and you can still rerun the same checks. Yoomi uses [past results](docs/experiment-memory.md) to skip settings you already tried and suggest the next experiment.
+
+## Would you keep a model that scored higher?
 
 Codex proposed taking SmolLM2 from 4 training steps to 6. Claude Code reviewed the practice score and proposed 8 steps. Both required every previously correct answer to stay correct. Here's the recorded review in English.
 
@@ -31,7 +34,7 @@ The 8-step model scored **10/40, up from 9/40**. Yoomi compared the answers one 
 
 [![Yoomi shows prefill, decode, KV cache reuse and the time spent on token 12 in a recorded Qwen2.5 run on a Tesla T4.](site/assets/slides/token-flow.webp)](docs/remote-gpu.md#inspect-one-token-on-a-t4)
 
-Pick a token, inspect its layers and ask your agent which operation to investigate. The timing traces come from a Modal T4. The memory paths illustrate how the components connect.
+Pick a token, inspect its layers and ask Yoomi which operation to investigate. The timing traces come from a Modal T4. The memory paths illustrate how the components connect. With your own Nsight capture, [draft a kernel edit and compare the new launch](docs/kernel-profiling.md#compare-a-kernel-change) against the original.
 
 <details>
 <summary>Explore the H100 architecture and a recorded T4 kernel trace</summary>
@@ -64,6 +67,7 @@ We ran these projects from source with MLX on an Apple M4 Pro. Each includes a s
 | [Profiling](https://yoomi-labs.github.io/yoomi/#profiling) | [Inspect server queues and GPU activity](docs/remote-gpu.md#monitor-a-running-server), check [training memory](docs/training-hardware.md) or [analyze a CUDA kernel](docs/kernel-profiling.md) from an Nsight export. |
 | [Agents](https://yoomi-labs.github.io/yoomi/#example) | [Trace tool calls](docs/connect.md), test a fix on the same cases and [check for regressions in CI](examples/regression-ci/). |
 | [Experiments](https://yoomi-labs.github.io/yoomi/#experiments) | [Reopen saved runs](docs/desktop.md#experiments), inspect individual regressions and [plan the next trial](docs/experiment-memory.md). |
+| [Research](https://yoomi-labs.github.io/yoomi/#research) | [Read papers and engineering blogs](docs/research.md), follow citations, and turn a finding into a change you can test. |
 
 <a name="fine-tune-models"></a>
 

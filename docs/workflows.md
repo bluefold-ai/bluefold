@@ -20,7 +20,7 @@ Run [the current checkout](../README.md#command-line) to try the latest version 
 
 Use the switcher at the top of the sidebar to move between **Post-training**, **Inference** and **Agent**. Your project stays open. Use [**Experiments**](desktop.md#experiments) to pin a training run, reopen a benchmark or compare versions. The [experiment history](experiment-memory.md) can help you avoid repeating a trial.
 
-For an optional second opinion, [choose a reviewer](#work-manually-or-with-your-own-agent). You can always inspect the metrics and plan a trial yourself.
+[Give Yoomi a goal](connect.md#run-a-team-in-yoomi) and choose Codex or Claude Code to work on it. You can use both in the same project. [Carry earlier results into the next task](connect.md#from-a-finding-to-a-repeatable-result), review proposed changes and compare them against the same baseline. You can also [work manually](#work-manually-or-with-your-own-agent).
 
 ## Metrics → Diagnosis → Experiment → Verification
 
