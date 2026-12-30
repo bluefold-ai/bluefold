@@ -1,17 +1,27 @@
 <h1 align="center">
-  <a href="https://yoomi-labs.github.io/yoomi/"><img src="docs/brand/readme.png" width="100%" alt="Yoomi — Train better. Run faster."></a>
+  <a href="https://yoomi-labs.github.io/yoomi/"><img src="docs/brand/readme.png" width="100%" alt="Yoomi — Fine-tune LLMs. Speed up inference."></a>
 </h1>
 
-<p align="center">An open-source agent for LLM post-training and inference optimization.</p>
+<p align="center">Yoomi is an open-source desktop agent that runs experiments with Codex or Claude Code.</p>
 
 <p align="center">
   <strong><a href="#download-the-desktop-app">Download</a></strong>
-   ·  <a href="https://yoomi-labs.github.io/yoomi/#post-training">Watch the demo</a>
+   ·  <a href="https://yoomi-labs.github.io/yoomi/#runs">Explore real runs</a>
+   ·  <a href="https://yoomi-labs.github.io/yoomi/#post-training">Product tour</a>
    ·  <a href="docs/desktop.md">Docs</a>
    ·  <a href="CONTRIBUTING.md">Contribute</a>
 </p>
 
-Yoomi helps you plan fine-tuning runs, benchmark serving changes and find GPU bottlenecks. Open existing logs and profiles, or run experiments locally or over SSH. You can try the offline examples without an account.
+Give Yoomi a goal and a GPU budget. Review the proposed change, run it locally or over SSH, then compare answers on the same tasks. You can also inspect existing logs and profiles or try offline examples without an account.
+
+## Two experiments you can reproduce
+
+We ran these projects from source with MLX on an Apple M4 Pro. Each includes a script, recorded predictions and an offline check.
+
+- **[Fine-tune a ticket router](examples/post-training/banking77/).** Codex suggested doubling the training steps for SmolLM2. Yoomi measured **62/80 → 64/80** on the same Banking77 practice set. Nine fixes hid seven new mistakes, all transfer cancellations routed to refunds. We kept the baseline.
+- **[Speed up a CLI assistant](examples/inference/docs-assistant/).** Reusing a prompt cache cut Qwen2.5’s median time to first token from **109.3 ms to 12.5 ms** after a 104.4 ms cache build. Yoomi found the same three wrong answers in both runs. Neither met the 12/12 release requirement.
+
+## Try it on your project
 
 <a name="what-can-you-test"></a>
 

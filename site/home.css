@@ -26,7 +26,7 @@ nav .nav-download:hover,.primary:hover{color:#111;background:#dedfe2}
 .hero{padding-top:64px;background:radial-gradient(ellipse at 81% 44%,#13203366,transparent 51%)}
 .hero>.wrap{display:grid;grid-template-columns:minmax(0,.89fr) minmax(0,1.06fr);align-items:center;gap:6%;padding-block:clamp(42px,4.2vw,70px)}
 .hero h1,.case-copy h3{font-family:Plex,sans-serif;font-weight:530;letter-spacing:-.04em;text-wrap:balance}
-.hero h1{font-size:clamp(50px,6.2vw,86px);line-height:1.01}
+.hero h1{font-size:min(4.55vw,58px);line-height:1.08}
 .hero h1 span{display:block;color:var(--link)}
 .pitch>p{max-width:42ch;margin-top:22px;font-size:clamp(17px,1.45vw,20px);line-height:1.5;color:#e0e4ec}
 .pitch>p.promise{font-size:16px;line-height:1.55;margin-top:10px;color:#aeb4bf;max-width:48ch}
@@ -127,7 +127,7 @@ nav .nav-download:hover,.primary:hover{color:#111;background:#dedfe2}
 .actions .primary span{display:inline}
 .actions .tour-link{display:inline-flex;align-items:center;color:var(--ink);gap:8px;padding:0 16px;min-height:46px;border:1px solid #383d44;border-radius:8px;white-space:nowrap}
 .actions .tour-link:hover{border-color:#798391}
-.tour-link svg{color:var(--link)}
+.tour-link span{color:var(--link)}
 .tour-link:hover,.release-links a:hover{color:var(--link);text-decoration:none}
 .release-links{display:flex;align-items:center;gap:12px;margin-top:4px}
 .release-links a{display:inline-flex;align-items:center;gap:6px;min-height:40px;font-size:13px;color:var(--muted)}
@@ -286,14 +286,12 @@ nav .nav-download:hover,.primary:hover{color:#111;background:#dedfe2}
   .cases{padding:8px 12px 16px}
   .cases td,.cases th{padding:11px 6px}
   .detail{padding:20px}
-  .hero h1{font-size:6.6vw}
   .pitch>p.promise{font-size:15px}
   .actions .primary,.actions .tour-link{padding-inline:10px;font-size:14px}
 }
 @media(max-width:860px){
   .nav nav a[href="#community"]{display:none}
   .hero>.wrap{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:4%}
-  .nav nav a[href="#experiments"]{display:none}
   .demo-body{grid-template-columns:minmax(0,1fr)}
   .detail{padding:20px 25px}
   #back-to-cases{display:inline-flex;align-items:center;color:var(--link);min-height:44px;padding:0;margin-right:18px}
@@ -310,10 +308,11 @@ nav .nav-download:hover,.primary:hover{color:#111;background:#dedfe2}
   nav .nav-download:hover{background:none}
   .nav-download::before{content:"";position:absolute;inset:5px 0;z-index:-1;background:var(--ink);border-radius:8px}
   .nav nav a[href="#workflows"]{display:none}
+  .nav nav a[href="#labs"]{display:none}
   .hero{padding-top:57px}
   .hero>.wrap{display:block;position:relative;padding:28px 0 14px}
   .pitch{padding:0}
-  .hero h1{font-size:min(13.5vw,66px);line-height:1.02}
+  .hero h1{font-size:min(10vw,60px);line-height:1.06}
   .loss{margin:17px auto 12px;--chart-pad:16px}
   .pitch>p.promise{font-size:15px;max-width:45ch;margin-top:6px}
   .pitch>p{margin-top:15px;max-width:46ch}

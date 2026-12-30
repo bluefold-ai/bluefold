@@ -1,10 +1,15 @@
-[![Yoomi — Train better. Run faster.](https://raw.githubusercontent.com/yoomi-labs/yoomi/main/docs/brand/readme.png)](https://yoomi-labs.github.io/yoomi/)
+[![Yoomi — Fine-tune LLMs. Speed up inference.](https://raw.githubusercontent.com/yoomi-labs/yoomi/main/docs/brand/readme.png)](https://yoomi-labs.github.io/yoomi/)
 
-An open-source agent for LLM post-training and inference optimization.
+Yoomi is an open-source desktop agent that runs experiments with Codex or Claude Code.
 
 [Download for macOS, Windows or Linux](https://yoomi-labs.github.io/yoomi/#download) · [Source code](https://github.com/yoomi-labs/yoomi) · [Docs](https://github.com/yoomi-labs/yoomi/blob/main/docs/desktop.md) · [Contribute](https://github.com/yoomi-labs/yoomi/blob/main/CONTRIBUTING.md)
 
-## See Yoomi in action
+## Two experiments on Apple silicon
+
+- [Fine-tune a ticket router](https://yoomi-labs.github.io/yoomi/#banking77). Codex suggested more training. Yoomi found 9 fixes and 7 regressions on 80 practice tickets.
+- [Speed up a docs assistant](https://yoomi-labs.github.io/yoomi/#docs-assistant). A warm cache cut median time to first token from 109.3 to 12.5 ms. Both runs got the same 9 of 12 questions right.
+
+## Explore the app
 
 Fine-tune models and test serving configurations on your own hardware. Try these examples in your browser without a GPU or an account.
 

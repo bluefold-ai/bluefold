@@ -1,0 +1,706 @@
+{
+  "practice": {
+    "total": 80,
+    "paired": 80,
+    "before": 62,
+    "after": 64,
+    "fixed": 9,
+    "regressed": 7,
+    "failing": 9,
+    "retained": 55,
+    "capped": 0,
+    "unverified": 0
+  },
+  "loss": {
+    "before": 0.2066562094208267,
+    "after": 0.11942522729384816,
+    "delta": -0.08723098212697852
+  },
+  "comparable": true,
+  "changes": [
+    {
+      "key": "maxSteps",
+      "label": "Steps",
+      "before": 12,
+      "after": 24
+    }
+  ],
+  "responseCounts": {
+    "reference": {
+      "distinct": 4,
+      "mostFrequent": 20,
+      "blank": 0
+    },
+    "baseline": {
+      "distinct": 4,
+      "mostFrequent": 31,
+      "blank": 0
+    },
+    "candidate": {
+      "distinct": 4,
+      "mostFrequent": 30,
+      "blank": 0
+    }
+  },
+  "recommendation": {
+    "action": "revise",
+    "detail": "Review the regressions before trying another change."
+  },
+  "model": "HuggingFaceTB/SmolLM2-135M-Instruct",
+  "revision": "12fd25f77366fa6b3b4b768ec3050bf629380bac",
+  "trainer": "0.32.2",
+  "seed": 42,
+  "batch": 4,
+  "learningRate": 0.001,
+  "train": 320,
+  "categories": {
+    "card_arrival": "DELIVERY",
+    "change_pin": "PIN",
+    "cancel_transfer": "CANCEL",
+    "request_refund": "REFUND"
+  },
+  "outcomes": [
+    "retained",
+    "retained",
+    "fixed",
+    "fixed",
+    "retained",
+    "retained",
+    "retained",
+    "failing",
+    "retained",
+    "retained",
+    "retained",
+    "retained",
+    "retained",
+    "fixed",
+    "retained",
+    "retained",
+    "retained",
+    "retained",
+    "retained",
+    "failing",
+    "failing",
+    "retained",
+    "retained",
+    "retained",
+    "regressed",
+    "retained",
+    "retained",
+    "retained",
+    "retained",
+    "retained",
+    "retained",
+    "failing",
+    "retained",
+    "regressed",
+    "retained",
+    "fixed",
+    "retained",
+    "regressed",
+    "failing",
+    "fixed",
+    "retained",
+    "retained",
+    "fixed",
+    "retained",
+    "retained",
+    "retained",
+    "fixed",
+    "regressed",
+    "fixed",
+    "failing",
+    "regressed",
+    "retained",
+    "retained",
+    "failing",
+    "retained",
+    "retained",
+    "regressed",
+    "regressed",
+    "retained",
+    "failing",
+    "retained",
+    "retained",
+    "retained",
+    "retained",
+    "fixed",
+    "retained",
+    "retained",
+    "retained",
+    "retained",
+    "retained",
+    "retained",
+    "retained",
+    "retained",
+    "retained",
+    "retained",
+    "retained",
+    "retained",
+    "failing",
+    "retained",
+    "retained"
+  ],
+  "cases": [
+    {
+      "id": 1,
+      "expected": "DELIVERY",
+      "before": "DELIVERY",
+      "after": "DELIVERY",
+      "outcome": "retained"
+    },
+    {
+      "id": 2,
+      "expected": "DELIVERY",
+      "before": "DELIVERY",
+      "after": "DELIVERY",
+      "outcome": "retained"
+    },
+    {
+      "id": 3,
+      "expected": "REFUND",
+      "before": "CANCEL",
+      "after": "REFUND",
+      "outcome": "fixed"
+    },
+    {
+      "id": 4,
+      "expected": "REFUND",
+      "before": "DELIVERY",
+      "after": "REFUND",
+      "outcome": "fixed"
+    },
+    {
+      "id": 5,
+      "expected": "PIN",
+      "before": "PIN",
+      "after": "PIN",
+      "outcome": "retained"
+    },
+    {
+      "id": 6,
+      "expected": "CANCEL",
+      "before": "CANCEL",
+      "after": "CANCEL",
+      "outcome": "retained"
+    },
+    {
+      "id": 7,
+      "expected": "PIN",
+      "before": "PIN",
+      "after": "PIN",
+      "outcome": "retained"
+    },
+    {
+      "id": 8,
+      "expected": "CANCEL",
+      "before": "DELIVERY",
+      "after": "REFUND",
+      "outcome": "failing"
+    },
+    {
+      "id": 9,
+      "expected": "PIN",
+      "before": "PIN",
+      "after": "PIN",
+      "outcome": "retained"
+    },
+    {
+      "id": 10,
+      "expected": "DELIVERY",
+      "before": "DELIVERY",
+      "after": "DELIVERY",
+      "outcome": "retained"
+    },
+    {
+      "id": 11,
+      "expected": "PIN",
+      "before": "PIN",
+      "after": "PIN",
+      "outcome": "retained"
+    },
+    {
+      "id": 12,
+      "expected": "PIN",
+      "before": "PIN",
+      "after": "PIN",
+      "outcome": "retained"
+    },
+    {
+      "id": 13,
+      "expected": "PIN",
+      "before": "PIN",
+      "after": "PIN",
+      "outcome": "retained"
+    },
+    {
+      "id": 14,
+      "expected": "REFUND",
+      "before": "DELIVERY",
+      "after": "REFUND",
+      "outcome": "fixed"
+    },
+    {
+      "id": 15,
+      "expected": "REFUND",
+      "before": "REFUND",
+      "after": "REFUND",
+      "outcome": "retained"
+    },
+    {
+      "id": 16,
+      "expected": "PIN",
+      "before": "PIN",
+      "after": "PIN",
+      "outcome": "retained"
+    },
+    {
+      "id": 17,
+      "expected": "PIN",
+      "before": "PIN",
+      "after": "PIN",
+      "outcome": "retained"
+    },
+    {
+      "id": 18,
+      "expected": "DELIVERY",
+      "before": "DELIVERY",
+      "after": "DELIVERY",
+      "outcome": "retained"
+    },
+    {
+      "id": 19,
+      "expected": "DELIVERY",
+      "before": "DELIVERY",
+      "after": "DELIVERY",
+      "outcome": "retained"
+    },
+    {
+      "id": 20,
+      "expected": "CANCEL",
+      "before": "DELIVERY",
+      "after": "REFUND",
+      "outcome": "failing"
+    },
+    {
+      "id": 21,
+      "expected": "REFUND",
+      "before": "DELIVERY",
+      "after": "DELIVERY",
+      "outcome": "failing"
+    },
+    {
+      "id": 22,
+      "expected": "REFUND",
+      "before": "REFUND",
+      "after": "REFUND",
+      "outcome": "retained"
+    },
+    {
+      "id": 23,
+      "expected": "DELIVERY",
+      "before": "DELIVERY",
+      "after": "DELIVERY",
+      "outcome": "retained"
+    },
+    {
+      "id": 24,
+      "expected": "PIN",
+      "before": "PIN",
+      "after": "PIN",
+      "outcome": "retained"
+    },
+    {
+      "id": 25,
+      "expected": "CANCEL",
+      "before": "CANCEL",
+      "after": "REFUND",
+      "outcome": "regressed"
+    },
+    {
+      "id": 26,
+      "expected": "DELIVERY",
+      "before": "DELIVERY",
+      "after": "DELIVERY",
+      "outcome": "retained"
+    },
+    {
+      "id": 27,
+      "expected": "CANCEL",
+      "before": "CANCEL",
+      "after": "CANCEL",
+      "outcome": "retained"
+    },
+    {
+      "id": 28,
+      "expected": "CANCEL",
+      "before": "CANCEL",
+      "after": "CANCEL",
+      "outcome": "retained"
+    },
+    {
+      "id": 29,
+      "expected": "PIN",
+      "before": "PIN",
+      "after": "PIN",
+      "outcome": "retained"
+    },
+    {
+      "id": 30,
+      "expected": "REFUND",
+      "before": "REFUND",
+      "after": "REFUND",
+      "outcome": "retained"
+    },
+    {
+      "id": 31,
+      "expected": "CANCEL",
+      "before": "CANCEL",
+      "after": "CANCEL",
+      "outcome": "retained"
+    },
+    {
+      "id": 32,
+      "expected": "REFUND",
+      "before": "CANCEL",
+      "after": "CANCEL",
+      "outcome": "failing"
+    },
+    {
+      "id": 33,
+      "expected": "PIN",
+      "before": "PIN",
+      "after": "PIN",
+      "outcome": "retained"
+    },
+    {
+      "id": 34,
+      "expected": "CANCEL",
+      "before": "CANCEL",
+      "after": "REFUND",
+      "outcome": "regressed"
+    },
+    {
+      "id": 35,
+      "expected": "DELIVERY",
+      "before": "DELIVERY",
+      "after": "DELIVERY",
+      "outcome": "retained"
+    },
+    {
+      "id": 36,
+      "expected": "REFUND",
+      "before": "CANCEL",
+      "after": "REFUND",
+      "outcome": "fixed"
+    },
+    {
+      "id": 37,
+      "expected": "DELIVERY",
+      "before": "DELIVERY",
+      "after": "DELIVERY",
+      "outcome": "retained"
+    },
+    {
+      "id": 38,
+      "expected": "CANCEL",
+      "before": "CANCEL",
+      "after": "REFUND",
+      "outcome": "regressed"
+    },
+    {
+      "id": 39,
+      "expected": "CANCEL",
+      "before": "DELIVERY",
+      "after": "DELIVERY",
+      "outcome": "failing"
+    },
+    {
+      "id": 40,
+      "expected": "DELIVERY",
+      "before": "CANCEL",
+      "after": "DELIVERY",
+      "outcome": "fixed"
+    },
+    {
+      "id": 41,
+      "expected": "REFUND",
+      "before": "REFUND",
+      "after": "REFUND",
+      "outcome": "retained"
+    },
+    {
+      "id": 42,
+      "expected": "CANCEL",
+      "before": "CANCEL",
+      "after": "CANCEL",
+      "outcome": "retained"
+    },
+    {
+      "id": 43,
+      "expected": "REFUND",
+      "before": "DELIVERY",
+      "after": "REFUND",
+      "outcome": "fixed"
+    },
+    {
+      "id": 44,
+      "expected": "PIN",
+      "before": "PIN",
+      "after": "PIN",
+      "outcome": "retained"
+    },
+    {
+      "id": 45,
+      "expected": "DELIVERY",
+      "before": "DELIVERY",
+      "after": "DELIVERY",
+      "outcome": "retained"
+    },
+    {
+      "id": 46,
+      "expected": "REFUND",
+      "before": "REFUND",
+      "after": "REFUND",
+      "outcome": "retained"
+    },
+    {
+      "id": 47,
+      "expected": "REFUND",
+      "before": "CANCEL",
+      "after": "REFUND",
+      "outcome": "fixed"
+    },
+    {
+      "id": 48,
+      "expected": "CANCEL",
+      "before": "CANCEL",
+      "after": "REFUND",
+      "outcome": "regressed"
+    },
+    {
+      "id": 49,
+      "expected": "REFUND",
+      "before": "CANCEL",
+      "after": "REFUND",
+      "outcome": "fixed"
+    },
+    {
+      "id": 50,
+      "expected": "CANCEL",
+      "before": "DELIVERY",
+      "after": "REFUND",
+      "outcome": "failing"
+    },
+    {
+      "id": 51,
+      "expected": "CANCEL",
+      "before": "CANCEL",
+      "after": "REFUND",
+      "outcome": "regressed"
+    },
+    {
+      "id": 52,
+      "expected": "DELIVERY",
+      "before": "DELIVERY",
+      "after": "DELIVERY",
+      "outcome": "retained"
+    },
+    {
+      "id": 53,
+      "expected": "REFUND",
+      "before": "REFUND",
+      "after": "REFUND",
+      "outcome": "retained"
+    },
+    {
+      "id": 54,
+      "expected": "CANCEL",
+      "before": "DELIVERY",
+      "after": "DELIVERY",
+      "outcome": "failing"
+    },
+    {
+      "id": 55,
+      "expected": "DELIVERY",
+      "before": "DELIVERY",
+      "after": "DELIVERY",
+      "outcome": "retained"
+    },
+    {
+      "id": 56,
+      "expected": "PIN",
+      "before": "PIN",
+      "after": "PIN",
+      "outcome": "retained"
+    },
+    {
+      "id": 57,
+      "expected": "CANCEL",
+      "before": "CANCEL",
+      "after": "REFUND",
+      "outcome": "regressed"
+    },
+    {
+      "id": 58,
+      "expected": "CANCEL",
+      "before": "CANCEL",
+      "after": "REFUND",
+      "outcome": "regressed"
+    },
+    {
+      "id": 59,
+      "expected": "REFUND",
+      "before": "REFUND",
+      "after": "REFUND",
+      "outcome": "retained"
+    },
+    {
+      "id": 60,
+      "expected": "CANCEL",
+      "before": "DELIVERY",
+      "after": "REFUND",
+      "outcome": "failing"
+    },
+    {
+      "id": 61,
+      "expected": "DELIVERY",
+      "before": "DELIVERY",
+      "after": "DELIVERY",
+      "outcome": "retained"
+    },
+    {
+      "id": 62,
+      "expected": "DELIVERY",
+      "before": "DELIVERY",
+      "after": "DELIVERY",
+      "outcome": "retained"
+    },
+    {
+      "id": 63,
+      "expected": "DELIVERY",
+      "before": "DELIVERY",
+      "after": "DELIVERY",
+      "outcome": "retained"
+    },
+    {
+      "id": 64,
+      "expected": "PIN",
+      "before": "PIN",
+      "after": "PIN",
+      "outcome": "retained"
+    },
+    {
+      "id": 65,
+      "expected": "REFUND",
+      "before": "DELIVERY",
+      "after": "REFUND",
+      "outcome": "fixed"
+    },
+    {
+      "id": 66,
+      "expected": "CANCEL",
+      "before": "CANCEL",
+      "after": "CANCEL",
+      "outcome": "retained"
+    },
+    {
+      "id": 67,
+      "expected": "CANCEL",
+      "before": "CANCEL",
+      "after": "CANCEL",
+      "outcome": "retained"
+    },
+    {
+      "id": 68,
+      "expected": "DELIVERY",
+      "before": "DELIVERY",
+      "after": "DELIVERY",
+      "outcome": "retained"
+    },
+    {
+      "id": 69,
+      "expected": "REFUND",
+      "before": "REFUND",
+      "after": "REFUND",
+      "outcome": "retained"
+    },
+    {
+      "id": 70,
+      "expected": "DELIVERY",
+      "before": "DELIVERY",
+      "after": "DELIVERY",
+      "outcome": "retained"
+    },
+    {
+      "id": 71,
+      "expected": "REFUND",
+      "before": "REFUND",
+      "after": "REFUND",
+      "outcome": "retained"
+    },
+    {
+      "id": 72,
+      "expected": "PIN",
+      "before": "PIN",
+      "after": "PIN",
+      "outcome": "retained"
+    },
+    {
+      "id": 73,
+      "expected": "PIN",
+      "before": "PIN",
+      "after": "PIN",
+      "outcome": "retained"
+    },
+    {
+      "id": 74,
+      "expected": "PIN",
+      "before": "PIN",
+      "after": "PIN",
+      "outcome": "retained"
+    },
+    {
+      "id": 75,
+      "expected": "DELIVERY",
+      "before": "DELIVERY",
+      "after": "DELIVERY",
+      "outcome": "retained"
+    },
+    {
+      "id": 76,
+      "expected": "PIN",
+      "before": "PIN",
+      "after": "PIN",
+      "outcome": "retained"
+    },
+    {
+      "id": 77,
+      "expected": "PIN",
+      "before": "PIN",
+      "after": "PIN",
+      "outcome": "retained"
+    },
+    {
+      "id": 78,
+      "expected": "PIN",
+      "before": "DELIVERY",
+      "after": "REFUND",
+      "outcome": "failing"
+    },
+    {
+      "id": 79,
+      "expected": "DELIVERY",
+      "before": "DELIVERY",
+      "after": "DELIVERY",
+      "outcome": "retained"
+    },
+    {
+      "id": 80,
+      "expected": "REFUND",
+      "before": "REFUND",
+      "after": "REFUND",
+      "outcome": "retained"
+    }
+  ]
+}

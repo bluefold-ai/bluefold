@@ -1,8 +1,12 @@
 # Yoomi on GitHub
 
-Use **Train better. Run faster.** on the banner and this description for both the organization and the repository.
+Use **Fine-tune LLMs. Speed up inference.** on the banner and this description for both the organization and the repository.
 
-> An open-source agent for LLM post-training and inference optimization.
+> Yoomi is an open-source desktop agent that runs experiments with Codex or Claude Code.
+
+Follow the headline with the user's goal, the one change tested and the verdict on the same tasks. Name the model and hardware alongside any speed claim. Show regressions even when the score improves. Label simulations wherever they appear.
+
+The [Banking77 trial](../../examples/post-training/banking77/) and [CLI assistant benchmark](../../examples/inference/docs-assistant/) supply the homepage examples. The site serves a copy of each recording in `site/assets/runs/` so readers can download exactly what the charts use. After replacing a recording, update its summary and run `pytest tests/test_site.py` to check the numbers and file copies.
 
 | Surface | Source |
 | --- | --- |

@@ -127,6 +127,54 @@ def test_inference_recording_and_local_experiment():
         assert f"{median(times):.1f} ms" in home
 
 
+def test_homepage_measured_runs():
+    """Rescore both downloads offline, then check the numbers and verdicts a visitor sees."""
+    import sys
+
+    root = Path(__file__).resolve().parents[1]
+    home = (root / "site/index.html").read_text(encoding="utf-8")
+    readme = (root / "README.md").read_text(encoding="utf-8")
+
+    def recording(path, script):
+        example = root / "examples" / path
+        link = f"assets/runs/{example.name}.json"
+        download = root / "site" / link
+        assert f'href="{link}" download' in home
+        assert f"/tree/main/examples/{path}" in home
+        assert f"](examples/{path}/)" in readme
+        assert download.read_bytes() == (example / "results.json").read_bytes()
+        subprocess.run([sys.executable, str(example / script), "--check", str(download)],
+                       cwd=root, check=True, timeout=30)
+        return json.loads(download.read_text(encoding="utf-8"))
+
+    training = recording("post-training/banking77", "run.py")
+    practice = training["practice"]
+    advice = json.loads((root / "examples/post-training/banking77/proposal.json").read_text(encoding="utf-8"))
+    assert advice["agent"] == "codex" and advice["input"]["source"] == "training"
+    assert advice["proposal"]["setting"] == "maxSteps" and advice["proposal"]["value"] == 24
+    assert "Codex proposed 24 steps." in home
+    assert training["recommendation"]["action"] == "revise"
+    assert [(item["key"], item["before"], item["after"]) for item in training["changes"]] == [("maxSteps", 12, 24)]
+    assert f'{practice["before"]} <span>→</span> {practice["after"]}</strong> correct out of {practice["total"]}' in home
+    assert f'{practice["before"]}/80 → {practice["after"]}/80' in readme
+    for outcome, label in (("retained", "still right"), ("fixed", "fixed"),
+                           ("regressed", "new errors"), ("failing", "still wrong")):
+        assert f'class="{outcome}">{practice[outcome]} {label}' in home
+    broken = [row for row in training["cases"] if row["outcome"] == "regressed"]
+    assert len(broken) == 7 and all(row["expected"] == "CANCEL" and row["after"] == "REFUND" for row in broken)
+
+    inference = recording("inference/docs-assistant", "bench.py")
+    stats = inference["summary"]
+    assert inference["chip"] == "Apple M4 Pro" and inference["prefix_tokens"] == 834
+    assert inference["rounds"] == 3 and len(inference["rows"]) == stats["same_ids"] == 12
+    assert all(row["full_answer"] == row["reuse_answer"] for row in inference["rows"])
+    assert stats["full_correct"] == stats["reuse_correct"] == 9
+    assert inference["yoomi_regression"]["status"] == "failed"
+    before, after = (f'{stats[mode + "_median_ms"]:.1f}' for mode in ("full", "reuse"))
+    assert f"{before} <span>→</span> {after} ms" in home and f"{before} ms to {after} ms" in readme
+    assert all(f'{inference["prefix_build_ms"]:.1f} ms' in page for page in (home, readme))
+
+
 def test_workbench_examples():
     """Bind the interactive training plot, estimated prefix totals and profiling demo to their source data."""
     import re
@@ -229,18 +277,19 @@ def test_workspace_tour():
     home = (root / "site/index.html").read_text(encoding="utf-8")
     tour.feed(home)
     readme = (root / "README.md").read_text(encoding="utf-8")
-    title = "Train better. Run faster."
-    tagline = "An open-source agent for LLM post-training and inference optimization."
+    title = "Fine-tune LLMs. Speed up inference."
+    package_description = "An open-source agent for LLM post-training and inference optimization."
     assert f"<title>Yoomi — {title}</title>" in home
     heading = home.split('<h1 id="headline">', 1)[1].split('</h1>', 1)[0]
     assert heading.replace("<span>", "").replace("</span>", "") == title
-    assert f"{title} {tagline}" in (root / "bluefold/cli.py").read_text(encoding="utf-8")
-    assert tagline in (root / "pyproject.toml").read_text(encoding="utf-8")
+    assert f"{title} {package_description}" in (root / "bluefold/cli.py").read_text(encoding="utf-8")
+    assert package_description in (root / "pyproject.toml").read_text(encoding="utf-8")
     workbench = (root / "ui/src/pages/home.tsx").read_text(encoding="utf-8")
     assert all(term in workbench for term in ("Post-training", "Inference", "GPU profiling", "View experiments"))
-    assert f'content="{title} {tagline}"' in (root / "ui/index.html").read_text(encoding="utf-8")
-    assert json.loads((root / "desktop/package.json").read_text(encoding="utf-8"))["description"] == tagline
+    assert f'content="{title} {package_description}"' in (root / "ui/index.html").read_text(encoding="utf-8")
+    assert json.loads((root / "desktop/package.json").read_text(encoding="utf-8"))["description"] == package_description
     assert (root / "site/icon.svg").read_bytes() == (root / "ui/public/icon.svg").read_bytes()
+    tagline = "Yoomi is an open-source desktop agent that runs experiments with Codex or Claude Code."
     assert f'<meta name="description" content="{tagline}">' in home
     assert f'<meta property="og:description" content="{tagline}">' in home
     assert f"<p>{tagline}</p>" in home
