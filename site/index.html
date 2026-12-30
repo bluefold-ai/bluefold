@@ -79,7 +79,7 @@
           <dialog id="install" aria-labelledby="install-title" aria-describedby="install-note">
             <form method="dialog"><button aria-label="Close installer list">×</button></form>
             <h2 id="install-title">Download Yoomi</h2>
-            <p id="install-note">Yoomi 0.2.7 · Full installer. Quit Yoomi or Bluefold before installing. Then choose Post-training or Inference in the sidebar.</p>
+            <p id="install-note">Yoomi 0.2.8 · Full installer. Quit Yoomi or Bluefold before installing. Open Home to ask a question or try an offline example.</p>
             <div id="install-links"></div>
             <a href="#download">All downloads and checksums →</a>
           </dialog>
@@ -90,7 +90,7 @@
           <div class="release-links">
             <a href="https://github.com/yoomi-labs/yoomi/blob/main/LICENSE">Open source</a>
             <a class="platforms" href="#download">macOS, Windows &amp; Linux</a>
-            <a class="whats-new" href="https://github.com/yoomi-labs/yoomi/releases/tag/v0.2.7">New in 0.2.7 <span aria-hidden="true">↗</span></a>
+            <a class="whats-new" href="https://github.com/yoomi-labs/yoomi/releases/tag/v0.2.8">New in 0.2.8 <span aria-hidden="true">↗</span></a>
           </div>
         </div>
         <section id="inside" class="product-shots" aria-label="Inside Yoomi">
@@ -395,9 +395,9 @@
           <a class="path-image" href="assets/dark/workbench.png">
             <img width="1250" height="820" loading="lazy" src="assets/dark/workbench.png"
                srcset="assets/preview/workbench-750.webp 750w, assets/preview/workbench-1250.webp 1250w"
-               sizes="(max-width: 920px) 90vw, 675px" alt="Enlarge the new Yoomi home screen with training, inference, offline examples and GPU profiling tools.">
+               sizes="(max-width: 920px) 90vw, 675px" alt="Ask Yoomi on Home with Post-training selected, showing training tools, GPU profiling and offline examples.">
           </a>
-          <figcaption>Open Post-training → Home to try the offline training and inference examples.</figcaption>
+          <figcaption>On Home, ask about a run or open Post-training to try an offline example.</figcaption>
         </figure>
       </div>
     </section>
@@ -800,21 +800,21 @@
       <div class="wrap">
        <div class="packages">
         <div class="section-head">
-          <div><h2 id="download-title">Download Yoomi</h2><div class="eyebrow">Desktop release · 0.2.7</div></div>
+          <div><h2 id="download-title">Download Yoomi</h2><div class="eyebrow">Desktop release · 0.2.8</div></div>
           <p>Using Yoomi 0.2.5 or Bluefold? Install this version manually once to switch to the new update address. Your projects and settings stay in place.</p>
         </div>
         <div class="downloads">
-          <div data-os="Mac"><h3>macOS</h3><a href="https://github.com/yoomi-labs/yoomi/releases/download/v0.2.7/Yoomi-0.2.7-mac-arm64.dmg">Apple silicon <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg></a><a href="https://github.com/yoomi-labs/yoomi/releases/download/v0.2.7/Yoomi-0.2.7-mac-x64.dmg">Intel <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg></a>
+          <div data-os="Mac"><h3>macOS</h3><a href="https://github.com/yoomi-labs/yoomi/releases/download/v0.2.8/Yoomi-0.2.8-mac-arm64.dmg">Apple silicon <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg></a><a href="https://github.com/yoomi-labs/yoomi/releases/download/v0.2.8/Yoomi-0.2.8-mac-x64.dmg">Intel <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg></a>
             <p>Ad hoc signed without Apple notarization. Local training requires Apple silicon.</p></div>
-          <div data-os="Windows"><h3>Windows</h3><a href="https://github.com/yoomi-labs/yoomi/releases/download/v0.2.7/Yoomi-0.2.7-win-x64.exe">Installer for x64 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg></a>
+          <div data-os="Windows"><h3>Windows</h3><a href="https://github.com/yoomi-labs/yoomi/releases/download/v0.2.8/Yoomi-0.2.8-win-x64.exe">Installer for x64 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg></a>
             <p>Unsigned installer. Use WSL 2 for training, live benchmarks and agent calls.</p></div>
-          <div data-os="Linux"><h3>Linux</h3><a href="https://github.com/yoomi-labs/yoomi/releases/download/v0.2.7/Yoomi-0.2.7-linux-x64.AppImage">AppImage <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg></a><a href="https://github.com/yoomi-labs/yoomi/releases/download/v0.2.7/Yoomi-0.2.7-linux-x64.deb">Debian / Ubuntu <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg></a>
+          <div data-os="Linux"><h3>Linux</h3><a href="https://github.com/yoomi-labs/yoomi/releases/download/v0.2.8/Yoomi-0.2.8-linux-x64.AppImage">AppImage <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg></a><a href="https://github.com/yoomi-labs/yoomi/releases/download/v0.2.8/Yoomi-0.2.8-linux-x64.deb">Debian / Ubuntu <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg></a>
             <p>Both packages support x64.</p></div>
         </div>
         <div class="links">
-          <a href="https://github.com/yoomi-labs/yoomi/releases/tag/v0.2.7">Release notes <span aria-hidden="true">↗</span></a>
+          <a href="https://github.com/yoomi-labs/yoomi/releases/tag/v0.2.8">Release notes <span aria-hidden="true">↗</span></a>
           <a href="https://github.com/yoomi-labs/yoomi/blob/main/docs/desktop.md">Setup guide <span aria-hidden="true">↗</span></a>
-          <a href="https://github.com/yoomi-labs/yoomi/releases/download/v0.2.7/SHA256SUMS">Checksums <span aria-hidden="true">↗</span></a>
+          <a href="https://github.com/yoomi-labs/yoomi/releases/download/v0.2.8/SHA256SUMS">Checksums <span aria-hidden="true">↗</span></a>
           <a href="https://github.com/yoomi-labs/yoomi#command-line">Install the CLI <span aria-hidden="true">↗</span></a>
         </div>
        </div>

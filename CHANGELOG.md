@@ -1,5 +1,19 @@
 # Changes
 
+## 0.2.8
+
+**Ask Yoomi about a training run or benchmark from Home.** Type `@` to attach results or `/` to try a starter question. For example, choose `/lora` to compare two simulated runs. Review the measurements and choose what to send to your agent.
+
+- **Check the answer.** See the agent’s recommendation alongside a separate local check. Inspect a regression, compare concurrency levels or review a proposed training recipe before starting a job.
+- **Keep writing while you wait.** Queue up to five follow-ups, edit them and send each one when ready. Stop or retry a request without losing the next draft. A remote provider may continue processing a stopped request.
+- **Find the right tool.** Expand Post-training, Inference, Agent or Research below the chat box. Open recent experiments when you need them.
+
+[Using Ask Yoomi](docs/desktop.md#ask-yoomi) · On Windows, choose **Yoomi → Restart with WSL 2** for chat.
+
+On Yoomi 0.2.6 or later, open **Settings → Updates**. On 0.2.5 or Bluefold, quit the app and [install Yoomi manually once](docs/desktop.md#updating-yoomi). Keep your project folders.
+
+The macOS app is ad hoc signed and has no Apple notarization. The Windows installer is unsigned.
+
 ## 0.2.7
 
 **Start with post-training or inference.** The new home screen puts offline examples, GPU profiling and saved experiments within reach. Your saved workspace stays selected, and the Agent workspace remains available.
