@@ -2,15 +2,15 @@
 
 [Yoomi](https://yoomi-labs.github.io/yoomi/) is an open-source agent for LLM post-training and inference optimization.
 
-[Download Yoomi 0.2.6](https://github.com/yoomi-labs/yoomi/releases/tag/v0.2.6) for your operating system. The app includes Python, uv and the interface. If you use Yoomi 0.2.5 or Bluefold, [install Yoomi manually once](#updating-yoomi).
+[Download Yoomi 0.2.7](https://github.com/yoomi-labs/yoomi/releases/tag/v0.2.7) for your operating system. The app includes Python, uv and the interface. If you use Yoomi 0.2.5 or Bluefold, [install Yoomi manually once](#updating-yoomi).
 
 [macOS](#macos) · [Windows](#windows) · [Linux](#linux) · [Updates](#updating-yoomi) · [Local files](#local-files)
 
 ## Your first investigation
 
-Try the simulated examples without a GPU, model download or agent account. In Yoomi 0.2.6, use the workspace switcher at the top of the sidebar to choose **Post-training** or **Inference**.
+Try the simulated examples without a GPU, model download or agent account. In Yoomi 0.2.7, use the workspace switcher at the top of the sidebar to choose **Post-training** or **Inference**.
 
-In a fresh [source build](../README.md#command-line), **Post-training → Home** has shortcuts to **Explore an SFT example**, **Explore an inference example** and **CUDA kernel profile**. Choose **View experiments** to return to saved work.
+**Post-training → Home** has shortcuts to **Explore an SFT example**, **Explore an inference example** and **CUDA kernel profile**. Choose **View experiments** to return to saved work.
 
 | Question | Try it on desktop | Learn more |
 | --- | --- | --- |
@@ -18,7 +18,7 @@ In a fresh [source build](../README.md#command-line), **Post-training → Home**
 | Which requests missed the deadline? | **Inference → Explore example**. Choose **Goodput** at concurrency 4, then **Try concurrency 3**. | [Check the replies](remote-gpu.md#explore-inference-without-a-server) |
 | Is a kernel limited by memory or compute? | **Inference → Live monitor → CUDA kernel profile → Explore kernel example**. Compare the reduction and matrix multiply. | [Read the roofline](kernel-profiling.md#interpret-a-point) |
 
-You can also [watch the post-training demo](https://yoomi-labs.github.io/yoomi/#post-training), [inspect a serving change](https://yoomi-labs.github.io/yoomi/#inference) or [audit a dataset](https://yoomi-labs.github.io/yoomi/labs/template-overlap/) in your browser.
+You can also [explore the post-training demo](https://yoomi-labs.github.io/yoomi/#post-training), [inspect a serving change](https://yoomi-labs.github.io/yoomi/#inference) or [audit a dataset](https://yoomi-labs.github.io/yoomi/labs/template-overlap/) in your browser.
 
 ### Use your own data
 
@@ -30,13 +30,13 @@ Training packages, model weights, and third-party agents are separate. In an emp
 
 **Inference results.** [Import two versions](#compare-inference-results) with matching cases, [compare server reports](serving-results.md) or [benchmark two running endpoints](#benchmark-a-model-server). To inspect a slowdown, [compare server queues with GPU activity](remote-gpu.md#diagnose-a-slow-model) or [open a saved Nsight profile](kernel-profiling.md#use-a-capture).
 
-**Inspect your tools.** In a source build, open [**Resources → Tools**](tools.md). Check a local environment or saved SSH host. Drop a benchmark or profiler export on **Open report** for local analysis. Use **Watch** for growing training logs.
+**Inspect your tools.** Open [**Resources → Tools**](tools.md). Check a local environment or saved SSH host. Drop a benchmark or profiler export on **Open report** for local analysis. Use **Watch** for growing training logs.
 
 **Use a remote GPU.** Choose **Inference → Model servers** for HTTPS. Add an SSH computer in **Resources → Computers** and select it in [**Inference → Benchmark**](#benchmark-a-model-server) for automatic forwarding. On Windows, [switch to WSL 2](#train-with-wsl-2) first. [Set up a remote connection](remote-gpu.md).
 
 ### Find a tool
 
-[Experiments](#experiments), **Research** and **Resources** are available across workspaces. On macOS, Linux or WSL 2, the source build also offers [Code tasks](connect.md#code-experiments) in each workspace.
+[Experiments](#experiments), **Research** and **Resources** are available across workspaces. On macOS, Linux or WSL 2, Yoomi also offers [Code tasks](connect.md#code-experiments) in each workspace.
 
 **Start with a paper.** Open **Research** to [search for papers](research.md#find-something-worth-testing) or look one up by arXiv ID. Save a paper and write down one change you could test. You can [attach the citation](eval.md#plan-and-verify-a-change) to an evaluation plan. Use [Deep research](research.md#deep-research) to compare several sources and bring one proposed experiment into a case plan. Check the quoted passages, save your assessment and [return to the report](research.md#check-the-findings-against-your-own-agent) after verification to see decisions and regressions. Research never starts a run.
 
@@ -73,7 +73,7 @@ Once you have results for the same case, [record your decision](eval.md#record-a
 
 ## Updating Yoomi
 
-**Moving from Yoomi 0.2.5 or Bluefold?** Install the full Yoomi 0.2.6 desktop app manually once. Earlier builds check for updates at the previous repository address and reject redirects. After switching, use **Settings → Updates** to check for new versions.
+**Moving from Yoomi 0.2.5 or Bluefold?** Install the full Yoomi 0.2.7 desktop app manually once. Earlier builds check for updates at the previous repository address and reject redirects. After switching, use **Settings → Updates** to check for new versions.
 
 ### Moving from legacy 0.2.0–0.6.0 builds
 
@@ -130,7 +130,7 @@ Messages are shared only by windows using the same Yoomi home. The inbox keeps t
 
 ## Workspace
 
-A fresh [source build](../README.md#command-line) opens in **Post-training**. Use **Switch workspace** to change the sidebar and save your Home preference. Opening a result or following a shortcut leaves that preference intact. Your project stays open across workspaces. Use the project menu in the toolbar to change folders.
+A new installation opens in **Post-training**. Use **Switch workspace** to change the sidebar and save your Home preference. Opening a result or following a shortcut leaves that preference intact. Your project stays open across workspaces. Use the project menu in the toolbar to change folders.
 
 On **Agent → Home**, choose **Manual** to work without an agent. Choose **Agent** to ask a question with **Analyze traces** or **Find research**. Review the request before sending. On Windows, [restart with WSL 2](#train-with-wsl-2) to use an agent.
 
@@ -254,13 +254,13 @@ On macOS, use **Settings…** in the app menu or the **View** menu for navigatio
 
 ## Check your download
 
-Download [SHA256SUMS](https://github.com/yoomi-labs/yoomi/releases/download/v0.2.6/SHA256SUMS) from the same release. Run the command for your platform in the download folder, substituting the exact filename you downloaded.
+Download [SHA256SUMS](https://github.com/yoomi-labs/yoomi/releases/download/v0.2.7/SHA256SUMS) from the same release. Run the command for your platform in the download folder, substituting the exact filename you downloaded.
 
 | System | Command |
 | --- | --- |
-| macOS | `shasum -a 256 Yoomi-0.2.6-mac-arm64.dmg` |
-| Windows PowerShell | `Get-FileHash -Algorithm SHA256 .\Yoomi-0.2.6-win-x64.exe` |
-| Linux | `sha256sum Yoomi-0.2.6-linux-x64.AppImage` |
+| macOS | `shasum -a 256 Yoomi-0.2.7-mac-arm64.dmg` |
+| Windows PowerShell | `Get-FileHash -Algorithm SHA256 .\Yoomi-0.2.7-win-x64.exe` |
+| Linux | `sha256sum Yoomi-0.2.7-linux-x64.AppImage` |
 
 Compare the full hash with the line for your filename. Letter case is immaterial. If the values differ, stop and download the file again from the release page.
 
@@ -268,13 +268,13 @@ The macOS app is ad hoc signed and has no Apple notarization. The Windows instal
 
 ## macOS
 
-The app requires macOS 13 or newer. Choose the [Apple silicon DMG](https://github.com/yoomi-labs/yoomi/releases/download/v0.2.6/Yoomi-0.2.6-mac-arm64.dmg) for an M-series Mac or the [Intel DMG](https://github.com/yoomi-labs/yoomi/releases/download/v0.2.6/Yoomi-0.2.6-mac-x64.dmg) for an Intel Mac. Open the disk image, drag Yoomi to Applications and launch it from there.
+The app requires macOS 13 or newer. Choose the [Apple silicon DMG](https://github.com/yoomi-labs/yoomi/releases/download/v0.2.7/Yoomi-0.2.7-mac-arm64.dmg) for an M-series Mac or the [Intel DMG](https://github.com/yoomi-labs/yoomi/releases/download/v0.2.7/Yoomi-0.2.7-mac-x64.dmg) for an Intel Mac. Open the disk image, drag Yoomi to Applications and launch it from there.
 
 Local training requires Apple silicon. TRL requires macOS 14 or later and MLX-LM requires macOS 15 or later. On Intel, you can compare evaluation files and monitor logs. Use the Apple silicon build on an M-series Mac so the trainers see its native architecture.
 
 ## Windows
 
-Run the [Windows x64 installer](https://github.com/yoomi-labs/yoomi/releases/download/v0.2.6/Yoomi-0.2.6-win-x64.exe) and open Yoomi. It starts in native Windows mode. WSL is optional for working with existing data and results.
+Run the [Windows x64 installer](https://github.com/yoomi-labs/yoomi/releases/download/v0.2.7/Yoomi-0.2.7-win-x64.exe) and open Yoomi. It starts in native Windows mode. WSL is optional for working with existing data and results.
 
 | Task | Where to start |
 | --- | --- |
@@ -305,13 +305,13 @@ If the app cannot connect, reopen Yoomi in Windows mode. Check that your default
 
 Choose one package for x86-64 Linux.
 
-- **[AppImage](https://github.com/yoomi-labs/yoomi/releases/download/v0.2.6/Yoomi-0.2.6-linux-x64.AppImage)**. After checking the file, run `chmod +x Yoomi-0.2.6-linux-x64.AppImage`, then `./Yoomi-0.2.6-linux-x64.AppImage` from the same folder.
-- **[Debian or Ubuntu package](https://github.com/yoomi-labs/yoomi/releases/download/v0.2.6/Yoomi-0.2.6-linux-x64.deb)**. Open the file in your package manager, install it and launch Yoomi from the applications menu.
+- **[AppImage](https://github.com/yoomi-labs/yoomi/releases/download/v0.2.7/Yoomi-0.2.7-linux-x64.AppImage)**. After checking the file, run `chmod +x Yoomi-0.2.7-linux-x64.AppImage`, then `./Yoomi-0.2.7-linux-x64.AppImage` from the same folder.
+- **[Debian or Ubuntu package](https://github.com/yoomi-labs/yoomi/releases/download/v0.2.7/Yoomi-0.2.7-linux-x64.deb)**. Open the file in your package manager, install it and launch Yoomi from the applications menu.
 
-If a legacy Debian package has a higher version number, the package manager treats 0.2.6 as a downgrade. From the folder containing the [verified download](#check-your-download), run the following command and review the proposed changes before confirming.
+If a legacy Debian package has a higher version number, the package manager treats 0.2.7 as a downgrade. From the folder containing the [verified download](#check-your-download), run the following command and review the proposed changes before confirming.
 
 ```sh
-sudo apt install --allow-downgrades ./Yoomi-0.2.6-linux-x64.deb
+sudo apt install --allow-downgrades ./Yoomi-0.2.7-linux-x64.deb
 ```
 
 The AppImage keeps a copy of its Python runtime under `$XDG_DATA_HOME/bluefold` (normally `~/.local/share/bluefold`) so training environments still work after the image unmounts.
@@ -339,12 +339,12 @@ The [terminal walkthrough](reference.md#command-line) uses the `yoomi` command.
 **Install the released wheel** if you do not have a source checkout.
 
 ```sh
-uv tool install https://github.com/yoomi-labs/yoomi/releases/download/v0.2.6/yoomi-0.2.6-py3-none-any.whl
+uv tool install https://github.com/yoomi-labs/yoomi/releases/download/v0.2.7/yoomi-0.2.7-py3-none-any.whl
 yoomi --version
 yoomi
 ```
 
-Check that `yoomi --version` prints `0.2.6`. To reinstall from the matching tag, use `uv tool install --reinstall git+https://github.com/yoomi-labs/yoomi.git@v0.2.6`.
+Check that `yoomi --version` prints `0.2.7`. To reinstall from the matching tag, use `uv tool install --reinstall git+https://github.com/yoomi-labs/yoomi.git@v0.2.7`.
 
 ## Local files
 

@@ -1,5 +1,17 @@
 # Changes
 
+## 0.2.7
+
+**Start with post-training or inference.** The new home screen puts offline examples, GPU profiling and saved experiments within reach. Your saved workspace stays selected, and the Agent workspace remains available.
+
+- **Compare training runs.** Inspect answers that improved or regressed, review the evidence with an agent and preview a proposed follow-up trial.
+- **Trace inference delays.** Open Inference flow to follow tokens through prefill and decoding, inspect GPU memory use and connect operations to kernel activity.
+- **Track background work.** Check the notification inbox for task updates and local messages. Automatic checks for official announcements are opt-in.
+
+On Yoomi 0.2.6, open **Settings → Updates**. On 0.2.5 or Bluefold, finish local runs, quit the app and [install Yoomi manually once](docs/desktop.md#updating-yoomi). Keep your existing project folders.
+
+The macOS app is ad hoc signed and has no Apple notarization. The Windows installer is unsigned.
+
 ## 0.2.6
 
 **Yoomi has moved.** This release points the desktop updater, help links and command-line tools to the new repository and website.
