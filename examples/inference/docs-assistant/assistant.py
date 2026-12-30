@@ -37,17 +37,30 @@ def lookup(question):
     return best
 
 
-def augment(question):
+def request(question, variant):
+    if variant in ("base", "catalog"):
+        return question
     match = lookup(question)
-    return f"CLI help:\n{match}\nQ: {question}" if match else question
+    query = f"CLI help:\n{match}\nQ: {question}" if match else question
+    if variant == "retrieval":
+        return query
+    if variant == "explicit":
+        return query + "\nSubcommand:"
+    raise ValueError(f"Unknown prompt variant: {variant}")
 
 
-def instructions(original, retrieve):
+def instructions(original, variant):
     """Apply the same retrieval policy to the examples and the live request."""
+    if variant == "base":
+        return original
     messages = [row.copy() for row in original]
     messages[0]["content"] = CATALOG
-    if retrieve:
-        for row in messages:
-            if row["role"] == "user":
-                row["content"] = augment(row["content"])
+    if variant == "explicit":
+        messages[0]["content"] = CATALOG.rsplit("\n", 1)[0] + (
+            "\nReturn only the single most appropriate command name from the reference. "
+            "Do not include arguments, punctuation or explanation."
+        )
+    for row in messages:
+        if row["role"] == "user":
+            row["content"] = request(row["content"], variant)
     return messages
