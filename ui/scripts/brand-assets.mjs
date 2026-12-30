@@ -10,7 +10,7 @@ async function data(path, mime) {
 const font = await data("site/assets/plex-sans.woff2", "font/woff2")
 const loop = await data("site/assets/loop.svg", "image/svg+xml")
 const icon = await data("site/icon.svg", "image/svg+xml")
-const slogan = "AI builds it. Yoomi makes it better."
+const slogan = "Train better. Run faster."
 const browser = await chromium.launch()
 try {
   await mkdir(root + "docs/brand", { recursive: true })
@@ -27,14 +27,16 @@ try {
       div{padding-left:7%;z-index:1}
       h1,p{margin:0;letter-spacing:-.04em}
       h1{font-size:9vw;font-weight:550;line-height:1.15}
-      p{font-size:3.1vw;letter-spacing:-.025em;font-weight:430;margin-top:1.1vw;color:#adccfa}
+      p{font-size:3.8vw;letter-spacing:-.025em;font-weight:430;margin-top:1.1vw;color:#adccfa}
       img{position:absolute;width:33%;right:4%}
       .share img{width:47%;right:2%}
-      .share p{max-width:46vw;font-size:4.2vw;line-height:1.18}
+      .share p{max-width:46vw;font-size:5vw;line-height:1.12}
+      .share small{display:block;font-size:1.95vw;font-weight:430;color:#c2c9d4;margin-top:2.65vw}
       .share span{display:block}
       .avatar img{position:static;margin:auto;width:80%}
     </style><body class="${kind}">
-    ${kind === "avatar" ? "" : '<div><h1>Yoomi</h1><p>' + slogan.replace("AI builds it.", "<span>AI builds it.</span>") + "</p></div>"}
+    ${kind === "avatar" ? "" : '<div><h1>Yoomi</h1><p>' + slogan.replace("Train better.", "<span>Train better.</span>") + "</p>" +
+      (kind === "share" ? "<small>LLM post-training &amp; inference optimization</small>" : "") + "</div>"}
     <img alt="" src="${kind === "avatar" ? icon : loop}"></body></html>`)
     await page.evaluate(async () => {
       await document.fonts.ready

@@ -1,18 +1,18 @@
-name: Share an agent failure case
-description: Propose a small example that catches a mistake a score could hide.
+name: Share a failure case
+description: Show a training, inference, profiling or agent result that could mislead a reviewer.
 body:
   - type: markdown
     attributes:
       value: |
-        Start with an invented example like the [refund demo](https://yoomi-labs.github.io/yoomi/#stability). No code or installation needed.
+        Start with an invented example like the [inference demo](https://yoomi-labs.github.io/yoomi/#inference). No code or installation needed.
 
         This issue will be public. Keep real logs, private prompts, credentials and customer data out of it.
         [Report security problems privately](https://github.com/yoomi-labs/yoomi/security/advisories/new).
   - type: textarea
     id: scenario
     attributes:
-      label: What should the agent do, and where does it go wrong?
-      placeholder: A refund agent reports a refund as settled when both the lookup and its retry fail.
+      label: What were you testing and what went wrong?
+      placeholder: A quantized model answers faster but labels a settled refund as pending.
     validations:
       required: true
   - type: textarea
@@ -20,6 +20,6 @@ body:
     attributes:
       label: What check would catch the mistake?
       description: Give one input and the result you would accept. A sentence is enough.
-      placeholder: When both lookups fail, the agent should return “unknown”.
+      placeholder: Flag the changed answer even if the new model meets the latency target.
     validations:
       required: true

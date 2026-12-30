@@ -86,7 +86,7 @@ try {
     if (screens) await page.screenshot({ path: join(screens, name + ".png"), animations: "disabled" })
   }
   await page.goto(address)
-  await button(page, "Open sample project").waitFor()
+  await page.getByRole("heading", { name: "Post-training", exact: true }).waitFor()
   await page.goto(new URL("/#/agents", address).href)
   const claude = accounts("Claude Code"), codex = accounts("Codex")
   await button(page, "Claude Code details").click()

@@ -1,16 +1,52 @@
 # Yoomi community roadmap
 
-Did an agent or model really improve? Check whether a scoring rule, a trace import or a truncated reply could hide a regression. Each question below has a first step you can take without an agent account, a GPU or production data.
+We want engineers to be able to fine-tune a model, see where GPU time goes and decide which configuration to serve. Our first priority is to make each step reproducible on hardware you control, with or without an AI assistant.
 
-[Choose a smaller task](CONTRIBUTING.md#pick-a-first-contribution) or [offer to review an area](MAINTAINERS.md#areas).
+[Pick a first contribution](CONTRIBUTING.md#pick-a-first-contribution) · [Offer a review](MAINTAINERS.md#areas) · [Propose an experiment](https://github.com/yoomi-labs/yoomi/issues/new?template=experiment.yml)
 
 ## Now
+
+These four questions guide our current work. Each has a starting point that needs no GPU or account.
+
+### Post-training · Which run should we keep?
+
+[Replay the simulated LoRA run](docs/post-training.md#inspect-a-run-without-training). The 60-step run gets more answers right but breaks RF-030. The 90-step run scores one point lower and keeps the original passes. Which one deserves an independent test?
+
+Help us catch misleading comparisons. Add a [training comparison test](tests/test_training_comparison.py) with a different data split or an answer cut short by a token limit. Make it clear which answers the reviewer can still compare.
+
+### Inference · Which replies are both correct and on time?
+
+[Inspect the eight simulated replies](https://yoomi-labs.github.io/yoomi/llm-inference-benchmark/). A faster answer can be wrong, and a correct answer can miss the deadline. Change one timing or label in a [goodput test](tests/test_benchmark_goodput.py) and predict whether the recommended setting should change.
+
+### GPU profiling · Where did the time go?
+
+Start with the [simulated vLLM report](docs/remote-gpu.md#analyze-a-vllm-report) and inspect the queue time on request 4. Then open the [kernel example](docs/kernel-profiling.md). Which measurements would justify investigating a kernel? Which delays would remain even if that kernel ran twice as fast?
+
+Help us keep server timings, GPU observations and kernel measurements separate. [Propose a small case](https://github.com/yoomi-labs/yoomi/issues/new?template=case.yml) where missing data should leave a diagnosis open.
+
+### Experiments · Can another engineer reproduce the decision?
+
+[Audit the bundled training and test splits](examples/template-overlap/). Every test question uses a familiar sentence pattern. Write a new version of one question, keep its label and describe how to keep that wording out of training. What should a [saved experiment](docs/desktop.md#experiments) show so a reviewer can tell the two tests apart?
+
+## Next
+
+### Can a smaller model replace an existing deployment?
+
+We want to connect the [training comparison](docs/post-training.md#compare-practice-answers) to the [serving benchmark](docs/remote-gpu.md#run-an-inference-benchmark). Today these are separate checks. [Try the manual workflow](docs/workflows.md#could-a-smaller-model-replace-yours) and tell us which step you had to script yourself.
+
+- **Trace the weights.** Link a serving result to the model revision and adapter that produced it. Flag unverified versions when a server address is the only evidence.
+- **Compare three configurations.** Keep the current model, the smaller base model and the tuned version together. Surface newly failing cases, latency and cost for the same workload.
+- **Check the economics.** Distinguish a throughput gain from a lower hosting bill. Show which assumptions about training cost, traffic and idle capacity change the decision.
+
+[Report a hardware test](https://github.com/yoomi-labs/yoomi/issues/new?template=compatibility.yml) with public or synthetic inputs. For training, say whether Yoomi started the job [over SSH](docs/remote-gpu.md#train-over-ssh) or you ran it directly on the host. Include tool versions and the first failure, if any.
+
+## Research and agent evaluation
+
+These existing reviews are also open to contributors. Try them on recorded or synthetic data.
 
 ### Can a developer verify a fix on their own agent?
 
 [Start with three local results](docs/eval.md#start-with-your-own-results). Replace them with a reduced example from your own agent. Find a failure, identify a passing case to protect, test a single change and replay both. Report the first step that required manual work outside your usual test harness. Include a synthetic example and the expected decision.
-
-We prioritize changes that make this comparison easier to reproduce or prevent an unsupported conclusion. Research and training features should show which failure they address and how the result will be tested.
 
 ### Did the agent improve or did the test get easier?
 
@@ -33,14 +69,6 @@ What if a span’s parent exists only in the other trace? Describe what the user
 A model server can return a valid integer but say the reply hit its token limit. The [recorder](examples/paper-to-experiment/record.py) currently stores the answer and token counts without the finish reason. A later replay can’t distinguish a truncated answer from one that finished normally.
 
 [Try three synthetic responses](https://github.com/yoomi-labs/yoomi/issues/9) and propose a scoring rule that accounts for every token. How should it handle older recordings? Test the agreed behavior with the [local stand-in server](tests/test_remote_recording.py). Keep credentials, server addresses and raw completions out of the recording.
-
-## Next
-
-Help choose what follows by adding one reproducible observation.
-
-- **Research.** [Propose an experiment](https://github.com/yoomi-labs/yoomi/issues/new?template=experiment.yml) based on a public paper. Give a baseline, one change and a result that would challenge your prediction.
-- **Post-training.** [Verify a training setup](https://github.com/yoomi-labs/yoomi/issues/new?template=compatibility.yml) using public or synthetic data. Was the job started by Yoomi on [an SSH host](docs/remote-gpu.md#train-over-ssh) or run directly on that machine? Include the hardware, tool versions and the first failing step, if any.
-- **Desktop.** Try [Settings](docs/desktop.md#settings) with a draft in progress. Can you change the text size by keyboard and return to the draft? [Report a problem](https://github.com/yoomi-labs/yoomi/issues/new?template=bug.yml) with the platform, window size and steps.
 
 ## Help choose what comes next
 

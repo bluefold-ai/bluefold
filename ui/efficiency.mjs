@@ -82,7 +82,7 @@ assert result["state"] == "done", result
     assert.doesNotMatch(await scope.innerText(), /Metric target met|40% reduction/)
   }
 
-  await page.goto(address)
+  await page.goto(address + "#/home/agent")
   await page.locator("aside").getByRole("link", { name: "Verify", exact: true }).click()
   await link("Verify change").click()
   const outcomes = region("Workflow stability").getByText("Outcomes by attempt")

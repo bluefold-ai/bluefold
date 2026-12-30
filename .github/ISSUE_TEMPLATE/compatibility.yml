@@ -4,7 +4,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        See [what has been tested](https://github.com/yoomi-labs/yoomi#tested-and-not-tested). Both successes and failures help.
+        See [what has been tested](https://github.com/yoomi-labs/yoomi/blob/main/docs/reference.md#tested-and-not-tested). Both successes and failures help.
 
         This report will be public. Use public or synthetic examples. Omit raw logs, account details, private paths, credentials and customer data.
         [Report security problems privately](https://github.com/yoomi-labs/yoomi/security/advisories/new).
@@ -19,7 +19,7 @@ body:
     id: experiment
     attributes:
       label: What did you try?
-      description: Describe the steps and settings. For training, include the public model name and example dataset.
+      description: Give the steps, public model revision and sample workload. For training, name the trainer and how you started it. For inference, include the serving engine, precision and concurrency.
     validations:
       required: true
   - type: textarea

@@ -4,22 +4,22 @@ Start with one [open question](ROADMAP.md#now). A counterexample someone else ca
 
 ## Areas
 
-You can focus on a single test suite, trace format or platform.
+You can focus on one trainer, benchmark, report format or platform.
 
 | Area | What you could look after | A question to ask in review |
 | --- | --- | --- |
-| Agent evaluation | [Metrics](bluefold/agent_metrics.py) and [decision reports](tests/test_decision_report.py) | Does the report still flag a failing attempt when someone selects a passing one? |
-| Observability | [Trace imports](bluefold/trace_readers.py) and [privacy tests](tests/test_trace_readers.py) | Can an imported call inherit data from another session? |
-| Research | [Paper citations](tests/test_paper_agent.py) and [replay tests](tests/test_paper_replay.py) | Can someone reproduce the claim with the same recording in Python and the browser? |
 | Post-training | [Training adapters](bluefold/trainers.py) and [job tests](tests/test_trainers.py) | Does a change to a trainer keep held-out examples out of its training data? |
 | Inference & GPU | [Model servers](bluefold/model_servers.py) and [remote recording](tests/test_remote_recording.py) | What happens when a server omits a token count? |
 | Desktop | [Client preferences](ui/settings.mjs) and [packaged builds](CONTRIBUTING.md#desktop-builds) | Can someone open Settings by keyboard and return to an unsaved draft? |
+| Research | [Paper citations](tests/test_paper_agent.py) and [replay tests](tests/test_paper_replay.py) | Can someone reproduce the claim with the same recording in Python and the browser? |
+| Observability | [Trace imports](bluefold/trace_readers.py) and [privacy tests](tests/test_trace_readers.py) | Can an imported call inherit data from another session? |
+| Agent evaluation | [Metrics](bluefold/agent_metrics.py) and [decision reports](tests/test_decision_report.py) | Does the report still flag a failing attempt when someone selects a passing one? |
 
 ## Offer a review
 
 [Offer to review an area](https://github.com/yoomi-labs/yoomi/issues/new?template=review.yml). Name the part you can check, link an example if you have one, and say whether you’re available for one change or several. Here’s one way to ask.
 
-> I can review the next OTLP import change. I’ll check the parent links and token totals on two synthetic traces. I can run the Python tests on Linux.
+> I can review the next inference benchmark change. I’ll check how the report treats a reply that arrived on time but failed its quality check. I can run the Python tests on Linux.
 
 Agree on a first change in the issue. Leave technical feedback on the pull request where the author can act on it. Step back whenever you need to. A note about what remains unverified helps someone else take over.
 

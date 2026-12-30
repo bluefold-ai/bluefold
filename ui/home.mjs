@@ -55,8 +55,63 @@ try {
     await shot(name)
     await page.setViewportSize({ width: 1250, height: 820 })
   }
+  const main = page.locator("main")
+  const training = main.getByRole("heading", { name: "Post-training", level: 1 })
+  await training.waitFor()
+  assert.equal(await button("Switch workspace").innerText(), "Post-training")
+  assert.deepEqual(await sidebar.getByRole("link").allTextContents(), ["Home", "Experiments", "Runs", "Plan runs", "Training examples", "Watch", "Compare", "Research", "Code", "Agent team"])
+  await main.getByRole("heading", { name: "Inference", exact: true }).waitFor()
+  await main.getByRole("region", { name: "GPU profiling" }).waitFor()
+  assert.equal(await button("Open sample project").count(), 0)
+  await shot("workbench")
+  await narrow("workbench-narrow")
+  await page.emulateMedia({ colorScheme: "dark" })
+  await page.waitForSelector("html.dark")
+  await shot("workbench-dark")
+  await page.emulateMedia({ colorScheme: "light" })
+  const palette = page.getByRole("dialog", {name: "Quick open"})
+  const field = palette.getByRole("combobox")
+  await button("Quick open").click()
+  await palette.getByRole("button", { name: "Pages", exact: true }).click()
+  assert.deepEqual(await palette.locator('[role="option"] [title]').evaluateAll(items => items.slice(0, 3).map(item => item.title)),
+    ["Post-training home", "Inference", "Experiments"])
+  await field.fill("offline")
+  await palette.getByRole("option", { name: /^Explore an SFT example/ }).waitFor()
+  await palette.getByRole("option", { name: /^Explore an inference example/ }).waitFor()
+  await field.fill("GPU profiling")
+  await palette.getByRole("option", { name: /^Nsight/ }).waitFor()
+  await field.press("Escape")
+  await palette.waitFor({ state: "hidden" })
+  // Direct links must open offline without persisting another launch workspace or creating a project.
+  for (const [shortcut, title] of [
+    ["Explore an SFT example", "Validation loss rose while training loss fell"],
+    ["Explore an inference example", "Inference example"],
+    [/^CUDA kernel profile/, "CUDA kernel profile"],
+    [/^PyTorch Profiler/, "PyTorch Profiler"],
+    [/^NCCL Tests/, "NCCL Tests"],
+    [/^Compute Sanitizer/, "Compute Sanitizer"],
+    [/^Live monitor/, "Live monitor"],
+    ["View experiments", "Open a project to see its experiments"],
+    ["Open inference", "Inference"],
+  ]) {
+    await main.getByRole("link", { name: shortcut, exact: typeof shortcut === "string" }).click()
+    await main.getByRole("heading", { name: title, exact: true }).waitFor()
+    if (title === "CUDA kernel profile") {
+      await button("Explore kernel example").click()
+      await main.getByText(/Simulated launches/).waitFor()
+    }
+    await button("Go back").click()
+    await training.waitFor()
+  }
+  await page.goto(address)
+  await training.waitFor()
+  await button("Projects").waitFor()
+  await button("Switch workspace").click()
+  assert.deepEqual(await page.getByRole("menuitemradio").evaluateAll(items => items.map(item => item.getAttribute("aria-label"))),
+    ["Post-training", "Inference", "Agent"])
+  await page.getByRole("menuitemradio", { name: "Agent", exact: true }).click()
   await button("Open sample project").waitFor()
-  assert.deepEqual(await sidebar.getByRole("link").allTextContents(), ["Home", "Agent team", "Code", "Experiments", "Monitor", "Research", "Evaluate", "Diagnose", "Improve", "Verify"])
+  assert.deepEqual(await sidebar.getByRole("link").allTextContents(), ["Home", "Experiments", "Monitor", "Evaluate", "Diagnose", "Improve", "Verify", "Research", "Code", "Agent team"])
   for (const name of ["Evidence", "Resources"]) assert.equal(await group(name).getAttribute("aria-expanded"), "false")
   assert.equal(await page.locator("main").getByRole("link").count(), 5)
   await page.getByRole("link", { name: /^Edit code with an agent/ }).waitFor()
@@ -129,8 +184,6 @@ try {
   await activity.getByRole("button", {name: /^Planned/}).click()
   assert.equal(await activity.getByRole("link").count(), 1)
   await page.keyboard.press("Meta+k")
-  const palette = page.getByRole("dialog", {name: "Quick open"})
-  const field = palette.getByRole("combobox")
   await palette.getByRole("button", {name: "Cases"}).click()
   await palette.getByRole("option").first().waitFor()
   await palette.evaluate(el => Promise.all(el.getAnimations().map(animation => animation.finished)))

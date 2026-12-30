@@ -303,6 +303,8 @@ try {
   }
   const preview = page.getByRole("region", { name: "Source preview" })
   await page.goto(address)
+  await button("Switch workspace").click()
+  await page.getByRole("menuitemradio", { name: "Agent", exact: true }).click()
   await go("Research")
   await see("Starting points")
   await page.mouse.move(400, 50)

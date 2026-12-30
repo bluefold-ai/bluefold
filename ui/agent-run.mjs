@@ -79,7 +79,7 @@ try {
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), name)
     await page.setViewportSize({ width: 1250, height: 820 })
   }
-  await page.goto(address)
+  await page.goto(address + "#/home/agent")
   await button("Open sample project").waitFor()
   await snapshot("home")
   await page.getByRole("link", { name: /^Import agent results/ }).click()

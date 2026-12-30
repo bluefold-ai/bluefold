@@ -89,7 +89,7 @@ assert b"SENSITIVE_" not in (Path(project) / "eval" / "traces.sqlite3").read_byt
   }
 
   const diagnose = () => page.locator("aside").getByRole("link", { name: "Diagnose", exact: true }).click()
-  await page.goto(address)
+  await page.goto(address + "#/home/agent")
   await diagnose()
   const harness = page.getByRole("region", { name: "Harness diagnostics" })
   await harness.getByText("Repeated after success", { exact: true }).waitFor()

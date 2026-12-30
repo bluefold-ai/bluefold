@@ -93,8 +93,10 @@ try {
   }
 
   await page.goto(address)
-  await heading("Yoomi")
-  await visit()
+  await heading("Post-training")
+  await shot("workbench")
+  await link("Set up training").click()
+  await heading("Train a model")
   assert.ok(await main.getByRole("radiogroup", { name: "Data source" }).getByRole("radio", { name: "Dataset files" }).isChecked())
   assert.equal(await link("Watch logs").getAttribute("href"), "#/watch")
   assert.ok(await radio("SFT").isChecked())
