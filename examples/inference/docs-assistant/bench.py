@@ -18,7 +18,7 @@ HERE = Path(__file__).resolve().parent
 ROUNDS, WARMUPS = 3, 4
 
 
-def prompts(tok):
+def messages():
     help_text = (HERE / "help.txt").read_text()
     system = (
         "You are the Yoomi CLI documentation assistant. Choose the single best "
@@ -26,7 +26,7 @@ def prompts(tok):
         + help_text
         + "\nRespond with just the subcommand name, no arguments, punctuation or explanation."
     )
-    common = [
+    return [
         {"role": "system", "content": system},
         {"role": "user", "content": "How can I read an MLflow log?"},
         {"role": "assistant", "content": "log"},
@@ -34,6 +34,8 @@ def prompts(tok):
         {"role": "assistant", "content": "watch"},
     ]
 
+
+def prompts(tok, common, inputs):
     def encode(messages, generate):
         return list(
             tok.apply_chat_template(
@@ -43,11 +45,12 @@ def prompts(tok):
 
     prefix = encode(common, False)
     cases = []
-    for question, expected in json.loads((HERE / "questions.json").read_text()):
+    for row in inputs:
+        question = row["prompt"]
         ids = encode([*common, {"role": "user", "content": question}], True)
         if ids[: len(prefix)] != prefix or len(ids) <= len(prefix) + 1:
             raise ValueError("Token prefix mismatch")
-        cases.append((question, expected, ids))
+        cases.append(ids)
     return prefix, cases
 
 
@@ -101,14 +104,24 @@ def main():
     args = parser.parse_args()
     if args.check:
         return replay(args.check)
+    questions = json.loads((HERE / "questions.json").read_text())
+    inputs = [
+        dict(id=f"CLI-{i:02d}", prompt=q, expected=answer)
+        for i, (q, answer) in enumerate(questions, 1)
+    ]
+    runtime = load_model(args.model_dir)
+    data = measure(runtime, messages(), inputs)
+    data["summary"], data["yoomi_regression"] = summarize(data["rows"])
+    print(json.dumps(data, indent=2))
+
+
+def load_model(root):
     import mlx.core as mx
     from mlx_lm import load
-    from mlx_lm.models.cache import make_prompt_cache
 
     # Reuse the existing MLX benchmark's prefill, cache reset, greedy decoding
     # and clock boundaries. Only the workload and verification change.
     kernel = runpy.run_path(str(HERE.parent / "prefix-cache" / "prefix_cache.py"))
-    root = args.model_dir
     if root is None:
         from huggingface_hub import snapshot_download
 
@@ -128,12 +141,20 @@ def main():
         raise RuntimeError("Requires Apple silicon and Metal")
     mx.set_default_device(mx.gpu)
     model, tok = load(str(root))
-    prefix, cases = prompts(tok)
+    return model, tok, kernel, digest
+
+
+def measure(runtime, common, inputs):
+    import mlx.core as mx
+    from mlx_lm.models.cache import make_prompt_cache
+
+    model, tok, kernel, digest = runtime
+    prefix, cases = prompts(tok, common, inputs)
     init = make_prompt_cache(model)
     kernel["prefill"](model, prefix, init)
     for i in range(WARMUPS):
         for cache in (None, init) if i % 2 == 0 else (init, None):
-            kernel["run"](model, tok, cases[i][2], prefix, cache)
+            kernel["run"](model, tok, cases[i], prefix, cache)
     del init
     mx.synchronize()
     start = perf_counter_ns()
@@ -142,17 +163,15 @@ def main():
     setup = kernel["elapsed"](start)
     rows = [
         dict(
-            id=f"CLI-{i:02d}",
-            prompt=q,
-            expected=expected,
+            **row,
             suffix_tokens=len(ids) - len(prefix),
             full_ms=[],
             reuse_ms=[],
         )
-        for i, (q, expected, ids) in enumerate(cases, 1)
+        for row, ids in zip(inputs, cases, strict=True)
     ]
     for r in range(ROUNDS):
-        for i, ((_, _, ids), row) in enumerate(zip(cases, rows, strict=True)):
+        for i, (ids, row) in enumerate(zip(cases, rows, strict=True)):
             arms = [("full", None), ("reuse", warm)]
             if (r + i) % 2:
                 arms.reverse()
@@ -165,45 +184,37 @@ def main():
                     [t for t in output if t not in tok.eos_token_ids]
                 )
                 row[mode + "_capped"] = output[-1] not in tok.eos_token_ids
-    stats, report = summarize(rows)
-    print(
-        json.dumps(
-            {
-                "model": kernel["REPO"],
-                "revision": kernel["REV"],
-                "weights_sha256": digest,
-                "utc": datetime.now(UTC).isoformat(timespec="seconds"),
-                "chip": subprocess.check_output(
-                    ["sysctl", "-n", "machdep.cpu.brand_string"], text=True
-                ).strip(),
-                "device": "Metal GPU",
-                "macos": platform.mac_ver()[0],
-                "python": platform.python_version(),
-                "packages": {
-                    p: version(p)
-                    for p in (
-                        "mlx",
-                        "mlx-lm",
-                        "transformers",
-                        "tokenizers",
-                        "huggingface-hub",
-                    )
-                },
-                "batch_size": 1,
-                "greedy": True,
-                "max_new_tokens": kernel["LIMIT"],
-                "warmup_pairs": WARMUPS,
-                "rounds": ROUNDS,
-                "cases": len(rows),
-                "prefix_tokens": len(prefix),
-                "prefix_build_ms": setup,
-                "summary": stats,
-                "yoomi_regression": report,
-                "rows": rows,
-            },
-            indent=2,
-        )
-    )
+    return {
+        "model": kernel["REPO"],
+        "revision": kernel["REV"],
+        "weights_sha256": digest,
+        "utc": datetime.now(UTC).isoformat(timespec="seconds"),
+        "chip": subprocess.check_output(
+            ["sysctl", "-n", "machdep.cpu.brand_string"], text=True
+        ).strip(),
+        "device": "Metal GPU",
+        "macos": platform.mac_ver()[0],
+        "python": platform.python_version(),
+        "packages": {
+            p: version(p)
+            for p in (
+                "mlx",
+                "mlx-lm",
+                "transformers",
+                "tokenizers",
+                "huggingface-hub",
+            )
+        },
+        "batch_size": 1,
+        "greedy": True,
+        "max_new_tokens": kernel["LIMIT"],
+        "warmup_pairs": WARMUPS,
+        "rounds": ROUNDS,
+        "cases": len(rows),
+        "prefix_tokens": len(prefix),
+        "prefix_build_ms": setup,
+        "rows": rows,
+    }
 
 
 def verify(rows):
