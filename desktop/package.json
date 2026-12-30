@@ -2,7 +2,7 @@
   "name": "bluefold-desktop",
   "version": "0.2.6",
   "private": true,
-  "description": "An open-source desktop workbench for LLM post-training and inference optimization.",
+  "description": "An open-source agent for LLM post-training and inference optimization.",
   "main": "main.cjs",
   "author": "Yoomi",
   "license": "Apache-2.0",

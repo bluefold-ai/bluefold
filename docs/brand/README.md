@@ -2,7 +2,7 @@
 
 Use **Train better. Run faster.** on the banner and this description for both the organization and the repository.
 
-> An open-source desktop workbench for LLM post-training and inference optimization.
+> An open-source agent for LLM post-training and inference optimization.
 
 | Surface | Source |
 | --- | --- |

@@ -10,7 +10,7 @@
 
 ## Try the development build
 
-Run [the current checkout](../README.md#command-line) for the latest workbench. The following examples work without a GPU, model download or agent account.
+Run [the current checkout](../README.md#command-line) to try the latest version of Yoomi. The following examples work without a GPU, model download or agent account.
 
 - **Post-training** · [Inspect a simulated LoRA run](post-training.md#inspect-a-run-without-training). Review the answer that gets worse in the shorter run. [Try a follow-up](post-training.md#review-a-follow-up) with your own saved runs.
 - **Inference** · [Explore a simulated sweep](remote-gpu.md#explore-inference-without-a-server) or [analyze a vLLM report](remote-gpu.md#analyze-a-vllm-report). Inspect the server queue for request 4.
