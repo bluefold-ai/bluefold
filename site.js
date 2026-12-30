@@ -247,10 +247,16 @@
       [13.3, "Test concurrency 3", "BF16 meets the deadline at concurrency 2 and misses twice at 4. Yoomi tests 3."],
       [17, "Verify all eight replies", "All eight answers are correct and on time. Goodput rises from 12.50 to 14.29 per second."],
     ],
-    models: [
+    "post-training": [
       [0, "Inspect the training run", "Yoomi inspects a simulated fine-tuning run for signs of overfitting."],
       [3.1, "Compare loss curves", "From step 60 to 120, training loss falls while validation loss climbs."],
       [9.1, "Check step 60", "Yoomi checks both readings at the same steps. Step 60 has the lower validation loss."],
+    ],
+    profiling: [
+      [0, "Open a vLLM report", "Inspect four simulated requests from a detailed vLLM benchmark export."],
+      [5, "Set two timing limits", "Only one request is confirmed within both limits of 400 ms total and 70 ms per output token."],
+      [10, "Check the first token", "Request 4 took 350 ms to produce its only token. Time per subsequent token is unavailable."],
+      [15, "Trace the server queue", "The server reports 280 ms in its queue. This timing report alone cannot tell you whether the answer was correct."],
     ],
     example: [
       [0, "Replay both lookups", "Yoomi replays a simulated refund. Both lookups fail, yet the agent reports success."],
@@ -276,6 +282,7 @@
         // A reduced-motion visitor may seek before the first frame has loaded.
         if (!video.readyState) video.preload = "auto"
         video.currentTime = start
+        if (path.id === "example") return updateAgentFrame()
         updateFrame(path)
         // Respect a paused recording when someone is inspecting individual frames.
         syncPlayback()
@@ -286,6 +293,25 @@
     }))
     path.querySelector(".case-copy").append(list)
   }
+  // The optional Agent walkthrough plays only on request, outside the workbench loop.
+  const agent = get("example")
+  const agentVideo = agent.querySelector("video")
+  const agentCaption = document.createElement("p")
+  function updateAgentFrame() {
+    const index = narration.example.findLastIndex(([start]) => start <= agentVideo.currentTime)
+    agentCaption.textContent = narration.example[index][2]
+    chapters.get(agent).forEach((button, i) => {
+      if (index === i) button.setAttribute("aria-current", "step")
+      else button.removeAttribute("aria-current")
+    })
+  }
+  buildChapters(agent, agentVideo)
+  agent.querySelector(".screen").append(agentCaption)
+  agentVideo.addEventListener("timeupdate", updateAgentFrame)
+  get("optional").addEventListener("toggle", () => {
+    if (!get("optional").open) agentVideo.pause()
+  })
+  updateAgentFrame()
   let active, visible = false, paused = motion.matches
   function syncPlayback() {
     const video = active.querySelector("video")
@@ -354,6 +380,8 @@
   // Keep existing demo links useful, including direct visits and browser history.
   function reveal(id) {
     if (!id) return showPath(paths[0])
+    if (id === "models") id = "post-training"
+    if (get("optional").contains(get(id))) get("optional").open = true
     const path = paths.find(item => item.id === id)
     if (path) {
       showPath(path)
@@ -365,7 +393,8 @@
       if (more.contains(target)) more.open = true
       target.open = true
       if (target.dataset.view) showView(target)
-      const scope = target.dataset.view && !inline.matches ? get("desktop") : get(id).closest(".notebook") || target
+      const scope = target === get("optional") ? get(id) : target.dataset.view && !inline.matches
+        ? get("desktop") : get(id).closest(".notebook") || target
       scope.scrollIntoView({ block: "start" })
     }
   }
