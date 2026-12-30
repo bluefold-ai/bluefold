@@ -22,6 +22,10 @@ Reusing the prefix reduced median first-token latency by **88.6%** on this workl
 
 [Follow the next experiment](followup.md). A revised command reference and a retrieved help entry fixed all three. On the first unseen set, one answer changed with the cache, so we rejected that prompt. After another revision, the assistant improved from **13/24 to 24/24** on a fresh set with identical outputs in both modes. Retrieval alone also got 24/24. The revised warm path took an extra 5.15 ms per first token on that set.
 
+## When can the assistant skip a model call?
+
+[Compare Codex alone and Codex with Yoomi history](comparison/). Both chose a rule that passed all 60 earlier questions. On 36 new requests it used six model calls, lost two correct answers and failed the release check. Replay the study locally and inspect all 96 regression cases.
+
 ## Verify the recording on a CPU
 
 From the repository root, use a virtual environment with Yoomi installed (`python -m pip install .`). The following command recomputes medians and token agreement from [the recording](results.json), then reruns `yoomi regression` on the decoded replies. It exits successfully when the recorded figures and gate result reproduce, even when that gate rejects the candidate.

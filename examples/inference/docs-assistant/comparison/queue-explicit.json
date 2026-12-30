@@ -1,0 +1,217 @@
+{
+  "model": "mlx-community/Qwen2.5-0.5B-Instruct-4bit",
+  "revision": "a5339a4131f135d0fdc6a5c8b5bbed2753bbe0f3",
+  "weights_sha256": "ddffab9cbc7bf6dde941c6724841eeca8981fcfa81ca20ff8efff1396326d153",
+  "utc": "2026-12-30T23:47:14+00:00",
+  "chip": "Apple M4 Pro",
+  "device": "Metal GPU",
+  "macos": "15.5",
+  "python": "3.12.12",
+  "packages": {
+    "mlx": "0.33.0",
+    "mlx-lm": "0.32.2",
+    "transformers": "5.27.1",
+    "tokenizers": "0.23.3",
+    "huggingface-hub": "2.8.0"
+  },
+  "batch_size": 1,
+  "greedy": true,
+  "max_new_tokens": 8,
+  "warmup_pairs": 4,
+  "rounds": 3,
+  "cases": 7,
+  "prefix_tokens": 663,
+  "prefix_build_ms": 84.352,
+  "rows": [
+    {
+      "id": "TEST-14",
+      "prompt": "CLI help:\nmodels: List installed local base models, see available weights already downloaded on disk, register a folder or download a model.\nQ: This fine-tune is using the wrong base weights. How do I end it now?\nSubcommand:",
+      "suffix_tokens": 58,
+      "full_ms": [
+        95.037,
+        96.677,
+        101.614
+      ],
+      "reuse_ms": [
+        14.911,
+        14.756,
+        15.053
+      ],
+      "full_ids": [
+        6507,
+        151645
+      ],
+      "full_answer": "models",
+      "full_capped": false,
+      "reuse_ids": [
+        6507,
+        151645
+      ],
+      "reuse_answer": "models",
+      "reuse_capped": false
+    },
+    {
+      "id": "TEST-34",
+      "prompt": "CLI help:\ncheck: Validate, read or sanity-check three input data files for errors without creating a job, dry run before training.\nQ: The current training process is eating all the memory. How do I shut down that job straight away?\nSubcommand:",
+      "suffix_tokens": 60,
+      "full_ms": [
+        91.867,
+        102.699,
+        92.169
+      ],
+      "reuse_ms": [
+        14.41,
+        16.513,
+        15.187
+      ],
+      "reuse_ids": [
+        2028,
+        151645
+      ],
+      "reuse_answer": "check",
+      "reuse_capped": false,
+      "full_ids": [
+        2028,
+        151645
+      ],
+      "full_answer": "check",
+      "full_capped": false
+    },
+    {
+      "id": "TEST-28",
+      "prompt": "CLI help:\nmodels: List installed local base models, see available weights already downloaded on disk, register a folder or download a model.\nQ: How do I get Yoomi to recognize a pretrained checkpoint folder on an external drive?\nSubcommand:",
+      "suffix_tokens": 58,
+      "full_ms": [
+        94.049,
+        102.75,
+        103.927
+      ],
+      "reuse_ms": [
+        16.867,
+        16.584,
+        16.263
+      ],
+      "full_ids": [
+        6507,
+        151645
+      ],
+      "full_answer": "models",
+      "full_capped": false,
+      "reuse_ids": [
+        6507,
+        151645
+      ],
+      "reuse_answer": "models",
+      "reuse_capped": false
+    },
+    {
+      "id": "NEW-12",
+      "prompt": "CLI help:\nmodels: List installed local base models, see available weights already downloaded on disk, register a folder or download a model.\nQ: The job folder is ready. What do I type to kick off training and see progress in the terminal?\nSubcommand:",
+      "suffix_tokens": 61,
+      "full_ms": [
+        102.144,
+        101.559,
+        101.753
+      ],
+      "reuse_ms": [
+        16.389,
+        15.795,
+        16.308
+      ],
+      "reuse_ids": [
+        6108,
+        151645
+      ],
+      "reuse_answer": "run",
+      "reuse_capped": false,
+      "full_ids": [
+        6108,
+        151645
+      ],
+      "full_answer": "run",
+      "full_capped": false
+    },
+    {
+      "id": "TEST-07",
+      "prompt": "CLI help:\ntokens: Count the tokens in the input questions, estimate prompt length or measure token usage.\nQ: Where can I get the size of a question in tokenizer units rather than characters?\nSubcommand:",
+      "suffix_tokens": 50,
+      "full_ms": [
+        106.6,
+        102.486,
+        99.182
+      ],
+      "reuse_ms": [
+        25.113,
+        16.12,
+        15.252
+      ],
+      "full_ids": [
+        30566,
+        151645
+      ],
+      "full_answer": "tokens",
+      "full_capped": false,
+      "reuse_ids": [
+        30566,
+        151645
+      ],
+      "reuse_answer": "tokens",
+      "reuse_capped": false
+    },
+    {
+      "id": "TEST-10",
+      "prompt": "CLI help:\nopen: Open the desktop window, launch the local graphical interface (GUI) in a browser.\nQ: I'm at a shell prompt on my laptop. Take me back to the app's point-and-click interface.\nSubcommand:",
+      "suffix_tokens": 57,
+      "full_ms": [
+        94.827,
+        100.595,
+        91.732
+      ],
+      "reuse_ms": [
+        16.731,
+        15.822,
+        15.201
+      ],
+      "reuse_ids": [
+        2508,
+        151645
+      ],
+      "reuse_answer": "open",
+      "reuse_capped": false,
+      "full_ids": [
+        2508,
+        151645
+      ],
+      "full_answer": "open",
+      "full_capped": false
+    },
+    {
+      "id": "TEST-13",
+      "prompt": "CLI help:\nnotify: Send a local notification or broadcast a message to the Yoomi inbox across all projects on this computer.\nQ: How can a disk-space monitor deliver a warning to all of my Yoomi projects on this workstation?\nSubcommand:",
+      "suffix_tokens": 60,
+      "full_ms": [
+        91.391,
+        103.566,
+        94.537
+      ],
+      "reuse_ms": [
+        15.644,
+        16.435,
+        15.459
+      ],
+      "full_ids": [
+        21948,
+        151645
+      ],
+      "full_answer": "notify",
+      "full_capped": false,
+      "reuse_ids": [
+        21948,
+        151645
+      ],
+      "reuse_answer": "notify",
+      "reuse_capped": false
+    }
+  ],
+  "messages_sha256": "4f9801890a9a95730abb237e372f31939b0a420f420ca7a4779815c060d00bb2"
+}

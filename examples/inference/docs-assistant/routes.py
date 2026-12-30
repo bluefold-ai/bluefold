@@ -58,6 +58,7 @@ def history(project, rows):
     """Rebuild a failure queue from the saved project. Include prior passes in every check."""
     cases = {row["id"]: row for row in rows}
     priority, versions, inputs = [], {}, []
+    group = {}
     for name, variants in STAGES.items():
         past = [name + "-lookup"]
         past += [f"{name}-{v}-{mode}" for v in variants[1:] for mode in followup.MODES]
@@ -69,27 +70,10 @@ def history(project, rows):
         versions.update({v["version"]: v["failed"] for v in memory["versions"]})
         priority.extend(memory["priority"])
         inputs.extend(memory["inputs"])
-    if len(inputs) != len(cases) or {item["id"] for item in inputs} != cases.keys():
+        group.update({item["id"]: name for item in memory["inputs"]})
+    if len(inputs) != len(cases) or group.keys() != cases.keys():
         raise ValueError("Incomplete development history")
-    # Rank the policies by model calls. Only a complete pass can qualify.
-    policies = {}
-    for policy in POLICIES:
-        failed = []
-        calls = 0
-        for name in STAGES:
-            for q in inputs:
-                key = q["id"]
-                if not key.startswith(followup.SETS[name][1] + "-"):
-                    continue
-                if uses_model(policy, cases[key]["gap"]):
-                    calls += 1
-                    if any(
-                        key in versions[f"{name}-explicit-{m}"] for m in followup.MODES
-                    ):
-                        failed.append(key)
-                elif key in versions[name + "-lookup"]:
-                    failed.append(key)
-        policies[policy] = dict(model_calls=calls, failed=sorted(failed))
+    policies = policy_checks(cases, group, versions)
     risk = set(priority)
     ordered = [x for x in inputs if x["id"] in risk] + [
         x for x in inputs if x["id"] not in risk
@@ -97,6 +81,23 @@ def history(project, rows):
     return dict(
         priority=sorted(priority), failures=versions, policies=policies
     ), ordered
+
+
+def policy_checks(cases, group, versions):
+    policies = {}
+    failures = {k: set(v) for k, v in versions.items()}
+    for policy in POLICIES:
+        failed = []
+        calls = 0
+        for key, name in group.items():
+            if uses_model(policy, cases[key]["gap"]):
+                calls += 1
+                if any(key in failures[f"{name}-explicit-{m}"] for m in followup.MODES):
+                    failed.append(key)
+            elif key in failures[name + "-lookup"]:
+                failed.append(key)
+        policies[policy] = dict(model_calls=calls, failed=sorted(failed))
+    return policies
 
 
 def recommend(policies):
@@ -114,24 +115,10 @@ def retest(project, rows):
         raise ValueError("No policy qualified")
     by_id = {r["id"]: r for r in rows}
     # The latest completed experiment alone can favor a different route.
-    last = [r for r in rows if r["id"].startswith("FRESH-")]
-    last_only = {
-        p: dict(
-            model_calls=sum(uses_model(p, r["gap"]) for r in last),
-            failed=[
-                r["id"]
-                for r in last
-                if any(
-                    a != r["expected"]
-                    for a in (
-                        r["explicit"] if uses_model(p, r["gap"]) else [r["lookup"]]
-                    )
-                )
-            ],
-        )
-        for p in POLICIES
+    last = {
+        key: "fresh" for key in by_id if key.startswith(followup.SETS["fresh"][1] + "-")
     }
-    last_winner = recommend(last_only)
+    last_winner = recommend(policy_checks(by_id, last, memory["failures"]))
     tests = []
     for item in ordered:
         r = by_id[item["id"]]

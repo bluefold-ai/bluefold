@@ -1,0 +1,346 @@
+{
+  "development": {
+    "priority": [
+      "CLI-05",
+      "CLI-08",
+      "CLI-11",
+      "FRESH-01",
+      "FRESH-03",
+      "FRESH-06",
+      "FRESH-08",
+      "FRESH-10",
+      "FRESH-17",
+      "FRESH-18",
+      "FRESH-20",
+      "FRESH-21",
+      "FRESH-23",
+      "FRESH-24",
+      "NEW-01",
+      "NEW-05",
+      "NEW-07",
+      "NEW-09",
+      "NEW-12",
+      "NEW-13",
+      "NEW-14",
+      "NEW-16",
+      "NEW-17",
+      "NEW-20"
+    ],
+    "last_only": "1",
+    "selected": "0.5",
+    "policies": {
+      "lookup": {
+        "model_calls": 0,
+        "failed": [
+          "NEW-12"
+        ]
+      },
+      "0.25": {
+        "model_calls": 1,
+        "failed": []
+      },
+      "0.5": {
+        "model_calls": 1,
+        "failed": []
+      },
+      "1": {
+        "model_calls": 2,
+        "failed": []
+      },
+      "2": {
+        "model_calls": 9,
+        "failed": []
+      },
+      "4": {
+        "model_calls": 19,
+        "failed": []
+      },
+      "explicit": {
+        "model_calls": 60,
+        "failed": []
+      }
+    }
+  },
+  "challenge": {
+    "explicit": {
+      "calls": 36,
+      "mismatches": [],
+      "full": {
+        "correct": 26,
+        "original_commands": 22,
+        "additional_commands": 4,
+        "failed": [
+          "TEST-01",
+          "TEST-05",
+          "TEST-09",
+          "TEST-12",
+          "TEST-14",
+          "TEST-18",
+          "TEST-23",
+          "TEST-29",
+          "TEST-34",
+          "TEST-35"
+        ],
+        "fixed": 0,
+        "regressed": 0,
+        "status": "failed"
+      },
+      "reuse": {
+        "correct": 26,
+        "original_commands": 22,
+        "additional_commands": 4,
+        "failed": [
+          "TEST-01",
+          "TEST-05",
+          "TEST-09",
+          "TEST-12",
+          "TEST-14",
+          "TEST-18",
+          "TEST-23",
+          "TEST-29",
+          "TEST-34",
+          "TEST-35"
+        ],
+        "fixed": 0,
+        "regressed": 0,
+        "status": "failed"
+      },
+      "passed": false
+    },
+    "base": {
+      "calls": 36,
+      "mismatches": [],
+      "full": {
+        "correct": 16,
+        "original_commands": 12,
+        "additional_commands": 4,
+        "failed": [
+          "TEST-01",
+          "TEST-02",
+          "TEST-03",
+          "TEST-04",
+          "TEST-08",
+          "TEST-09",
+          "TEST-11",
+          "TEST-12",
+          "TEST-17",
+          "TEST-18",
+          "TEST-19",
+          "TEST-21",
+          "TEST-23",
+          "TEST-24",
+          "TEST-26",
+          "TEST-27",
+          "TEST-28",
+          "TEST-29",
+          "TEST-33",
+          "TEST-35"
+        ],
+        "fixed": 3,
+        "regressed": 13,
+        "status": "failed"
+      },
+      "reuse": {
+        "correct": 16,
+        "original_commands": 12,
+        "additional_commands": 4,
+        "failed": [
+          "TEST-01",
+          "TEST-02",
+          "TEST-03",
+          "TEST-04",
+          "TEST-08",
+          "TEST-09",
+          "TEST-11",
+          "TEST-12",
+          "TEST-17",
+          "TEST-18",
+          "TEST-19",
+          "TEST-21",
+          "TEST-23",
+          "TEST-24",
+          "TEST-26",
+          "TEST-27",
+          "TEST-28",
+          "TEST-29",
+          "TEST-33",
+          "TEST-35"
+        ],
+        "fixed": 3,
+        "regressed": 13,
+        "status": "failed"
+      },
+      "passed": false
+    },
+    "lookup": {
+      "calls": 0,
+      "mismatches": [],
+      "full": {
+        "correct": 24,
+        "original_commands": 21,
+        "additional_commands": 3,
+        "failed": [
+          "TEST-01",
+          "TEST-05",
+          "TEST-09",
+          "TEST-12",
+          "TEST-14",
+          "TEST-16",
+          "TEST-18",
+          "TEST-20",
+          "TEST-23",
+          "TEST-29",
+          "TEST-34",
+          "TEST-35"
+        ],
+        "fixed": 0,
+        "regressed": 2,
+        "status": "failed"
+      },
+      "reuse": {
+        "correct": 24,
+        "original_commands": 21,
+        "additional_commands": 3,
+        "failed": [
+          "TEST-01",
+          "TEST-05",
+          "TEST-09",
+          "TEST-12",
+          "TEST-14",
+          "TEST-16",
+          "TEST-18",
+          "TEST-20",
+          "TEST-23",
+          "TEST-29",
+          "TEST-34",
+          "TEST-35"
+        ],
+        "fixed": 0,
+        "regressed": 2,
+        "status": "failed"
+      },
+      "passed": false
+    },
+    "0.5": {
+      "calls": 6,
+      "mismatches": [],
+      "full": {
+        "correct": 24,
+        "original_commands": 21,
+        "additional_commands": 3,
+        "failed": [
+          "TEST-01",
+          "TEST-05",
+          "TEST-09",
+          "TEST-12",
+          "TEST-14",
+          "TEST-16",
+          "TEST-18",
+          "TEST-20",
+          "TEST-23",
+          "TEST-29",
+          "TEST-34",
+          "TEST-35"
+        ],
+        "fixed": 0,
+        "regressed": 2,
+        "status": "failed"
+      },
+      "reuse": {
+        "correct": 24,
+        "original_commands": 21,
+        "additional_commands": 3,
+        "failed": [
+          "TEST-01",
+          "TEST-05",
+          "TEST-09",
+          "TEST-12",
+          "TEST-14",
+          "TEST-16",
+          "TEST-18",
+          "TEST-20",
+          "TEST-23",
+          "TEST-29",
+          "TEST-34",
+          "TEST-35"
+        ],
+        "fixed": 0,
+        "regressed": 2,
+        "status": "failed"
+      },
+      "passed": false
+    }
+  },
+  "queue": {
+    "calls": 7,
+    "correct": 84,
+    "issues": [
+      {
+        "id": "TEST-01",
+        "reason": "failed"
+      },
+      {
+        "id": "TEST-05",
+        "reason": "failed"
+      },
+      {
+        "id": "TEST-09",
+        "reason": "failed"
+      },
+      {
+        "id": "TEST-12",
+        "reason": "failed"
+      },
+      {
+        "id": "TEST-14",
+        "reason": "failed"
+      },
+      {
+        "id": "TEST-16",
+        "reason": "regressed"
+      },
+      {
+        "id": "TEST-18",
+        "reason": "failed"
+      },
+      {
+        "id": "TEST-20",
+        "reason": "regressed"
+      },
+      {
+        "id": "TEST-23",
+        "reason": "failed"
+      },
+      {
+        "id": "TEST-29",
+        "reason": "failed"
+      },
+      {
+        "id": "TEST-34",
+        "reason": "failed"
+      },
+      {
+        "id": "TEST-35",
+        "reason": "failed"
+      }
+    ],
+    "status": "failed"
+  },
+  "nextAction": "repair",
+  "unresolved": [
+    "TEST-01",
+    "TEST-05",
+    "TEST-09",
+    "TEST-12",
+    "TEST-14",
+    "TEST-16",
+    "TEST-18",
+    "TEST-20",
+    "TEST-23",
+    "TEST-29",
+    "TEST-34",
+    "TEST-35"
+  ],
+  "priority_count": 49,
+  "controls": 47
+}
