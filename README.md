@@ -1,99 +1,59 @@
 <h1 align="center">
-  <a href="https://yoomi-labs.github.io/yoomi/"><img src="docs/brand/readme.png" width="100%" alt="Yoomi — AI builds it. Yoomi makes it better."></a>
+  <a href="https://yoomi-labs.github.io/yoomi/"><img src="docs/brand/readme.png" width="100%" alt="Yoomi — Train better. Run faster."></a>
 </h1>
 
-<p align="center">An open-source desktop agent to benchmark inference, compare models, and catch agent regressions.</p>
+<p align="center">An open-source desktop workbench for LLM post-training and inference optimization.</p>
 
 <p align="center">
   <strong><a href="#download-the-desktop-app">Download</a></strong>
-   ·  <a href="https://yoomi-labs.github.io/yoomi/#inference">Demo</a>
+   ·  <a href="https://yoomi-labs.github.io/yoomi/#post-training">Watch the demo</a>
    ·  <a href="docs/desktop.md">Docs</a>
    ·  <a href="CONTRIBUTING.md">Contribute</a>
 </p>
 
+Fine-tune a model on your own hardware, benchmark a serving change and inspect GPU bottlenecks. Open existing logs and profiles, or run new experiments locally or over SSH. No agent account required.
+
+<a name="what-can-you-test"></a>
+
+| Explore | Try it on your workload |
+| --- | --- |
+| [Post-training](https://yoomi-labs.github.io/yoomi/#post-training) | [Check your dataset](docs/post-training.md#check-data-before-training), run SFT or DPO with LoRA and [compare answers](docs/post-training.md#compare-practice-answers). |
+| [Inference](https://yoomi-labs.github.io/yoomi/#inference) | [Benchmark two endpoints](docs/remote-gpu.md#run-an-inference-benchmark) on the same prompts. Check latency, throughput and cost per correct answer. |
+| [Profiling](https://yoomi-labs.github.io/yoomi/#profiling) | [Inspect server queues and GPU activity](docs/remote-gpu.md#monitor-a-running-server), check [training memory](docs/training-hardware.md) or [analyze a CUDA kernel](docs/kernel-profiling.md) from an Nsight export. |
+| [Experiments](https://yoomi-labs.github.io/yoomi/#experiments) | [Reopen saved runs](docs/desktop.md#experiments), inspect individual regressions and [plan the next trial](docs/experiment-memory.md). |
+
+<a name="fine-tune-models"></a>
+
+## Would you stop training at step 60?
+
+In this simulated LoRA run, training loss keeps falling through step 120. Validation loss hits its low at **step 60**. A separate 60-step run fixes five mistakes but introduces one new error. Open **RF-030** to see which payment it misread.
+
+<a href="https://yoomi-labs.github.io/yoomi/#post-training"><img src="site/assets/dark/training.png" width="100%" alt="From step 60 to 120, validation loss rises from 1.07 to 1.26 while training loss falls from 0.91 to 0.48."></a>
+
+[Replay the run offline](docs/post-training.md#inspect-a-run-without-training) · [Fine-tune a classifier](docs/workflows.md#try-fine-tuning) · [Check for repeated templates](https://yoomi-labs.github.io/yoomi/labs/template-overlap/)
+
 ## Would you ship the faster endpoint?
 
-A refund cleared. In this simulation, INT4 cut the response time from **215 ms to 140 ms** but changed the answer from `settled` to `pending`. Watch Yoomi catch the mistake and test a different fix on the same eight requests.
+A refund cleared. In this simulation, INT4 cut the response time from **215 ms to 140 ms** but changed the answer from `settled` to `pending`. Watch Yoomi test a different fix on the same eight requests.
 
 [![Yoomi compares BF16 and INT4, traces two late replies and tests concurrency 3 on eight simulated refunds.](docs/pictures/inference-debug.gif)](https://yoomi-labs.github.io/yoomi/#inference)
 
-Yoomi keeps BF16 and checks where it loses time. At concurrency 4, two correct replies miss the 250 ms deadline. At 3, **all eight arrive on time and match their references**. Compared with concurrency 2, goodput rises from 12.50 to 14.29 correct answers per second.
+At concurrency 4, two correct BF16 replies miss the 250 ms deadline. At 3, **all eight arrive on time and match their references**. Compared with concurrency 2, goodput rises from 12.50 to 14.29 correct answers per second.
 
-[Inspect the replies](https://yoomi-labs.github.io/yoomi/llm-inference-benchmark/) · [Reproduce the benchmark](https://yoomi-labs.github.io/yoomi/llm-inference-benchmark/#reproduce) · [See a local prefix-cache experiment](https://yoomi-labs.github.io/yoomi/#prefix-cache)
+[Inspect the replies](https://yoomi-labs.github.io/yoomi/llm-inference-benchmark/) · [Compare serving settings](https://yoomi-labs.github.io/yoomi/#serving) · [Reproduce the benchmark](https://yoomi-labs.github.io/yoomi/llm-inference-benchmark/#reproduce)
 
-<details>
-<summary>About this recording and using your own agent</summary>
+## Where did the time go?
 
-The recording uses Yoomi 0.2.5 with simulated traffic. On macOS and Linux, **Ask my agent** lets you review your benchmark metrics with [Codex, Claude Code, or a local model](docs/reference.md#your-agent-your-own-sign-in). Yoomi shows the exact message before you approve it.
-
-</details>
-
-## What can you test?
-
-<table>
-<tr>
-<td width="48%" valign="middle">
-
-### Optimize inference
-
-Compare two endpoints locally or over SSH, or [import vLLM, SGLang or AIPerf reports](docs/serving-results.md). Check whether the faster configuration still meets your quality and latency targets.
-
-[Benchmark a server](docs/remote-gpu.md#run-an-inference-benchmark) · [Inspect GPU metrics](docs/remote-gpu.md#monitor-a-running-server)
-
-</td>
-<td width="52%">
-  <a href="https://yoomi-labs.github.io/yoomi/#serving"><img src="site/assets/dark/inference.png" width="100%" alt="The simulated INT4 endpoint passes seven of eight tasks at three loads. The BF16 baseline passes all eight."></a>
-</td>
-</tr>
-<tr>
-<td valign="middle">
-
-### Fine-tune models
-
-In one trial, the model classified all 40 test messages correctly but only 13 of 20 reworded messages. Check for shared templates, run SFT or DPO with LoRA, and compare answers case by case.
-
-[Watch Yoomi compare checkpoints](https://yoomi-labs.github.io/yoomi/#models) · [Train a model](docs/workflows.md#try-fine-tuning)
-
-</td>
-<td>
-  <a href="https://yoomi-labs.github.io/yoomi/#train"><img src="site/assets/dark/training.png" width="100%" alt="Validation loss rises after step 60 as training loss keeps falling in a simulated LoRA run."></a>
-</td>
-</tr>
-<tr>
-<td valign="middle">
-
-### Verify agent changes
-
-The simulated refund agent improved from 6/8 to 7/8. With a two-second deadline, both versions score 4/8. Trace the failed calls, test a prompt change, and catch regressions in CI.
-
-[Watch Yoomi test a fix](https://yoomi-labs.github.io/yoomi/#example) · [Connect your agent](docs/connect.md) · [Run in CI](examples/regression-ci/)
-
-</td>
-<td>
-  <a href="https://yoomi-labs.github.io/yoomi/#connect"><img src="site/assets/dark/connect.png" width="100%" alt="A receipt lookup fails and the retry succeeds. The final answer still needs verification."></a>
-</td>
-</tr>
-<tr>
-<td valign="middle">
-
-### Turn research into experiments
-
-In a recorded Qwen2.5 1.5B run, three samples per vote used **40.3% fewer tokens** than five. Both scored **8/16**. [Reverse the order](https://yoomi-labs.github.io/yoomi/paper/?k=3&q=Q08#order) to see how ties change the result.
-
-[Compare sampling budgets](https://yoomi-labs.github.io/yoomi/#sampling) · [Start your own study](docs/research.md#deep-research)
-
-</td>
-<td>
-  <a href="https://yoomi-labs.github.io/yoomi/#research"><img src="site/assets/dark/research.png" width="100%" alt="A retry policy study with highlighted evidence from two example sources."></a>
-</td>
-</tr>
-</table>
+- **Profiling** · A request in the [simulated vLLM report](docs/remote-gpu.md#analyze-a-vllm-report) waits 350 ms for the first token. It spends 280 ms in the server queue. [Inspect request 4](https://yoomi-labs.github.io/yoomi/#profiling) before tuning a kernel.
+- **Experiments** · On one M4 Pro, a warm prefix cache cut median time to first token from 142.1 ms to 13.0 ms. Building it took 141.9 ms. [Vary the number of requests](https://yoomi-labs.github.io/yoomi/#experiments) to see when it pays off, or [rerun the MLX script](examples/inference/prefix-cache/).
 
 <a name="download-bluefold-024"></a>
 
 ## Download the desktop app
 
-**Moving from Yoomi 0.2.5 or Bluefold?** Install Yoomi 0.2.6 once using the links below. Earlier builds check the old repository for updates. Keep your existing projects and settings. [Upgrade instructions](docs/desktop.md#updating-yoomi)
+The installers below include Yoomi 0.2.6. To try the [new workbench home screen](site/assets/dark/workbench.png), [run the current checkout](#command-line).
+
+**Moving from Yoomi 0.2.5 or Bluefold?** Install the full app manually once. Earlier builds check the old repository for updates. Keep your existing projects and settings. [Upgrade instructions](docs/desktop.md#updating-yoomi)
 
 | Platform | Installer |
 | --- | --- |
@@ -108,7 +68,7 @@ The macOS app has an ad hoc signature and lacks notarization. The Windows instal
 <details>
 <summary>Training, updates, and older installations</summary>
 
-Local training on macOS requires Apple silicon. On Windows, use [WSL 2](docs/desktop.md#train-with-wsl-2) for training and agent calls.
+Local training on macOS requires Apple silicon. On Windows, use [WSL 2](docs/desktop.md#train-with-wsl-2) for training, live benchmarks and agent calls.
 
 Open **Settings → Updates** and choose **Download**. Finish training and save your work before restarting. Users of Yoomi 0.2.5 and Bluefold need [one manual install](docs/desktop.md#updating-yoomi).
 
@@ -119,16 +79,23 @@ Open **Settings → Updates** and choose **Download**. Finish training and save 
 
 ## Try your own workload
 
-- **Inference** · [Compare vLLM, SGLang, or AIPerf reports](docs/serving-results.md) or [benchmark a remote GPU](docs/remote-gpu.md#run-an-inference-benchmark).
-- **Models** · [Check your dataset](docs/post-training.md#check-data-before-training), [open training logs](docs/post-training.md#open-your-own-run), or [compare MLflow and W&B exports](docs/training-integrations.md#compare-mlflow-and-wb).
-- **Agents** · [Import saved responses](docs/eval.md#start-with-your-own-results) or [receive OpenTelemetry traces](docs/connect.md#receive-traces).
+- **Training data or logs** · [Run a trial](docs/post-training.md#pick-one-experiment), [open a training log](docs/post-training.md#open-your-own-run) or [compare MLflow and W&B exports](docs/training-integrations.md#compare-mlflow-and-wb).
+- **Serving reports** · [Compare vLLM, SGLang or AIPerf summaries](docs/serving-results.md) or [open a detailed vLLM report](docs/remote-gpu.md#analyze-a-vllm-report).
+- **Model outputs** · [Compare a smaller model with your current deployment](docs/workflows.md#could-a-smaller-model-replace-yours) using saved replies before spending GPU time on a new run.
+
+<a name="verify-agent-changes"></a>
+<a name="turn-research-into-experiments"></a>
 
 <details>
-<summary>Explore the desktop app</summary>
+<summary>More examples, research and optional agents</summary>
 
-[Benchmark inference](site/assets/dark/inference.png) · [Inspect training](site/assets/dark/training.png) · [Trace a tool call](site/assets/dark/connect.png) · [Read a paper](site/assets/dark/research.png)
+[Inspect training](site/assets/dark/training.png) · [Benchmark inference](site/assets/dark/inference.png) · [Trace a tool call](site/assets/dark/connect.png) · [Read a paper](site/assets/dark/research.png)
 
-Choose **Home → Manual → Open sample project** to investigate eight simulated refunds offline.
+In a recorded Qwen2.5 1.5B run, three samples per vote used **40.3% fewer tokens** than five. Both scored **8/16**. [Reverse the order](https://yoomi-labs.github.io/yoomi/paper/?k=3&q=Q08#order) to see how ties change the result, or [start your own study](docs/research.md#deep-research).
+
+For an optional second opinion, review the exact request before sending it to [Codex, Claude Code or a local model](docs/reference.md#your-agent-your-own-sign-in). The inference recording above uses Yoomi 0.2.5 with simulated traffic.
+
+To evaluate an agent, choose **Agent → Home → Manual → Open sample project** for an [offline refund example](https://yoomi-labs.github.io/yoomi/#example). You can also [connect your own agent](docs/connect.md) or [run a regression check in CI](examples/regression-ci/).
 
 [Evaluate](site/assets/score.png) → [Diagnose](site/assets/diagnose.png) → [Improve](site/assets/improve.png) → [Verify](site/assets/verify.png)
 
@@ -162,7 +129,7 @@ yoomi
 <a name="a-graphics-card-of-your-own"></a>
 <a name="tested-and-not-tested"></a>
 
-- [Workflows](docs/workflows.md) · [From paper to experiment](docs/workflows.md#from-paper-to-experiment) · [Account usage](docs/reference.md#choose-a-model-and-check-your-usage)
+- [Workflows](docs/workflows.md) · [Post-training](docs/post-training.md) · [Inference and GPUs](docs/remote-gpu.md) · [From paper to experiment](docs/workflows.md#from-paper-to-experiment) · [Account usage](docs/reference.md#choose-a-model-and-check-your-usage)
 - [Tools](docs/tools.md) · [Integrations](docs/lab-tools.md) · [Offline setup and privacy](docs/reference.md#without-internet) · [Tested configurations](docs/reference.md#tested-and-not-tested)
 
 ## Community

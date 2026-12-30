@@ -1,8 +1,8 @@
 # Yoomi on GitHub
 
-Use the same description for the organization and the repository.
+Use **Train better. Run faster.** on the banner and this description for both the organization and the repository.
 
-> An open-source desktop agent to benchmark inference, compare models, and catch agent regressions.
+> An open-source desktop workbench for LLM post-training and inference optimization.
 
 | Surface | Source |
 | --- | --- |

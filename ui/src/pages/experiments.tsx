@@ -18,7 +18,7 @@ import { changeMetrics } from "@/parts/trace"
 import { useNativeWindows } from "@/platform"
 import { at, go } from "@/route"
 
-const scopes = { all: "All", agent: "Agent", training: "Post-training", inference: "Inference" }
+const scopes = { all: "All", training: "Post-training", inference: "Inference", agent: "Agent" }
 const kinds = {
   plan: "Change plan", prompt: "Prompt experiment", trial: "Prompt trial", workflow: "Workflow", retest: "Retest",
   decision: "Decision", run: "Training run", training_review: "Training review", comparison: "Inference comparison", benchmark: "Inference benchmark", optimization: "Inference optimization"
@@ -45,13 +45,13 @@ function NewExperiment({ project }: { project: string | null }) {
       <Plus /><span>New<span className="hidden @md:inline"> experiment</span></span>
     </Button></DropdownMenuTrigger>
     <DropdownMenuContent align="end">
-      <DropdownMenuItem asChild><a href={at("cycle", "improve")}><FlaskConical />Plan an agent change</a></DropdownMenuItem>
-      <DropdownMenuItem asChild><a href={at("baseline")}><Upload />Import agent results</a></DropdownMenuItem>
       <DropdownMenuItem asChild><a href={project ? at(windows ? "prepare" : "new") : at("home", "training")}>
         <Layers />{windows ? "Prepare training data" : "New training run"}
       </a></DropdownMenuItem>
       {!windows && <DropdownMenuItem asChild><a href={at("benchmark")}><Gauge />New benchmark</a></DropdownMenuItem>}
       <DropdownMenuItem asChild><a href={at("inference")}><Gauge />Compare inference</a></DropdownMenuItem>
+      <DropdownMenuItem asChild><a href={at("cycle", "improve")}><FlaskConical />Plan an agent change</a></DropdownMenuItem>
+      <DropdownMenuItem asChild><a href={at("baseline")}><Upload />Import agent results</a></DropdownMenuItem>
     </DropdownMenuContent>
   </DropdownMenu>
 }
@@ -214,7 +214,11 @@ export default function ExperimentsPage({ project, scope, focus }: Props) {
     {!project ? <section className="grid justify-items-start gap-2 py-3">
       <h2 className="font-medium">Open a project to see its experiments</h2>
       <p className="text-muted-foreground">Choose a project in the title bar or import results to get started.</p>
-      <Button size="sm" variant="outline" asChild><a href={at("baseline")}>Import agent results</a></Button>
+      <div className="flex flex-wrap gap-2">
+        {(scope === "all" || scope === "training") && <Button size="sm" variant="outline" asChild><a href={at("home", "training")}>Open post-training</a></Button>}
+        {(scope === "all" || scope === "inference") && <Button size="sm" variant="outline" asChild><a href={at("baseline", "inference")}>Import inference results</a></Button>}
+        {(scope === "all" || scope === "agent") && <Button size="sm" variant="outline" asChild><a href={at("baseline")}>Import agent results</a></Button>}
+      </div>
     </section> : !data && !problem ? <p role="status" className="text-muted-foreground">Loading experiments…</p> : data && <>
       {focus && !selected && <p role="status" className="text-muted-foreground">This experiment is no longer available in this view.</p>}
       {outsideFilter && <p className="text-xs text-muted-foreground">The selected experiment is outside the current filters.{" "}
@@ -230,7 +234,7 @@ export default function ExperimentsPage({ project, scope, focus }: Props) {
         </> : <>
           <h2 className="font-medium">No active experiments</h2>
           <p className="text-muted-foreground">{scoped.length ? "Check Archived to restore a previous experiment." :
-            "Plans, prompt tests, workflow results, training runs, reviews, benchmarks and saved comparisons appear here automatically."}</p>
+            "Training runs, reviews, benchmarks, saved comparisons, agent plans and prompt tests appear here automatically."}</p>
         </>}
       </section> : <div className={cn("grid min-w-0 grid-cols-1 items-start gap-4", wide && inspector && "grid-cols-[minmax(0,1fr)_minmax(18rem,35%)]")}>
         <ul aria-label="Project experiments" className="@container min-w-0 divide-y divide-border border-y border-border">

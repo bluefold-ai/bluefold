@@ -127,6 +127,29 @@ def test_inference_recording_and_local_experiment():
         assert f"{median(times):.1f} ms" in home
 
 
+def test_workbench_examples():
+    """Bind the interactive training plot, estimated prefix totals and profiling demo to their source data."""
+    import re
+
+    from bluefold.training_workflow import _example
+
+    root = Path(__file__).resolve().parents[1]
+    home = (root / "site/index.html").read_text(encoding="utf-8")
+    plot = (root / "site/workbench.js").read_text(encoding="utf-8")
+    _, _, metrics = _example()
+    for series, metric, interval in (("training", "loss", 10), ("validation", "eval_loss", 30)):
+        points = json.loads(re.search(rf"const {series} = (\[.*?\])", plot)[1])
+        assert metrics[metric] == [(i * interval, value, None) for i, value in enumerate(points)]
+    data = json.loads((root / "examples/inference/prefix-cache/results.json").read_text())
+    for name, value in (("prefill", data["summary"]["full_median_ms"]), ("reuse", data["summary"]["reuse_median_ms"]),
+                        ("build", data["prefix_build_ms"])):
+        assert f'data-{name}="{value}"' in home
+    assert f'max="{data["cases"]}"' in home
+    report = json.loads((root / "examples/inference/vllm-simulated.json").read_text())
+    for key in ("latencies", "ttfts", "server_queue_times"):
+        assert f'{round(report[key][3] * 1000)} ms' in home
+
+
 def test_workspace_tour():
     """Keep the homepage, interactive demos and desktop tour in sync with the README."""
     from html.parser import HTMLParser
@@ -140,6 +163,7 @@ def test_workspace_tour():
             self.in_tabs = False
             self.panels = []
             self.videos = []
+            self.video_section = None
             self.current = None
 
         def handle_starttag(self, tag, attrs):
@@ -150,8 +174,10 @@ def test_workspace_tour():
                 self.tabs.append(fields["href"])
             if fields.get("class") == "path":
                 self.panels.append(fields["id"])
+            if fields.get("class") in {"path", "optional-video"}:
+                self.video_section = fields["id"]
             if tag == "video":
-                self.videos.append((self.panels[-1], fields))
+                self.videos.append((self.video_section, fields))
             if fields.get("class") == "showcase":
                 self.current = fields["id"]
             if tag == "details" and "data-view" in fields:
@@ -173,15 +199,17 @@ def test_workspace_tour():
     home = (root / "site/index.html").read_text(encoding="utf-8")
     tour.feed(home)
     readme = (root / "README.md").read_text(encoding="utf-8")
-    title = "AI builds it. Yoomi makes it better."
-    tagline = "An open-source desktop agent to benchmark inference, compare models, and catch agent regressions."
-    desktop_tagline = "An open-source agent for inference optimization, model improvement, and agent evaluation."
+    title = "Train better. Run faster."
+    tagline = "An open-source desktop workbench for LLM post-training and inference optimization."
     assert f"<title>Yoomi — {title}</title>" in home
     heading = home.split('<h1 id="headline">', 1)[1].split('</h1>', 1)[0]
     assert heading.replace("<span>", "").replace("</span>", "") == title
-    assert title in (root / "ui/src/pages/home.tsx").read_text(encoding="utf-8")
-    assert f'content="{title} {desktop_tagline}"' in (root / "ui/index.html").read_text(encoding="utf-8")
-    assert json.loads((root / "desktop/package.json").read_text(encoding="utf-8"))["description"] == desktop_tagline
+    assert f"{title} {tagline}" in (root / "bluefold/cli.py").read_text(encoding="utf-8")
+    assert tagline in (root / "pyproject.toml").read_text(encoding="utf-8")
+    workbench = (root / "ui/src/pages/home.tsx").read_text(encoding="utf-8")
+    assert all(term in workbench for term in ("Post-training", "Inference", "GPU profiling", "View experiments"))
+    assert f'content="{title} {tagline}"' in (root / "ui/index.html").read_text(encoding="utf-8")
+    assert json.loads((root / "desktop/package.json").read_text(encoding="utf-8"))["description"] == tagline
     assert (root / "site/icon.svg").read_bytes() == (root / "ui/public/icon.svg").read_bytes()
     assert f'<meta name="description" content="{tagline}">' in home
     assert f'<meta property="og:description" content="{tagline}">' in home
@@ -191,7 +219,8 @@ def test_workspace_tour():
     assert 'src="docs/brand/readme.png"' in readme
     profile = (root / "docs/brand/organization.md").read_text(encoding="utf-8")
     assert title in profile and tagline in profile
-    assert 'src="assets/loop.svg"' in home and (root / "site/assets/loop.svg").is_file()
+    brand = (root / "ui/scripts/brand-assets.mjs").read_text(encoding="utf-8")
+    assert title in brand and "site/assets/loop.svg" in brand and (root / "site/assets/loop.svg").is_file()
     for path, width, height in (
         ("docs/brand/avatar.png", 800, 800),
         ("docs/brand/readme.png", 1600, 420),
@@ -204,30 +233,34 @@ def test_workspace_tour():
         assert int.from_bytes(png[20:24], "big") == height
 
     base = "https://yoomi-labs.github.io/yoomi/"
-    assert tour.panels == ["inference", "models", "example"]
+    assert tour.panels == ["post-training", "inference", "profiling"]
     assert tour.tabs == [f"#{panel}" for panel in tour.panels]
-    links = [readme.index(base + tab) for tab in tour.tabs]
-    assert links == sorted(links)
+    for document in (readme, profile):
+        links = [document.index(base + tab) for tab in [*tour.tabs, "#experiments"]]
+        assert links == sorted(links)
     assert f"](docs/pictures/inference-debug.gif)]({base}#inference)" in readme
     assert (root / "docs/pictures/inference-debug.gif").read_bytes().startswith(b"GIF89a")
-    assert [panel for panel, _ in tour.videos] == tour.panels
+    assert [panel for panel, _ in tour.videos] == [*tour.panels, "example"]
     for panel, fields in tour.videos:
-        name = "agents" if panel == "example" else panel
+        name = {"example": "agents", "post-training": "models"}.get(panel, panel)
+        if panel == "example":
+            assert "controls" in fields and "autoplay" not in fields
         assert {"muted", "playsinline", "aria-label"} <= fields.keys()
         for key, extension in [("src", "mp4"), ("poster", "webp")]:
             assert fields[key] == f"assets/demo/{name}.{extension}"
             assert (root / "site" / fields[key]).stat().st_size > 0
     assert 'id="playback"' in home
-    for lab in ("sampling", "overlap", "refund-comparison", "prefix-cache"):
+    for lab in ("sampling", "overlap", "refund-comparison", "prefix-cache", "experiments", "models", "optional"):
         assert f'id="{lab}"' in home
     assert tour.workflows == [
+        ("train", "assets/dark/workbench.png"),
         ("serving", "assets/dark/inference.png"),
-        ("train", "assets/dark/training.png"),
-        ("connect", "assets/dark/connect.png"),
         ("research", "assets/dark/research.png"),
+        ("connect", "assets/dark/connect.png"),
     ]
+    assert f'href="{base}#post-training"><img src="site/assets/dark/training.png"' in readme
     for panel, src in tour.workflows:
-        assert f'href="{base}#{panel}"><img src="site/{src}"' in readme
+        assert f'id="{panel}"' in home
         assert (root / "site" / src).is_file()
         assert f"](site/{src})" in readme
     previews = {Path(src).stem for _, src in tour.workflows} | set(tour.views.values())

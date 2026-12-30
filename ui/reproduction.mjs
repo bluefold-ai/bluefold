@@ -56,7 +56,7 @@ try {
     assert.ok(await dialog.evaluate(el => el.scrollWidth <= el.clientWidth + 1))
     if (screens) await page.screenshot({ path: join(screens, name + ".png"), animations: "disabled" })
   }
-  await page.goto(address)
+  await page.goto(address + "#/home/agent")
   await button("Open sample project").click()
   await page.getByRole("heading", { name: "RF-018", exact: true }).waitFor()
   await button("Replay & reproduce").click()

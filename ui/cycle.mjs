@@ -78,7 +78,7 @@ try {
     for (const value of [idea, target, reason]) assert.ok(!text.includes(value))
   }
   page.on("response", r => { if (r.status() >= 400) errors.push(new URL(r.url()).pathname) })
-  await page.goto(address)
+  await page.goto(address + "#/home/agent")
   await button("Open sample project").waitFor()
   assert.ok(await page.getByRole("radio", { name: "Manual", exact: true }).isChecked())
   await button("Open sample project").click()

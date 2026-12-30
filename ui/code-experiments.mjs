@@ -128,7 +128,7 @@ try {
     assert.equal(await role("link", "Verify change").count(), 0)
   }
 
-  await page.goto(address)
+  await page.goto(address + "#/home/agent")
   await side("Code")
   await composer.fill("Keep my agent task")
   await switchTo("Inference")

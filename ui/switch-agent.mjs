@@ -116,7 +116,7 @@ try {
     if (screens) await page.screenshot({ path: join(screens, name + ".png") })
   }
   await page.goto(address)
-  await button("Open sample project").waitFor()
+  await page.getByRole("heading", { name: "Post-training", exact: true }).waitFor()
   assert.equal(discoveries, 0)
   assert.equal(await button("Switch agent").count(), 0)
   assert.equal(await button("Appearance").count(), 0)
@@ -134,7 +134,7 @@ try {
   await settings.getByRole("button", {name:"Close"}).click()
   assert.equal(discoveries, 1)
   await page.reload()
-  await button("Open sample project").waitFor()
+  await page.getByRole("heading", { name: "Post-training", exact: true }).waitFor()
   assert.equal(discoveries, 1, "No startup discovery")
   assert.deepEqual(asked, ["codex old"], "No program started on reload")
 
@@ -263,7 +263,8 @@ try {
   await page.getByText("This agent is a stand-in").waitFor()
   assert.deepEqual((({ agent, model, effort, examples }) => [agent, model, effort, examples])(sent.pop()), ["claude", "claude-opus-5-6", "low", 0])
   // The analysis of many traces on Home goes out with the same choice.
-  await page.goto(new URL("/#/home", address).href)
+  await button("Switch workspace").click()
+  await page.getByRole("menuitemradio", { name: "Agent", exact: true }).click()
   await page.getByRole("radio", { name: "Agent", exact: true }).click()
   await button("Preview analysis").click()
   await control("Analysis").filter({ hasText: "Opus 5.6" }).waitFor()

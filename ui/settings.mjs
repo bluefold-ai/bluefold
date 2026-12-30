@@ -66,7 +66,7 @@ try {
     await shot(name)
   }
   await page.goto(address)
-  await button("Open sample project").waitFor()
+  await page.getByRole("heading", { name: "Post-training", exact: true }).waitFor()
   await page.getByRole("complementary", { name: "Yoomi", exact: true }).waitFor()
   assert.equal(await page.title(), "Home · Yoomi")
   await page.keyboard.press("Meta+Comma")
@@ -176,6 +176,8 @@ try {
   await field("Research starts in").selectOption("library")
   assert.equal(await toggle("Open assistant on selection").isChecked(), true)
   await toggle("Open assistant on selection").click()
+  assert.equal(await field("Home workspace").inputValue(), "training")
+  await field("Home workspace").selectOption("agent")
   await field("Default Home mode").selectOption("agent")
   await toggle("Compact sidebar").click()
   await checkWidth("general")
@@ -195,7 +197,7 @@ try {
   await panel.getByText(/Yoomi → Check for Updates/).waitFor()
   const stored = await saved()
   assert.deepEqual(stored, {theme:"dark", colorTheme:"vscode", font:"inter", codeFont:"courier", fontSize:16, readingWidth:"compact", reduceMotion:true,
-    readingSpacing:"relaxed", readingBackground:"#e8e1d3", openReadingAssistant:false, startPage:"research", researchTab:"library", homeMode:"agent", sidebarCollapsed:true,
+    readingSpacing:"relaxed", readingBackground:"#e8e1d3", openReadingAssistant:false, startPage:"research", researchTab:"library", workspace:"agent", homeMode:"agent", sidebarCollapsed:true,
     liveRefresh:5, logRefresh:10, workflowAttempts:3, rememberLogs:false, showRecent:false})
   await dismiss()
   await page.evaluate(() => localStorage.clear())
@@ -374,7 +376,7 @@ try {
   await page.getByRole("tab", { name: "Deep research", exact: true }).click()
   await page.getByLabel("Study question", { exact: true }).fill("How many retries help?")
   await page.goto(new URL("/#/home", address).href)
-  await button("Open sample project").waitFor()
+  await page.getByRole("heading", { name: "Post-training", exact: true }).waitFor()
   await page.evaluate(() => window.updatePhase("ready", { kind: "restart" }))
   await button("Update ready").click()
   await button("Restart to update").click()
