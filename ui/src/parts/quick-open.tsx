@@ -18,7 +18,7 @@ import { useNativeWindows } from "@/platform"
 import { at } from "@/route"
 
 type Destination = { title: string; href: string; icon: LucideIcon; detail: string }
-type Entry = Pick<Destination, "title" | "href">
+type Entry = Pick<Destination, "title" | "href"> & { returnHref?: string }
 type Experiment = { title: string; id: string; subtitle: string; archived: boolean; pinned: boolean }
 type Context = { project: string | null; workspace: Workspace; runs: Run[]; subject?: string }
 const groups = ["All", "Pages", "Cases", "Experiments", "Runs", "Questions"] as const
@@ -188,11 +188,17 @@ export function QuickOpen({ context, entry }: { context: Context; entry: Entry }
   const previous = pages[cursor - 1], next = pages[cursor + 1]
   const shortcut = /Mac/.test(navigator.platform) ? "⌘ K" : "Ctrl K"
   useLayoutEffect(() => {
-    if (pages[cursor].href === entry.href) return
+    if (pages[cursor].href === entry.href) {
+      // Restore the last open panel on Back without adding a history item for every toggle.
+      if (pages[cursor].returnHref !== entry.returnHref) {
+        setTrail({ pages: pages.map((item, i) => i === cursor ? entry : item), cursor })
+      }
+      return
+    }
     const updated = [...pages.slice(0, cursor + 1), entry].slice(-40)
     setTrail({ pages: updated, cursor: updated.length - 1 })
     setShow(false)
-  }, [entry.href])
+  }, [entry.href, entry.returnHref])
   useEffect(() => {
     function shortcut(event: KeyboardEvent) {
       if (event.defaultPrevented || event.repeat || event.isComposing || event.altKey || event.shiftKey || !(event.metaKey || event.ctrlKey) ||
@@ -207,7 +213,7 @@ export function QuickOpen({ context, entry }: { context: Context; entry: Entry }
   function visit(index: number) {
     if (!pages[index]) return
     setTrail({ pages, cursor: index })
-    location.hash = pages[index].href
+    location.hash = pages[index].returnHref ?? pages[index].href
   }
   return <>
     <div className="hidden items-center gap-0.5 sm:flex">

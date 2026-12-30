@@ -118,7 +118,7 @@ try {
       return r.x >= 0 && r.right <= innerWidth && r.y >= 0 && r.bottom <= innerHeight && el.scrollWidth <= el.clientWidth
     }), name)
   }
-  await page.goto(address + "#/home/agent")
+  await page.goto(address + "#/home/agent/shortcuts")
   await button("Usage").waitFor()
   assert.equal(await button("Usage").innerText(), "")
   assert.equal(await page.locator('a[href*="/usage"]').count(), 0)

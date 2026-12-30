@@ -61,7 +61,7 @@ try {
     assert.ok(await report.evaluate(el => el.scrollWidth <= el.clientWidth + 1))
     if (screens) await page.screenshot({ path: join(screens, name + ".png"), animations: "disabled" })
   }
-  await page.goto(address + "#/home/agent")
+  await page.goto(address + "#/home/agent/shortcuts")
   await button("Open sample project").click()
   await page.getByRole("heading", { name: "RF-018", exact: true }).waitFor()
   await nav("Evaluate").click()
@@ -88,6 +88,7 @@ try {
   await button("Cancel").click()
   assert.equal(plans.length, 0)
   await nav("Home").click()
+  await button("Agent").click()
   await page.getByRole("link", { name: /^Import agent results/ }).click()
   await field("Agent results JSONL").setInputFiles(join(example, "baseline.jsonl"))
   await field("Baseline version").fill("Before")
@@ -130,6 +131,7 @@ try {
   // A passing reply under a weaker rule is evidence of a changed test.
   const diagnosis = page.url()
   await nav("Home").click()
+  await button("Agent").click()
   await page.getByRole("link", { name: /^Import agent results/ }).click()
   const row = JSON.parse(readFileSync(join(example, "baseline.jsonl"), "utf8"))
   delete row.state

@@ -71,10 +71,11 @@ try {
   const shot = async name => {
     if (screens) await page.screenshot({ path: join(screens, name + ".png"), fullPage: true })
   }
-  await page.goto(address + "#/home/agent")
+  await page.goto(address + "#/home/agent/shortcuts")
   await button("Open sample project").click()
   await role("heading", "RF-018").waitFor()
   await side("Home")
+  await button("Agent").click()
   await role("radio", "Agent").click()
   await role("combobox", "Analysis version").selectOption("1.7")
   await button("Preview analysis").click()
@@ -107,6 +108,7 @@ try {
   await page.getByRole("region", {name:"Verify change"}).getByText(/prompt \/ B/).first().waitFor()
   await page.getByText("Suite goal missed", { exact: true }).waitFor()
   await side("Home")
+  await button("Agent").click()
   await role("radio", "Agent").click()
   await button("Find research").click()
   await button("Continue to Research").click()

@@ -58,7 +58,7 @@ try {
     id, prompt: "Save this run’s value for " + id, expected: "saved", response: "saved", verdict: "fail", check,
     state: state("before-" + id),
   }))
-  await page.goto(address + "#/home/agent")
+  await page.goto(address + "#/home/agent/shortcuts")
   await page.getByRole("link", { name: /^Import agent results/ }).click()
   await upload("Agent results JSONL", [{ ...baseline[0], state: { ...baseline[0].state, raw: "PRIVATE_RECORD" } }])
   await page.getByText(/Line 1 state accepts only/).waitFor()

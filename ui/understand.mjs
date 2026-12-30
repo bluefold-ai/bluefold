@@ -55,7 +55,7 @@ try {
     }
     if (screens) await page.screenshot({ path: join(screens, name + ".png") })
   }
-  await page.goto(address + "#/home/agent")
+  await page.goto(address + "#/home/agent/shortcuts")
   await button("Open sample project").waitFor()
   await button("Open sample project").click()
   await page.getByRole("heading", { name: "RF-018", exact: true }).waitFor()

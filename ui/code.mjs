@@ -214,6 +214,7 @@ try {
   assert.equal(read(), original)
   await preview()
   await sidebar("Home")
+  await button("Agent").click()
   await connect.waitFor()
   await diff.waitFor({ state: "hidden" })
   await sidebar("Code")
@@ -309,6 +310,7 @@ try {
 
   // Start from a detected app this time, without running it or putting its folder in the URL.
   await sidebar("Home")
+  await button("Agent").click()
   await connect.click()
   await page.getByLabel("Source folder or Python script").fill("~/refund-agent")
   await button("Detect").click()

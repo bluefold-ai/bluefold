@@ -65,6 +65,7 @@ try {
   await button("Switch workspace").click()
   await role("menuitemradio", "Inference").click()
   await heading("Inference")
+  await main.getByRole("button", { name: "Inference", exact: true }).click()
   await link("Explore an inference example").click()
   await heading("Inference example")
   await heading("Baseline at concurrency 2")

@@ -69,6 +69,8 @@ print(json.dumps(dict(answer="Reviewed locally.", experiment="Change one setting
       assert.ok(calls.at(-1).approved && calls.at(-1).agent === "home_test")
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390)
     }
+    const shortcuts = name => page.getByRole("group", { name: "Shortcuts" }).getByRole("button", { name, exact: true })
+    await shortcuts("Post-training").click()
     await button("Which LoRA run should I keep?").click()
     await input.press("Shift+Enter")
     assert.match(await input.inputValue(), /\n/)
@@ -109,6 +111,7 @@ print(json.dumps(dict(answer="Reviewed locally.", experiment="Change one setting
     await page.keyboard.press("Escape")
     await button("New chat").click()
     await page.goto(new URL("/#/home/inference", address).href)
+    await shortcuts("Inference").click()
     await button("Plan a latency test at concurrency 1, 2 and 4.").waitFor()
     await button("Choose context").click()
     assert.deepEqual(await page.getByRole("menuitem").allTextContents(), ["Question only", "Inference example", "LoRA example"])
@@ -123,6 +126,7 @@ print(json.dumps(dict(answer="Reviewed locally.", experiment="Change one setting
     assert.equal(calls.length, 5)
 
     await page.goto(new URL("/#/home/agent", address).href)
+    await shortcuts("Agent").click()
     await button("How do I catch a missed tool call?").click()
     await input.press("Enter")
     await home.getByText(/No project traces are attached/).waitFor()
@@ -152,6 +156,7 @@ print(json.dumps(dict(answer="Reviewed locally.", experiment="Change one setting
     await dialog.getByRole("button", { name: "Start new draft" }).click()
     await page.waitForFunction(() => document.querySelector("#research-goal")?.value === "Private draft on inference")
     await page.getByRole("link", { name: "Return to Home" }).click()
+    await shortcuts("Research").click()
     await page.getByRole("link", { name: "Deep research", exact: true }).click()
     await page.getByRole("tab", { name: "Deep research", selected: true }).waitFor()
     assert.equal(calls.length, 6)

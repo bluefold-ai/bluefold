@@ -1,10 +1,10 @@
 import { usePreferences } from "@/parts/preferences"
 import { useWorkspaceField } from "@/parts/workspace-memory"
-import { useState, type ReactNode } from "react"
+import { useState } from "react"
 import { SegmentedControl, SegmentedControlItem } from "@/components/ui/segmented-control"
 import { Assistant, type ResearchAction } from "@/parts/assistance"
 import {
-  Activity, ArrowRight, BookOpen, Bot, ChartNoAxesCombined, ChevronRight, CodeXml, Cpu, Database, FileChartColumn, FlaskConical,
+  Activity, ArrowRight, BookOpen, Bot, ChartNoAxesCombined, ChevronDown, ChevronRight, CodeXml, Cpu, Database, FileChartColumn, History,
   Gauge, Layers, ListChecks, Network, Plug, Radio, Route, Search, ShieldCheck, SlidersHorizontal, Timer, Upload, Workflow, type LucideIcon,
 } from "lucide-react"
 import { call, useAction, useCall, type Project, type Run } from "@/api"
@@ -19,7 +19,7 @@ import { cycleLink, nextCase } from "@/parts/cycle"
 import { ProblemNote } from "@/parts/state"
 import { changeKinds, StatusBadge, taskOutcome, type TraceSummary } from "@/parts/trace"
 import { useNativeWindows } from "@/platform"
-import { at } from "@/route"
+import { at, go } from "@/route"
 
 type AgentProps = {
   research: ResearchAction
@@ -29,16 +29,16 @@ type AgentProps = {
 
 const row = "-mx-2 flex min-h-10 min-w-0 items-center gap-3 rounded-md px-2 py-2 text-left text-xm focus-ring hover:bg-control-hover active:bg-control-pressed"
 
-function Launch({ icon: Icon, page, title, detail, params = [], stacked }: {
-  icon: LucideIcon; page: string; title: string; detail?: string; params?: string[]; stacked?: boolean
+function Launch({ icon: Icon, page, title, detail, params = [], compact }: {
+  icon: LucideIcon; page: string; title: string; detail?: string; params?: string[]; compact?: boolean
 }) {
-  return <a href={at(page, ...params)} aria-label={title} aria-description={detail} className={cn(row, stacked && "group")}>
+  return <a href={at(page, ...params)} aria-label={title} aria-description={detail} title={compact ? detail : undefined} className={cn(row, compact && "group min-h-9 py-1.5")}>
     <Icon aria-hidden="true" className={detail ? "size-4 shrink-0 text-(--action) dark:text-(--ring)" : "size-4 shrink-0 text-muted-foreground"} />
-    <span className={cn("min-w-0 flex-1", detail && "grid items-center gap-y-0.5", !stacked && detail && "@lg:grid-cols-[10.25rem_minmax(0,1fr)]")}>
+    <span className={cn("min-w-0 flex-1", !compact && detail && "grid items-center gap-y-0.5 @lg:grid-cols-[10.25rem_minmax(0,1fr)]")}>
       <span className={detail ? "font-medium" : undefined}>{title}</span>
-      {detail && <span className="text-xs leading-4 text-muted-foreground">{detail}</span>}
+      {!compact && detail && <span className="text-xs leading-4 text-muted-foreground">{detail}</span>}
     </span>
-    {stacked && <ChevronRight aria-hidden="true" className="size-3.5 shrink-0 text-muted-foreground group-hover:text-foreground" />}
+    {compact && <ChevronRight aria-hidden="true" className="size-3.5 shrink-0 text-muted-foreground group-hover:text-foreground" />}
   </a>
 }
 
@@ -103,7 +103,7 @@ function AgentActions({ research, project, onSample }: AgentProps) {
   const compact = !!history.length || assisted
   return <section aria-label="Agent tools" className="grid min-w-0 grid-cols-1 gap-4">
     <header className="flex flex-wrap items-center justify-between gap-2 border-b pb-2">
-      <h2 className="text-section font-semibold">Agent tools</h2>
+      <h3 className="text-section font-semibold">Agent tools</h3>
       {!windows && <SegmentedControl aria-label="Work mode" value={mode} onValueChange={setMode}>
         <SegmentedControlItem value="manual">Manual</SegmentedControlItem>
         <SegmentedControlItem value="agent">Agent</SegmentedControlItem>
@@ -153,64 +153,74 @@ function AgentActions({ research, project, onSample }: AgentProps) {
         {!windows && <Launch icon={CodeXml} page="code" title="Edit code with an agent" detail={compact ? undefined : "Review edits before saving"} />}
         <Launch icon={Plug} page="connect" title="Connect an agent" detail={compact ? undefined : "Receive traces or find sessions"} />
         <Launch icon={Radio} page="live" title="Follow a live log" detail={compact ? undefined : "Watch steps and tool calls"} />
+        <Launch icon={ShieldCheck} page="regression" title="Check regressions" detail={compact ? undefined : "Replay saved cases"} />
         <Launch icon={Upload} page="import" title="Import a trace" detail={compact ? undefined : "Inspect a saved runtime log"} />
       </div>
     </section>
   </section>
 }
 
-function Module({ title, icon: Icon, detail, children }: {
-  title: string; icon: LucideIcon; detail: string; children: ReactNode
-}) {
-  return <section aria-label={title} className="flex min-w-0 flex-col items-start gap-2">
-    <h2 className="flex items-center gap-2 text-page font-semibold tracking-tight">
-      <Icon aria-hidden className="size-5 text-action-ink" />{title}
-    </h2>
-    <p className="flex-1 text-xm leading-5 text-pretty text-muted-foreground">{detail}</p>
-    <div className="mt-0.5 flex flex-wrap items-center gap-2">{children}</div>
-  </section>
-}
+const modules = [
+  { id: "training", title: "Post-training", icon: Layers },
+  { id: "inference", title: "Inference", icon: Gauge },
+  { id: "agent", title: "Agent", icon: Bot },
+  { id: "research", title: "Research", icon: BookOpen },
+] as const
 
 const columns = "grid min-w-0 grid-cols-1 gap-y-5 @2xl:grid-cols-2 @2xl:gap-x-10"
 
-function Modules({ project, workspace }: { project: string | null; workspace: Workspace }) {
-  const windows = useNativeWindows()
-  const target = at(windows ? "prepare" : project ? "new" : "runs")
-  return <div className={columns}>
-    <Module title="Post-training" icon={Layers} detail={windows
-      ? "Prepare SFT or DPO data and inspect training logs."
-      : "Fine-tune with LoRA and compare checkpoints on your own examples."}>
-      <Button asChild><a href={target}>{windows ? "Prepare data" : project ? "New run" : "Set up training"}<ArrowRight /></a></Button>
-      <TrainingRecipe />
-    </Module>
-    <Module title="Inference" icon={Gauge} detail={windows
-      ? "Compare saved responses, latency and cost."
-      : "Benchmark model servers and compare accuracy, latency and cost."}>
-      <Button asChild><a href={at("inference")}>Open inference<ArrowRight /></a></Button>
-      <Button size="sm" variant="outline" asChild><a href={at("baseline", "inference")}><Upload />Import results</a></Button>
-    </Module>
-    <Module title="Agent" icon={Bot} detail="Trace a failed task and check a fix against past cases.">
-      <Button variant="secondary" asChild>{workspace === "agent"
-        ? <a href={at("eval")}>Open monitor<ArrowRight /></a>
-        : <a href={at("home", "agent")}>Open agent<ArrowRight /></a>}</Button>
-      <Button size="sm" variant="outline" asChild><a href={at("regression")}><ListChecks />Check regressions</a></Button>
-    </Module>
-    <Module title="Research" icon={BookOpen} detail="Find papers and turn a method into a testable experiment.">
-      <Button variant="secondary" asChild><a href={at("research")}>Open research<ArrowRight /></a></Button>
-      <Button size="sm" variant="outline" asChild><a href={at("research", "deep")}><Search />Deep research</a></Button>
-    </Module>
+function Modules({ workspace, panel }: { workspace: Workspace; panel?: string }) {
+  return <div role="group" aria-label="Shortcuts" className="grid grid-cols-2 gap-x-2 gap-y-1 @xl:grid-cols-4">
+    {modules.map(({ id, title, icon: Icon }) => {
+      const active = id === "research" ? panel === "research" : workspace === id && panel === "shortcuts"
+      const target = id === "research" ? workspace : id
+      return <h2 key={id} className="min-w-0">
+        <button type="button" aria-expanded={active} aria-controls={active ? "home-panel" : undefined}
+          onClick={() => active ? go("home", workspace) : go("home", target, id === "research" ? "research" : "shortcuts")}
+          className="group flex min-h-11 w-full items-center justify-center gap-2 rounded-lg px-1.5 py-2 text-xm font-medium focus-ring hover:bg-control-hover aria-expanded:bg-control-pressed aria-expanded:text-action-ink">
+          <Icon aria-hidden className="size-4 shrink-0 text-action-ink" />
+          {title}
+          <ChevronDown aria-hidden className="size-3.5 shrink-0 text-muted-foreground group-aria-expanded:rotate-180" />
+        </button>
+      </h2>
+    })}
   </div>
+}
+
+function WorkActions({ project, workspace }: { project: string | null; workspace: Workspace }) {
+  const windows = useNativeWindows()
+  const training = workspace === "training"
+  return <>
+    <div className="flex flex-wrap items-center gap-2">
+      {training ? <>
+        <Button asChild><a href={at(windows ? "prepare" : project ? "new" : "runs")}>{windows ? "Prepare data" : project ? "New run" : "Set up training"}<ArrowRight /></a></Button>
+        <TrainingRecipe />
+      </> : <>
+        <Button asChild><a href={at("inference")}>Open inference<ArrowRight /></a></Button>
+        <Button size="sm" variant="outline" asChild><a href={at("baseline", "inference")}><Upload />Import results</a></Button>
+      </>}
+    </div>
+    <section aria-label="Quick actions" className={columns}>
+      {training ? <TrainingTools /> : <InferenceTools />}
+      <ProfilingTools inference={!training} />
+    </section>
+    <section aria-label="Offline examples" className="flex flex-wrap gap-x-6 gap-y-2 text-xm text-action-ink">
+      <a href={at("watch", "example", "sft")} className="rounded-sm focus-ring hover:underline">Explore an SFT example</a>
+      <a href={at("benchmark", "example")} className="rounded-sm focus-ring hover:underline">Explore an inference example</a>
+      <ViewExperiments />
+    </section>
+  </>
 }
 
 function TrainingTools() {
   const windows = useNativeWindows()
   return <section className="min-w-0" aria-label="Training tools">
     <h3 className="mb-1 border-b pb-2 text-section font-semibold">Training tools</h3>
-    <Launch stacked icon={Activity} page="watch" title="Analyze training" detail="Inspect a log and follow metrics by step" />
-    <Launch stacked icon={Layers} page="watch" params={["inspect", "rollouts"]} title="Inspect rollouts" detail="Compare rewards and adjust their weights" />
-    {!windows && <Launch stacked icon={Route} page="improve" title="Plan training runs" detail="Test changes within a trial budget" />}
-    <Launch stacked icon={ListChecks} page="compare" title="Compare evaluations" detail="Check two results on the same tasks" />
-    <Launch stacked icon={Database} page="examples" title="Use corrected answers" detail="Turn reviewed labels into training examples" />
+    <Launch compact icon={Activity} page="watch" title="Analyze training" detail="Inspect a log and follow metrics by step" />
+    <Launch compact icon={Layers} page="watch" params={["inspect", "rollouts"]} title="Inspect rollouts" detail="Compare rewards and adjust their weights" />
+    {!windows && <Launch compact icon={Route} page="improve" title="Plan training runs" detail="Test changes within a trial budget" />}
+    <Launch compact icon={ListChecks} page="compare" title="Compare evaluations" detail="Check two results on the same tasks" />
+    <Launch compact icon={Database} page="examples" title="Use corrected answers" detail="Turn reviewed labels into training examples" />
   </section>
 }
 
@@ -219,63 +229,62 @@ function InferenceTools() {
   return <section className="min-w-0" aria-label="Inference tools">
     <h3 className="mb-1 border-b pb-2 text-section font-semibold">Inference tools</h3>
     {!windows && <>
-      <Launch stacked icon={Gauge} page="benchmark" title="New benchmark" detail="Compare two endpoints on the same requests" />
-      <Launch stacked icon={SlidersHorizontal} page="benchmark" params={["optimize"]} title="Optimize inference" detail="Test concurrency against a latency target" />
+      <Launch compact icon={Gauge} page="benchmark" title="New benchmark" detail="Compare two endpoints on the same requests" />
+      <Launch compact icon={SlidersHorizontal} page="benchmark" params={["optimize"]} title="Optimize inference" detail="Test concurrency against a latency target" />
     </>}
-    <Launch stacked icon={Workflow} page="inference" params={["flow"]} title="Explore inference flow" detail="Follow a request through prefill and decode" />
-    <Launch stacked icon={FileChartColumn} page="benchmark" params={["vllm"]} title="Analyze vLLM report" detail="Find slow requests in a saved benchmark" />
-    <Launch stacked icon={ListChecks} page="compare" title="Compare eval files" detail="Check two results on the same tasks" />
+    <Launch compact icon={Workflow} page="inference" params={["flow"]} title="Explore inference flow" detail="Follow a request through prefill and decode" />
+    <Launch compact icon={FileChartColumn} page="benchmark" params={["vllm"]} title="Analyze vLLM report" detail="Find slow requests in a saved benchmark" />
+    <Launch compact icon={ListChecks} page="compare" title="Compare eval files" detail="Check two results on the same tasks" />
   </section>
 }
 
 function ProfilingTools({ inference }: { inference: boolean }) {
   return <section className="min-w-0" aria-label="GPU profiling">
     <h3 className="mb-1 border-b pb-2 text-section font-semibold">GPU profiling</h3>
-    <Launch stacked icon={Activity} page="inference" params={["live"]} title={inference ? "Open live monitor" : "Live monitor"} detail="Check server queues and GPU activity" />
-    <Launch stacked icon={Cpu} page="tools" params={["nsight", "inference"]} title="CUDA kernel profile" detail="Open an Nsight capture or try a simulated kernel" />
-    <Launch stacked icon={Timer} page="tools" params={["torch", "training"]} title="PyTorch Profiler" detail="Inspect CPU and GPU activity in a trace" />
-    <Launch stacked icon={Network} page="tools" params={["nccl", "training"]} title="NCCL Tests" detail="Compare collective bandwidth by message size" />
-    <Launch stacked icon={ShieldCheck} page="tools" params={["sanitizer", "training"]} title="Compute Sanitizer" detail="Review CUDA memory errors and data races" />
+    <Launch compact icon={Activity} page="inference" params={["live"]} title={inference ? "Open live monitor" : "Live monitor"} detail="Check server queues and GPU activity" />
+    <Launch compact icon={Cpu} page="tools" params={["nsight", "inference"]} title="CUDA kernel profile" detail="Open an Nsight capture or try a simulated kernel" />
+    <Launch compact icon={Timer} page="tools" params={["torch", "training"]} title="PyTorch Profiler" detail="Inspect CPU and GPU activity in a trace" />
+    <Launch compact icon={Network} page="tools" params={["nccl", "training"]} title="NCCL Tests" detail="Compare collective bandwidth by message size" />
+    <Launch compact icon={ShieldCheck} page="tools" params={["sanitizer", "training"]} title="Compute Sanitizer" detail="Review CUDA memory errors and data races" />
   </section>
 }
 
-function Examples({ children }: { children?: ReactNode }) {
-  const link = "rounded-sm font-medium text-action-ink underline-offset-4 focus-ring hover:underline"
-  return <section aria-label="Offline examples" className="flex flex-wrap items-center gap-x-5 gap-y-2 rounded-md bg-muted/55 px-3 py-2.5 text-xm">
-    <h2 className="text-muted-foreground">Offline examples</h2>
-    <a href={at("watch", "example", "sft")} className={link}>Explore an SFT example</a>
-    <a href={at("benchmark", "example")} className={link}>Explore an inference example</a>
-    {children && <div className="@2xl:ml-auto">{children}</div>}
-  </section>
+function ViewExperiments() {
+  return <a href={at("experiments")} className="rounded-sm text-xm text-action-ink focus-ring hover:underline @2xl:ml-auto">View experiments</a>
 }
 
-export function HomePage({ project, workspace, runs, research, visitedResearch, onSample }: AgentProps & {
-  workspace: Workspace; runs?: Run[]; visitedResearch: boolean
+export function HomePage({ project, workspace, runs, research, visitedResearch, onSample, panel }: AgentProps & {
+  workspace: Workspace; runs?: Run[]; visitedResearch: boolean; panel?: string
 }) {
   const windows = useNativeWindows()
   const { prefs } = usePreferences()
-  const experiments = <a href={at("experiments")} className="inline-flex items-center gap-2 rounded-sm text-xm font-medium text-action-ink focus-ring hover:underline">
-    <FlaskConical className="size-4" aria-hidden />View experiments
-  </a>
-  const recent = project && prefs.showRecent &&
-    <HomeRecent project={project} workspace={workspace} runs={runs}>{experiments}</HomeRecent>
-  return <div className="@container mx-auto grid w-full max-w-workspace grid-cols-1 gap-6">
-    {windows ? <header className="grid gap-1">
-      <h1 className="text-page font-semibold">Yoomi for Windows</h1>
-      <p className="text-xm text-muted-foreground">For chat, training and live benchmarks, choose Yoomi → Restart with WSL 2.</p>
-    </header> : <HomeChat workspace={workspace} project={project} runs={runs} research={research} visitedResearch={visitedResearch} />}
-    <Modules project={project} workspace={workspace} />
-    {workspace === "agent" ? <>
-      <AgentActions research={research} project={project} onSample={onSample} />
-      {recent || <div className="border-t pt-3">{experiments}</div>}
-    </> : <>
-      {recent || <Examples>{experiments}</Examples>}
-      <section aria-label="Quick actions" className={columns}>
-        <h2 className="sr-only">Quick actions</h2>
-        {workspace === "inference" ? <InferenceTools /> : <TrainingTools />}
-        <ProfilingTools inference={workspace === "inference"} />
-      </section>
-      {recent && <Examples />}
-    </>}
+  const recent = !!project && prefs.showRecent
+  const historyOpen = recent && panel === "recent"
+  const expanded = panel === "shortcuts" || panel === "research" || historyOpen
+  return <div className={cn("@container mx-auto grid w-full max-w-workspace grid-cols-1 gap-5 motion-safe:transition-[padding-top] motion-safe:duration-200 motion-safe:ease-out",
+    !expanded && "pt-[clamp(0rem,calc(42dvh-10rem),22rem)] has-[[role=log]]:pt-0 has-[[data-review]]:pt-0")}>
+    <div className="mx-auto grid w-full max-w-[44rem] min-w-0 grid-cols-1 gap-3">
+      {windows ? <header className="grid justify-items-center gap-2 text-center">
+        <h1 className="text-2xl font-semibold">Yoomi for Windows</h1>
+        <p className="text-xm text-muted-foreground">For chat, training and live benchmarks, choose Yoomi → Restart with WSL 2.</p>
+      </header> : <HomeChat workspace={workspace} project={project} runs={runs} research={research}
+        panel={panel} visitedResearch={visitedResearch} />}
+      <Modules workspace={workspace} panel={panel} />
+      {recent && <button type="button" aria-expanded={historyOpen} aria-controls={historyOpen ? "home-panel" : undefined}
+        className="inline-flex min-h-8 items-center gap-2 justify-self-center rounded-md px-2 text-xm text-muted-foreground focus-ring hover:text-foreground aria-expanded:text-action-ink"
+        onClick={() => historyOpen ? go("home", workspace) : go("home", workspace, "recent")}>
+        <History className="size-4" aria-hidden />Recent experiments
+      </button>}
+    </div>
+    {expanded && <div id="home-panel" className={cn("mx-auto grid w-full min-w-0 grid-cols-1 gap-5 border-t pt-5",
+      workspace !== "agent" && !historyOpen && "max-w-[44rem]")}>
+      {historyOpen && project ? <HomeRecent project={project} workspace={workspace} runs={runs}>
+        <ViewExperiments />
+      </HomeRecent> : panel === "research" ? <section aria-label="Research tools" className="flex flex-wrap justify-center gap-3">
+        <Button asChild><a href={at("research")}>Open research<ArrowRight /></a></Button>
+        <Button variant="outline" asChild><a href={at("research", "deep")}><Search />Deep research</a></Button>
+      </section> : workspace === "agent" ? <AgentActions research={research} project={project} onSample={onSample} />
+        : <WorkActions workspace={workspace} project={project} />}
+    </div>}
   </div>
 }

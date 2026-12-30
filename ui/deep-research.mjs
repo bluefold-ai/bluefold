@@ -155,6 +155,7 @@ try {
   await page.goto(address)
   await button("Switch workspace").click()
   await page.getByRole("menuitemradio", { name: "Agent", exact: true }).click()
+  await button("Agent").click()
   await button("Open sample project").click()
   await page.getByRole("heading", { name: "RF-018", exact: true }).waitFor()
   await page.locator("aside").getByRole("link", { name: "Research", exact: true }).click()

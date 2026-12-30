@@ -39,7 +39,7 @@ const link = "inline-flex items-center gap-1 rounded-sm text-xs text-action-ink 
 const summary = "cursor-pointer rounded-sm text-xs text-action-ink focus-ring"
 const speed = { source: inferenceExample, text: "Can I speed up inference without losing accuracy?" }
 const examples: Record<Workspace, { text: string; source?: Source }[]> = {
-  training: [{ source: trainingExample, text: "Which LoRA run should I keep?" }, speed],
+  training: [{ source: trainingExample, text: "Which LoRA run should I keep?" }, { text: "Draft a LoRA recipe for Qwen/Qwen3-4B with template qwen3." }],
   inference: [speed, { text: "Plan a latency test at concurrency 1, 2 and 4." }],
   agent: [{ text: "How do I catch a missed tool call?" }, { text: "How can I test a prompt fix for regressions?" }],
 }
@@ -132,8 +132,8 @@ function DraftResearch({ visited, disabled, open }: { visited: boolean; disabled
   </AlertDialog>
 }
 
-export function HomeChat({ workspace, research, visitedResearch, project, runs }: {
-  workspace: Workspace; research: ResearchAction; visitedResearch: boolean; project: string | null; runs?: Run[]
+export function HomeChat({ workspace, research, visitedResearch, project, runs, panel: activePanel }: {
+  workspace: Workspace; research: ResearchAction; visitedResearch: boolean; project: string | null; runs?: Run[]; panel?: string
 }) {
   const task = useTaskAgent()
   const action = useAction()
@@ -199,9 +199,9 @@ export function HomeChat({ workspace, research, visitedResearch, project, runs }
   }
 
   return <section ref={panel} aria-label="Ask Yoomi" className="grid min-w-0 scroll-mt-16 grid-cols-1 gap-2.5 text-xm leading-5 [overflow-wrap:anywhere]">
-    <div className="flex flex-wrap items-center gap-2">
-      <img alt="" src="/icon.svg" className="size-6" />
-      <h1 className="text-page font-semibold tracking-tight">Ask Yoomi</h1>
+    <div className="mb-3 flex flex-wrap items-center justify-center gap-3">
+      <img alt="" src="/icon.svg" className="size-8" />
+      <h1 className="text-2xl font-semibold tracking-tight">Ask Yoomi</h1>
       {(last || review) && <Button size="xs" className="ml-auto" variant="ghost" disabled={action.going} onClick={reset}><ListRestart />New chat</Button>}
     </div>
     {last && <div ref={thread} role="log" aria-label="Conversation" tabIndex={0}
@@ -228,10 +228,11 @@ export function HomeChat({ workspace, research, visitedResearch, project, runs }
         ready busy={action.going} send={send} back={() => { setReview(undefined); action.clear(); requestAnimationFrame(() => input.current?.focus()) }} />
       {action.going && <p role="status" className="text-xs text-muted-foreground">Waiting for {task.title}… Keep Home open for the reply.</p>}
     </div> : <>
-      <div className="grid min-w-0 grid-cols-1 gap-1 rounded-xl border border-input bg-field-surface p-2.5 focus-within:border-input-focus">
+      <div className="grid min-w-0 grid-cols-1 gap-2 rounded-xl border border-outline-border bg-field-surface p-3 focus-within:border-input-focus">
         <Textarea ref={input} value={question} maxLength={1200} rows={2} aria-label="Message for Yoomi" disabled={action.going}
-          className="max-h-32 min-h-11 resize-none rounded-none border-0 bg-transparent px-1 py-0.5 hover:bg-transparent focus-visible:ring-0"
-          placeholder={last ? "Ask a follow-up…" : placeholders[workspace]}
+          className="max-h-36 min-h-14 resize-none rounded-none border-0 bg-transparent px-1 py-0.5 text-sm placeholder:text-muted-foreground hover:bg-transparent focus-visible:ring-0"
+          placeholder={last ? "Ask a follow-up…" : activePanel === "research" ? "What would you like to investigate?" :
+            activePanel === "shortcuts" ? placeholders[workspace] : "What would you like to improve?"}
           onChange={e => edit(e.target.value)}
           onKeyDown={e => {
             if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing && e.keyCode !== 229) {
@@ -249,7 +250,7 @@ export function HomeChat({ workspace, research, visitedResearch, project, runs }
         </div>
       </div>
       {last ? <p className="text-xs text-muted-foreground">Changing context starts a new chat. Only the last three turns go into the next preview.</p> :
-        !source && <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
+        !source && (text || activePanel === "shortcuts") && <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
           {text ? <>
             <DraftResearch visited={visitedResearch} disabled={action.going || text.length > 500} open={draftResearch} />
             {text.length > 500 && <span className="text-xs text-muted-foreground">Research questions can have up to 500 characters.</span>}

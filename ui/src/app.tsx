@@ -218,6 +218,7 @@ export function App() {
   const page = windows && ![...evalPages, "cycle", "home", "experiments", "inference", "benchmark", "research", "runs", "watch", "compare", "training-compare", "training-review", "tools", "prepare"].includes(requested) ? "runs" : requested
   const detail = page === requested ? route[1] : undefined
   const workspace = useWorkspace(page, route)
+  const homePanel = page === "home" && ["shortcuts", "research", "recent"].includes(route[2]) ? route[2] : undefined
   const nextPage = page === "cycle" ? "home" : evalPages.includes(page) ? "eval"
     : ["home", "team", "code", "research", "compare", "prepare", "new", "improve", "experiments", "inference", "benchmark", "training-compare", "training-review"].includes(page) ? page : "runs"
   const next = page === "home" ? ["home", workspace] : page === "code" ? codeRoute(workspace) : page === "benchmark" && detail === "optimize" ? [nextPage, detail] : [nextPage]
@@ -300,7 +301,8 @@ export function App() {
           <div className="flex-1 sm:min-w-2" />
           <QuickOpen key={JSON.stringify(project)}
             context={{ project, workspace, runs: runs ?? [], subject: workspace === "training" ? cycleFocus ?? "run:" : cycleFocus }}
-            entry={{ href: page === "research" ? at(page) : page === "home" ? at(page, workspace) : route[0] === page ? at(...route) : at(page),
+            entry={{ returnHref: homePanel ? at("home", workspace, homePanel) : undefined,
+              href: page === "research" ? at(page) : page === "home" ? at(page, workspace) : route[0] === page ? at(...route) : at(page),
               title: page === "home" ? { agent: "Agent home", training: "Post-training home", inference: "Inference home" }[workspace] :
                 page === "research" ? "Research" : [pages[page], breadcrumb].filter(Boolean).join(" · ") }} />
           <NotificationCenter />
@@ -349,7 +351,7 @@ export function App() {
                   : page === "inference" && detail === "flow" ? <InferenceFlow key={JSON.stringify([project, route[2]])} project={project} source={route[2]} />
                   : page === "inference" ? <InferencePage key={JSON.stringify([project, detail])} project={project} id={detail} />
                   : page === "home" ? <HomePage key={project} workspace={workspace} project={project} runs={runs}
-                    research={research} visitedResearch={visitedResearch} onSample={openTraces} />
+                    research={research} visitedResearch={visitedResearch} panel={homePanel} onSample={openTraces} />
                   : page === "connect" ? <ConnectPage project={projects[0]} onSaved={openTraces} onCreated={reload} />
                   : evalPages.includes(page) ? <EvalPage research={research} key={project} project={project} page={page} detail={detail} runs={runs ?? []} refresh={reload} handoff={data => { setHandoff(data); go(windows ? "prepare" : "new", "eval") }} />
                   : page === "tools" ? <ToolsPage detail={detail} workspace={workspace} project={project} />

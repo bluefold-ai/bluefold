@@ -72,13 +72,14 @@ try {
   const reason = "Both failed lookups now return unknown. Investigate the new failure on RF-012 separately."
   const privateHome = async () => {
     await nav("Home").click()
+    await button("Agent").click()
     await page.reload()
     await see("Recent activity")
     const text = await page.locator("body").innerText()
     for (const value of [idea, target, reason]) assert.ok(!text.includes(value))
   }
   page.on("response", r => { if (r.status() >= 400) errors.push(new URL(r.url()).pathname) })
-  await page.goto(address + "#/home/agent")
+  await page.goto(address + "#/home/agent/shortcuts")
   await button("Open sample project").waitFor()
   assert.ok(await page.getByRole("radio", { name: "Manual", exact: true }).isChecked())
   await button("Open sample project").click()

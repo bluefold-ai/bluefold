@@ -95,6 +95,7 @@ try {
   await page.goto(address)
   await heading("Ask Yoomi")
   await shot("workbench")
+  await button("Post-training").click()
   await link("Set up training").click()
   await heading("Train a model")
   assert.ok(await main.getByRole("radiogroup", { name: "Data source" }).getByRole("radio", { name: "Dataset files" }).isChecked())

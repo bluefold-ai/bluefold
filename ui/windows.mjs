@@ -45,6 +45,7 @@ try {
   await page.goto(address)
   await heading("Yoomi for Windows")
   await page.getByRole("heading", { name: "Post-training", level: 2 }).waitFor()
+  await page.locator("main").getByRole("button", { name: "Post-training", exact: true }).click()
   await page.locator("main").getByRole("link", { name: "Prepare data", exact: true }).waitFor()
   assert.equal(await page.getByRole("link", { name: "Set up training" }).count(), 0)
   await page.getByRole("link", { name: "Explore an inference example", exact: true }).click()

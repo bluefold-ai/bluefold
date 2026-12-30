@@ -8,15 +8,15 @@
 
 ## Your first investigation
 
-Try the simulated examples without a GPU, model download or agent account. In Yoomi 0.2.7, use the workspace switcher at the top of the sidebar to choose **Post-training** or **Inference**.
+Try the simulated examples without a GPU, model download or agent account. In a source build, open **Home** and select **Post-training** or **Inference**. Both groups include offline examples, GPU profiling tools and **View experiments** for saved work.
 
-**Post-training → Home** has shortcuts to **Explore an SFT example**, **Explore an inference example** and **CUDA kernel profile**. Choose **View experiments** to return to saved work.
+Using Yoomi 0.2.7? Choose **Post-training** at the top of the sidebar, then open **Home** to find all three examples.
 
 | Question | Try it on desktop | Learn more |
 | --- | --- | --- |
-| Would a shorter run fix the model? | **Post-training → Home → Analyze training → Explore example**. Select **Validate**, then **Compare example answers**. Inspect RF-030. | [Replay the training run](post-training.md#inspect-a-run-without-training) |
-| Which requests missed the deadline? | **Inference → Home → Explore an inference example**. Choose **Goodput** at concurrency 4, then **Try concurrency 3**. | [Check the replies](remote-gpu.md#explore-inference-without-a-server) |
-| Is a kernel limited by memory or compute? | **Inference → Live monitor → CUDA kernel profile → Explore kernel example**. Compare the reduction and matrix multiply. | [Read the roofline](kernel-profiling.md#interpret-a-point) |
+| Would a shorter run fix the model? | **Home → Post-training → Explore an SFT example**. Select **Validate**, then **Compare example answers**. Inspect RF-030. | [Replay the training run](post-training.md#inspect-a-run-without-training) |
+| Which requests missed the deadline? | **Home → Inference → Explore an inference example**. Choose **Goodput** at concurrency 4, then **Try concurrency 3**. | [Check the replies](remote-gpu.md#explore-inference-without-a-server) |
+| Is a kernel limited by memory or compute? | **Home → Inference → CUDA kernel profile → Explore kernel example**. Compare the reduction and matrix multiply. | [Read the roofline](kernel-profiling.md#interpret-a-point) |
 
 You can also [explore the post-training demo](https://yoomi-labs.github.io/yoomi/#post-training), [inspect a serving change](https://yoomi-labs.github.io/yoomi/#inference) or [audit a dataset](https://yoomi-labs.github.io/yoomi/labs/template-overlap/) in your browser.
 
@@ -42,7 +42,7 @@ Training packages, model weights, and third-party agents are separate. In an emp
 
 ### Try the sample agent
 
-On **Agent → Home**, select **Manual**, then **Open sample project**. Yoomi creates a separate local project with two versions of a simulated refund agent. The sample works offline without a model download, GPU, or agent account.
+On **Home → Agent**, select **Manual**, then **Open sample project**. Yoomi creates a separate local project with two versions of a simulated refund agent. The sample works offline without a model download, GPU, or agent account.
 
 1. Yoomi opens **RF-018** in version **1.7**. The lookup and retry both failed, but the agent reported a settled payment.
 2. Select **Plan a change**, choose **Prompt**, and enter “Report unknown when neither lookup returns a receipt.” Choose **Save change**, then **Verify change** to compare **1.7** with the recorded **1.8** results. Two cases improved and one got worse. Open **RF-012** to inspect the new failure.
@@ -50,11 +50,11 @@ On **Agent → Home**, select **Manual**, then **Open sample project**. Yoomi cr
 
 ### Inspect an agent run
 
-**Start with saved answers.** Choose **Agent → Home → Manual → Import agent results**. Open **Example JSONL and optional fields** to check the format. [Try three sample tasks](eval.md#start-with-your-own-results).
+**Start with saved answers.** Choose **Home → Agent → Manual → Import agent results**. Open **Example JSONL and optional fields** to check the format. [Try three sample tasks](eval.md#start-with-your-own-results).
 
-**Watch your app run.** Choose **Agent → Home → Connect an agent** to [detect a Python entry point or receive OpenTelemetry traces](connect.md). Try the simulated refund lookup without a model account.
+**Watch your app run.** Choose **Home → Agent → Connect an agent** to [detect a Python entry point or receive OpenTelemetry traces](connect.md). Try the simulated refund lookup without a model account.
 
-**Start with an agent run.** [Try a simulated failure in your browser](https://yoomi-labs.github.io/yoomi/#stability) or inspect your own work in the app. For a recent session on this computer, choose **Agent → Home → Connect an agent**, select **Codex** or **Claude Code**, then choose **Find sessions**. Pick a project, preview the steps and import up to 12 sessions. [See where Yoomi looks and what it saves](eval.md#connect-an-agent).
+**Start with an agent run.** [Try a simulated failure in your browser](https://yoomi-labs.github.io/yoomi/#stability) or inspect your own work in the app. For a recent session on this computer, choose **Home → Agent → Connect an agent**, select **Codex** or **Claude Code**, then choose **Find sessions**. Pick a project, preview the steps and import up to 12 sessions. [See where Yoomi looks and what it saves](eval.md#connect-an-agent).
 
 Open **Monitor** and [select a finding](eval.md#understand-your-traces) to see which traces need attention. For a failed tool call, open the trace and check whether a retry succeeded. You can do this offline without asking an agent for help.
 
@@ -132,11 +132,11 @@ Messages are shared only by windows using the same Yoomi home. The inbox keeps t
 
 A new installation opens in **Post-training**. Use **Switch workspace** to change the sidebar and save your Home preference. Opening a result or following a shortcut leaves that preference intact. Your project stays open across workspaces. Use the project menu in the toolbar to change folders.
 
-Every workspace has the same Home. Use **Post-training** to start a run, **Open inference** to compare recorded versions, **Agent** to inspect a failure or **Research** to look for evidence. **Deep research** opens the study tab directly. Shortcuts below these four sections follow the current workspace. Research keeps the sidebar you came from.
+Every workspace shares **Home**. Choose **Post-training** to start a run, **Inference** to benchmark a server, **Agent** to inspect a failure or **Research** to find papers. One group of tools opens at a time. Select it again to close it. **Research** keeps your current sidebar and offers a shortcut to **Deep research**.
 
-**Recent experiments** links to up to three active records across the current project. Post-training also lists recent runs and lets you filter for runs in progress. Disable **Show recent activity on Home** in **Settings → Privacy** to hide this history.
+With a project open, select **Recent experiments** to see up to three active records. In **Post-training**, you can also filter recent runs by **In progress**. Turn off **Settings → Privacy → Show recent activity on Home** to hide the shortcut and history.
 
-On **Agent → Home**, choose **Manual** under **Agent tools** to work without an agent. Choose **Agent** to ask a question with **Analyze traces** or **Find research**. Review the request before sending. On Windows, [restart with WSL 2](#train-with-wsl-2) to use an agent.
+On **Home → Agent**, choose **Manual** under **Agent tools** to work without an agent. Choose **Agent** to ask a question with **Analyze traces** or **Find research**. Review the request before sending. On Windows, [restart with WSL 2](#train-with-wsl-2) to use an agent.
 
 In **Agent**, the **Improvement** group follows four stages. **Evaluate** scores your agent’s tasks. **Diagnose** links failures to evidence. **Improve** lets you plan a change or compare prompts. **Verify** checks the results against the same tasks. Under **Evidence**, choose **Observe** for recorded activity and **Repeat** for decision history. **Research** stays available from any stage.
 
@@ -144,7 +144,7 @@ The [Research library](research.md) and [reading positions](research.md#read-a-p
 
 ### Ask Yoomi
 
-Open **Home** in any workspace. On Windows, [restart with WSL 2](#train-with-wsl-2) first. The suggested questions follow your workspace. Try the simulated LoRA or inference examples, or use **Add context** to select a training run or a recent completed benchmark from your project. You can also ask a question without attaching anything. For analysis of recorded agent traces, use **Agent → Home → Agent tools → Agent**.
+On **Home**, type a question directly in **Ask Yoomi**. On Windows, [restart with WSL 2](#train-with-wsl-2) first. For suggested questions, open **Post-training**, **Inference** or **Agent** with an empty chat. Try a simulated example or use **Add context** to select a training run or a recent completed benchmark from your project. To analyze recorded traces, open **Home → Agent** and select **Agent** under **Agent tools**.
 
 To investigate a new question, type up to 500 characters in an empty chat without attachments and choose **Draft in Research**. Yoomi carries only the question into Research and leaves the public search terms blank. You decide when to search or contact an agent. If you’ve already opened Research, you can cancel before replacing an unsaved draft.
 
@@ -241,7 +241,7 @@ Choose **Settings** at the bottom of the sidebar or press **⌘,** on macOS and 
 | General | Choose **Experiments** or another launch page. Set the Home workspace, default Agent Home mode and first Research tab. Collapse the docked sidebar or open the pages for tools, models and computers. Direct links still open the requested page. |
 | Agents | [Select an agent](#switch-agents), its model and its reasoning effort when available. Refresh the list or open **Manage agents** for setup. A task can override this default. |
 | Workflows | Set refresh intervals for Live trace and Watch. Set the number of attempts for new workflow verifications. Existing plans keep their approval requirements. |
-| Privacy | Hide recent activity and suggestions on Home. Stop remembering log paths to clear the Watch shortcuts from this browser or desktop session. The log files stay on disk. |
+| Privacy | Hide recent activity and suggested next steps on Home. Stop remembering log paths to clear the Watch shortcuts from this browser or desktop session. The log files stay on disk. |
 | Notifications | Control public announcement checks, background task notices and in-app banners. |
 | Updates | See the running version. The new desktop installer adds manual and optional daily update checks here. Earlier installations can use the application menu after an in-app update. Development builds and browser sessions link to GitHub releases. |
 

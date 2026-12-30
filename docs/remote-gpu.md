@@ -21,7 +21,7 @@ See [post-training hardware analysis](training-hardware.md) for training logs an
 
 ## Explore inference without a server
 
-Open **Inference → Home → Explore an inference example** to compare two simulated deployments on eight refund questions. Select **Goodput** and inspect the baseline at concurrency 4. With a 250 ms limit, two correct replies arrive late. The service processes 15.81 requests/s but delivers only 11.86 correct replies/s on time. Choose **Try concurrency 3** to see 14.29 on-time passes/s. Inspect RF-001 to see why the faster candidate loses a baseline pass. These measurements are synthetic. The example uses no model, project or GPU and saves no runs.
+Open **Home → Inference → Explore an inference example** to compare two simulated deployments on eight refund questions. Select **Goodput** and inspect the baseline at concurrency 4. With a 250 ms limit, two correct replies arrive late. The service processes 15.81 requests/s but delivers only 11.86 correct replies/s on time. Choose **Try concurrency 3** to see 14.29 on-time passes/s. Inspect RF-001 to see why the faster candidate loses a baseline pass. These measurements are synthetic. The example uses no model, project or GPU and saves no runs.
 
 ### Analyze a vLLM report
 

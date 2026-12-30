@@ -1,6 +1,6 @@
 # Capture an agent run
 
-Open **Agent → Home → Connect an agent**. Run a Python script, [receive OpenTelemetry traces](#receive-traces) or [import a Codex or Claude Code session](eval.md#connect-an-agent).
+Open **Home → Agent → Connect an agent**. Run a Python script, [receive OpenTelemetry traces](#receive-traces) or [import a Codex or Claude Code session](eval.md#connect-an-agent).
 
 ## Try a refund lookup
 

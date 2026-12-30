@@ -120,6 +120,7 @@ try {
   await inspector.waitFor({ state: "hidden" })
   await choose("Sort traces", "Most recent")
   await nav("Home").click()
+  await button("Agent").click()
   await see("Recent activity")
   await shot("recent")
   await nav("Monitor").click()
