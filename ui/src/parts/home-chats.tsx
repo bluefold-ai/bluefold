@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { History, Pencil, Search, Trash2 } from "lucide-react"
 import { call, useAction, useCall } from "@/api"
 import { Button } from "@/components/ui/button"
@@ -10,27 +10,47 @@ import { ProblemNote } from "./state"
 export type ChatSummary = { id: string; title: string; updatedAt: string; count: number }
 type Props = {
   project: string | null; current?: string; disabled: boolean
+  hasDraft: (id: string) => boolean
   resume: (chat: ChatSummary) => void; deleted: (id: string) => void
 }
 
 export function ChatHistory(props: Props) {
   const [open, show] = useState(false)
+  const trigger = useRef<HTMLButtonElement>(null)
+  useEffect(() => {
+    function shortcut(event: KeyboardEvent) {
+      if (!event.ctrlKey || !event.shiftKey || event.altKey || event.metaKey || event.key.toLowerCase() !== "h"
+          || event.defaultPrevented || event.isComposing || event.repeat || !trigger.current?.getClientRects().length
+          || document.querySelector('[aria-modal="true"], [role="dialog"], [role="alertdialog"], [role="menu"]')) return
+      event.preventDefault()
+      trigger.current.click()
+    }
+    window.addEventListener("keydown", shortcut)
+    return () => window.removeEventListener("keydown", shortcut)
+  }, [])
   return <Dialog open={open} onOpenChange={show}>
     <DialogTrigger asChild>
       <Button variant="ghost" size="sm" className="px-1.5 text-muted-foreground" disabled={props.disabled}
-        aria-label="Chat history" title="Chat history"><History /><span className="hidden @md:inline">History</span></Button>
+        ref={trigger} aria-label="Chat history" aria-keyshortcuts="Control+Shift+H" title="Chat history (Ctrl+Shift+H)"><History /><span className="hidden @md:inline">History</span></Button>
     </DialogTrigger>
     {open && <HistoryList {...props} close={() => show(false)} />}
   </Dialog>
 }
 
-function HistoryList({ project, current, resume, deleted, close }: Props & { close: () => void }) {
+function HistoryList({ project, current, hasDraft, resume, deleted, close }: Props & { close: () => void }) {
   const { data: chats, problem, reload } = useCall<ChatSummary[]>("list_home_chats", { project })
+  const list = useRef<HTMLUListElement>(null)
+  const field = useRef<HTMLInputElement>(null)
   const [query, search] = useState("")
   const [mode, change] = useState<{ chat: ChatSummary; action: "rename" | "delete" }>()
   const [title, edit] = useState("")
   const action = useAction()
   const results = chats?.filter(chat => chat.title.toLowerCase().includes(query.trim().toLowerCase()))
+
+  function choose(chat: ChatSummary) {
+    close()
+    resume(chat)
+  }
 
   function save() {
     if (!mode || action.going) return
@@ -58,7 +78,7 @@ function HistoryList({ project, current, resume, deleted, close }: Props & { clo
       <DialogTitle>{mode ? mode.action === "rename" ? "Rename chat" : "Delete chat?" : "Chat history"}</DialogTitle>
       <DialogDescription className="[overflow-wrap:anywhere]">
         {mode?.action === "delete" ? <>“{mode.chat.title}” will be deleted from this device.
-          {mode.chat.id === current && " This also clears the current draft and queue."} This can’t be undone.</>
+          {hasDraft(mode.chat.id) && " This also discards unsent messages for this chat."} This can’t be undone.</>
           : mode ? "Use a name you can search for later." :
             project ? "Chats saved on this device for the current project." : "Chats saved on this device without a project."}
       </DialogDescription>
@@ -78,16 +98,33 @@ function HistoryList({ project, current, resume, deleted, close }: Props & { clo
     </form> : <>
       <div className="relative">
         <Search aria-hidden className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
-        <Input type="search" aria-label="Search chats" placeholder="Search by title" className="pl-8" value={query} onChange={e => search(e.target.value)} />
+        <Input ref={field} type="search" onKeyDown={event => {
+          if (event.nativeEvent.isComposing || event.keyCode === 229 || !results?.length) return
+          if (event.key === "Enter") {
+            event.preventDefault()
+            choose(results[0])
+          } else if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+            event.preventDefault()
+            list.current?.children[event.key === "ArrowDown" ? 0 : results.length - 1]?.querySelector("button")?.focus()
+          }
+        }} aria-label="Search chats" placeholder="Search by title" className="pl-8" value={query} onChange={e => search(e.target.value)} />
       </div>
-      {results?.length ? <ul className="-mx-2 max-h-[min(50dvh,24rem)] divide-y overflow-y-auto">
-        {results.map(chat => <li key={chat.id} className="group flex min-w-0 items-center gap-1 py-0.5">
+      {results?.length ? <ul ref={list} className="-mx-2 max-h-[min(50dvh,24rem)] divide-y overflow-y-auto">
+        {results.map((chat, index) => <li key={chat.id} className="group flex min-w-0 items-center gap-1 py-0.5">
           <button type="button" className="min-w-0 flex-1 rounded-md px-2 py-2 text-left focus-ring-inset hover:bg-control-hover"
             aria-label={chat.title} aria-current={chat.id === current || undefined} title={chat.title}
-            onClick={() => { close(); resume(chat) }}>
+            onClick={() => choose(chat)}
+            onKeyDown={event => {
+              if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return
+              event.preventDefault()
+              const next = list.current?.children[index + (event.key === "ArrowDown" ? 1 : -1)]
+              if (next) next.querySelector("button")?.focus()
+              else field.current?.focus()
+            }}>
             <span dir="auto" className="block truncate text-sm font-medium">{chat.title}</span>
             <span className="text-xs text-muted-foreground">
               {chat.id === current && <span className="text-action-ink">Current · </span>}
+              {hasDraft(chat.id) && <span className="font-medium text-action-ink" title="Unsent messages in this window only">Draft · </span>}
               {chat.count} {chat.count === 1 ? "turn" : "turns"} · {ago(chat.updatedAt)}
             </span>
           </button>
@@ -100,6 +137,9 @@ function HistoryList({ project, current, resume, deleted, close }: Props & { clo
         {!chats ? "Loading…" : chats.length ? "No matching chats." : "Your first saved reply will appear here."}
       </p>}
     </>}
+    {!mode && !!results?.length && <p className="text-xs text-muted-foreground">
+      {results.some(chat => hasDraft(chat.id)) ? "Drafts stay in this window until you close it or switch projects." : "↑ ↓ to select · Enter to open"}
+    </p>}
     <ProblemNote problem={action.problem || problem} />
   </DialogContent>
 }

@@ -49,6 +49,7 @@ const summary = "flex w-fit cursor-pointer items-center gap-1.5 rounded-sm py-1 
 const caret = "size-3.5 shrink-0"
 const examples = { training: starters.slice(0, 2), inference: starters.slice(2, 4), agent: starters.slice(4) }
 type Review = { args: Request; packet: Packet; from?: number | "retry" }
+type ChatDraft = { question: string; queue: string[]; editing?: QueueEdit; streaming: boolean }
 type StoredChat = ChatSummary & { source: Source | null; turns: (Omit<Turn, "args"> & { question: string })[] }
 type Completed = Reply & { chat?: ChatSummary; saveError?: string }
 type Failure = { question: string; problem: Problem }
@@ -198,6 +199,8 @@ function DraftResearch({ visited, disabled, open }: { visited: boolean; disabled
 export function HomeChat({ workspace, research, visitedResearch, project, runs, panel: activePanel }: {
   workspace: Workspace; research: ResearchAction; visitedResearch: boolean; project: string | null; runs?: Run[]; panel?: string
 }) {
+  // Home is keyed by project. Never write unreviewed text to the chat store.
+  const drafts = useRef(new Map<string, ChatDraft>())
   const [chatId, setChatId] = useState<string>()
   const [temporary, setTemporary] = useState(false)
   const [streaming, setStreaming] = useState(true)
@@ -249,32 +252,37 @@ export function HomeChat({ workspace, research, visitedResearch, project, runs, 
     }
   }, [review])
 
-  function start(next?: Source, draft = "", saved?: StoredChat) {
+  function start({ next, draft = "", saved, deleted }: { next?: Source; draft?: string; saved?: StoredChat; deleted?: boolean } = {}) {
     if (pending || action.going) return
+    if (!deleted && chatId && (question || queue.length || !streaming)) {
+      drafts.current.set(chatId, { question, queue, editing: queueEdit, streaming })
+    }
+    const previous = saved && drafts.current.get(saved.id)
+    if (saved) drafts.current.delete(saved.id)
     setReview(undefined)
     setFailure(undefined)
     setHistory(saved ? restore(saved, project) : [])
     setChatId(saved?.id)
-    if (saved) setRestored(n => n + 1)
+    setRestored(n => n + 1)
     setTemporary(false)
-    setStreaming(true)
+    setStreaming(previous?.streaming ?? true)
     setSaveError(undefined)
     task.reset()
-    setQueue([])
-    setQueueEdit(undefined)
+    setQueue(previous?.queue ?? [])
+    setQueueEdit(previous?.editing)
     attach(saved?.source ?? next)
     action.clear()
-    edit(draft)
-    focus()
+    edit(previous?.question ?? draft)
+    if (!previous?.editing) focus()
   }
   function resume(chat: ChatSummary) {
     const at = generation.current
     void action.run(async () => {
       const saved = await call<StoredChat>("home_chat", { project, chat_id: chat.id })
-      if (generation.current === at) start(undefined, "", saved)
+      if (generation.current === at) start({ saved })
     })
   }
-  const unsaved = !!(text || queue.length || temporary && history.length)
+  const unsaved = !chatId && !!(text || queue.length || temporary && history.length)
   function choose(next?: Source, draft = question) {
     if (locked) return false
     if (source?.source !== next?.source || source?.run !== next?.run) {
@@ -372,8 +380,15 @@ export function HomeChat({ workspace, research, visitedResearch, project, runs, 
         {away && <Button size="sm" variant="ghost" aria-label="Jump to latest" title="Jump to latest"
           className="px-1.5 text-action-ink" onClick={jump}><ArrowDown /><span className="hidden @xs:inline">{unread ? "New reply" : "Latest"}</span></Button>}
         {!pending && !review && <ChatHistory project={project} current={chatId} disabled={action.going}
+          hasDraft={id => {
+            const held = id === chatId ? { question, queue } : drafts.current.get(id)
+            return !!(held?.question || held?.queue.length)
+          }}
           resume={chat => unsaved ? setDiscard({ draft: "", resume: chat }) : resume(chat)}
-          deleted={id => { if (chatId === id) start() }} />}
+          deleted={id => {
+            drafts.current.delete(id)
+            if (chatId === id) start({ deleted: true })
+          }} />}
         {pending ? <StopResponse id={pending.id} stopping={pending.stopping}
           stopped={() => setPending(p => p?.id === pending.id ? { ...p, stopping: true } : p)} />
           : focused && <Button size="sm" aria-label="New chat" title="New chat" className="px-1.5 text-muted-foreground" variant="ghost" disabled={action.going}
@@ -385,14 +400,14 @@ export function HomeChat({ workspace, research, visitedResearch, project, runs, 
         <AlertDialogHeader>
           <AlertDialogTitle>{discard.resume ? "Open another chat?" : "Start a new chat?"}</AlertDialogTitle>
           <AlertDialogDescription>
-            {temporary && history.length > 0 ? "This temporary conversation will be lost." : chatId ? "The completed turns are saved in History." : "This closes the current conversation."}
-            {queue.length > 0 && " Queued follow-ups will be lost."}
-            {discard.draft ? " The new question stays in the editor." : text && " Any unsent draft will be lost."}
+            {temporary && history.length > 0 ? "This temporary conversation will be lost." : chatId ? "Your conversation stays in History. Drafts and queued questions stay in this window." : "This closes the current conversation."}
+            {!chatId && queue.length > 0 && " Queued follow-ups will be lost."}
+            {discard.draft ? " The new question stays in the editor." : !chatId && text && " Any unsent draft will be lost."}
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
           <AlertDialogCancel>Keep editing</AlertDialogCancel>
-          <AlertDialogAction onClick={() => discard.resume ? resume(discard.resume) : start(discard.next, discard.draft)}>
+          <AlertDialogAction onClick={() => discard.resume ? resume(discard.resume) : start(discard)}>
             {discard.resume ? "Open chat" : "Start new chat"}
           </AlertDialogAction>
         </AlertDialogFooter>
@@ -467,8 +482,14 @@ export function HomeChat({ workspace, research, visitedResearch, project, runs, 
     </div> : <>
       {!!queue.length && <FollowUps queue={queue} disabled={action.going}
         review={pending ? undefined : i => preview(queue[i], i)} edit={queueEdit} setEdit={setQueueEdit}
+        move={(index, step) => setQueue(items => {
+          const next = items.slice()
+          const [moved] = next.splice(index, 1)
+          next.splice(index + step, 0, moved)
+          return next
+        })}
         update={(index, value) => setQueue(items => items.map((q, i) => i === index ? value : q))} remove={remove} />}
-      <HomeComposer input={input} question={question} source={source} workspace={workspace} panel={activePanel}
+      <HomeComposer key={restored} input={input} question={question} source={source} workspace={workspace} panel={activePanel}
         project={project} runs={runs} task={task} prompts={prompts}
         pending={!!pending} editingQueue={!!queueEdit} full={!!pending && queue.length >= 5} disabled={action.going} submit={submit} edit={edit} choose={choose} />
       {!conversation && !source && !/^\/[a-z]*$/i.test(text) && (text || activePanel === "shortcuts") && <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
