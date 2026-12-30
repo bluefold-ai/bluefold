@@ -329,6 +329,12 @@ For each visible GPU, `host.devices[].architecture` includes the provider, statu
 
 `review_metric_diagnosis(source, stamp, preview, agent, model=None, effort=None, approved=False)` asks the selected agent to investigate an approved summary. Pass the displayed `analysis.packet.stamp` and its exact `message` as `preview`. Use `{"project": folder, "run": run}`, `{"path": log, "run": focus}` or `{"session": id, "stamp": stamp}`. Training evidence is recomputed and the live session retains its last 30 reviewable packets. A changed or expired packet needs fresh approval before sending. Once sent, citation checks use that exact snapshot even if more samples arrive. The optional [one-shot watch](workflows.md#investigate-with-your-agent) runs in the current UI view. This endpoint returns advice and cannot start an experiment.
 
+### Inference flow investigations
+
+- `flow_agent_preview(source, rows, checks, question, prior=None, checked=0)` builds a local `message` and `stamp`. Choose `example`, `trace`, `benchmark`, `vllm`, `live`, `kernels` (imported) or `recording` (built-in T4). Send 1–16 rows with a `label` and a `metrics` object containing up to 16 named numbers or booleans. Offer up to four local checks by `id` and `label` only. Keep raw captures and local navigation targets out of the request.
+- `review_flow(source, rows, checks, question, stamp, preview, agent, model=None, effort=None, approved=False, prior=None, checked=0)` sends the exact approved `message` as `preview` to the selected agent once. The reply cites 1–3 numbered rows and includes an observation, competing explanations, one proposed experiment and verification criteria. The agent returns an offered `check` ID or `done` with a reason. This call runs no checks or experiments.
+- To review a selected check, place the new local results first in `rows`, set `checked` to their count, pass `checks=[]` and include the previous `hypothesis`, `experiment`, `verification` and `reason` in `prior`. Preview and approve this turn separately. The agent must cite a new row. A follow-up without new measurements can pass `prior` with `checked=0`.
+
 ### Paired inference benchmarks
 
 Use [an existing model server or an SSH computer](remote-gpu.md#run-an-inference-benchmark) on macOS, Linux or WSL 2. The client can compare two model IDs or two settings for one model. The serving process must already be running.

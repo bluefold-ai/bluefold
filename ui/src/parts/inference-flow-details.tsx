@@ -7,7 +7,7 @@ import type { FlowSnapshot } from "@/lib/inference-flow-types"
 import { bandwidth, type Kernel } from "@/lib/nsight"
 import { GpuDrilldown } from "./inference-gpu-detail"
 import { StageDrilldown } from "./inference-stage-detail"
-import { LayerDrilldown, traceDetails } from "./inference-trace-detail"
+import { LayerDrilldown, traceDetails, type LayerSelection } from "./inference-trace-detail"
 
 type Field = [string, ReactNode]
 function Fields({ rows }: { rows: Field[] }) {
@@ -200,7 +200,8 @@ function details(id: NodeId, s: FlowSnapshot, k: Kernel | null): Details {
   }
 }
 
-export function FlowDetails({ id, s, kernel, simulated, sizing, pause, configure, back }: {
+export function FlowDetails({ id, s, kernel, simulated, sizing, pause, configure, back, selection }: {
+  selection: LayerSelection
   id: NodeId; s: FlowSnapshot; kernel: Kernel | null; simulated: boolean; sizing: Sizing; pause: () => void; configure: () => void; back: () => void
 }) {
   const d = (s.trace && traceDetails(id, s.trace, sizing.emitted)) ?? details(id, s, kernel)
@@ -221,7 +222,7 @@ export function FlowDetails({ id, s, kernel, simulated, sizing, pause, configure
         <GpuDrilldown id={id} s={s} kernel={kernel} simulated={simulated} />}
       {!s.trace && (id === "input" || id === "queue" || id === "prefill" || id === "decode" || id === "stream" && s.config.Streaming !== false) &&
         <StageDrilldown id={id} s={s} />}
-      <LayerDrilldown id={id} trace={s.trace} emitted={sizing.emitted} pause={pause} />
+      <LayerDrilldown id={id} trace={s.trace} emitted={sizing.emitted} pause={pause} selection={selection} />
       {id === "kv" && !s.trace && <Estimate {...sizing} />}
       {d.next && <div className="grid gap-1 border-t pt-3"><strong className="font-semibold">
         {s.trace && (id === "prefill" || id === "decode") ? "Timing method" : "What to check"}</strong><p>{d.next}</p></div>}

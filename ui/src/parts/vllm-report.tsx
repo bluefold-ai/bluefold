@@ -95,7 +95,7 @@ function TimingTable({ rows, stats }: { rows: Row[]; stats: Record<Metric, Distr
 function ReportFlow({ data }: { data: VllmResult }) {
   const choices = useMemo(() => requestChoices(data), [data])
   const [rank, setRank] = useState(0)
-  const s = choices.pick(rank)
+  const s = useMemo(() => choices.pick(rank), [choices, rank])
   return <section aria-label="Request flow" className="flow-page grid min-w-0 grid-cols-1 gap-3 text-xm [overflow-wrap:anywhere]">
     <div className="flex min-w-0 flex-wrap items-center gap-2 text-xs text-muted-foreground">
       <FlowChoicePicker choices={choices} label="Completed request" rank={rank} choose={setRank} />

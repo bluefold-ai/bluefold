@@ -1,4 +1,4 @@
-import { lazy, Suspense, useState, type KeyboardEvent } from "react"
+import { lazy, Suspense, type KeyboardEvent } from "react"
 import { ChevronLeft, ChevronRight, CircuitBoard } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
@@ -50,13 +50,14 @@ export function PassBars({ trace, emitted, seek }: {
   </section>
 }
 
-function LayerBars({ trace, index, pause }: { trace: TraceSelection; index: number; pause: () => void }) {
+export type LayerSelection = { choice?: number; choose: (index?: number) => void }
+
+function LayerBars({ trace, index, pause, choice, choose }: LayerSelection & { trace: TraceSelection; index: number; pause: () => void }) {
   const { profile } = trace
   const rows = profile.layerUs![index]
   const max = Math.max(...rows.map(([total]) => total))
   const slowest = rows.findIndex(([total]) => total === max)
-  const [choice, choose] = useState<number>()
-  const layer = choice ?? slowest
+  const layer = choice != null && rows[choice] ? choice : slowest
   const [total, attention, mlp] = rows[layer]
   const rest = Math.max(0, total - attention - mlp)
   const segments = [
@@ -156,11 +157,12 @@ export function traceDetails(id: NodeId, trace: TraceSelection, emitted: number)
   }
 }
 
-export function LayerDrilldown({ id, trace, emitted, pause }: {
+export function LayerDrilldown({ id, trace, emitted, pause, selection }: {
+  selection: LayerSelection
   id: NodeId; trace?: TraceSelection; emitted: number; pause: () => void
 }) {
   if (trace) return id === "layers" || id === "prefill" || id === "decode"
-    ? <LayerBars trace={trace} index={Math.max(0, emitted - 1)} pause={pause} /> : null
+    ? <LayerBars trace={trace} index={Math.max(0, emitted - 1)} pause={pause} {...selection} /> : null
   if (id !== "layers") return null
   return <div className="grid gap-2 border-t pt-3">
     {[

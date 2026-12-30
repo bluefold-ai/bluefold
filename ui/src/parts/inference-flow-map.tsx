@@ -4,11 +4,13 @@ import {
   ListOrdered, Pause, Play, Repeat2, RotateCcw, SlidersHorizontal, StepForward, TextCursorInput, Waves,
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
+import { flowEvidence } from "@/lib/inference-agent-evidence"
 import { chunkPeaks, clientTime, fmt, inspectFlow, size, type NodeId } from "@/lib/inference-flow"
 import type { FlowSnapshot } from "@/lib/inference-flow-types"
 import { type Kernel, parseNsight } from "@/lib/nsight"
 import { exampleCsv } from "@/lib/nsight-example"
 import { FlowDetails, useKvSizing } from "./inference-flow-details"
+import { FlowAgent } from "./inference-flow-agent"
 import { PassBars } from "./inference-trace-detail"
 import { PlanWithTeam } from "./team-launch"
 import "@/styles/inference-flow.css"
@@ -138,10 +140,16 @@ function phase(step: number, count: number) {
   return step < 2 ? stages[step] : step <= 3 ? "prefill" : step > count + 2 ? "stream" : "decode"
 }
 
-export function FlowMap({ s, profile }: { s: FlowSnapshot; profile: Kernel | null }) {
+export function FlowMap({ s, profile, monitor }: {
+  s: FlowSnapshot; profile: Kernel | null; monitor?: { sample: string; pin: () => void }
+}) {
   const shell = useRef<HTMLDivElement>(null)
+  // Polls rebuild the dashboard object, even when the sample is pinned.
+  const source = monitor?.sample ?? s
+  const origin = useMemo(() => ({ source, profile }), [source, profile])
   const finding = inspectFlow(s)
   const [id, choose] = useState<NodeId>(finding.id)
+  const [layerIndex, selectLayer] = useState<number>()
   const count = s.outputTokens ?? 0
   const startSteps = { queue: 1, prefill: 2, stream: count + 3 }
   const [step, setStep] = useState(count && (finding.id === "queue" || finding.id === "prefill" || finding.id === "stream"
@@ -231,6 +239,15 @@ export function FlowMap({ s, profile }: { s: FlowSnapshot; profile: Kernel | nul
         <button title="View configuration" className="flow-config focus-ring" {...props("engine")}><SlidersHorizontal className="size-3.5" />
           {[s.framework, s.model].filter(Boolean).join(" · ") || "Configuration"}<ChevronRight className="size-3.5" />
         </button>
+        <FlowAgent origin={origin} sourceId={s.benchmarkId} pause={() => { setPlaying(false); monitor?.pin() }}
+          snapshot={() => flowEvidence(s, id, emitted, profile, layerIndex)} locate={row => {
+            if (row.node) select(row.node)
+            if (row.token && trace) {
+              if (row.node === "layers" && typeof row.metrics.layer === "number") selectLayer(row.metrics.layer - 1)
+              setStep(row.token + 2)
+              choose(row.node ?? (row.token === 1 ? "prefill" : "decode"))
+            }
+          }} />
       </div>
       <Timing s={s} select={select} />
       {trace && <PassBars trace={trace} emitted={emitted} seek={seek} />}
@@ -312,6 +329,7 @@ export function FlowMap({ s, profile }: { s: FlowSnapshot; profile: Kernel | nul
       </div>
     </div>
     <FlowDetails s={s} id={id} kernel={kernel} simulated={sample && !profile} sizing={sizing} pause={() => setPlaying(false)} configure={() => select("engine")}
+      selection={{ choice: layerIndex, choose: selectLayer }}
       back={() => {
         const node = shell.current?.querySelector<HTMLButtonElement>('[data-node][aria-pressed="true"]')
         node?.focus({ preventScroll: true })

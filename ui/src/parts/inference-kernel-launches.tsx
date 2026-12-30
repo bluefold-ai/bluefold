@@ -68,9 +68,10 @@ function Inspector({ capture, stats, row }: Props & { row: KernelLaunch }) {
 // Keep the visible list bounded for custom captures. Selection uses the original
 // launch object, even when a correlation ID repeats in another profiler window.
 const pageSize = 64
-export function Launches({ capture, stats, initial }: Props & { initial?: KernelLaunch }) {
+export function Launches({ capture, stats, selected, choose, focusOnMount }: Props & {
+  selected: KernelLaunch; choose: (launch: KernelLaunch) => void; focusOnMount: boolean
+}) {
   const { launches } = stats
-  const [selected, choose] = useState(() => initial ?? launches.reduce((a, b) => a[7] >= b[7] ? a : b))
   const [query, search] = useState("")
   const [sort, order] = useState("time")
   const [page, jump] = useState<number>()
@@ -117,7 +118,7 @@ export function Launches({ capture, stats, initial }: Props & { initial?: Kernel
     choose(row)
   }
   return <>
-    <KernelTimeline capture={capture} launches={launches} selected={selected} onSelect={select} focusOnMount={!!initial} />
+    <KernelTimeline capture={capture} launches={launches} selected={selected} onSelect={select} focusOnMount={focusOnMount} />
     <div className="kernel-launches border-t">
       <section className="grid min-w-0 grid-cols-1 content-start gap-2 pt-3" aria-label="CUDA launches">
         <div className="flex flex-wrap items-center gap-2">

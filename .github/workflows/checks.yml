@@ -218,7 +218,7 @@ jobs:
             suites: >-
               auto-improve code-experiments tool-integrations extra-tools remote-jobs
               training-integrations training-lab training-loop training-hardware inference-range inference-live
-              inference-local kernel-profile gpu-topology
+              inference-local inference-agent kernel-profile gpu-topology
     steps:
       - *checkout
       - *clear-window

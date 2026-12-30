@@ -223,7 +223,8 @@ export function LiveDashboard({ samples, scope, interval, analysis, session, sto
       </>} />
       {flow && <section id="live-flow" aria-label="Live inference flow" className="grid min-w-0 gap-1 pb-2 @3xl/results:col-span-2">
         <div className="flow-page min-w-0 text-xm [overflow-wrap:anywhere]">
-          <FlowMap s={{ ...flow, label: (following ? "Following latest" : "Selected sample") + " · " + clock(sample.at) }} profile={null} />
+          <FlowMap s={{ ...flow, label: (following ? "Following latest" : "Selected sample") + " · " + clock(sample.at) }} profile={null}
+            monitor={{ sample: sample.at + "/" + track, pin: () => { setHover(undefined); setCursor(sample.at) } }} />
         </div>
         <div className="flex min-w-0 flex-wrap items-center justify-end gap-x-2 gap-y-1">
           {!stopped && <span className="text-xs text-muted-foreground" id="snapshot-note">Opening a snapshot stops monitoring.</span>}

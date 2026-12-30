@@ -56,6 +56,16 @@ Open **Inference → Inference flow → Example**. Select **Prefill**, advance o
 
 **Inspect the GPU.** Select device memory, L2, L1/TEX or the SMs. Compare bytes transferred at each boundary, sector hit rates, registers and shared memory per block when the [Nsight Compute counters](https://docs.nvidia.com/nsight-compute/ProfilingGuide/index.html) are available. The same data can cross several boundaries. Check the suggested experiment on a matched workload before attributing a delay to any one component.
 
+### Investigate with your agent
+
+1. Select a stage, token or CUDA launch and choose **Investigate with agent**. Give a goal and a constraint, such as reducing decode latency while preserving the exact output tokens. Playback pauses. In Live monitor the sample stays selected while polling continues.
+2. Choose **Review request** to inspect the measurements and the exact message. Select a connected agent, account and model. Approving **Ask agent** sends one request and may use your provider quota. The summary omits raw captures, paths, prompts, model names and kernel symbols. Check anything you type yourself.
+3. The agent cites measurements, considers another explanation and can choose one local check. Use the crosshair next to a row to inspect the corresponding stage or launch. For a group it opens the longest launch. Select **View investigation** to return.
+4. Choose **Review with agent** to challenge the proposal with the new results. You can switch from Codex to Claude Code here. Inspect and approve the new message separately. A separate Nsight profile has no automatic link to the selected request.
+5. **Draft code change** and **Plan with team** carry the cited measurements and verification criteria into an editable draft. Team planning requires an open project. The investigation itself never changes files or launches a benchmark. Copy the brief before leaving the flow if you want to keep it.
+
+Try the T4 recording at token 12, layer 9. Ask whether attention computation or data movement deserves investigation first. In the attention check, 1,288 decode copies took 59.08 ms in total. All have matching five-dimensional input shapes consistent with expanded groups. Of the 21.13 ms in concatenations, 14.75 ms have shapes consistent with appending a position. These subsets overlap the operator totals. Confirm the call sites before changing the implementation and compare unprofiled runs at the same workload.
+
 ### Inspect one token on a T4
 
 Open **GPU trace**, choose **1,492 input tokens**, then click token 24. Use the arrow keys to step through tokens or decoder layers. Turn **KV off** and back on at the same position. The uncached pass processes 1,515 positions. With KV on, the model reuses 1,514 positions and processes one. Select **KV cache** to see the tensor payload, then **Device memory** to compare peak allocations. Temporary tensors also affect that peak.

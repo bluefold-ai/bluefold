@@ -11,7 +11,7 @@ OFFLINE = frozenset("""
     training-inputs post-training code team windows home remote-gpu inference-benchmark research-workflow reading-project
     auto-improve code-experiments tool-integrations extra-tools remote-jobs training-integrations
     training-lab training-loop training-hardware inference-range inference-live inference-local
-    kernel-profile gpu-topology
+    inference-agent kernel-profile gpu-topology
 """.split())
 
 # An exact match (e.g. training-loop.tsx) takes precedence over a family.
@@ -26,6 +26,7 @@ UI = {
     "training-start": ("start", "training-setup", "dropzone"),
     "training-inputs": ("new-run", "training-source", "file"),
     "post-training": ("training-", "watch", "run"),
+    "inference-agent": ("inference-agent-", "inference-flow-agent"),
     "inference-benchmark": ("benchmark", "inference", "vllm"),
     "inference-live": ("gpu-", "live-inference"),
     "code": ("code-",),

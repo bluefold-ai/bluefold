@@ -2,11 +2,13 @@ import { useEffect, useMemo, useReducer, useState, type KeyboardEvent } from "re
 import { ChevronLeft, ChevronRight, RotateCcw } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { fmt } from "@/lib/inference-flow"
+import { kernelEvidence } from "@/lib/inference-agent-evidence"
 import {
   indexKernels, kernelByteLimit, parseKernelCapture, type KernelCapture, type KernelLaunch, type KernelStats,
 } from "@/lib/inference-kernels"
 import recording from "@/lib/modal-t4-kernels.json.gz?url&inline"
 import { LocalReport } from "./inference-flow-import"
+import { FlowAgent } from "./inference-flow-agent"
 import { Launches, time } from "./inference-kernel-launches"
 import { Operations } from "./inference-kernel-operations"
 import "@/styles/inference-kernels.css"
@@ -113,6 +115,12 @@ function Explorer({ capture: c, recorded, initialToken, initialLayer }: Focus & 
   const [target, aim] = useState<{ id: number; row?: KernelLaunch }>({ id: 0 })
   const layer = choice != null && step.layers.has(choice) ? choice : keys(step.layers).find(n => n > 0) ?? 0
   const stats = step.layers.get(layer)!
+  const selected = target.row ?? stats.launches.reduce((a, b) => a[7] >= b[7] ? a : b)
+  function inspect(row: KernelLaunch) {
+    setToken(row[0])
+    setChoice(row[1])
+    aim({ id: target.id + 1, row })
+  }
   return <section className="kernel-explorer grid min-w-0 grid-cols-1 gap-3 text-xs tabular-nums" aria-label="Kernel explorer">
     <header className="flex flex-wrap items-center justify-between gap-2 border-y py-3">
       <div className="grid min-w-0 gap-1">
@@ -130,17 +138,16 @@ function Explorer({ capture: c, recorded, initialToken, initialLayer }: Focus & 
         {c.sameTokens ? <span className="text-success">All {fmt(c.outputTokens)} output IDs matched the reference</span>
           : <span role="status" className="text-destructive">Output differs from the reference</span>}
       </div>
+      <FlowAgent origin={c} snapshot={() => kernelEvidence(c, selected, recorded)}
+        locate={row => { if (row.launch) inspect(row.launch) }} />
     </header>
     <div className="kernel-breakdowns">
       <Breakdown title="Token" data={steps} selected={token} select={n => { setToken(n); aim({ id: 0 }) }} />
       <Breakdown title="Layer" data={step.layers} selected={layer} select={n => { setChoice(n); aim({ id: 0 }) }} />
     </div>
-    <Operations capture={c} inspect={row => {
-      setToken(row[0])
-      setChoice(row[1])
-      aim({ id: target.id + 1, row })
-    }} />
-    <Launches key={token + "/" + layer + "/" + target.id} capture={c} stats={stats} initial={target.row} />
+    <Operations capture={c} inspect={inspect} />
+    <Launches key={token + "/" + layer + "/" + target.id} capture={c} stats={stats} selected={selected}
+      focusOnMount={target.id > 0} choose={row => aim({ ...target, row })} />
     <p className="border-t pt-2 text-muted-foreground">Bars sum GPU kernel durations, including overlaps. Profiling adds overhead.
       Use GPU trace for request latency. Kineto estimates occupancy. Cache hit rates and achieved bandwidth require hardware counters.</p>
   </section>
