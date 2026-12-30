@@ -66,7 +66,18 @@ export async function checkHomeConversation({ browser, root, address, env }) {
     await page.getByRole("option", { name: /Compare LoRA runs/, selected: true }).waitFor()
     await input.press("Enter")
     assert.equal(await input.inputValue(), "Which LoRA run should I keep?")
-    await button("Remove context").click()
+    // Select the old prompt immediately after detaching the run. A delayed
+    // caret reset must not collapse this selection before the next paste.
+    const selection = await button("Remove context").evaluate(async button => {
+      const box = document.querySelector('textarea[aria-label="Message for Yoomi"]')
+      button.click()
+      await Promise.resolve()
+      box.focus()
+      box.select()
+      await new Promise(requestAnimationFrame)
+      return [box.selectionStart, box.selectionEnd]
+    })
+    assert.deepEqual(selection, [0, "Which LoRA run should I keep?".length])
     await input.fill(question + " @infer")
     await page.getByRole("option", { name: /Inference example/, selected: true }).waitFor()
     await input.press("Enter")
