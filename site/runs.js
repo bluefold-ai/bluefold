@@ -1,35 +1,6 @@
 // Enhance the static experiment summaries using the same files visitors can download.
 (() => {
-  const tabs = document.querySelectorAll(".run-switch a")
-  document.querySelector(".run-switch").setAttribute("role", "tablist")
-  function select(tab) {
-    for (const item of tabs) {
-      const active = item === tab
-      item.setAttribute("aria-selected", String(active))
-      item.tabIndex = active ? 0 : -1
-      document.getElementById(item.getAttribute("aria-controls")).hidden = !active
-    }
-  }
-  for (const tab of tabs) {
-    tab.setAttribute("role", "tab")
-    const panel = document.getElementById(tab.getAttribute("aria-controls"))
-    panel.setAttribute("role", "tabpanel")
-    panel.setAttribute("aria-labelledby", tab.id)
-    tab.addEventListener("click", event => {
-      if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
-      event.preventDefault()
-      select(tab)
-    })
-    tab.addEventListener("keydown", event => {
-      if (!["ArrowRight", "ArrowLeft", "Home", "End", " "].includes(event.key)) return
-      event.preventDefault()
-      const other = tabs[0] === tab ? tabs[1] : tabs[0]
-      const target = { Home: tabs[0], End: tabs[1], " ": tab }[event.key] || other
-      select(target)
-      target.focus()
-    })
-  }
-  select(tabs[0])
+  const view = document.getElementById("results")
 
   function inspect(plot, cases, first, describe) {
     const controls = document.getElementById("inspect-case").content.firstElementChild.cloneNode(true)
@@ -67,7 +38,7 @@
   }
 
   function tickets({ cases }) {
-    const plot = document.querySelector(".tiles")
+    const plot = view.querySelector(".tiles")
     const labels = { DELIVERY: "Card delivery", PIN: "PIN change", CANCEL: "Cancel transfer", REFUND: "Refund" }
     for (const ticket of cases) {
       const cell = document.createElement("i")
@@ -81,7 +52,7 @@
   }
 
   function commands({ rows }) {
-    const plot = document.querySelector(".timings")
+    const plot = view.querySelector(".run-latencies")
     const median = times => [...times].sort((a, b) => a - b)[Math.floor(times.length / 2)]
     const results = rows.map(row => ({ ...row, full: median(row.full_ms), cache: median(row.reuse_ms) }))
     const scale = Math.max(...results.flatMap(row => [row.full, row.cache]))

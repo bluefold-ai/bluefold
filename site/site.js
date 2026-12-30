@@ -254,6 +254,8 @@
     const frame = gallery.querySelector(".slide")
     const rotate = gallery.querySelector(".rotate")
     const caption = gallery.querySelector("p")
+    // Keep navigation above captures of different heights so it stays in reach.
+    if (path.classList.contains("product-shots")) gallery.prepend(gallery.querySelector("figcaption"))
     path.setAttribute("aria-roledescription", "carousel")
     path.append(gallery)
     let index = 0
@@ -279,7 +281,7 @@
       const step = steps[index]
       const img = new Image()
       pending = img
-      img.alt = step.textContent
+      img.alt = step.dataset.note || step.textContent
       img.src = source(step)
       frame.setAttribute("aria-busy", "true")
       // Keep the last decoded image and its caption together during a slow request.
@@ -366,7 +368,7 @@
       if (document.hidden) stop()
     })
   }
-  for (const path of [...paths, get("example")]) buildGallery(path)
+  for (const path of document.querySelectorAll(".product-shots, .path, .optional-tour")) buildGallery(path)
 
   // Keep existing demo links useful, including direct visits and browser history.
   function reveal(id) {

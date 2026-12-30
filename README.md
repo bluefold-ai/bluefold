@@ -7,12 +7,44 @@
 <p align="center">
   <strong><a href="#download-the-desktop-app">Download</a></strong>
    ·  <a href="https://yoomi-labs.github.io/yoomi/#runs">Explore real runs</a>
-   ·  <a href="https://yoomi-labs.github.io/yoomi/#post-training">Product tour</a>
+   ·  <a href="https://yoomi-labs.github.io/yoomi/#inside">Product tour</a>
    ·  <a href="docs/desktop.md">Docs</a>
    ·  <a href="CONTRIBUTING.md">Contribute</a>
 </p>
 
 Give Yoomi a goal and a GPU budget. Review the proposed change, run it locally or over SSH, then compare answers on the same tasks. You can also inspect existing logs and profiles or try offline examples without an account.
+
+## How Codex and Claude Code reviewed one training run
+
+Codex proposed taking SmolLM2 from 4 training steps to 6. Claude Code reviewed the practice score and proposed 8 steps. Both required every previously correct answer to stay correct. Here's the recorded review in English.
+
+<a href="https://yoomi-labs.github.io/yoomi/#inside">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="site/assets/slides/agent-review.webp">
+    <img src="site/assets/slides/agent-review-light.webp" width="100%" alt="Claude Code reviews the 9/40 baseline and proposes an 8-step trial with at least three more correct answers and no regressions.">
+  </picture>
+</a>
+
+The 8-step model scored **10/40, up from 9/40**. Yoomi compared the answers one by one. All nine previously correct answers were now wrong, so it recommended keeping the baseline. [See the trial results](site/assets/slides/trial-results.webp).
+
+## Follow a token to the GPU
+
+[![Yoomi shows prefill, decode, KV cache reuse and the time spent on token 12 in a recorded Qwen2.5 run on a Tesla T4.](site/assets/slides/token-flow.webp)](docs/remote-gpu.md#inspect-one-token-on-a-t4)
+
+Pick a token, inspect its layers and ask your agent which operation to investigate. The timing traces come from a Modal T4. The memory paths illustrate how the components connect.
+
+<details>
+<summary>Explore the H100 architecture and a recorded T4 kernel trace</summary>
+
+**GPU architecture.** Explore the H100 SXM's compute and memory layout using published specifications from the in-app catalog.
+
+![Yoomi's H100 SXM reference diagram with 132 streaming multiprocessors selected.](site/assets/slides/gpu-layout.webp)
+
+**CUDA kernels.** In the [T4 profile](docs/remote-gpu.md#trace-a-token-to-cuda-kernels), inspect individual attention launches and the PyTorch operations that triggered them.
+
+![Inspecting an attention kernel among 28,700 recorded CUDA launches.](site/assets/slides/cuda-kernels.webp)
+
+</details>
 
 ## Two experiments you can reproduce
 

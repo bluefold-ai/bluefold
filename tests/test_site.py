@@ -248,7 +248,7 @@ def test_workspace_tour():
                 self.tabs.append(fields["href"])
             if fields.get("class") == "path":
                 self.panels.append(fields["id"])
-            if fields.get("class") in {"path", "optional-tour"}:
+            if fields.get("class") in {"path", "optional-tour", "product-shots"}:
                 self.tour_section = fields["id"]
                 self.slides[self.tour_section] = []
             if tag == "a" and "data-note" in fields:
@@ -319,7 +319,21 @@ def test_workspace_tour():
         assert links == sorted(links)
     assert f"](docs/pictures/inference-debug.gif)]({base}#inference)" in readme
     assert (root / "docs/pictures/inference-debug.gif").read_bytes().startswith(b"GIF89a")
-    assert list(tour.slides) == [*tour.panels, "example"]
+    assert list(tour.slides) == ["inside", "routing-shots", "assistant-shots", *tour.panels, "example"]
+    shots = {
+        "inside": ["agent-review", "trial-results", "token-flow", "gpu-layout", "cuda-kernels"],
+        "routing-shots": ["banking-review", "real-1", "real-2", "real-3"],
+        "assistant-shots": ["real-4", "real-5", "real-6"],
+    }
+    for section, names in shots.items():
+        assert [slide["href"] for slide in tour.slides[section]] == [f"assets/slides/{name}.webp" for name in names]
+        for slide in tour.slides[section]:
+            for key in ("href", "data-mobile"):
+                if key in slide:
+                    assert (root / "site" / slide[key]).read_bytes()[8:12] == b"WEBP"
+    for name in [*shots["inside"], "agent-review-light"]:
+        assert f"site/assets/slides/{name}.webp" in readme
+        assert (root / "site/assets/slides" / f"{name}.webp").is_file()
     for panel, count in (("post-training", 3), ("inference", 5), ("profiling", 4), ("example", 4)):
         name = {"example": "agents", "post-training": "training"}.get(panel, panel)
         assert len(tour.slides[panel]) == count
