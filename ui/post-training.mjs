@@ -223,7 +223,7 @@ try {
   await heading("Preference margin is low").waitFor()
   await button("Resume updates").click()
   await button("Pause updates").waitFor()
-  await button("Ask my agent").click()
+  await button("Quick suggestion").click()
   await dialog.getByText(/Review the training summary/).waitFor()
   assert.ok(!(await dialog.innerText()).includes("PRIVATE"))
   assert.equal(calls.includes("review_training"),false)

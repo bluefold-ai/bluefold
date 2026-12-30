@@ -100,7 +100,7 @@ export default function RunPage({ project, name, runs, onChange }: { project: st
         ].map((stat, i) => <div key={i} className="bg-card p-4">{stat}</div>)}
       </div>
 
-      <RunWorkflow key={[run.run, state, run.answers?.practice?.matches, run.answers?.["practice-before"]?.matches].join("/")} project={project} run={run} />
+      <RunWorkflow key={JSON.stringify([project, run.run])} project={project} run={run} />
       {(metrics?.rows.length ?? 0) > 0 && <section aria-label="Loss" className="min-w-0 rounded-(--radius-panel) border border-border p-panel"><LossChart rows={metrics!.rows} total={run.totalSteps} /></section>}
 
       {!windows && state === "finished" && <Answers project={project} run={run} busy={!!mine} onChange={again} />}

@@ -8,7 +8,7 @@ OFFLINE = frozenset("""
     research deep-research switch-agent agent-accounts assistant resources usage research-search
     eval cycle efficiency harness optimization agent-run verification reproduction automatic-diagnosis
     connect connect-app understand improve settings workspaces training-start training-workspace
-    training-inputs post-training code team windows home remote-gpu inference-benchmark research-workflow reading-project
+    training-inputs post-training training-agent code team windows home remote-gpu inference-benchmark research-workflow reading-project
     auto-improve code-experiments tool-integrations extra-tools remote-jobs training-integrations
     training-lab training-loop training-hardware inference-range inference-live inference-local
     inference-agent kernel-profile gpu-topology
@@ -25,6 +25,7 @@ UI = {
     "deep-research": ("study-", "finding-review"),
     "training-start": ("start", "training-setup", "dropzone"),
     "training-inputs": ("new-run", "training-source", "file"),
+    "training-agent": ("training-agent-", "training-practice-evidence"),
     "post-training": ("training-", "watch", "run"),
     "inference-agent": ("inference-agent-", "inference-flow-agent"),
     "inference-benchmark": ("benchmark", "inference", "vllm"),

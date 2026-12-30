@@ -5,8 +5,9 @@ import { Button } from "@/components/ui/button"
 import { CopyButton } from "@/components/ui/copy-button"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Textarea } from "@/components/ui/textarea"
-import { experimentGoal, investigationRequest, readings, sources, suggestedGoal, type Finding, type Turn } from "@/lib/inference-agent"
+import { experimentGoal, investigationRequest, isTraining, readings, sources, suggestedGoal, type Finding, type Turn } from "@/lib/inference-agent"
 import type { Evidence, Investigation } from "@/lib/inference-agent-evidence"
+import type { Handoff as DraftActions } from "./inference-flow-agent"
 import { Approval } from "./agent-approval"
 import { AgentFields, profileName, useTaskAgent } from "./agent-switcher"
 import { EditExperiment } from "./code-launch"
@@ -14,14 +15,47 @@ import { PlanWithTeam } from "./team-launch"
 import { ProblemNote } from "./state"
 
 type Props = {
+  handoff?: DraftActions
+  preparation: ReturnType<typeof useAction>
   data: Investigation; open: boolean; show: (open: boolean) => void; restart: () => void
   status: (label: string) => void; locate: (row: Evidence) => void; sourceId?: string
 }
 type Packet = { message: string; stamp: string }
 type Request = ReturnType<typeof investigationRequest> & Packet
 const fields = {
-  observation: "What the trace shows", hypothesis: "Working hypothesis", alternative: "Competing explanation",
+  hypothesis: "Working hypothesis",
   experiment: "One change to test", verification: "How to verify",
+}
+
+function scopeText(row: Evidence) {
+  const m = row.metrics
+  if (row.stage && "hasValidationLoss" in m) return [
+    m.snapshotStep != null && "Step " + m.snapshotStep,
+    m.remoteMirror && "Remote mirror", m.linkedTrial && "Linked trial",
+    m.hasValidationLoss ? "Validation loss recorded" : "No validation loss",
+    m.hasPracticeTotals ? "Practice scores available" : "No practice score",
+    m.validationBehind && "Validation behind", m.nonFiniteMetric && "Non-finite reading",
+    m.outOfMemory && "Out of memory", m.timeLimit && "Time limit reached",
+  ].filter(Boolean).join(" · ")
+  if ("pairedCases" in m) return [
+    m.pairedCases + " of " + m.totalCases + " cases paired",
+    m.baselineMatches != null && "Exact matches " + m.baselineMatches + " → " + m.candidateMatches,
+    !m.comparable && !m.simulated && "Check comparability",
+  ].filter(Boolean).join(" · ")
+  return readings(row)
+}
+
+function measurementText(row: Evidence) {
+  const m = row.metrics
+  if (row.stage && typeof m.first === "number" && typeof m.last === "number" &&
+    typeof m.firstStep === "number" && typeof m.lastStep === "number") {
+    const format = (n: number) => n.toLocaleString("en-US", { maximumSignificantDigits: 5 })
+    return [
+      "Step " + m.firstStep + " · " + format(m.first) + " → Step " + m.lastStep + " · " + format(m.last),
+      typeof m.best === "number" && m.bestStep != null && "Best " + format(m.best) + " at step " + m.bestStep,
+    ].filter(Boolean).join(" · ")
+  }
+  return scopeText(row)
 }
 
 function Rows({ rows, cited, locate }: { rows: Evidence[]; cited?: number[]; locate?: Props["locate"] }) {
@@ -31,13 +65,14 @@ function Rows({ rows, cited, locate }: { rows: Evidence[]; cited?: number[]; loc
         <span className="shrink-0 text-muted-foreground">#{i + 1}</span>
         <div className="min-w-0 flex-1">
           <strong className="font-medium">{row.label}</strong>
-          <p className="text-muted-foreground tabular-nums">{readings(row)}</p>
+          <p className="text-muted-foreground tabular-nums">{locate ? measurementText(row) : readings(row)}</p>
           {typeof row.metrics.phaseSharePct === "number" && <div className="mt-1 h-1 overflow-hidden rounded-full bg-muted" aria-hidden>
             <div className="h-full rounded-full bg-action-ink" style={{ width: row.metrics.phaseSharePct + "%" }} />
           </div>}
         </div>
-        {locate && (row.launch || row.node || row.token) && <Button size="icon-xs" variant="ghost"
-          aria-label={(cited ? "Locate row " : "Locate check row ") + (i + 1)} title="Show on the flow" onClick={() => locate(row)}><Crosshair /></Button>}
+        {locate && (row.launch || row.node || row.token || row.stage) && <Button size="icon-xs" variant="ghost"
+          aria-label={(cited ? "Locate row " : "Locate check row ") + (i + 1)}
+          title={row.stage ? "Show training evidence" : "Show on the flow"} onClick={() => locate(row)}><Crosshair /></Button>}
       </li>)}
   </ol>
 }
@@ -51,7 +86,7 @@ function Findings({ turn, locate, children }: { turn: Turn; locate?: Props["loca
     <p className="font-medium">{turn.question}</p>
     <div className={locate ? "grid grid-cols-1 items-start gap-5 lg:grid-cols-2" : "grid grid-cols-1 gap-3"}>
       <section className="grid min-w-0 grid-cols-1 gap-2">
-        <h3 className="font-medium">{fields.observation}</h3>
+        <h3 className="font-medium">What the measurements show</h3>
         <p className="whitespace-pre-line">{result.observation}</p>
         <Rows rows={turn.rows} cited={result.evidence} locate={locate} />
         {children}
@@ -71,20 +106,22 @@ function Findings({ turn, locate, children }: { turn: Turn; locate?: Props["loca
   </div>
 }
 
-function Handoff({ data, turn, sourceId }: { data: Investigation; turn: Turn; sourceId?: string }) {
+function Handoff({ data, turn, sourceId, handoff }: Pick<Props, "data" | "sourceId" | "handoff"> & { turn: Turn }) {
   const { data: projects } = useCall<unknown[]>("projects")
   const goal = experimentGoal(data.source, turn)
   return <div className="grid gap-2 border-t pt-3">
     <div className="flex flex-wrap items-center gap-2">
-      <EditExperiment label="Draft code change" experiment={{ workspace: "inference", name: "Inference experiment", instruction: goal }} />
-      {!!projects?.length && <PlanWithTeam intent={{ area: "inference", sourceId, goal }} />}
+      {handoff ? handoff(turn, goal) :
+        <EditExperiment label="Draft code change" experiment={{ workspace: "inference", name: "Inference experiment", instruction: goal }} />}
+      {!!projects?.length && <PlanWithTeam intent={{ area: isTraining(data.source) ? "training" : "inference", sourceId, goal }} />}
       <CopyButton size="icon-sm" label="Copy experiment brief" value={goal} />
     </div>
     <p className="text-xs text-muted-foreground">Opens an editable draft with cited measurements. No code has changed or jobs started.</p>
   </div>
 }
 
-export default function Session({ data, open, show, restart, status, locate, sourceId }: Props) {
+export default function Session({ data, open, show, restart, status, locate, sourceId, handoff, preparation }: Props) {
+  const training = isTraining(data.source)
   const [history, save] = useState<Turn[]>([])
   const [question, edit] = useState(() => suggestedGoal(data))
   const [request, setRequest] = useState<Request>()
@@ -93,10 +130,11 @@ export default function Session({ data, open, show, restart, status, locate, sou
   const action = useAction()
   const last = history.at(-1)
   const scope = data.rows[0]
+  const gate = data.rows.find(row => "passesPracticeGate" in row.metrics)
   const panel = useRef<HTMLDivElement>(null)
   useLayoutEffect(() => { panel.current?.scrollTo(0, 0) }, [request, writing, last])
   function preview(review = false) {
-    if (action.going) return
+    if (action.going || preparation.going) return
     const next = investigationRequest(data, review && last ? last.question : question, last)
     void action.run(async () => {
       const packet = await call<Packet>("flow_agent_preview", next.args)
@@ -129,9 +167,15 @@ export default function Session({ data, open, show, restart, status, locate, sou
   return <Dialog open={open} onOpenChange={show}>
     <DialogContent ref={panel} className={"grid-cols-1 gap-4 text-xm leading-relaxed [overflow-wrap:anywhere] sm:max-w-2xl" + (result ? " lg:max-w-5xl" : "")}>
       <DialogHeader>
-        <DialogTitle>Investigate inference</DialogTitle>
+        <DialogTitle>{training ? "Investigate post-training" : "Investigate inference"}</DialogTitle>
         <DialogDescription>{sources[data.source]} · {scope?.label || "No measurements"}</DialogDescription>
       </DialogHeader>
+      {gate && <p className="border-l-2 border-chart-4 pl-3 text-xs">
+        {gate.metrics.hasRegression ? "Some previously correct answers regressed. Keep the baseline while investigating."
+          : gate.metrics.passesPracticeGate ? "This pair gained correct answers without regressions. Repeat with another seed to check stability."
+            : "Keep the baseline until a complete comparison shows at least one fix and no regressions."}
+      </p>}
+      <ProblemNote problem={preparation.problem} />
       {history.length > (result ? 1 : 0) && <details className="min-w-0">
         <summary className="cursor-pointer text-xs text-action-ink focus-ring">Earlier analysis · {history.length - (result ? 1 : 0)}</summary>
         <div className="mt-2 grid max-h-72 gap-5 overflow-y-auto">
@@ -142,6 +186,7 @@ export default function Session({ data, open, show, restart, status, locate, sou
         <p className="font-medium">{request.args.question}</p>
         {request.args.checked > 0 && <p className="text-xs">The first {request.args.checked} rows are new. Ask the same agent or switch to a second one to challenge {last?.agent}’s hypothesis.</p>}
         <div className="max-h-56 overflow-y-auto"><Rows rows={request.rows} /></div>
+        {data.settings && <p className="text-xs text-muted-foreground">Editable settings · {readings({ label: "", metrics: data.settings })}. The agent can propose one change. Creating a draft needs your approval.</p>}
         <details className="text-xs"><summary className="cursor-pointer text-action-ink focus-ring">Exact message</summary>
           <pre className="mt-2 max-h-60 overflow-auto rounded-md bg-muted p-3 whitespace-pre-wrap [overflow-wrap:anywhere]">{request.message}</pre>
         </details>
@@ -157,18 +202,18 @@ export default function Session({ data, open, show, restart, status, locate, sou
             <p>{last.finding.reason}</p>
             <div className="max-h-44 overflow-y-auto"><Rows rows={last.check.rows} locate={locate} /></div>
             <div className="flex flex-wrap items-center gap-2">
-              <Button size="sm" variant="outline" loading={action.going} onClick={() => preview(true)}>Review with agent<ArrowRight /></Button>
+              <Button size="sm" variant="outline" loading={action.going} disabled={preparation.going} onClick={() => preview(true)}>Review with agent<ArrowRight /></Button>
               <span className="text-xs text-muted-foreground">New measurements stay local until you approve.</span>
             </div>
           </section>}
         </Findings>
-        <Handoff data={data} turn={last} sourceId={sourceId} />
+        <Handoff data={data} turn={last} sourceId={sourceId} handoff={handoff} />
         <div className="flex flex-wrap gap-2">
           <Button size="sm" variant="ghost" disabled={action.going} onClick={() => { compose(true); action.clear() }}>Ask a follow-up</Button>
-          <Button size="sm" variant="ghost" disabled={action.going} onClick={restart}>Investigate current selection</Button>
+          <Button size="sm" variant="ghost" loading={preparation.going} disabled={action.going} onClick={restart}>Investigate current selection</Button>
         </div>
       </> : <>
-        {scope && <div className="border-l-2 border-action pl-3 text-xs text-muted-foreground">{readings(scope)}</div>}
+        {scope && <div className="border-l-2 border-action pl-3 text-xs text-muted-foreground">{scopeText(scope)}</div>}
         <div className="grid gap-1.5">
           <label htmlFor="flow-question" className="font-medium">{last ? "Follow-up on this evidence" : "What should improve?"}</label>
           <Textarea id="flow-question" aria-label="Investigation goal" value={question} maxLength={600}
@@ -180,11 +225,13 @@ export default function Session({ data, open, show, restart, status, locate, sou
             {data.checks.map(check => <li key={check.id}>{check.label}</li>)}
           </ul>
         </div>}
-        <p className="text-xs text-muted-foreground">Review the exact summary before sending. Raw traces, model names and project files stay local. Type only what you want to share.</p>
+        <p className="text-xs text-muted-foreground">{training
+          ? "Review the snapshot before sending. It excludes raw logs, examples, model names, paths and final test results."
+          : "Review the exact summary before sending. Raw traces, model names and project files stay local."} Type only what you want to share.</p>
         <div className="flex flex-wrap items-center justify-end gap-2">
           {last && <Button size="sm" variant="ghost" onClick={() => compose(false)} disabled={action.going}>Back to findings</Button>}
-          {!last && <Button size="sm" variant="ghost" onClick={restart} disabled={action.going}>Use current selection</Button>}
-          <Button size="sm" loading={action.going} disabled={!question.trim() || !scope} onClick={() => preview()}>Review request<ArrowRight /></Button>
+          {!last && <Button size="sm" variant="ghost" loading={preparation.going} onClick={restart} disabled={action.going}>Use current selection</Button>}
+          <Button size="sm" loading={action.going} disabled={preparation.going || !question.trim() || !scope} onClick={() => preview()}>Review request<ArrowRight /></Button>
         </div>
       </>}
       <ProblemNote problem={action.problem} />

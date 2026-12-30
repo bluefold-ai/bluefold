@@ -1,4 +1,4 @@
-"""An inference agent can select a known probe, never run it or see unsent results."""
+"""A flow agent can select a known check, never run it or see unsent results."""
 
 import json
 
@@ -220,3 +220,156 @@ def test_native_windows_cannot_send(monkeypatch):
     with pytest.raises(Problem) as exc:
         api.review_flow(**approve())
     assert exc.value.code == "not_supported"
+
+
+TRAINING = dict(
+    source="training",
+    rows=[
+        dict(
+            label="Validation",
+            metrics=dict(step=90, trainLoss=0.70, validationLoss=1.12),
+        )
+    ],
+    checks=[dict(id="validation_trend", label="Compare aligned steps")],
+    question="How can I improve validation quality?",
+)
+OBSERVATION = dict(
+    observation="At step 90, validation loss was 1.12.",
+    hypothesis="The model may be overfitting.",
+    alternative="Validation may be noisy.",
+    experiment="Compare a shorter run with the original run.",
+    verification="Compare the same practice questions and require no regressions.",
+    evidence=[1],
+    check="validation_trend",
+    reason="Check validation loss at earlier steps.",
+)
+
+
+@pytest.mark.parametrize("source", ["training", "training_example"])
+def test_training_analysis_without_trial_options(monkeypatch, source):
+    request = approve(**(TRAINING | dict(source=source)))
+    prompt = request["preview"]
+    assert "Kernel durations" not in prompt
+    assert "validation" in prompt and "throughput" in prompt
+    assert "same practice cases" in prompt and "held-out final test" in prompt
+    assert ("Simulated post-training" in prompt) == (source == "training_example")
+    assert "settings" not in json.loads(prompt.split("\n\n")[-1])
+
+    def respond(agent, message, schema, **kwargs):
+        assert schema["properties"].keys() == OBSERVATION.keys()
+        return dict(answer=OBSERVATION)
+
+    monkeypatch.setattr(agents, "ask", respond)
+    assert api.review_flow(**request) == OBSERVATION
+
+
+def test_editable_settings_are_explicit_and_bound_to_approval(monkeypatch):
+    settings = dict(maxSteps=120, learningRate=0.0002)
+    request = approve(**TRAINING, settings=settings)
+    assert json.loads(request["preview"].split("\n\n")[-1])["settings"] == settings
+    for change in (
+        None,
+        dict(maxSteps=120),
+        dict(settings, maxSteps=60),
+        dict(settings, batch=4),
+    ):
+        with pytest.raises(Problem, match="changed"):
+            api.review_flow(**(request | dict(settings=change)))
+    with pytest.raises(Problem, match="approve"):
+        api.review_flow(**(request | dict(approved=False)))
+
+    def respond(agent, message, schema, **kwargs):
+        assert message == request["preview"]
+        assert schema["properties"]["setting"]["enum"] == [
+            "maxSteps",
+            "learningRate",
+            "none",
+        ]
+        assert schema["properties"]["value"] == dict(type="number")
+        return dict(answer=dict(OBSERVATION, setting="none", value=0))
+
+    monkeypatch.setattr(agents, "ask", respond)
+    first = api.review_flow(**request)
+    assert first == dict(OBSERVATION, setting="none", value=0)
+
+    # A second agent can revise the proposal after seeing the selected check.
+    checked = dict(
+        label="Validation", metrics=dict(step=60, trainLoss=0.91, validationLoss=1.07)
+    )
+    review = approve(
+        **(
+            TRAINING
+            | dict(
+                settings=settings,
+                prior={k: first[k] for k in PRIOR},
+                rows=[checked, *TRAINING["rows"]],
+                checked=1,
+                checks=[],
+            )
+        )
+    )
+    answer = dict(OBSERVATION, check="done", setting="maxSteps", value=60.0)
+    monkeypatch.setattr(agents, "ask", lambda *a, **kw: dict(answer=answer))
+    result = api.review_flow(**(review | dict(agent="claude")))
+    assert result == answer and type(result["value"]) is int
+    answer["evidence"] = [2]
+    with pytest.raises(Problem, match="new local check"):
+        api.review_flow(**review)
+
+
+@pytest.mark.parametrize(
+    "settings",
+    [
+        [],
+        False,
+        dict(path="PRIVATE"),
+        dict(seed=42),
+        dict(batch=0),
+        dict(batch=4097),
+        dict(maxSteps=1.5),
+        dict(maxSteps=10000001),
+        dict(batch=None),
+        dict(learningRate=True),
+        dict(learningRate=float("inf")),
+        dict(learningRate=10**400),
+    ],
+)
+def test_invalid_trial_settings_rejected_before_preview(settings):
+    with pytest.raises(Problem) as exc:
+        approve(**TRAINING, settings=settings)
+    assert "PRIVATE" not in str(exc.value)
+
+
+@pytest.mark.parametrize("source", ["recording", "training_example"])
+def test_only_a_training_run_can_offer_settings(source):
+    with pytest.raises(Problem):
+        approve(source=source, settings=dict(batch=4))
+
+
+@pytest.mark.parametrize(
+    "patch",
+    [
+        {},
+        dict(setting="none", value=1),
+        dict(setting="none", value=False),
+        dict(setting=[], value=0),
+        dict(setting="learningRate", value=0),
+        dict(setting="learningRate", value=float("nan")),
+        dict(setting="batch", value=True),
+        dict(setting="batch", value=4097),
+        dict(setting="batch", value=4.0),
+        dict(setting="batch", value=2.5),
+        dict(setting="maxSteps", value=60),
+        dict(setting="batch", value=2, command="run"),
+    ],
+)
+def test_training_rejects_missing_unoffered_or_invalid_trial_proposals(
+    monkeypatch, patch
+):
+    request = approve(**TRAINING, settings=dict(batch=4, learningRate=0.0002))
+    monkeypatch.setattr(
+        agents, "ask", lambda *a, **kw: dict(answer=OBSERVATION | patch)
+    )
+    with pytest.raises(Problem) as exc:
+        api.review_flow(**request)
+    assert exc.value.code == "agent_reply"

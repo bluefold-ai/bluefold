@@ -7,7 +7,7 @@ import re
 from collections import Counter, defaultdict
 
 from . import plan, training_trial
-from .engine import Problem, answers, data, job, judge, tools
+from .engine import Problem, answers, data, job, judge, thinking, tools
 from .engine.api import call
 from .engine.files import digest, lines, read_json
 from .engine.project import Project
@@ -258,6 +258,23 @@ def _pairs(rows, sides, requested, notes):
     return practice, cases, detail
 
 
+def _response_counts(rows, sides, cases):
+    """Compare repetition on exactly the scored pairs. No response strings leave this function."""
+    reference, baseline, candidate = Counter(), Counter(), Counter()
+    for row, old, new, case in zip(rows, *sides, cases, strict=True):
+        if case["outcome"] in ("unverified", "capped"):
+            continue
+        reference[thinking.after(row.right).strip()] += 1
+        baseline[old["response"].strip()] += 1
+        candidate[new["response"].strip()] += 1
+
+    def summary(counts):
+        blank = counts.pop("", 0)
+        return dict(distinct=len(counts), mostFrequent=max(counts.values(), default=0), blank=blank)
+
+    return dict(reference=summary(reference), baseline=summary(baseline), candidate=summary(candidate))
+
+
 def _next(practice, reasons):
     if reasons:
         return "Refresh the comparison after resolving these checks."
@@ -361,6 +378,9 @@ def _compare(project, candidate, baseline, requested=None):
     report = dict(candidate=candidate, baseline=baseline, changes=changes, loss=loss, practice=practice, cases=cases,
                   comparable=not reasons and paired == total and total >= judge.ENOUGH, reasons=reasons, notes=notes, nextStep=_next(practice, reasons))
     report["stamp"] = digest([str(p.root.resolve()), held_out, a, b, left["ended"], right["ended"], evidence, report])
+    # The answer files are already bound into the stamp. Keep older saved reviews valid.
+    if paired and requested is None:
+        report["responseCounts"] = _response_counts(right["rows"], sides, cases)
     completed = all(side["ended"].get("endedBy") == "done" and
                     side["ended"].get("step") == side["fields"].get("maxSteps") for side in (left, right))
     recommendation = report["recommendation"] = _recommend(report, completed)
@@ -416,6 +436,7 @@ def training_comparison_example(id=None, steps=60):
             raise Problem("Select an example receipt.", "not_found")
         return detail
     report = dict(example=True, candidate=f"{steps} steps", baseline="120 steps", stamp=f"example-{steps}", comparable=False,
+                  responseCounts=_response_counts(rows, (before, after), cases),
                   practice=practice, cases=cases, changes=[dict(key="maxSteps", label="Steps", before=120, after=steps)],
                   loss=None, reasons=[], notes=[], nextStep=_next(practice, []))
     report["recommendation"] = _recommend(report, completed=True)

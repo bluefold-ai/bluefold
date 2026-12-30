@@ -72,6 +72,11 @@ def test_practice_only_descriptive_pairs_and_single_case(pair, monkeypatch):
     assert report["practice"] == dict(total=30, paired=30, before=2, after=2, fixed=1, regressed=1, failing=27,
                                        retained=1, capped=0, unverified=0)
     assert report["loss"]["before"] == 2.0 and report["loss"]["after"] == 1.3
+    assert report["responseCounts"] == {
+        "reference": dict(distinct=1, mostFrequent=30, blank=0),
+        "baseline": dict(distinct=2, mostFrequent=28, blank=0),
+        "candidate": dict(distinct=2, mostFrequent=28, blank=0),
+    }
     assert "regressions" in report["nextStep"]
     assert all(word not in json.dumps(report) for word in ("question 2", "private", "test question"))
     first = report["cases"][2]
@@ -139,6 +144,7 @@ def test_unverified_evidence_cannot_support_a_comparison(pair, target):
     assert not report["comparable"] and report["reasons"] and not report["cases"]
     assert report["practice"]["before"] is None and report["practice"]["paired"] == 0
     assert report["practice"]["unverified"] == report["practice"]["total"]
+    assert "responseCounts" not in report
 
 
 @pytest.mark.parametrize("setting", ["system", "template", "practice", "maxNewTokens", "model", "revision"])
@@ -173,6 +179,8 @@ def test_capped_and_group_mismatches_excluded(place, new):
     finish(p, ONE, capped=(1,))
     first = compare(".", ONE)
     assert not first["comparable"] and first["practice"]["capped"] == 1 and first["practice"]["paired"] == 29
+    assert first["responseCounts"]["reference"]["mostFrequent"] == 29
+    assert first["responseCounts"]["baseline"]["mostFrequent"] == 27
     assert first["practice"]["fixed"] == 0 and first["practice"]["after"] == 1
     assert case(".", ONE, first["stamp"], first["cases"][1]["id"])["outcome"] == "capped"
     new()

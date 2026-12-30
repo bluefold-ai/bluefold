@@ -9,10 +9,13 @@ export type Evidence = {
   launch?: KernelLaunch
   node?: NodeId
   token?: number
+  stage?: "data" | "recipe" | "train" | "validate" | "verify"
+  step?: number
 }
 export type Check = { id: string; label: string; rows: Evidence[] }
 export type Investigation = {
-  source: FlowSnapshot["source"] | "kernels" | "recording"
+  source: FlowSnapshot["source"] | "kernels" | "recording" | "training" | "training_example"
+  settings?: Record<string, number>
   rows: Evidence[]
   checks: Check[]
 }

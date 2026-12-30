@@ -105,7 +105,11 @@ function Example({ log }: { log: TrainingLog }) {
         value={index} aria-valuetext={"Step " + step} onChange={e => { setPlaying(false); setIndex(e.target.valueAsNumber) }} />
       <span className="text-xs text-muted-foreground tabular-nums">Step {step} / {log.workflow.step}</span>
     </div>
-    <TrainingWorkflow report={report} source={{ run: log.focus }} example />
+    <TrainingWorkflow report={report} source={{ run: log.focus }} example pause={() => setPlaying(false)}
+      seek={target => {
+        const next = snapshots.findIndex(s => s.step === target)
+        if (next >= 0) setIndex(next)
+      }} />
     <LinesChart name="Loss by step" low={low && low.count > 1 && low.bestStep != null && low.best != null ?
       { step: low.bestStep, value: low.best, colour: COLOURS[1] } : undefined}
       runs={["loss", "eval_loss"].map((tag, i) => ({
