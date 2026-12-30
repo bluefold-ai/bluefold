@@ -1,3 +1,4 @@
+import { readAgentStream, type AgentFrame } from "./lib/agent-stream"
 import { useCallback, useEffect, useRef, useState } from "react"
 
 /** What a call says when it cannot do something. `error` is a sentence for the person in front of the window. */
@@ -7,12 +8,21 @@ export class Problem extends Error {
   }
 }
 
-export async function call<T>(name: string, args: object = {}): Promise<T> {
+export async function call<T>(name: string, args: object = {}, update?: (frame: AgentFrame) => void): Promise<T> {
   let answer: Response
   try {
-    answer = await fetch(`/api/${name}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(args) })
+    const headers = { "Content-Type": "application/json", ...(update ? { Accept: "application/x-ndjson" } : {}) }
+    answer = await fetch(`/api/${name}`, { method: "POST", headers, body: JSON.stringify(args) })
   } catch {
     throw new Problem("Yoomi is no longer running. Run yoomi in a terminal to start it again.", "gone", null, null)
+  }
+  if (update && answer.body && answer.headers.get("Content-Type")?.startsWith("application/x-ndjson")) {
+    const frame = await readAgentStream<T>(answer.body, update).catch(() => {
+      throw new Problem("The response was interrupted. Check chat history before retrying.", "interrupted", null, null)
+    })
+    if (frame.type === "result") return frame.value
+    const { error, code, detail, link } = frame.value
+    throw new Problem(error, code, detail, link)
   }
   const said = await answer.json()
   if (!answer.ok) throw new Problem(said.error, said.code, said.detail, said.link)
@@ -39,7 +49,7 @@ export function useCall<T>(name: string | null, args: object = {}, every?: numbe
   const cache = !name?.startsWith("team_") && !/^(?:reading_(?:retry|training|inference|method|analysis|suggestions|issues|plan|outcome)|(?:preview|review)_reading_)/.test(name ?? "") &&
     name !== "agent_accounts" && name !== "steering_status" &&
     !(name === "task" && "id" in args && String(args.id).startsWith("reproduction-")) &&
-    !["home_agent_status", "project_experiments", "inference_versions", "inference_live_options", "inference_preview", "inference_comparison", "benchmark_options", "benchmark_preview", "benchmark_result", "benchmark_case", "recent_benchmarks", "review_optimization", "automatic_diagnosis", "diagnosis_groups", "replay_options", "replay_case", "reproduction_result", "training_log", "training_rollouts", "training_optimization", "training_workflow", "training_inventory", "training_sweep", "training_loop_preview", "training_data_audit", "training_comparison", "training_comparison_case", "training_review", "agent_capture", "agent_check_options", "capture_preview", "code_project", "code_file", "setup_preview", "inspect_agent_project", "harness_optimization_options", "harness_optimization_preview", "harness_draft_preview", "agent_efficiency", "case_contrast", "decision_report", "workflow_stability", "workflows", "workflow_preview", "preview_session", "discover_sessions", "traces", "trace", "monitor_insights", "trace_message", "regression_suite", "agent_scorecard", "paper_library", "research_report", "research_reports", "research_trials", "research_cases", "research_recommendations", "research_answers", "research_questions", "research_question", "reading_view", "research_experiments", "research_drafts", "research_draft", "read_paper", "reading_annotations", "saved_posts", "iterations", "diagnosis_preview", "prompt_preview", "draft_preview", "experiment_preview", "experiment_result", "prompt_experiments"].includes(name ?? "")
+    !["home_chat", "list_home_chats", "home_agent_status", "project_experiments", "inference_versions", "inference_live_options", "inference_preview", "inference_comparison", "benchmark_options", "benchmark_preview", "benchmark_result", "benchmark_case", "recent_benchmarks", "review_optimization", "automatic_diagnosis", "diagnosis_groups", "replay_options", "replay_case", "reproduction_result", "training_log", "training_rollouts", "training_optimization", "training_workflow", "training_inventory", "training_sweep", "training_loop_preview", "training_data_audit", "training_comparison", "training_comparison_case", "training_review", "agent_capture", "agent_check_options", "capture_preview", "code_project", "code_file", "setup_preview", "inspect_agent_project", "harness_optimization_options", "harness_optimization_preview", "harness_draft_preview", "agent_efficiency", "case_contrast", "decision_report", "workflow_stability", "workflows", "workflow_preview", "preview_session", "discover_sessions", "traces", "trace", "monitor_insights", "trace_message", "regression_suite", "agent_scorecard", "paper_library", "research_report", "research_reports", "research_trials", "research_cases", "research_recommendations", "research_answers", "research_questions", "research_question", "reading_view", "research_experiments", "research_drafts", "research_draft", "read_paper", "reading_annotations", "saved_posts", "iterations", "diagnosis_preview", "prompt_preview", "draft_preview", "experiment_preview", "experiment_result", "prompt_experiments"].includes(name ?? "")
   const key = name && `${name} ${JSON.stringify(args)}`
   const [state, setState] = useState<{ key: string | null; data: T | undefined; problem: Problem | null }>({ key, data: key ? kept.get(key) as T : undefined, problem: null })
   const pace = useRef(every)

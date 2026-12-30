@@ -332,10 +332,30 @@ For each visible GPU, `host.devices[].architecture` includes the provider, statu
 ### Ask Yoomi on Home
 
 - `home_agent_preview(question, source=None, run=None, project=None, history=None)` prepares a local `message`, `stamp`, list of available `tools` and optional measurements in `data`. Ask a standalone question or choose `source="training"` or `"inference"`. Supply a known project folder and a stored run or benchmark ID, or use `run="example"` without a project. The automatic summary excludes the folder, ID, raw logs, prompts, answers and test scores. The question and prior text you supply remain visible in the preview.
-- `ask_home_agent(question, stamp, preview, agent, source=None, run=None, project=None, history=None, model=None, effort=None, approved=False, request_id=None)` takes the same inputs with the chosen agent. Pass the reviewed `message` as `preview` and set `approved=True` after confirmation. Yoomi rechecks the snapshot, calls the selected agent once, and validates the selected tool and its arguments. Depending on the source, a local tool can inspect an example regression, rank a sweep, prepare a training recipe, suggest one editable trial setting or plan a benchmark. No job is started and no draft is written by this call.
+- `ask_home_agent(question, stamp, preview, agent, source=None, run=None, project=None, history=None, model=None, effort=None, approved=False, request_id=None, chat=None)` takes the same inputs with the chosen agent. Pass the reviewed `message` as `preview` and set `approved=True` after confirmation. Yoomi rechecks the snapshot, calls the selected agent once, and validates the selected tool and its arguments. Depending on the source, a local tool can inspect an example regression, rank a sweep, prepare a training recipe, suggest one editable trial setting or plan a benchmark. No job is started and no draft is written by this call.
 - Pass a fresh UUID as `request_id` to track or interrupt an approved request. `home_agent_status(request_id)` returns `state` as `waiting`, `agent`, `tool` or `closed`. Unknown IDs also report `closed`. The local service keeps only the phase while a request is active.
 - `stop_home_agent(request_id)` returns `cancelled`. If true, the pending call ends with error code `cancelled`. Yoomi stops the local command or stops waiting for a model server. A remote provider may still process the request and charge for it. A retry needs a fresh preview, approval and UUID.
 - Each reply includes `answer`, `experiment`, `verification`, `tool` and an optional local `result`. For a follow-up, supply up to three prior turns in chronological order as `history`. Each entry contains `question`, `answer`, `experiment`, `verification` and `result` (the summary string or an empty string). Review the new preview before sending. Keep local results out of unrelated conversations.
+
+For a live reply, send the same authenticated `POST /api/ask_home_agent` with `Accept: application/x-ndjson`. Read one UTF-8 JSON object per line. A `phase` frame has `state` set to `agent` or `tool`. Append the `text` of each `delta` frame and clear the preview on `reset`. A reply can have no deltas. Only a terminal `result` frame contains the validated response in `value`. A terminal `error` carries a problem in `value`. Discard any preview on failure or interruption. Check for a saved turn before retrying an interrupted connection. Closing the connection does not stop the request. The default JSON response and Python API still return a single result.
+
+### Saved Home chats
+
+For a temporary conversation, omit `chat` from `ask_home_agent`. To save a completed turn locally, supply a fresh `request_id` and a `chat` object with these fields.
+
+- `id` is a new UUID for the first turn. Reuse the chat ID for follow-ups. Set `previous` to null initially, then to the latest saved turn’s `id`.
+- `project` is the active folder or null, even for a question without attached measurements. Keep the same folder and attachment throughout a chat.
+- `workspace` is `training`, `inference` or `agent`. Supply the visible `agentLabel` and the attached `sourceLabel` or null if there is no source.
+
+These local fields stay out of the provider request. A successful save adds a `chat` summary to the response. A `saveError` alongside a completed answer means the agent already replied. Keep the answer in memory and avoid repeating the request to save it.
+
+
+- `list_home_chats(project=None)` returns `id`, `title`, `updatedAt` (UTC) and `count` for each saved chat, most recently updated first. Supply the same project folder for all calls on a chat. Chats started without an open project have a separate history.
+- `home_chat(chat_id, project=None)` returns the summary, its attached `source` or null and up to 100 completed `turns`, oldest first. Each turn includes its question, answer, experiment, verification, local result and measurements. Opening a chat does not send a prompt, rerun a tool or restore approval.
+- `rename_home_chat(chat_id, title, project=None)` accepts a single line of 1–100 printable characters and returns the updated summary.
+- `delete_home_chat(chat_id, project=None)` removes the chat and its saved turns and returns `{"removed": true}`. Runs, benchmark results and provider usage records are separate.
+
+History stays in local SQLite databases under `home-chats` in the Yoomi data folder. Each project uses a digest of its folder path. Drafts, queued questions, partial replies and approval controls stay out of the history.
 
 ### Inference and post-training investigations
 

@@ -10,6 +10,7 @@ A model on this computer: Yoomi asks the program that serves it, such as Ollama.
 The fixed plan is in plan.py. It needs no model, no sign-in and no internet.
 """
 
+import codecs
 import contextlib
 import json
 import os
@@ -405,13 +406,19 @@ class Stay(urllib.request.HTTPRedirectHandler):
         return None
 
 
-def talk(address, body=None, key=None, seconds=2):
+def _connect(address, body, key, seconds):
     """One request to a model server. A key only goes to this computer or over https, and a redirect is not followed."""
     asked = urllib.request.Request(address, None if body is None else json.dumps(body).encode(), {"Content-Type": "application/json"})
+    if body and body.get("stream"):
+        asked.add_header("Accept", "application/x-ndjson" if "format" in body else "text/event-stream")
     if key:
         asked.add_unredirected_header("Authorization", f"Bearer {key}")
     direct = [urllib.request.ProxyHandler({})] if local(address) else []
-    with urllib.request.build_opener(Stay, *direct).open(asked, timeout=seconds) as answer:
+    return urllib.request.build_opener(Stay, *direct).open(asked, timeout=seconds)
+
+
+def talk(address, body=None, key=None, seconds=2):
+    with _connect(address, body, key, seconds) as answer:
         return json.loads(answer.read(20_000_000))
 
 
@@ -438,7 +445,7 @@ def served(a, seconds=2):
     return [name for name in found if "embed" not in name.lower()]
 
 
-def ask_server(a, prompt, schema, model, check, seconds, *, role=ROLE):
+def ask_server(a, prompt, schema, model, check, seconds, *, role=ROLE, stream=None):
     """(answer, tokens in, tokens out, model)"""
     name, address = a["name"], a["address"]
     model = model or a.get("model")
@@ -465,10 +472,19 @@ def ask_server(a, prompt, schema, model, check, seconds, *, role=ROLE):
     key = key_of(a)
     check()  # A stop may have arrived during model discovery.
     try:
+        if stream is not None:
+            from . import model_stream
+
+            body["stream"] = True
+            if a["style"] != "ollama":
+                body["stream_options"] = {"include_usage": True}
+            answer, tokens_in, tokens_out = model_stream.receive(
+                lambda: _connect(address, body, key, seconds), a["style"], key, stream, check, seconds)
+            return answer, tokens_in, tokens_out, model
         found = next(models.aside(types.SimpleNamespace(check=check), lambda: iter([talk(address, body, key, seconds)])))
     except urllib.error.HTTPError as e:
         text = ""
-        if not a.get("managed"):
+        if not a.get("managed") and stream is None:
             with contextlib.suppress(OSError):
                 text = e.read(5000).decode(errors="replace")
         e.close()
@@ -478,7 +494,7 @@ def ask_server(a, prompt, schema, model, check, seconds, *, role=ROLE):
     except TimeoutError:
         raise Problem(f"{name} did not answer within {round(seconds / 60)} minutes", "agent_failed") from None
     except (OSError, ValueError) as e:
-        if a.get("managed"):
+        if a.get("managed") or stream is not None:
             raise Problem(f"Could not reach {name}. Check the base URL, TLS certificate or SSH tunnel.", "agent_failed") from None
         raise Problem(f"{name} could not answer", "agent_failed", detail=scrub(str(e))) from None
     try:
@@ -794,11 +810,11 @@ def wanted(id, model=None, effort=None):
     return a
 
 
-def ask(id, prompt, schema, model=None, keep_out=(), check=lambda: None, seconds=600, *, effort=None, role=ROLE, use=None, request_id=None):
+def ask(id, prompt, schema, model=None, keep_out=(), check=lambda: None, seconds=600, *, effort=None, role=ROLE, use=None, request_id=None, stream=None):
     """One question, and one line about it in spent.py. `use` is what it was for, see spent.USES."""
     with account_scope(id) as profile:
         try:
-            return _ask(id, prompt, schema, model, keep_out, check, seconds, effort, role, use, request_id)
+            return _ask(id, prompt, schema, model, keep_out, check, seconds, effort, role, use, request_id, stream=stream)
         except Problem as error:
             if id == "claude" and error.code == "agent_signed_out":
                 from . import choices
@@ -844,7 +860,7 @@ def question(id, a, prompt, schema, model, keep_out, check, seconds, effort, rol
         raise Problem("The fixed plan answers no questions", "not_supported")
     began = time.monotonic()
     if "address" in a:
-        answer, tokens_in, tokens_out, by = ask_server(a, prompt, schema, model, check, seconds, role=role)
+        answer, tokens_in, tokens_out, by = ask_server(a, prompt, schema, model, check, seconds, role=role, stream=stream)
         return dict(answer=answer, inputTokens=tokens_in, outputTokens=tokens_out, seconds=round(time.monotonic() - began, 1), fenced=None, model=by)
     path = shutil.which(a["program"])
     if not path:
@@ -857,7 +873,7 @@ def question(id, a, prompt, schema, model, keep_out, check, seconds, effort, rol
         profile = active_profile(id)
         if wall and profile and profile.directory and any(Path(profile.directory).resolve().is_relative_to(Path(root).resolve()) for root in keep_out):
             raise Problem("Choose a CLI account folder outside the protected project folders in Agents.", "agent_auth_unknown")
-        if request_id is not None and profile:
+        if profile and (request_id is not None or stream is not None):
             from . import steering
 
             accepted = []
@@ -868,29 +884,40 @@ def question(id, a, prompt, schema, model, keep_out, check, seconds, effort, rol
                 if error.code == "agent_auth_error" and a["account"](path)[0] is False:
                     raise Problem(f"{a['name']} is not signed in. Check the login in Agents.", "agent_signed_out", link=a["link"]) from None
                 # Older Codex cannot isolate dynamic tools. Fall back only before sending any prompt.
-                if error.code != "not_supported" or id != "codex":
+                if not isinstance(error, steering.UnsupportedIsolation):
                     raise
-                if stream is not None:
+                if stream is not None and request_id is not None:
                     raise Problem("Update Codex to use live team instructions. Your request was not sent.", "not_supported") from None
             else:
                 return dict(answer=answer, inputTokens=tokens_in, outputTokens=tokens_out, seconds=round(time.monotonic() - began, 1),
-                            fenced=complete, model=by or model, steers=accepted)
+                            fenced=complete, model=by or model, **({"steers": accepted} if request_id is not None else {}))
         command = profile_command(command)
         given, out, err = (Path(place) / n for n in ("in.txt", "out.txt", "err.txt"))
         given.write_text(text, encoding="utf-8")
         check()  # Building the command can involve CLI probes.
         with given.open() as i, out.open("w") as o, err.open("w") as e:
             child = subprocess.Popen([*wall, *command], cwd=folder, env=environment(), stdin=i, stdout=o, stderr=e, **programs.SESSION)
+        # A custom command writes one JSON object directly to stdout. Read
+        # flushed bytes from its existing temporary file so helpers inheriting
+        # stdout cannot hold a pipe open, and never preview stderr or event logs.
+        custom_stream = stream is not None and a.get("own")
         try:
-            while child.poll() is None:
-                check()
-                if time.monotonic() - began > seconds:
-                    raise Problem(f"{a['name']} did not answer within {round(seconds / 60)} minutes", "agent_failed")
-                time.sleep(0.1)
+            with out.open("rb") if custom_stream else contextlib.nullcontext() as source:
+                if source:
+                    decode = codecs.getincrementaldecoder("utf-8")(errors="replace")
+                while child.poll() is None:
+                    check()
+                    if time.monotonic() - began > seconds:
+                        raise Problem(f"{a['name']} did not answer within {round(seconds / 60)} minutes", "agent_failed")
+                    if source and (chunk := source.read(65536)) and (piece := decode.decode(chunk)):
+                        stream(piece)
+                    time.sleep(0.1)
         finally:
             if child.poll() is None:
                 programs.end(child)
         said, complaint = (f.read_text(encoding="utf-8", errors="replace") for f in (out, err))
+        if custom_stream and child.returncode:
+            raise Problem("The command stopped before completing the answer.", "agent_failed")
         if id == "gemini" and child.returncode:
             raise _gemini_problem(said, complaint, child.returncode)
         try:
@@ -898,6 +925,8 @@ def question(id, a, prompt, schema, model, keep_out, check, seconds, effort, rol
         except (ValueError, KeyError, TypeError, AttributeError, OSError, Problem) as e:
             if id == "gemini":
                 raise _gemini_problem(said, complaint, child.returncode) from None
+            if custom_stream:
+                raise Problem("The command did not return the requested JSON.", "agent_reply") from None
             text = f"{e} {complaint} {said if child.returncode else ''}"
             detail = scrub("\n".join((complaint or said).splitlines()[-8:]))
             if profile and ACCOUNT_LIMIT.search(f"{e} {complaint}".strip()):

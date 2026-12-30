@@ -263,7 +263,7 @@ export function HomePage({ project, workspace, runs, research, visitedResearch, 
   const expanded = panel === "shortcuts" || panel === "research" || historyOpen
   return <div className={cn("@container mx-auto grid w-full max-w-workspace grid-cols-1 gap-5",
     "has-[[data-conversation]]:[&_[data-home-extras]]:hidden",
-    !expanded && "pt-[clamp(0rem,calc(42dvh-10rem),22rem)] has-[[data-conversation]]:pt-0")}>
+    !expanded && "pt-[clamp(0rem,calc(42dvh-10rem),22rem)] has-[[data-conversation]]:pt-0 [&:has([data-review]):not(:has([role=log]))]:pt-[clamp(0rem,calc(42dvh-12rem),20rem)]")}>
     <div className="mx-auto grid w-full max-w-[44rem] min-w-0 grid-cols-1 gap-3">
       {windows ? <header className="grid justify-items-center gap-2 text-center">
         <h1 className="text-2xl font-semibold">Yoomi for Windows</h1>

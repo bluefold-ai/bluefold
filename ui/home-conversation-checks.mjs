@@ -5,6 +5,7 @@ export async function checkHomeConversation({ browser, root, address, env }) {
   const page = await browser.newPage({ viewport: { width: 390, height: 844 }, reducedMotion: "reduce" })
   const previews = [], calls = [], stops = [], errors = []
   const stopped = Promise.withResolvers()
+  const release = Promise.withResolvers()
   const question = "哪个并发设置适合这组请求？"
   const queued = "Private queued question"
   const draft = "Private unsent draft"
@@ -42,6 +43,11 @@ export async function checkHomeConversation({ browser, root, address, env }) {
       if (calls.length === 1) {
         await stopped.promise
         return route.fulfill({ status: 400, json: { error: "Request stopped.", code: "cancelled" } })
+      }
+      if (calls.length === 3) {
+        await release.promise
+        return route.fulfill({ json: { answer: "Check the p95.\n\n" + "Compare the same requests.\n\n".repeat(40),
+          experiment: "", verification: "", tool: "none", result: null } })
       }
       return route.fulfill({ json: { answer, experiment: "", verification: "", tool: "none", result: null } })
     }
@@ -140,11 +146,25 @@ export async function checkHomeConversation({ browser, root, address, env }) {
       assert.equal(await input.inputValue(), draft)
       await button("Remove context").waitFor()
     }
+    // Queue edits never swap a private draft into the queue or submit anything.
+    const editor = queue.getByRole("textbox", { name: "Queued question" })
     await button("Edit queued question").click()
-    assert.equal(await input.inputValue(), queued)
-    await queue.getByText(draft).waitFor()
-    await button("Edit queued question").click()
+    assert.equal(await editor.inputValue(), queued)
     assert.equal(await input.inputValue(), draft)
+    await editor.fill("x".repeat(1201))
+    assert.ok(await button("Save").isDisabled())
+    await editor.press("Escape")
+    await queue.getByText(queued).waitFor()
+    await button("Edit queued question").click()
+    await editor.fill("Compare the same requests")
+    await editor.press("Control+Enter")
+    await queue.getByText("Compare the same requests").waitFor()
+    assert.equal(await input.inputValue(), draft)
+    await home.locator("strong").filter({ hasText: /^three$/ }).selectText()
+    await button("Quote in reply").focus()
+    await page.keyboard.press("Enter")
+    assert.equal(await input.inputValue(), draft + "\n\n> three\n\n")
+    assert.ok(await input.evaluate(el => document.activeElement === el && el.selectionStart === el.value.length))
     await input.fill("")
     await input.press("ArrowUp")
     assert.equal(await input.inputValue(), question)
@@ -158,6 +178,41 @@ export async function checkHomeConversation({ browser, root, address, env }) {
     assert.ok(await button("Preview request").isDisabled())
     await input.press("Enter")
     assert.equal(previews.length, 3)
+    // Back from a queued preview returns to that question, leaving the main draft alone.
+    await input.fill(draft)
+    await button("Review").click()
+    await approval.waitFor()
+    assert.equal(previews.at(-1).question, "Compare the same requests")
+    assert.ok(await send.isDisabled())
+    await page.keyboard.press("Escape")
+    assert.equal(await editor.inputValue(), "Compare the same requests")
+    assert.equal(await input.inputValue(), draft)
+    await button("Cancel").click()
+    await button("Review").click()
+    await approval.check()
+    await send.click()
+    await button("Stop response").waitFor()
+    const log = home.getByRole("log")
+    await page.waitForFunction(() => document.querySelector('[role=log]').scrollTop > 0)
+    await button("Jump to question").click()
+    await page.getByRole("menuitem", { name: question }).click()
+    await button("Jump to latest").waitFor()
+    await home.locator("strong").selectText()
+    await button("Quote in reply").waitFor()
+    release.resolve()
+    await home.getByText("New reply", { exact: true }).waitFor()
+    assert.equal(await log.evaluate(el => el.scrollTop), 0)
+    assert.equal(await page.evaluate(() => getSelection().toString()), "three")
+    assert.equal(await input.inputValue(), draft)
+    await button("Jump to latest").click()
+    const newest = log.getByRole("article").last()
+    const top = await log.evaluate(el => el.getBoundingClientRect().top)
+    assert.ok(Math.abs((await newest.boundingBox()).y - top - 8) < 2)
+    await button("Jump to latest").click()
+    await button("Jump to latest").waitFor({ state: "hidden" })
+    assert.ok(await log.evaluate(el => el.scrollHeight - el.clientHeight - el.scrollTop < 2))
+    assert.equal(calls.length, 3)
+    assert.equal(previews.length, 5)
     await button("New chat").click()
     await discard.getByRole("button", { name: "Start new chat" }).click()
     await home.getByRole("log").waitFor({ state: "detached" })
@@ -166,6 +221,7 @@ export async function checkHomeConversation({ browser, root, address, env }) {
     assert.deepEqual(errors, [])
   } finally {
     stopped.resolve()
+    release.resolve()
     await page.close()
   }
 }

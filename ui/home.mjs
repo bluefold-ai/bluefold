@@ -7,6 +7,7 @@ import { join } from "node:path"
 import { fileURLToPath } from "node:url"
 import { chromium } from "playwright"
 import { checkHomeChat } from "./home-chat-checks.mjs"
+import { checkHomeSessions } from "./home-session-checks.mjs"
 import { checkHomeConversation } from "./home-conversation-checks.mjs"
 
 const root = fileURLToPath(new URL("../", import.meta.url))
@@ -77,6 +78,7 @@ try {
   await shot("workbench")
   await checkHomeChat({ browser, root, address, env })
   await checkHomeConversation({ browser, root, address, env })
+  await checkHomeSessions({ browser, root, address, env })
   await narrow("workbench-narrow")
   await page.emulateMedia({ colorScheme: "dark" })
   await page.waitForSelector("html.dark")

@@ -10,7 +10,7 @@ function inline(text: string) {
   })
 }
 
-export function HomeReplyText({ text }: { text: string }) {
+export function HomeReplyText({ text, streaming }: { text: string; streaming?: boolean }) {
   return <div className="min-w-0 space-y-2.5 [overflow-wrap:anywhere]">
     {replyBlocks(text).map((block, i) => {
       if (block.type === "heading") return <h3 key={i} className="mt-4 mb-1 font-semibold first:mt-0">{inline(block.text)}</h3>
@@ -31,7 +31,7 @@ export function HomeReplyText({ text }: { text: string }) {
       if (block.type === "code") return <div key={i} className="overflow-hidden rounded-lg border bg-muted/55">
         <div className="flex items-center justify-between gap-3 border-b py-1 pr-1.5 pl-3 text-xs text-muted-foreground">
           <span className="truncate">{block.language || "Code"}</span>
-          <CopyButton label="Copy code" value={block.text} />
+          {!streaming && <CopyButton label="Copy code" value={block.text} />}
         </div>
         <pre tabIndex={0} className="max-h-72 overflow-auto p-3 text-xm leading-5 whitespace-pre focus-ring-inset"><code>{block.text}</code></pre>
       </div>

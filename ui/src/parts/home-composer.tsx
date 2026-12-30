@@ -28,12 +28,12 @@ const placeholders = {
 type Props = {
   input: RefObject<HTMLTextAreaElement | null>
   workspace: Workspace; project: string | null; runs?: Run[]; panel?: string
-  task: ReturnType<typeof useTaskAgent>; disabled: boolean; pending: boolean; full: boolean
+  task: ReturnType<typeof useTaskAgent>; disabled: boolean; pending: boolean; full: boolean; editingQueue: boolean
   question: string; source?: Source; prompts: string[]
   edit: (text: string) => void; choose: (source?: Source, draft?: string) => boolean; submit: () => void
 }
 
-export function HomeComposer({ input, workspace, project, runs, panel, task, disabled, pending, full,
+export function HomeComposer({ input, workspace, project, runs, panel, task, disabled, pending, full, editingQueue,
   question, source, prompts, edit, choose, submit }: Props) {
   const id = useId()
   const [selected, select] = useState(0)
@@ -80,6 +80,7 @@ export function HomeComposer({ input, workspace, project, runs, panel, task, dis
   const value = question.trim()
   const length = Array.from(value).length
   const tooLong = length > 1200
+  const blocked = !pending && editingQueue
   const follow = prompts.length > 0
   const placeholder = pending ? "Write a follow-up while you wait…" : follow ? "Ask a follow-up…" :
     panel === "research" ? "What would you like to investigate?" : panel === "shortcuts" ? placeholders[workspace] :
@@ -95,7 +96,7 @@ export function HomeComposer({ input, workspace, project, runs, panel, task, dis
     box.style.height = box.scrollHeight + "px"
   }, [question, input])
 
-  return <div className="min-w-0 rounded-2xl border border-input bg-card p-2.5 shadow-xs transition-colors hover:border-input-hover focus-within:border-input-focus focus-within:hover:border-input-focus">
+  return <div className="min-w-0 rounded-2xl border border-input bg-card p-2.5 shadow-xs transition-colors hover:border-input-hover focus-within:border-input-focus/60 focus-within:hover:border-input-focus/60">
     {source && <div className="mx-1 mb-1 inline-flex max-w-[calc(100%-0.5rem)] items-center gap-1.5 rounded-md bg-control-pressed py-0.5 pr-0.5 pl-2 text-xs">
       <Paperclip className="size-3.5 shrink-0 text-action-ink" aria-hidden />
       <span className="truncate" title={source.label}>{source.label}</span>
@@ -104,7 +105,7 @@ export function HomeComposer({ input, workspace, project, runs, panel, task, dis
     </div>}
     <Popover.Root open={open} onOpenChange={v => { if (!v) close() }}>
       <Popover.Anchor asChild>
-        <Textarea ref={input} value={question} rows={2} aria-label="Message for Yoomi" disabled={disabled}
+        <Textarea ref={input} value={question} rows={2} dir="auto" aria-label="Message for Yoomi" disabled={disabled}
           aria-invalid={tooLong || undefined} aria-describedby={length >= 1050 ? id + "-limit" : undefined}
           aria-autocomplete="list" aria-controls={open ? id : undefined}
           aria-activedescendant={open && index >= 0 ? id + "-" + index : undefined}
@@ -132,14 +133,14 @@ export function HomeComposer({ input, workspace, project, runs, panel, task, dis
                 e.preventDefault(); options[index].use(); return
               }
             }
-            if (!e.shiftKey && !e.ctrlKey && !e.metaKey && !e.altKey && (!question || recall) &&
+            if (!e.shiftKey && !e.ctrlKey && !e.metaKey && !e.altKey && (!question || (recall && question === prompts[prompts.length - recall])) &&
               (e.key === "ArrowUp" || e.key === "ArrowDown") && follow) {
               e.preventDefault()
               const n = Math.min(prompts.length, Math.max(0, recall + (e.key === "ArrowUp" ? 1 : -1)))
               setRecall(n); close(); edit(n ? prompts[prompts.length - n] : "")
             } else if (e.key === "Enter" && !e.shiftKey) {
               e.preventDefault()
-              if (!tooLong && value && !full) submit()
+              if (!tooLong && value && !full && !blocked) submit()
             }
           }} />
       </Popover.Anchor>
@@ -178,11 +179,13 @@ export function HomeComposer({ input, workspace, project, runs, panel, task, dis
         {length >= 1050 && <span id={id + "-limit"} role="status"
           className={cn("ml-auto px-1 text-xs tabular-nums", tooLong && "text-destructive")}>{length} / 1200</span>}
       </div>
+      {!pending && value && !tooLong && !blocked && <span aria-hidden className="hidden self-center text-xs text-muted-foreground @md:inline">Enter to preview</span>}
       <Button aria-label={pending ? "Queue follow-up" : "Preview request"} title={pending ? "Queue follow-up (Enter)" : "Preview request (Enter)"} size="icon"
-        className="rounded-xl disabled:bg-field-surface disabled:text-muted-foreground" disabled={!value || tooLong || full} loading={disabled} onClick={submit}>
+        className="rounded-full disabled:bg-field-surface disabled:text-muted-foreground" disabled={!value || tooLong || full || blocked} loading={disabled} onClick={submit}>
         {pending ? <ListPlus /> : <ArrowUp />}
       </Button>
     </div>
+    {blocked && <p role="status" className="px-1.5 pt-1 text-xs text-muted-foreground">Save or cancel the queued edit to preview a new request.</p>}
     <span className="sr-only">Shift and Enter adds a line. Up arrow recalls previous questions in an empty message.</span>
   </div>
 }

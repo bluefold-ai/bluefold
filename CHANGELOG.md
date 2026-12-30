@@ -1,5 +1,18 @@
 # Changes
 
+## 0.2.10
+
+**Read answers as they arrive and pick up a conversation where you left off.** Open Ask Yoomi on Home to try it with a training run or an inference benchmark.
+
+- **Stream replies.** Supported agents show the answer as they generate it. Yoomi waits for the complete response before running a local check. If your provider rejects streaming, turn it off when reviewing a retry.
+- **Return to an experiment.** Search, rename and reopen chats in History. Each project has its own history. Switching modules keeps your draft and queued questions in memory.
+- **Choose what to save.** By default, Yoomi keeps the last 100 completed turns per chat, including attached results, on this device without application-level encryption. Turn off saving in the first preview for a temporary chat. Each follow-up includes up to three previous turns for review.
+- **Ask about a detail.** Select a passage to quote it, jump to a previous question or edit a queued follow-up while keeping your current draft.
+
+On Yoomi 0.2.6 or later, open **Settings → Updates**. On 0.2.5 or Bluefold, quit the app and [install Yoomi manually once](docs/desktop.md#updating-yoomi). Keep your project folders.
+
+The macOS app is ad hoc signed and has no Apple notarization. The Windows installer is unsigned.
+
 ## 0.2.9
 
 **A visual refresh for Home and the [Yoomi website](https://yoomi-labs.github.io/yoomi/).** This release keeps the same workflows, shortcuts and settings.

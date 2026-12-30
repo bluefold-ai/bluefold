@@ -208,6 +208,7 @@ export function App() {
   const [passage, setPassage] = useState<{ project: string | null; excerpt: ExcerptInput }>()
   const [editors, setEditors] = useState<{ project: string | null; workspace: Workspace; intent: CodeIntent; session: number }[]>([])
   const [launch, setLaunch] = useState<{project: string | null; intent: TeamIntent; seq: number}>()
+  const [visitedHome, setVisitedHome] = useState(false)
   const [visitedTeam, setVisitedTeam] = useState(false)
   const [visitedResearch, setVisitedResearch] = useState(false)
   const [handoff, setHandoff] = useState<Handoff | null>(null)
@@ -248,6 +249,7 @@ export function App() {
   const fromFiles = page === "new" && !detail && dataset?.project === project ? dataset : undefined
   const { data: runs, reload: reloadRuns } = useCall<Run[]>(project ? "runs" : null, { project }, rows => rows?.some(r => !over(r.state) && r.state !== "ready") ? 1500 : 5000)
 
+  useEffect(() => { if (page === "home") setVisitedHome(true) }, [page])
   useEffect(() => { if (page === "team") setVisitedTeam(true) }, [page])
   useEffect(() => { if (page === "research") setVisitedResearch(true) }, [page])
   useEffect(() => { if (!fromEval) setHandoff(null) }, [fromEval])
@@ -342,7 +344,11 @@ export function App() {
                   <TeamPage key={JSON.stringify([project, launch?.seq])} project={project} workspace={workspace}
                     intent={launch?.project === project ? launch.intent : undefined} />
                 </RetainedView>}
-                {page === "research" || page === "code" || page === "team" ? null
+                {(visitedHome || page === "home") && <RetainedView mode={page === "home" ? "visible" : "hidden"}>
+                  <HomePage key={project} workspace={workspace} project={project} runs={runs}
+                    research={research} visitedResearch={visitedResearch} panel={homePanel} onSample={openTraces} />
+                </RetainedView>}
+                {page === "research" || page === "code" || page === "team" || page === "home" ? null
                   : page === "cycle" ? <CyclePage key={JSON.stringify([project, detail, route[2], route[3]])} stage={detail === "workflow" || detail === "test" || detail === "experiment" || detail === "results" ? detail : stageFor(detail).id} focus={route[2]} project={project} runs={runs ?? []} research={research} />
                   : page === "experiments" ? <ExperimentsPage key={project} project={project} scope={workspaceId(detail) ?? "all"} focus={route[2]} />
                   : page === "training-compare" || page === "training-review" ? <TrainingComparisonPage key={JSON.stringify([project, page, detail, route[2]])} project={project} runs={runs ?? []} candidate={page === "training-compare" ? detail : undefined} baseline={route[2]} reviewId={page === "training-review" ? detail : undefined} />
@@ -350,8 +356,6 @@ export function App() {
                     optimize={detail === "optimize"} id={detail === "copy" || detail === "optimize" ? undefined : detail} copyId={detail === "copy" ? route[2] : undefined} onProject={setDialog} />
                   : page === "inference" && detail === "flow" ? <InferenceFlow key={JSON.stringify([project, route[2]])} project={project} source={route[2]} />
                   : page === "inference" ? <InferencePage key={JSON.stringify([project, detail])} project={project} id={detail} />
-                  : page === "home" ? <HomePage key={project} workspace={workspace} project={project} runs={runs}
-                    research={research} visitedResearch={visitedResearch} panel={homePanel} onSample={openTraces} />
                   : page === "connect" ? <ConnectPage project={projects[0]} onSaved={openTraces} onCreated={reload} />
                   : evalPages.includes(page) ? <EvalPage research={research} key={project} project={project} page={page} detail={detail} runs={runs ?? []} refresh={reload} handoff={data => { setHandoff(data); go(windows ? "prepare" : "new", "eval") }} />
                   : page === "tools" ? <ToolsPage detail={detail} workspace={workspace} project={project} />
