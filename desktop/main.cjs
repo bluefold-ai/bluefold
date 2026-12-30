@@ -278,7 +278,9 @@ async function open() {
         sidebar?.querySelectorAll('[data-slot="sidebar-group"] > button[aria-expanded="false"]').forEach(button => button.click())
         const current = sidebar?.querySelector('button[aria-label="Switch workspace"]')
         const nav = sidebar?.innerText || ''
-        if (current?.innerText.trim() === workspace && document.querySelector('main h1')?.textContent === expected &&
+        // Home stays mounted while hidden to preserve the conversation and draft.
+        const heading = [...document.querySelectorAll('main h1')].find(node => node.getClientRects().length)
+        if (current?.innerText.trim() === workspace && heading?.textContent === expected &&
             ['Home', 'Experiments', 'Research', 'Tools', ...links].every(item => nav.includes(item))) {
           ready = true
           break
