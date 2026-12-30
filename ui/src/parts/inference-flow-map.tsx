@@ -311,7 +311,7 @@ export function FlowMap({ s, profile }: { s: FlowSnapshot; profile: Kernel | nul
         <span>— Unreported</span>
       </div>
     </div>
-    <FlowDetails s={s} id={id} kernel={kernel} simulated={sample && !profile} sizing={sizing} configure={() => select("engine")}
+    <FlowDetails s={s} id={id} kernel={kernel} simulated={sample && !profile} sizing={sizing} pause={() => setPlaying(false)} configure={() => select("engine")}
       back={() => {
         const node = shell.current?.querySelector<HTMLButtonElement>('[data-node][aria-pressed="true"]')
         node?.focus({ preventScroll: true })

@@ -200,8 +200,8 @@ function details(id: NodeId, s: FlowSnapshot, k: Kernel | null): Details {
   }
 }
 
-export function FlowDetails({ id, s, kernel, simulated, sizing, configure, back }: {
-  id: NodeId; s: FlowSnapshot; kernel: Kernel | null; simulated: boolean; sizing: Sizing; configure: () => void; back: () => void
+export function FlowDetails({ id, s, kernel, simulated, sizing, pause, configure, back }: {
+  id: NodeId; s: FlowSnapshot; kernel: Kernel | null; simulated: boolean; sizing: Sizing; pause: () => void; configure: () => void; back: () => void
 }) {
   const d = (s.trace && traceDetails(id, s.trace, sizing.emitted)) ?? details(id, s, kernel)
   return <aside className="flow-details min-w-0 text-xs outline-none" aria-label="Stage details" tabIndex={-1}>
@@ -221,7 +221,7 @@ export function FlowDetails({ id, s, kernel, simulated, sizing, configure, back 
         <GpuDrilldown id={id} s={s} kernel={kernel} simulated={simulated} />}
       {!s.trace && (id === "input" || id === "queue" || id === "prefill" || id === "decode" || id === "stream" && s.config.Streaming !== false) &&
         <StageDrilldown id={id} s={s} />}
-      <LayerDrilldown id={id} trace={s.trace} emitted={sizing.emitted} />
+      <LayerDrilldown id={id} trace={s.trace} emitted={sizing.emitted} pause={pause} />
       {id === "kv" && !s.trace && <Estimate {...sizing} />}
       {d.next && <div className="grid gap-1 border-t pt-3"><strong className="font-semibold">
         {s.trace && (id === "prefill" || id === "decode") ? "Timing method" : "What to check"}</strong><p>{d.next}</p></div>}

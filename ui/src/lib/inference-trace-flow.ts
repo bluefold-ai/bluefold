@@ -10,11 +10,11 @@ export function medianDuration(trials: TraceTrial[]) {
 
 // Token one is the result of prefill. Decode times start with token two.
 // Host timing includes tokenization, synchronization and detokenization.
-export function traceSnapshot(trace: TraceSelection, recorded: boolean): FlowSnapshot {
+export function traceSnapshot(trace: Omit<TraceSelection, "recorded">, recorded: boolean): FlowSnapshot {
   const { report: r, trial: t } = trace
   const count = t.arrivalsMs.length
   return {
-    source: "trace", trace,
+    source: "trace", trace: { ...trace, recorded },
     label: recorded ? "Modal · " + r.gpu : "Imported · " + r.gpu,
     scope: "Trial " + t.trial + " · KV " + (t.cache ? "on" : "off") + " · Batch 1",
     framework: "Transformers " + r.framework, model: r.model,

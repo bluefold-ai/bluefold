@@ -5,7 +5,7 @@ import type { TraceReport, TraceTrial } from "./inference-trace"
 type Reading = number | null
 export type FlowSnapshot = {
   source: "example" | "benchmark" | "vllm" | "live" | "trace"
-  trace?: { report: TraceReport; trial: TraceTrial; paired: TraceTrial; profile: TraceTrial }
+  trace?: { recorded: boolean; report: TraceReport; trial: TraceTrial; paired: TraceTrial; profile: TraceTrial }
   label: string
   scope: string
   benchmarkId?: string

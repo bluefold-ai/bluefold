@@ -1,8 +1,11 @@
-import { useState, type KeyboardEvent } from "react"
-import { ChevronLeft, ChevronRight } from "lucide-react"
+import { lazy, Suspense, useState, type KeyboardEvent } from "react"
+import { ChevronLeft, ChevronRight, CircuitBoard } from "lucide-react"
 import { Button } from "@/components/ui/button"
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
 import { fmt, size, type NodeId } from "@/lib/inference-flow"
 import { traceStep, type TraceSelection } from "@/lib/inference-trace-flow"
+
+const KernelExplorer = lazy(() => import("@/parts/inference-kernel-explorer"))
 
 const ms = (n?: number) => fmt(n, " ms")
 const us = (n: number) => fmt(n, " µs")
@@ -47,7 +50,7 @@ export function PassBars({ trace, emitted, seek }: {
   </section>
 }
 
-function LayerBars({ trace, index }: { trace: TraceSelection; index: number }) {
+function LayerBars({ trace, index, pause }: { trace: TraceSelection; index: number; pause: () => void }) {
   const { profile } = trace
   const rows = profile.layerUs![index]
   const max = Math.max(...rows.map(([total]) => total))
@@ -88,6 +91,23 @@ function LayerBars({ trace, index }: { trace: TraceSelection; index: number }) {
     </div>
     <p className="text-muted-foreground">Separate profiled run · Token {index + 1}. Other includes normalization, residuals and hook overhead.</p>
     {!profile.sameTokens && <p className="text-destructive">Profiled output differs from the reference.</p>}
+    {trace.recorded && trace.trial.inputTokens === 1492 && trace.trial.cache &&
+      <Dialog onOpenChange={open => { if (open) pause() }}>
+        <DialogTrigger asChild>
+          <Button size="sm" variant="outline"><CircuitBoard />Inspect CUDA kernels</Button>
+        </DialogTrigger>
+        <DialogContent className="flow-page grid-cols-1 gap-3 p-4 sm:max-w-[min(1320px,calc(100%-2rem))] sm:p-6 text-xm [overflow-wrap:anywhere]">
+          <DialogHeader>
+            <DialogTitle>CUDA kernels</DialogTitle>
+            <DialogDescription>
+              Starting at token {index + 1}, layer {layer + 1} in a separate Kineto recording of the same workload. Timings can differ.
+            </DialogDescription>
+          </DialogHeader>
+          <Suspense fallback={<p role="status" className="text-muted-foreground">Loading CUDA kernels…</p>}>
+            <KernelExplorer initialToken={index + 1} initialLayer={layer + 1} />
+          </Suspense>
+        </DialogContent>
+      </Dialog>}
   </section>
 }
 
@@ -136,9 +156,11 @@ export function traceDetails(id: NodeId, trace: TraceSelection, emitted: number)
   }
 }
 
-export function LayerDrilldown({ id, trace, emitted }: { id: NodeId; trace?: TraceSelection; emitted: number }) {
+export function LayerDrilldown({ id, trace, emitted, pause }: {
+  id: NodeId; trace?: TraceSelection; emitted: number; pause: () => void
+}) {
   if (trace) return id === "layers" || id === "prefill" || id === "decode"
-    ? <LayerBars trace={trace} index={Math.max(0, emitted - 1)} /> : null
+    ? <LayerBars trace={trace} index={Math.max(0, emitted - 1)} pause={pause} /> : null
   if (id !== "layers") return null
   return <div className="grid gap-2 border-t pt-3">
     {[

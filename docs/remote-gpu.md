@@ -44,6 +44,7 @@ Open **Inference → Inference flow → Example**. Select **Prefill**, advance o
 | Evidence | How to inspect it |
 | --- | --- |
 | Recorded GPU execution | Open **GPU trace**. Choose the prompt length, trial and KV setting. Select a token and a decoder layer to see the work behind that step. The recording opens offline. |
+| CUDA launches for one token | Open **CUDA kernels** to [trace a PyTorch operation to its GPU kernels](#trace-a-token-to-cuda-kernels). Inspect the included T4 recording or import a compact Kineto capture. |
 | Individual request | Select **Saved run**, or open **Inference flow** on a benchmark result. Choose the load, case and attempt. Select **Baseline** or **Candidate** in the comparison to inspect its timings. Check both answers before accepting a speedup. **Plan with team** drafts a follow-up test for a current saved run. Review the goal before sending it. |
 | Detailed serving benchmark | Open **vLLM JSON** and select a completed request, or choose **View flow** in the report analyzer. Try the [simulated file](../examples/inference/vllm-simulated.json). The longest completion appears first. The stream chart preserves the largest gap in each group of events. |
 | Running server | In **Live monitor**, choose **View flow**. Select a GPU, step back through samples or follow the latest poll. **Open snapshot** stops polling and carries one sample in memory until you leave the flow. |
@@ -73,6 +74,64 @@ python examples/inference/modal_flow.py t4.json --run-gpu
 ```
 
 Choose **Open GPU trace JSON** and select the new file (up to 2 MiB). The reader validates the measurements locally. The script saves configuration, timing, memory and equality checks. It omits prompts, responses and token IDs.
+
+### Trace a token to CUDA kernels
+
+Open **Inference flow → CUDA kernels**. In the offline recording, compare layer 2 of tokens 1 and 2. Find `self_attn.q_proj` and inspect the `aten::addmm` launch. The same PyTorch operation uses different CUDA kernels as the query shrinks to one position.
+
+| Output token | Input to the query projection | Kernel | Grid | Threads per block | GPU duration |
+| --- | --- | --- | --- | --- | --- |
+| 1 · Prefill | 1,492 × 1,536 | GEMM | 12 × 6 × 1 | 256 | 175.261 µs |
+| 2 · Decode | 1 × 1,536 | GEMV | 192 × 1 × 1 | 128 | 24.928 µs |
+
+The T4 ran Qwen2.5-1.5B-Instruct in FP16 with KV caching. All 28,700 launches mapped to a token, with 1,169 in prefill and 1,197 in each of 23 decode steps. The 24 greedy token IDs matched the unprofiled run.
+
+- **Compare operators.** Expand the comparison to see how much kernel time each module and operator accounts for in each phase. Under `self_attn`, `aten::copy_` and `aten::cat` together took 80.21 ms of the 598.85 ms GPU sum during decode. Select a cell to see the slowest launch in that group. Inspect the input shapes to distinguish KV growth from other concatenations.
+- **Navigate.** From the built-in **GPU trace** with 1,492 input tokens and KV on, choose **Inspect CUDA kernels** to open the same token and layer in the separate Kineto recording. Focus the timeline and press **←** or **→** to move between launches, **+** or **−** to zoom and **0** to fit.
+- **Read the timeline.** Each CPU API bar shows the call that submitted the GPU work. In this run 11,399 kernels started before that call returned. The interval between the two starts includes dispatch overhead. Summed kernel durations can double-count overlapping streams.
+- **Check performance separately.** Hooks, shape recording and trace exports between four-token windows add overhead. Use the timed **GPU trace** trials for latency comparisons. Kineto estimates occupancy. For hardware counters and cache hit rates, see [Nsight Compute](kernel-profiling.md).
+
+#### Repeat the T4 capture
+
+Use a separate authenticated Python 3.12 environment with `modal==1.7.1`. The [capture script](../examples/inference/modal_kernels.py) starts a temporary T4 job, downloads a pinned model revision and uses a synthetic prompt. Check [Modal credits and rates](https://modal.com/pricing) before running it. Each invocation with `--run-gpu` consumes compute credits.
+
+```sh
+python examples/inference/modal_kernels.py kernels.json --run-gpu
+```
+
+Choose a new output filename for each run. Add `--short` for a shorter prompt or `--no-cache` to recompute the prefix. Open **Inference flow → CUDA kernels → Open kernel JSON** and select the compact file. Yoomi validates it locally, up to 16 MiB and 160,000 mapped launches.
+
+#### Convert your own PyTorch trace offline
+
+1. Record CPU and CUDA activities with `torch.profiler.profile`, CUPTI available and `record_shapes=True`. Wrap each output step in `record_function("flow.token.N")`, starting at 1 for prefill. Nest `flow.layer.L.module` ranges inside it, for example `flow.layer.2.self_attn.q_proj`. Layers start at 1. Use 0 for work outside decoder blocks, such as `flow.layer.0.lm_head`.
+2. Export one profiler window with `export_chrome_trace`. Save the following fields in `metadata.json`, substituting your actual values. Use the full 40-character model revision. Set `sameTokens` to true only if the profiled and reference token IDs match.
+
+```json
+{
+  "format": "yoomi.kineto.v1",
+  "project": "Hugging Face Transformers",
+  "model": "Qwen/Qwen2.5-1.5B-Instruct",
+  "revision": "989aa7980e4cf806f80c7fef2b1adb7bc71aa306",
+  "torch": "2.7.1+cu126",
+  "cuda": "12.6",
+  "gpu": "Tesla T4",
+  "framework": "4.53.3",
+  "attention": "sdpa",
+  "layers": 28,
+  "inputTokens": 1492,
+  "outputTokens": 24,
+  "cache": true,
+  "sameTokens": true
+}
+```
+
+Run the [converter](../examples/inference/kineto_flow.py) from the repository root with Python 3.12. It also accepts `.json.gz` traces. Import the new `kernels.json` file as above.
+
+```sh
+python examples/inference/kineto_flow.py trace.json kernels.json --metadata metadata.json
+```
+
+The converter links CUDA correlation IDs to runtime or driver calls, then reads the enclosing token, innermost module and operator on that CPU thread. It never infers ownership from overlapping GPU times. Missing or ambiguous links, missing token ranges and incomplete launch geometry count toward `unmapped`. Missing module or operator labels appear as `other`. Keep raw traces private. The compact file retains names, tensor shapes and run metadata while omitting tensor values and stack traces.
 
 ## Monitor a running server
 

@@ -1,0 +1,51 @@
+.kernel-time { container: kernel-time / inline-size; }
+.kernel-time-chart {
+  display: grid;
+  grid-template-columns: minmax(0, max-content) minmax(0, 1fr);
+  gap: 12px;
+  padding: 0 3px 21px 0;
+  border-radius: 3px;
+  > :first-child {
+    max-width: 90px;
+    color: var(--muted-foreground);
+  }
+}
+.kernel-time-plot {
+  position: relative;
+  background-color: var(--surface);
+  border-top: 1px solid var(--border);
+}
+.kernel-time-tick {
+  position: absolute;
+  inset-block: 0;
+  border-inline-start: 1px dashed var(--border);
+}
+.kernel-time-mark {
+  position: absolute;
+  cursor: pointer;
+  min-width: 1.5px;
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 7px 0;
+    border-radius: 2px;
+    background-color: currentColor;
+    opacity: .62;
+  }
+  &:hover::after, &[data-active="true"]::after {
+    opacity: 1;
+    box-shadow: 0 0 0 1px var(--surface), 0 0 0 2px var(--foreground);
+  }
+}
+.kernel-time-axis {
+  position: absolute;
+  inset: calc(100% + 4px) 0 auto;
+  display: flex;
+  justify-content: space-between;
+  color: var(--muted-foreground);
+  > :nth-child(2) { position: absolute; left: 50%; transform: translateX(-50%); }
+}
+@container kernel-time (width < 500px) {
+  .kernel-time-axis > :nth-child(2) { display: none; }
+  .kernel-time-chart > :first-child { max-width: 65px; }
+}
