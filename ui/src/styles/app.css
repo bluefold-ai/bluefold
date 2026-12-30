@@ -142,7 +142,7 @@ input:is([type="checkbox"], [type="radio"]) { accent-color: var(--action); }
     --stack-gap: 12px;
   }
   [data-slot="sidebar-item"] { height: max(30px, 1.75rem); }
-  [data-slot="button"] { font-weight: 400; }
+  [data-slot="button"]:not([data-variant="default"]) { font-weight: 400; }
   [data-slot="dropdown-menu-content"], [data-slot="select-content"] { padding: 5px; }
 }
 @media (width < 64rem) {
@@ -312,17 +312,8 @@ input:is([type="checkbox"], [type="radio"]) { accent-color: var(--action); }
   }
   [data-slot="select-item"]:is(:hover, [data-highlighted]) :is(span, svg) { color: inherit; }
   :is([data-slot="sidebar-item"][aria-current], .settings-tabs button[data-state="active"]) {
-    position: relative;
+    background-color: color-mix(in srgb, var(--nav-icon) 16%, var(--sidebar));
     svg { color: var(--ring); }
-    &::before {
-      content: "";
-      position: absolute;
-      inset-inline-start: 0;
-      width: 2px;
-      height: 14px;
-      border-radius: 2px;
-      background: var(--ring);
-    }
   }
   .theme-option[data-state="checked"] .theme-swatch { outline-color: var(--ring); }
   :is([data-slot="segmented-control-item"][data-state="checked"],
