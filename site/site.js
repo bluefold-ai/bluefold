@@ -235,199 +235,138 @@
     if (!more.open && more.querySelector("details[open]")) get("connect").open = true
   })
 
+  // Each tour is a list of full-size screenshot links without JavaScript.
   const paths = [...document.querySelectorAll(".path")]
   const links = [...document.querySelectorAll(".paths a")]
-  const playback = get("playback")
-  const motion = matchMedia("(prefers-reduced-motion: reduce)")
-  const narration = {
-    inference: [
-      [0, "Compare serving speeds", "Yoomi compares BF16 and INT4 on eight simulated refunds."],
-      [4, "Find the wrong answer", "INT4 is faster, but it calls a completed refund “pending.”"],
-      [8.6, "Trace late replies", "Two BF16 replies miss 250 ms. Most of that time goes into waiting for the first token."],
-      [13.3, "Test concurrency 3", "BF16 meets the deadline at concurrency 2 and misses twice at 4. Yoomi tests 3."],
-      [17, "Verify all eight replies", "All eight answers are correct and on time. Goodput rises from 12.50 to 14.29 per second."],
-    ],
-    "post-training": [
-      [0, "Inspect the training run", "Yoomi inspects a simulated fine-tuning run for signs of overfitting."],
-      [3.1, "Compare loss curves", "From step 60 to 120, training loss falls while validation loss climbs."],
-      [9.1, "Check step 60", "Yoomi checks both readings at the same steps. Step 60 has the lower validation loss."],
-    ],
-    profiling: [
-      [0, "Open a vLLM report", "Inspect four simulated requests from a detailed vLLM benchmark export."],
-      [5, "Set two timing limits", "Only one request is confirmed within both limits of 400 ms total and 70 ms per output token."],
-      [10, "Check the first token", "Request 4 took 350 ms to produce its only token. Time per subsequent token is unavailable."],
-      [15, "Trace the server queue", "The server reports 280 ms in its queue. This timing report alone cannot tell you whether the answer was correct."],
-    ],
-    example: [
-      [0, "Replay both lookups", "Yoomi replays a simulated refund. Both lookups fail, yet the agent reports success."],
-      [6.5, "Test a fallback rule", "Yoomi tests a rule to return “unknown” when the receipt is missing."],
-      [10.8, "Rerun the same cases", "The revised agent faces the same eight cases in three simulated rounds."],
-      [13.6, "Review the evidence", "All 24 checks pass. Yoomi still flags the limited evidence."],
-    ],
-  }
-  // Keep the chapter controls and captions on the same timeline.
-  const chapters = new Map()
-  const pickers = new Map()
-  function markChapter(path, index) {
-    pickers.get(path).selectedIndex = index
-    chapters.get(path).forEach((button, i) => {
-      if (index === i) button.setAttribute("aria-current", "step")
-      else button.removeAttribute("aria-current")
-    })
-  }
-  function buildChapters(path, video) {
-    const picker = document.createElement("select")
-    picker.className = "chapter-picker"
-    picker.setAttribute("aria-label", "Jump to a demo step")
-    pickers.set(path, picker)
-    const list = document.createElement("ol")
-    list.className = "chapters"
-    list.setAttribute("aria-label", "Jump to a step in the demo")
-    chapters.set(path, narration[path.id].map(([start, label]) => {
-      const item = document.createElement("li")
-      const button = document.createElement("button")
-      button.type = "button"
-      const time = document.createElement("span")
-      time.textContent = "0:" + String(Math.floor(start)).padStart(2, "0")
-      button.append(time, label)
-      picker.add(new Option(time.textContent + "  " + label))
-      button.addEventListener("click", () => {
-        // A reduced-motion visitor may seek before the first frame has loaded.
-        if (!video.readyState) video.preload = "auto"
-        video.currentTime = start
-        if (path.id === "example") return updateAgentFrame()
-        updateFrame(path)
-        // Respect a paused recording when someone is inspecting individual frames.
-        syncPlayback()
-      })
-      item.append(button)
-      list.append(item)
-      return button
-    }))
-    path.querySelector(".case-copy").append(list)
-    picker.addEventListener("change", () => chapters.get(path)[picker.selectedIndex].click())
-    path.querySelector(".screen").after(picker)
-  }
-  function loadPoster(video) {
-    if (!video.poster) video.poster = video.dataset.poster
-  }
-  // The optional Agent walkthrough loads only when its section is open.
-  const agent = get("example")
-  const agentVideo = agent.querySelector("video")
-  const agentCaption = document.createElement("p")
-  function updateAgentFrame() {
-    const index = narration.example.findLastIndex(([start]) => start <= agentVideo.currentTime)
-    agentCaption.textContent = narration.example[index][2]
-    markChapter(agent, index)
-  }
-  buildChapters(agent, agentVideo)
-  agent.querySelector(".screen").append(agentCaption)
-  agentVideo.addEventListener("timeupdate", updateAgentFrame)
-  function syncAgent() {
-    if (get("optional").open) loadPoster(agentVideo)
-    else agentVideo.pause()
-  }
-  get("optional").addEventListener("toggle", syncAgent)
-  syncAgent()
-  updateAgentFrame()
-  const connection = navigator.connection
-  let savingData = connection?.saveData
-  let active, visible = false, paused = motion.matches || !!savingData
-  function syncPlayback() {
-    const video = active.querySelector("video")
-    const playing = !paused && visible && !document.hidden && !video.ended && !video.error
-    const label = video.ended ? "Replay" : playing ? "Pause" : "Play demo"
-    playback.setAttribute("aria-label", label)
-    playback.querySelector("span").textContent = label
-    playback.querySelector("path").setAttribute("d", playing ? "M4 2h3v12H4zM10 2h3v12h-3z" : "M4 2v12l10-6z")
-    if (!playing) return video.pause()
-    video.play().catch(() => {
-      if (active.querySelector("video") !== video || !visible || document.hidden || !video.paused) return
-      paused = true
-      syncPlayback()
-    })
-  }
-  // The tabs can be in view while the entire recording is below the fold.
-  const screenObserver = new IntersectionObserver(entries => {
-    for (const entry of entries) {
-      if (entry.target !== active.querySelector(".screen")) continue
-      visible = entry.intersectionRatio >= 0.4
-      syncPlayback()
-    }
-  }, { threshold: 0.4 })
-  function updateFrame(path) {
-    if (path !== active) return
-    const video = path.querySelector("video")
-    // Start phone playback on the task, then bring the evidence pane into view.
-    if (path.id === "inference") path.classList.toggle("task", !motion.matches && video.currentTime < 1.9)
-    const cues = narration[path.id]
-    const index = cues.findLastIndex(([start]) => start <= video.currentTime)
-    const caption = cues[index][2]
-    if (get("commentary").textContent !== caption) {
-      get("commentary").textContent = caption
-      markChapter(path, index)
-    }
-    const value = video.duration ? video.currentTime / video.duration : 0
-    links[paths.indexOf(path)].style.setProperty("--played", value * 100 + "%")
-  }
   function showPath(next) {
-    for (const path of paths) {
-      path.hidden = path !== next
-      if (path.hidden) path.querySelector("video").pause()
-    }
+    for (const path of paths) path.hidden = path !== next
     for (const link of links) {
       if (link.hash === "#" + next.id) link.setAttribute("aria-current", "location")
       else link.removeAttribute("aria-current")
     }
-    const video = next.querySelector("video")
-    loadPoster(video)
-    if (video.currentTime) video.currentTime = 0
-    if (active !== next) {
-      active = next
-      visible = false
-      screenObserver.disconnect()
-      screenObserver.observe(next.querySelector(".screen"))
-    }
-    get("film-link").href = video.src
-    get("film-link").setAttribute("aria-label", "Open " + links[paths.indexOf(next)].textContent + " recording")
-    updateFrame(next)
-    syncPlayback()
-  }
-  for (const path of paths) {
-    const video = path.querySelector("video")
-    buildChapters(path, video)
-    video.addEventListener("timeupdate", () => updateFrame(path))
-    for (const event of ["ended", "error"]) {
-      video.addEventListener(event, () => {
-        if (path === active) syncPlayback()
-      })
-    }
   }
   showPath(paths.find(path => "#" + path.id === location.hash) || paths[0])
-  playback.hidden = false
-  playback.addEventListener("click", () => {
-    const video = active.querySelector("video")
-    paused = !video.paused && !video.error
-    if (!paused) {
-      if (video.error) video.load()
-      if (video.ended) video.currentTime = 0
-      if (!visible) active.querySelector(".screen").scrollIntoView({ block: "center" })
+
+  const narrow = matchMedia("(max-width: 700px)")
+  function buildGallery(path) {
+    const steps = [...path.querySelectorAll(".tour-steps a")]
+    const gallery = get("gallery").content.firstElementChild.cloneNode(true)
+    const frame = gallery.querySelector(".slide")
+    const rotate = gallery.querySelector(".rotate")
+    const caption = gallery.querySelector("p")
+    path.setAttribute("aria-roledescription", "carousel")
+    path.append(gallery)
+    let index = 0
+    let timer
+    let pending
+    let visible = false
+    function stop() {
+      clearTimeout(timer)
+      rotate.setAttribute("aria-pressed", "false")
+      caption.setAttribute("aria-live", "polite")
     }
-    syncPlayback()
-  })
-  function updatePreferences() {
-    paused = motion.matches || !!savingData
-    updateFrame(active)
-    syncPlayback()
+    function schedule() {
+      clearTimeout(timer)
+      if (rotate.getAttribute("aria-pressed") === "true") {
+        timer = setTimeout(() => show(index + 1), 6500)
+      }
+    }
+    function source(step) {
+      return narrow.matches && step.dataset.mobile ? step.dataset.mobile : step.href
+    }
+    async function show(target) {
+      index = (target + steps.length) % steps.length
+      const step = steps[index]
+      const img = new Image()
+      pending = img
+      img.alt = step.textContent
+      img.src = source(step)
+      frame.setAttribute("aria-busy", "true")
+      // Keep the last decoded image and its caption together during a slow request.
+      try {
+        await img.decode()
+      } catch {
+        if (pending !== img) return
+        stop()
+      }
+      if (pending !== img) return
+      frame.href = step.href
+      frame.dataset.step = index + 1
+      if (img.naturalWidth) {
+        frame.onclick = null
+        frame.setAttribute("aria-label", "Open full screenshot in a new tab")
+        frame.replaceChildren(img)
+      } else {
+        frame.setAttribute("aria-label", "Retry screenshot")
+        frame.textContent = "Retry screenshot"
+        frame.onclick = event => {
+          event.preventDefault()
+          show(index)
+        }
+      }
+      frame.removeAttribute("aria-busy")
+      steps.forEach((item, i) => {
+        if (i === index) item.setAttribute("aria-current", "step")
+        else item.removeAttribute("aria-current")
+      })
+      gallery.querySelector(".slide-count").textContent = (index + 1) + " / " + steps.length
+      caption.querySelector("strong").textContent = step.textContent
+      caption.querySelector("span").textContent = step.dataset.note
+      schedule()
+    }
+    function select(target) {
+      stop()
+      show(target)
+    }
+    steps.forEach((step, i) => step.addEventListener("click", event => {
+      if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+      event.preventDefault()
+      select(i)
+    }))
+    gallery.querySelector(".previous").addEventListener("click", () => select(index - 1))
+    gallery.querySelector(".next").addEventListener("click", () => select(index + 1))
+    rotate.addEventListener("click", () => {
+      if (rotate.getAttribute("aria-pressed") === "true") return stop()
+      rotate.setAttribute("aria-pressed", "true")
+      caption.setAttribute("aria-live", "off")
+      schedule()
+    })
+    path.addEventListener("keydown", event => {
+      if (event.altKey || event.metaKey || event.ctrlKey || event.shiftKey) return
+      if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return
+      event.preventDefault()
+      select(index + (event.key === "ArrowLeft" ? -1 : 1))
+      if (event.target.closest(".tour-steps")) steps[index].focus({preventScroll:true})
+    })
+    let start
+    frame.addEventListener("touchstart", event => {
+      start = event.touches.length === 1 ? event.touches[0] : null
+    }, {passive:true})
+    frame.addEventListener("touchend", event => {
+      if (!start) return
+      const dx = event.changedTouches[0].clientX - start.clientX
+      const dy = event.changedTouches[0].clientY - start.clientY
+      start = null
+      if (Math.abs(dx) > Math.max(40, Math.abs(dy) * 1.5)) {
+        event.preventDefault()
+        select(index + (dx < 0 ? 1 : -1))
+      }
+    }, {passive:false})
+    // Hidden tabs, the closed Agent section and offscreen tours cost no image requests.
+    function updateSize() {
+      if (visible && pending?.getAttribute("src") !== source(steps[index])) show(index)
+    }
+    new IntersectionObserver(entries => {
+      visible = entries[entries.length - 1].isIntersecting
+      if (visible) updateSize()
+      else stop()
+    }).observe(frame)
+    narrow.addEventListener("change", updateSize)
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden) stop()
+    })
   }
-  motion.addEventListener("change", updatePreferences)
-  connection?.addEventListener?.("change", () => {
-    // A network speed change must not undo a manual pause.
-    if (savingData === connection.saveData) return
-    savingData = connection.saveData
-    updatePreferences()
-  })
-  document.addEventListener("visibilitychange", syncPlayback)
+  for (const path of [...paths, get("example")]) buildGallery(path)
 
   // Keep existing demo links useful, including direct visits and browser history.
   function reveal(id) {
@@ -450,10 +389,6 @@
       scope.scrollIntoView({ block: "start" })
     }
   }
-  document.querySelector(".watch").addEventListener("click", event => {
-    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
-    paused = false
-  })
   // A preview switch stays in place. Direct links still reveal the chosen panel.
   for (const link of links) {
     link.addEventListener("click", event => {

@@ -188,8 +188,8 @@ def test_workspace_tour():
             self.tabs = []
             self.in_tabs = False
             self.panels = []
-            self.videos = []
-            self.video_section = None
+            self.slides = {}
+            self.tour_section = None
             self.current = None
 
         def handle_starttag(self, tag, attrs):
@@ -200,10 +200,13 @@ def test_workspace_tour():
                 self.tabs.append(fields["href"])
             if fields.get("class") == "path":
                 self.panels.append(fields["id"])
-            if fields.get("class") in {"path", "optional-video"}:
-                self.video_section = fields["id"]
-            if tag == "video":
-                self.videos.append((self.video_section, fields))
+            if fields.get("class") in {"path", "optional-tour"}:
+                self.tour_section = fields["id"]
+                self.slides[self.tour_section] = []
+            if tag == "a" and "data-note" in fields:
+                assert fields["data-note"].strip()
+                self.slides[self.tour_section].append(fields)
+            assert tag != "video"
             if fields.get("class") == "showcase":
                 self.current = fields["id"]
             if tag == "details" and "data-view" in fields:
@@ -218,6 +221,7 @@ def test_workspace_tour():
             if tag == "div":
                 self.in_tabs = False
             if tag == "section":
+                self.tour_section = None
                 self.current = None
 
     root = Path(__file__).resolve().parents[1]
@@ -266,17 +270,21 @@ def test_workspace_tour():
         assert links == sorted(links)
     assert f"](docs/pictures/inference-debug.gif)]({base}#inference)" in readme
     assert (root / "docs/pictures/inference-debug.gif").read_bytes().startswith(b"GIF89a")
-    assert [panel for panel, _ in tour.videos] == [*tour.panels, "example"]
-    for panel, fields in tour.videos:
-        name = {"example": "agents", "post-training": "models"}.get(panel, panel)
-        if panel == "example":
-            assert "controls" in fields and "autoplay" not in fields
-        assert {"muted", "playsinline", "aria-label"} <= fields.keys()
-        assert fields["preload"] == "none" and "poster" not in fields and "autoplay" not in fields
-        for key, extension in [("src", "mp4"), ("data-poster", "webp")]:
-            assert fields[key] == f"assets/demo/{name}.{extension}"
-            assert (root / "site" / fields[key]).stat().st_size > 0
-    assert 'id="playback"' in home
+    assert list(tour.slides) == [*tour.panels, "example"]
+    for panel, count in (("post-training", 3), ("inference", 5), ("profiling", 4), ("example", 4)):
+        name = {"example": "agents", "post-training": "training"}.get(panel, panel)
+        assert len(tour.slides[panel]) == count
+        for i, slide in enumerate(tour.slides[panel], 1):
+            assert slide["href"] == f"assets/slides/{name}-{i}.webp"
+            if panel in {"post-training", "profiling"}:
+                assert slide["data-mobile"] == f"assets/slides/{name}-{i}-mobile.webp"
+            for src in {slide["href"], slide.get("data-mobile", slide["href"])}:
+                data = (root / "site" / src).read_bytes()
+                assert data[:4] == b"RIFF" and data[8:12] == b"WEBP"
+                assert b"ANIM" not in data[:40]
+    assert ".mp4" not in home
+    assert 'aria-label="Previous screenshot"' in home and 'aria-label="Next screenshot"' in home
+    assert 'aria-label="Auto-advance slides" aria-pressed="false"' in home
     for lab in ("sampling", "overlap", "refund-comparison", "prefix-cache", "experiments", "models", "optional"):
         assert f'id="{lab}"' in home
     assert tour.workflows == [
