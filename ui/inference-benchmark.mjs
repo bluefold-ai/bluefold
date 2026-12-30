@@ -95,6 +95,7 @@ try {
   await button("Switch workspace").click()
   await role("menuitemradio", "Inference").click()
   await heading("Inference")
+  await page.locator("main").getByRole("button", { name: "Inference", exact: true }).click()
   await link("New benchmark").click()
   await heading("Inference benchmark")
   await choose("Baseline endpoint", /Original/)

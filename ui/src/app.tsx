@@ -24,7 +24,7 @@ import type { ResearchAction, ResearchLaunch } from "@/parts/assistance"
 import { TeamLaunch, type TeamIntent } from "@/parts/team-launch"
 import { CodeLaunch, type CodeIntent } from "@/parts/code-launch"
 import type { Handoff } from "@/pages/examples"
-import { HomePage, TrainingHome } from "@/pages/home"
+import { HomePage } from "@/pages/home"
 import { ComparePage, CompareStart } from "@/pages/compare"
 import { ComputersPage } from "@/pages/computers"
 import { ModelsPage } from "@/pages/models"
@@ -66,7 +66,7 @@ const macWindow = desktop && navigator.userAgent.includes("Macintosh")
 
 const Usage = lazy(() => import("@/parts/usage"))
 
-function NavigationToggle() {
+function NavigationToggle({ workspace }: { workspace: Workspace }) {
   const { mobile, open, setOpen, collapsed, setCollapsed } = useSidebar()
   useEffect(() => {
     if (!desktop) return
@@ -79,7 +79,9 @@ function NavigationToggle() {
       if (target === "sidebar") {
         if (mobile) setOpen(true)
         else setCollapsed(!collapsed)
-      } else if (["eval", "runs", "research", "home"].includes(target)) {
+      } else if (target === "home") {
+        go("home", workspace)
+      } else if (["eval", "runs", "research"].includes(target)) {
         go(target)
       } else return false
       return true
@@ -96,7 +98,7 @@ function NavigationToggle() {
       window.removeEventListener("keydown", shortcut)
       window.removeEventListener("bluefold-navigation", command)
     }
-  }, [mobile, open, setOpen, collapsed, setCollapsed])
+  }, [mobile, open, setOpen, collapsed, setCollapsed, workspace])
   return <SidebarTrigger />
 }
 
@@ -216,9 +218,10 @@ export function App() {
   const page = windows && ![...evalPages, "cycle", "home", "experiments", "inference", "benchmark", "research", "runs", "watch", "compare", "training-compare", "training-review", "tools", "prepare"].includes(requested) ? "runs" : requested
   const detail = page === requested ? route[1] : undefined
   const workspace = useWorkspace(page, route)
+  const homePanel = page === "home" && ["shortcuts", "research", "recent"].includes(route[2]) ? route[2] : undefined
   const nextPage = page === "cycle" ? "home" : evalPages.includes(page) ? "eval"
     : ["home", "team", "code", "research", "compare", "prepare", "new", "improve", "experiments", "inference", "benchmark", "training-compare", "training-review"].includes(page) ? page : "runs"
-  const next = page === "code" ? codeRoute(workspace) : page === "benchmark" && detail === "optimize" ? [nextPage, detail] : [nextPage]
+  const next = page === "home" ? ["home", workspace] : page === "code" ? codeRoute(workspace) : page === "benchmark" && detail === "optimize" ? [nextPage, detail] : [nextPage]
   const { data: projects, problem, reload } = useCall<Project[]>("projects")
   const project = projects?.[0]?.folder ?? null
   useEffect(() => { setLaunch(current => current?.project === project ? current : undefined) }, [project])
@@ -287,7 +290,7 @@ export function App() {
       <TooltipProvider><SidebarProvider collapsed={collapsed} onCollapsedChange={sidebarCollapsed => update({ sidebarCollapsed })}>
         <UpdateProvider training={!!runs?.some(run => going(run.state) && !run.computer && run.origin === "made here")}>
         <header className="workspace-bar sticky top-0 z-30 flex items-center pr-1 sm:gap-1 sm:pr-2.5" data-mac={macWindow || undefined} data-compact={collapsed || undefined}>
-          <div className="sidebar-cap"><NavigationToggle /></div>
+          <div className="sidebar-cap"><NavigationToggle workspace={workspace} /></div>
           <ProjectMenu projects={projects} onChange={reload} onProject={setDialog} next={next} />
           {(breadcrumb || page === "new") && <nav aria-label="Where you are" className="hidden min-w-0 items-center gap-1 text-xm text-muted-foreground sm:flex">
             <ChevronRight aria-hidden="true" className="size-3 shrink-0" />
@@ -298,8 +301,9 @@ export function App() {
           <div className="flex-1 sm:min-w-2" />
           <QuickOpen key={JSON.stringify(project)}
             context={{ project, workspace, runs: runs ?? [], subject: workspace === "training" ? cycleFocus ?? "run:" : cycleFocus }}
-            entry={{ href: page === "research" ? at(page) : page === "home" ? at(page, workspace) : route[0] === page ? at(...route) : at(page),
-              title: page === "home" ? { agent: "Agent home", training: "Post-training home", inference: "Inference" }[workspace] :
+            entry={{ returnHref: homePanel ? at("home", workspace, homePanel) : undefined,
+              href: page === "research" ? at(page) : page === "home" ? at(page, workspace) : route[0] === page ? at(...route) : at(page),
+              title: page === "home" ? { agent: "Agent home", training: "Post-training home", inference: "Inference home" }[workspace] :
                 page === "research" ? "Research" : [pages[page], breadcrumb].filter(Boolean).join(" · ") }} />
           <NotificationCenter />
           <UpdatePill toolbar />
@@ -345,9 +349,9 @@ export function App() {
                   : page === "benchmark" ? <BenchmarkPage key={JSON.stringify([project, detail, route[2]])} project={project}
                     optimize={detail === "optimize"} id={detail === "copy" || detail === "optimize" ? undefined : detail} copyId={detail === "copy" ? route[2] : undefined} onProject={setDialog} />
                   : page === "inference" && detail === "flow" ? <InferenceFlow key={JSON.stringify([project, route[2]])} project={project} source={route[2]} />
-                  : page === "inference" || page === "home" && workspace === "inference" ? <InferencePage key={JSON.stringify([project, page, detail])} project={project} id={page === "inference" ? detail : undefined} />
-                  : page === "home" && workspace === "training" ? <TrainingHome key={project} project={project} runs={runs} />
-                  : page === "home" ? <HomePage research={research} key={project} project={project} onSample={openTraces} />
+                  : page === "inference" ? <InferencePage key={JSON.stringify([project, detail])} project={project} id={detail} />
+                  : page === "home" ? <HomePage key={project} workspace={workspace} project={project} runs={runs}
+                    research={research} visitedResearch={visitedResearch} panel={homePanel} onSample={openTraces} />
                   : page === "connect" ? <ConnectPage project={projects[0]} onSaved={openTraces} onCreated={reload} />
                   : evalPages.includes(page) ? <EvalPage research={research} key={project} project={project} page={page} detail={detail} runs={runs ?? []} refresh={reload} handoff={data => { setHandoff(data); go(windows ? "prepare" : "new", "eval") }} />
                   : page === "tools" ? <ToolsPage detail={detail} workspace={workspace} project={project} />

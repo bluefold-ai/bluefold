@@ -77,7 +77,7 @@ try {
   const check = page.getByRole("checkbox")
   const active = () => page.getByRole("dialog", { name: "Session preview" })
   const fit = async () => assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
-  await page.goto(address + "#/home/agent")
+  await page.goto(address + "#/home/agent/shortcuts")
   await connect()
   await button("Find sessions").waitFor()
   assert.ok(!calls.includes("discover_sessions"))

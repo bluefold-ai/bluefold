@@ -61,7 +61,7 @@ try {
     }
   }
   await page.goto(address)
-  await heading("Post-training")
+  await heading("Ask Yoomi")
   await shot("home")
   await button("Settings").click()
   const appearance = page.getByRole("dialog", { name: "Settings" })
@@ -93,7 +93,7 @@ try {
   await drawerHome.waitFor()
   assert.ok((await drawerHome.boundingBox()).y >= 44, "keep the navigation below the title bar")
   await drawerHome.click()
-  await heading("Yoomi")
+  await heading("Ask Yoomi")
   await page.setViewportSize({ width: 1320, height: 860 })
   await nav("Monitor").click()
   await button("Open sample project").waitFor()
@@ -120,6 +120,7 @@ try {
   await inspector.waitFor({ state: "hidden" })
   await choose("Sort traces", "Most recent")
   await nav("Home").click()
+  await button("Agent").click()
   await see("Recent activity")
   await shot("recent")
   await nav("Monitor").click()

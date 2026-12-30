@@ -1,6 +1,8 @@
+import type { Plan } from "@/parts/optimization-setup"
 import { at, go } from "@/route"
 
 export type SweepSuggestion = {
+  source?: "live"
   title: string
   evidence: string
   reviewedModel: string | null
@@ -47,9 +49,12 @@ export function observedEndpoint({ target, reviewedHost, reviewedModel, metricsU
   return { server: "" }
 }
 
+type HomePlan = Pick<Plan, "levels" | "goal">
+export type SweepDraft = SweepSuggestion | (HomePlan & { source: "home"; experiment: string; guardrail: string })
+
 // A single in-memory handoff. Never put host or model details into the route,
 // recent pages, local storage, or the saved benchmark's experiment metadata.
-let pending: SweepSuggestion | undefined
+let pending: SweepDraft | undefined
 let expiry: ReturnType<typeof setTimeout> | undefined
 
 function onRouteChange() {
@@ -66,10 +71,15 @@ export function currentSweep() {
   return location.hash === at("benchmark", "optimize") ? pending : undefined
 }
 
-export function planSweep(suggestion: SweepSuggestion) {
+export function planSweep(suggestion: SweepDraft) {
   clearSweep()
   pending = suggestion
   expiry = setTimeout(clearSweep, 5 * 60 * 1000)
   addEventListener("hashchange", onRouteChange)
   go("benchmark", "optimize")
+}
+
+export function planHomeSweep({ levels, goal }: HomePlan, experiment: string, verification: string) {
+  // The agent can propose loads and a goal. Only the reviewer chooses where to send prompts.
+  planSweep({ source: "home", levels: [...levels], goal, experiment, guardrail: verification })
 }

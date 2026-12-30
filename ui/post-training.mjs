@@ -91,6 +91,7 @@ try {
   await page.goto(address)
   await button("Switch workspace").click()
   await page.getByRole("menuitemradio", { name: "Post-training", exact: true }).click()
+  await page.locator("main").getByRole("button", { name: "Post-training", exact: true }).click()
   await link(/^Inspect rollouts/).click()
   await button("Try example").click()
   await heading("Simulated rollouts").waitFor()

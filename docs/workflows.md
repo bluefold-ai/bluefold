@@ -65,7 +65,7 @@ With your own results, [compare P95 latency, tokens, and cost per pass](eval.md#
 
 **Use prior trials.** [Inspect training hardware](training-hardware.md) to compare VRAM, token rates and communication by step. [Experiment memory](experiment-memory.md) brings together earlier changes, failures and practice regressions before proposing a new value.
 
-**Inspect a run without a GPU.** Choose **Post-training → Home → Analyze training → Explore example**. In this [simulated run](../site/assets/training.png), validation loss starts rising after step 60 while training loss keeps falling. [Check for overfitting](https://yoomi-labs.github.io/yoomi/llm-fine-tuning/) before deciding whether to try a shorter run.
+**Inspect a run without a GPU.** Choose **Home → Post-training → Explore an SFT example**. In this [simulated run](../site/assets/training.png), validation loss starts rising after step 60 while training loss keeps falling. [Check for overfitting](https://yoomi-labs.github.io/yoomi/llm-fine-tuning/) before deciding whether to try a shorter run.
 
 **Did training help?** [Check your training data](post-training.md#check-data-before-training) before starting SFT or DPO. After training, choose [**Compare runs**](post-training.md#compare-practice-answers). A model going from 30/40 to 34/40 may have fixed five answers and broken one. Inspect that regression, then save a decision in **Experiments** before spending a held-out test.
 
@@ -91,7 +91,7 @@ A [refund agent](https://yoomi-labs.github.io/yoomi/ai-agent-evaluation/) says `
 
 [![Yoomi shows RF-018 with a failed task, an OK runtime and two HTTP 503 errors in the execution trace](../site/assets/eval.png)](https://yoomi-labs.github.io/yoomi/#desktop)
 
-On [**Agent → Home**](../site/assets/home.png), choose **Open sample project**. Yoomi opens RF-018 in a separate project. You can investigate all eight simulated refunds offline without a model, GPU or account.
+Choose [**Home → Agent → Open sample project**](desktop.md#try-the-sample-agent). Yoomi opens RF-018 in a separate project. You can investigate all eight simulated refunds offline without a model, GPU or account.
 
 | Step | What to try |
 | --- | --- |
@@ -104,7 +104,7 @@ On [**Agent → Home**](../site/assets/home.png), choose **Open sample project**
 
 ## Test your own agent
 
-Start in **Agent** to investigate a failure. **Home** brings back your planned change or last result. Expand **Evidence** for logs, comparisons and [decision history](eval.md#record-a-decision).
+Open **Home → Agent** to investigate a failure or return to a planned change. Expand **Evidence** for logs, comparisons and [decision history](eval.md#record-a-decision).
 
 | Stage | What to do |
 | --- | --- |
@@ -113,9 +113,9 @@ Start in **Agent** to investigate a failure. **Home** brings back your planned c
 | **Improve** | [Compare two prompts](eval.md#compare-two-prompts) or [plan a change](eval.md#plan-and-verify-a-change) to a tool, memory, workflow, or model. Link a [research report](research.md#deep-research) or [fine-tune on separate examples](eval.md#send-corrections-to-train). |
 | **Verify** | Check for regressions and bring back results from your test environment. [Check a suite goal](eval.md#check-a-suite-goal) for pass rate, P95 duration, tokens per pass, or cost per pass. |
 
-On **Agent → Home**, use **Manual** mode to work locally. Native Windows opens in this mode. If you already have a project open, choose **New project** from the project menu to keep your evaluation separate.
+On **Home → Agent**, use **Manual** mode to work locally. Native Windows opens in this mode. If you already have a project open, choose **New project** from the project menu to keep your evaluation separate.
 
-| What you have | Choose on Home | Next step |
+| What you have | Choose under Agent tools | Next step |
 | --- | --- | --- |
 | Expected answers and responses | [Import agent results](eval.md#start-with-your-own-results) | Choose a JSONL file, enter a baseline version and select **Evaluate baseline**. [Try three example tasks](../examples/agent-eval/baseline.jsonl). |
 | [A Python agent](../site/assets/connect.png) | [Connect an agent → My app](connect.md#run-your-own-script) | Choose **Detect** to inspect the project locally. Check the script, interpreter and tracing adapter before **Run and capture**. Only run code you trust. |
@@ -189,7 +189,7 @@ Open [Settings](desktop.md#settings) from the bottom of the sidebar or press **�
 
 Use **Manual** for local checks. After a local training run finishes, **Post-training → Plan runs** offers **Fixed plan**. Use **Post-training → Watch** to follow logs, including jobs you started elsewhere.
 
-On **Agent → Home**, choose **Agent** to **Analyze traces** or **Find research**. On Windows, first choose **Yoomi → Restart with WSL 2**. Try “How often did tasks fail even when the runtime reported success?” Preview the request and approve what goes to the selected agent. Review its evidence and edit the proposed change before saving. Use the picker beside the send button to select an assistant for this task. Click the [Usage](reference.md#choose-a-model-and-check-your-usage) icon beside **Settings** for plan limits and token counts. [See what your agent receives](reference.md#your-agent-your-own-sign-in).
+On **Home → Agent**, choose **Agent** to **Analyze traces** or **Find research**. On Windows, first choose **Yoomi → Restart with WSL 2**. Try “How often did tasks fail even when the runtime reported success?” Preview the request and approve what goes to the selected agent. Review its evidence and edit the proposed change before saving. Use the picker beside the send button to select an assistant for this task. Click the [Usage](reference.md#choose-a-model-and-check-your-usage) icon beside **Settings** for plan limits and token counts. [See what your agent receives](reference.md#your-agent-your-own-sign-in).
 
 ![Choosing a reviewer for one sample trace with model, effort and simulated plan limits](pictures/switch-agent.png)
 

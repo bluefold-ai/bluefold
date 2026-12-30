@@ -62,6 +62,7 @@ try {
   await page.goto(address)
   await button("Switch workspace").click()
   await role("menuitemradio", "Inference").click()
+  await page.locator("main").getByRole("button", { name: "Inference", exact: true }).click()
   await role("link", "Open live monitor").click()
   await button("Explore kernel example").click()
   await panel.getByText("Near the DRAM bandwidth ceiling").waitFor()

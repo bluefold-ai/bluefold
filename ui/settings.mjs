@@ -98,6 +98,8 @@ try {
   await toggle("Remember log paths").waitFor()
   await dismiss()
   await checkNotifications({ page, env, root, shot })
+  await page.locator("main").getByRole("button", { name: "Post-training", exact: true }).click()
+  await page.locator("main").getByRole("region", { name: "Training tools" }).waitFor()
   await button("Settings").click()
   await tab("Appearance").click()
   assert.equal(await palette("Yoomi").getAttribute("aria-checked"), "true")
@@ -113,12 +115,14 @@ try {
       return getComputedStyle(probe).color
     }
     const select = getComputedStyle(dialog.querySelector(".settings-select"))
-    const primary = getComputedStyle(document.querySelector('main [data-variant="default"]'))
+    const primary = getComputedStyle(document.querySelector('main [data-variant="default"]:not(:disabled)'))
+    const preview = getComputedStyle(document.querySelector('main button[aria-label="Preview request"]:disabled'))
     const result = {
       page: getComputedStyle(document.querySelector(".workspace-pane")).backgroundColor,
       preview: getComputedStyle(dialog.querySelector('.theme-swatch[data-color-theme="bluefold"]')).backgroundColor,
       dialog: getComputedStyle(dialog).backgroundColor, field: select.backgroundColor, edge: select.borderTopColor,
-      button: primary.backgroundColor, label: primary.color, text: token("foreground"), muted: token("muted-foreground"),
+      button: primary.backgroundColor, label: primary.color, arrow: preview.color, idle: preview.backgroundColor,
+      text: token("foreground"), muted: token("muted-foreground"),
       focus: token("focus-color"), training: token("chart-primary"), practice: token("chart-practice"),
     }
     probe.remove()
@@ -138,6 +142,7 @@ try {
   assert.ok(luminance(colors.dialog) > luminance(colors.page))
   for (const role of ["text", "muted"]) contrast(role, "dialog", 4.5)
   contrast("label", "button", 4.5)
+  contrast("arrow", "idle", 4.5)
   for (const role of ["edge", "focus", "training", "practice"]) contrast(role, "dialog", 3)
   contrast("edge", "field", 3)
   await page.emulateMedia({ colorScheme: "light" })
@@ -205,12 +210,14 @@ try {
     readingSpacing:"relaxed", readingBackground:"#e8e1d3", openReadingAssistant:false, startPage:"research", researchTab:"library", workspace:"agent", homeMode:"agent", sidebarCollapsed:true,
     liveRefresh:5, logRefresh:10, workflowAttempts:3, rememberLogs:false, showRecent:false})
   await dismiss()
+  // Launch from the root without the direct link to the open shortcut panel.
   await page.evaluate(() => localStorage.clear())
-  await page.reload()
+  await page.goto(address)
   await page.waitForSelector("html.dark[data-color-theme=vscode][data-reduce-motion][data-reading-width=compact][data-reading-spacing=relaxed]")
   await page.waitForSelector("aside[data-collapsed]")
   await page.getByRole("tab", { name: /Library/, selected: true }).waitFor()
   await page.goto(new URL("/#/home", address).href)
+  await page.locator("main").getByRole("button", { name: "Agent", exact: true }).click()
   await page.getByRole("radio", { name: "Agent", checked: true, exact: true }).waitFor()
   await page.goto(new URL("/#/live", address).href)
   await page.getByText(/every 5 seconds/).waitFor()

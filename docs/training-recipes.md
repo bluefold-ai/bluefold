@@ -1,6 +1,6 @@
 # Build a LLaMA-Factory training recipe
 
-In **Post-training**, select **Build recipe** from Home or New run. The builder exports settings for [LLaMA-Factory 0.9.5](https://github.com/hiyouga/LlamaFactory/releases/tag/v0.9.5). Generate and review a bundle locally, then run it on your own Linux CUDA host. Generation leaves the current run untouched. Yoomi does not launch the trainer, fetch weights, upload examples or send a request to an agent.
+Choose **Home → Post-training → Build recipe** or open **Build recipe** from **New run**. The builder exports settings for [LLaMA-Factory 0.9.5](https://github.com/hiyouga/LlamaFactory/releases/tag/v0.9.5). Generate and review a bundle locally, then run it on your own Linux CUDA host. Generation leaves the current run untouched. Yoomi does not launch the trainer, fetch weights, upload examples or send a request to an agent.
 
 ## Choose the objective
 

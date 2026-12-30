@@ -102,6 +102,7 @@ try {
   await page.goto(address)
   await button("Switch workspace").click()
   await page.getByRole("menuitemradio", { name: "Post-training", exact: true }).click()
+  await main.getByRole("button", { name: "Post-training", exact: true }).click()
   await page.getByRole("link", { name: "New run", exact: true }).click()
   await radio("Auto-detect").waitFor()
   assert.ok(await radio("Auto-detect").isChecked())

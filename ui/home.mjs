@@ -6,6 +6,8 @@ import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { fileURLToPath } from "node:url"
 import { chromium } from "playwright"
+import { checkHomeChat } from "./home-chat-checks.mjs"
+import { checkHomeConversation } from "./home-conversation-checks.mjs"
 
 const root = fileURLToPath(new URL("../", import.meta.url))
 const place = realpathSync(mkdtempSync(join(tmpdir(), "bluefold-home-")))
@@ -56,14 +58,25 @@ try {
     await page.setViewportSize({ width: 1250, height: 820 })
   }
   const main = page.locator("main")
-  const training = main.getByRole("heading", { name: "Post-training", level: 1 })
+  const training = main.getByRole("heading", { name: "Post-training", level: 2 })
+  const home = async () => {
+    await main.getByRole("heading", { name: "Ask Yoomi", level: 1 }).waitFor()
+    const shortcuts = main.getByRole("group", { name: "Shortcuts" })
+    assert.deepEqual(await shortcuts.getByRole("button").allTextContents(), ["Post-training", "Inference", "Agent", "Research"])
+    assert.equal(await shortcuts.locator('[aria-expanded="true"]').count(), 0)
+    assert.equal(await main.getByRole("link").count(), 0)
+    assert.equal(await main.getByRole("region", { name: "Quick actions" }).count(), 0)
+    assert.ok(await page.evaluate(() => document.documentElement.scrollHeight <= innerHeight + 1))
+  }
+  await home()
   await training.waitFor()
   assert.equal(await button("Switch workspace").innerText(), "Post-training")
   assert.deepEqual(await sidebar.getByRole("link").allTextContents(), ["Home", "Experiments", "Runs", "Plan runs", "Training examples", "Watch", "Compare", "Research", "Code", "Agent team"])
   await main.getByRole("heading", { name: "Inference", exact: true }).waitFor()
-  await main.getByRole("region", { name: "GPU profiling" }).waitFor()
   assert.equal(await button("Open sample project").count(), 0)
   await shot("workbench")
+  await checkHomeChat({ browser, root, address, env })
+  await checkHomeConversation({ browser, root, address, env })
   await narrow("workbench-narrow")
   await page.emulateMedia({ colorScheme: "dark" })
   await page.waitForSelector("html.dark")
@@ -82,6 +95,14 @@ try {
   await palette.getByRole("option", { name: /^Nsight/ }).waitFor()
   await field.press("Escape")
   await palette.waitFor({ state: "hidden" })
+  await button("Post-training").click()
+  await button("Which LoRA run should I keep?").waitFor()
+  await main.getByRole("region", { name: "GPU profiling" }).waitFor()
+  await button("Post-training").click()
+  await main.locator("#home-panel").waitFor({ state: "detached" })
+  await home()
+  assert.ok(await button("Go back").isDisabled(), "Toggling a shortcut should not add extra pages to Back")
+  await button("Post-training").click()
   // Direct links must open offline without persisting another launch workspace or creating a project.
   for (const [shortcut, title] of [
     ["Explore an SFT example", "Validation loss rose while training loss fell"],
@@ -94,6 +115,7 @@ try {
     ["View experiments", "Open a project to see its experiments"],
     ["Open inference", "Inference"],
   ]) {
+    if (shortcut === "Open inference") await button("Inference").click()
     await main.getByRole("link", { name: shortcut, exact: typeof shortcut === "string" }).click()
     await main.getByRole("heading", { name: title, exact: true }).waitFor()
     if (title === "CUDA kernel profile") {
@@ -110,10 +132,13 @@ try {
   assert.deepEqual(await page.getByRole("menuitemradio").evaluateAll(items => items.map(item => item.getAttribute("aria-label"))),
     ["Post-training", "Inference", "Agent"])
   await page.getByRole("menuitemradio", { name: "Agent", exact: true }).click()
+  await home()
+  await button("Agent").click()
+  await button("How do I catch a missed tool call?").waitFor()
   await button("Open sample project").waitFor()
   assert.deepEqual(await sidebar.getByRole("link").allTextContents(), ["Home", "Experiments", "Monitor", "Evaluate", "Diagnose", "Improve", "Verify", "Research", "Code", "Agent team"])
   for (const name of ["Evidence", "Resources"]) assert.equal(await group(name).getAttribute("aria-expanded"), "false")
-  assert.equal(await page.locator("main").getByRole("link").count(), 5)
+  assert.equal(await main.getByRole("region", { name: "Use your own data" }).getByRole("link").count(), 6)
   await page.getByRole("link", { name: /^Edit code with an agent/ }).waitFor()
   await page.evaluate(() => document.fonts.ready)
   const layout = await page.locator("main").evaluate(main => {
@@ -121,7 +146,7 @@ try {
     return [getComputedStyle(main.querySelector("h1")).fontSize,
       getComputedStyle(rows[0]).fontSize, rows.every(row => row.getBoundingClientRect().height <= 44)]
   })
-  assert.deepEqual(layout, ["18px", "13px", true], "desktop launch actions should occupy a single line")
+  assert.deepEqual(layout, ["24px", "13px", true], "desktop launch actions should occupy a single line")
   await shot("welcome")
   await narrow("welcome-narrow")
   await page.emulateMedia({ colorScheme: "dark" })
@@ -152,6 +177,7 @@ try {
   await link("Runs").waitFor()
   await button("Switch workspace").click()
   await page.getByRole("menuitemradio", { name: "Agent", exact: true }).click()
+  await button("Agent").click()
   await page.getByRole("radio", { name: "Agent", exact: true }).click()
   await page.getByRole("region", { name: "Agent task" }).waitFor()
   await shot("agent")
@@ -175,6 +201,7 @@ try {
   assert.ok(!decodeURIComponent(page.url()).includes(idea))
   await link("Home").click()
   await page.reload()
+  await button("Agent").click()
   await link("Verify change").waitFor()
   assert.equal(await page.getByText(idea).count(), 0)
   assert.equal(await button("Open sample project").count(), 0)
@@ -231,6 +258,7 @@ try {
   await shot("verified")
   await page.setViewportSize({ width: 390, height: 800 })
   await page.goto(new URL("/#/home", address).href)
+  await button("Agent").click()
   await link("Verify change").waitFor()
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
   assert.deepEqual(errors, [])

@@ -56,7 +56,7 @@ try {
     assert.ok(await dialog.evaluate(el => el.scrollWidth <= el.clientWidth + 1))
     if (screens) await page.screenshot({ path: join(screens, name + ".png"), animations: "disabled" })
   }
-  await page.goto(address + "#/home/agent")
+  await page.goto(address + "#/home/agent/shortcuts")
   await button("Open sample project").click()
   await page.getByRole("heading", { name: "RF-018", exact: true }).waitFor()
   await button("Replay & reproduce").click()
@@ -70,6 +70,7 @@ try {
   assert.equal(launches, 0)
   await page.keyboard.press("Escape")
   await link("Home").click()
+  await button("Agent").click()
   await page.getByRole("link", { name: /^Import agent results/ }).click()
   await field("Agent results JSONL").setInputFiles(join(example, "baseline.jsonl"))
   await field("Baseline version").fill("Before")

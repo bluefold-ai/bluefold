@@ -402,8 +402,9 @@ export function AgentFields({ task, label, disabled, defer = false, triggerRef }
   const signedOut = preference?.agent === "claude" && agents?.find(a => a.id === "claude" && a.installed && a.signedIn === false)
   const account = signedOut && (signedOut.profile?.id ?? "default")
   const waiting = signingIn(task.claudeLogin)
+  const displayTitle = !agents && /^gpu-[a-f0-9]{12}$/.test(title) ? "Model server" : title
   const display = pendingLogin ? "Sign-in unconfirmed" : signedOut ? (waiting ? "Signing in…" : "Sign in to Claude Code")
-    : stale ? "Unavailable" : preference ? title : looking ? "Checking agents…" : "Choose agent"
+    : stale ? "Unavailable" : preference ? displayTitle : looking ? "Checking agents…" : "Choose agent"
   const detail = [profileName(selected), names.model ?? reading.data?.usual, names.effort].filter(Boolean).join(" · ")
   const description = [title, detail, stale ? "Unavailable" : limit && `${limit.name} · ${Math.round(limit.used)}% used`].filter(Boolean).join(" · ")
   return <Popover.Root onOpenChange={open => { if (open) setOpened(true) }}>

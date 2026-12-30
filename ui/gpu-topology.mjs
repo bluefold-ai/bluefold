@@ -87,6 +87,7 @@ try {
   await page.goto(address)
   await click("Switch workspace")
   await role("menuitemradio", "Inference").click()
+  await page.locator("main").getByRole("button", { name: "Inference", exact: true }).click()
   await role("link", "Open live monitor").click()
   await role("combobox", "Connection").click()
   await role("option", "Original · Saved server").click()

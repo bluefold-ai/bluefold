@@ -1,12 +1,12 @@
 # Improve an agent or model
 
-The desktop and browser windows share a local project. No GPU or agent account is required to read a trace, monitor a file, label an answer or compare results. Choose **Manual** on **Agent → Home** to work without an agent, or **Agent** to ask for help with traces or research. The free-standing [collector](trace-watch.md) is optional.
+The desktop and browser windows share a local project. No GPU or agent account is required to read a trace, monitor a file, label an answer or compare results. Choose **Manual** on **Home → Agent** to work without an agent, or **Agent** to ask for help with traces or research. The free-standing [collector](trace-watch.md) is optional.
 
 In the **Agent** workspace, the four stages under **Improvement** are **Evaluate**, **Diagnose**, **Improve** and **Verify**. Under **Evidence**, **Observe** shows activity and **Repeat** holds the decision history. Open [Experiments](desktop.md#experiments) to resume a saved test or switch to [Inference](desktop.md#compare-inference-results) to compare quality, cost and latency on the same tasks.
 
 ## Start with your own results
 
-Choose **Agent → Home → Import agent results**. Bring a UTF-8 JSONL file with one row per task, up to 5,000 rows and 8 MiB. Each row needs a stable text ID, input, expected answer and observed response. An empty response stays unverified unless a check establishes failure.
+Choose **Home → Agent → Manual → Import agent results**. Bring a UTF-8 JSONL file with one row per task, up to 5,000 rows and 8 MiB. Each row needs a stable text ID, input, expected answer and observed response. An empty response stays unverified unless a check establishes failure.
 
 ```json
 {"id":"R1","prompt":"Return A, receipt unavailable","expected":"unknown","response":"accepted","durationMs":320}
@@ -34,7 +34,7 @@ For your own agent, use **Save inputs as JSONL** to export IDs and prompts only.
 
 ## Try an investigation
 
-Choose **Open sample project** on a fresh **Agent → Home** screen. Yoomi creates a separate project with 16 synthetic traces and opens RF-018 from version 1.7. You can also open the sample from an empty monitor and select that trace. The process completed, both refund lookups failed and the agent reported a settled payment. Compare this with RF-016, where the retry succeeded. Select a step to see its parent, duration and safe event fields. Replay only moves through recorded steps. It cannot perform a refund, send a message or execute a shell command.
+With no traces in the current project, choose **Home → Agent → Open sample project**. Yoomi creates a separate project with 16 synthetic traces and opens RF-018 from version 1.7. You can also open the sample from an empty monitor and select that trace. The process completed, both refund lookups failed and the agent reported a settled payment. Compare this with RF-016, where the retry succeeded. Select a step to see its parent, duration and safe event fields. Replay only moves through recorded steps. It cannot perform a refund, send a message or execute a shell command.
 
 ![The RF-018 trace shows two tool failures, an OK runtime and a failed task](pictures/trace.png)
 
@@ -61,7 +61,7 @@ Open a labelled regression trace and choose **Replay & reproduce**. For a quick 
 
 Use a saved Codex or Claude Code session to investigate a failed tool call or a retry. Yoomi reads files on this computer. You can do this offline without signing in to an assistant.
 
-1. Choose **Agent → Home → Connect an agent**. Select **Codex** or **Claude Code** and click **Find sessions**. Yoomi looks for recent sessions only when you ask.
+1. Choose **Home → Agent → Connect an agent**. Select **Codex** or **Claude Code** and click **Find sessions**. Yoomi looks for recent sessions only when you ask.
 2. Choose a project and preview a session. Check the recorded steps, tool outcomes and available token counts. A successful retry can follow an earlier failure.
 3. Import one session or select up to 12 from the same project. For one session, you can give the case a name and set the agent version. The default version is `Local`. Use the current Yoomi project or create a new one.
 4. Open [Monitor](#understand-your-traces) to check the imported runs. Open a trace and choose **Label task** to supply the task input, expected answer and observed answer. Until you add evidence, the task stays unverified even if the process completed successfully.
@@ -183,7 +183,7 @@ Local checks run without AI. Use the picker beside the action to choose a signed
 
 ### Analyze several traces
 
-On **Agent → Home**, choose **Agent → Analyze traces**. Ask a question such as “How often did tasks fail when the runtime reported success?” Choose one version or all versions and a limit from 1 to 100. Yoomi selects the most recently saved executions, excluding answer-only results.
+On **Home → Agent**, choose **Agent → Analyze traces**. Ask a question such as “How often did tasks fail when the runtime reported success?” Choose one version or all versions and a limit from 1 to 100. Yoomi selects the most recently saved executions, excluding answer-only results.
 
 Choose **Preview analysis** and read the message before selecting **Send for analysis**. The agent receives your question, numbered rows, anonymous version groups, sample flags, task and runtime outcomes, tool counts, and available timing, token, and cost measurements. Names, raw events, inputs, answers, plans, and notes stay out of the summary. Avoid putting private details in your question.
 
@@ -254,7 +254,7 @@ A single pair of text responses cannot establish reliability or show whether too
 
 ### Try a fix offline
 
-On a fresh **Agent → Home** screen, open the sample project. On **RF-018** choose **Try a fix**. Select **Retry once** and **Run sample**. The exercise adds a sample plan and three rounds of local results. The second round simulates another timeout. All eight cases pass once, but RF-013 and RF-018 fail in round two. The [change review](#share-a-change-review) checks all 24 executions even if the selected round looks perfect.
+Choose **Home → Agent → Open sample project**. On **RF-018** choose **Try a fix**. Select **Retry once** and **Run sample**. The exercise adds a sample plan and three rounds of local results. The second round simulates another timeout. All eight cases pass once, but RF-013 and RF-018 fail in round two. The [change review](#share-a-change-review) checks all 24 executions even if the selected round looks perfect.
 
 **Return unknown** handles missing receipts consistently. These simulated answers still need real verification. To try another rule, record a decision on the current plan first. Return to RF-018 in version 1.7 and choose **Try a fix** again. The exercise never starts a user program or contacts an agent.
 

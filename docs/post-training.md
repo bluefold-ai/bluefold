@@ -12,7 +12,7 @@
 
 ## Inspect a run without training
 
-Switch to **Post-training** and choose **Home → Analyze training → Explore example**. Saved runs also appear in [Experiments](desktop.md#experiments). The simulated receipt assistant uses supervised fine-tuning (SFT) with LoRA. You can inspect it offline without a model or GPU.
+Choose **Home → Post-training → Explore an SFT example**. Saved runs also appear in [Experiments](desktop.md#experiments). The simulated receipt assistant uses supervised fine-tuning (SFT) with LoRA. You can inspect it offline without a model or GPU.
 
 Select **Replay steps** and pause or scrub to compare points along the two curves. Open **Validate** for the lowest recorded loss. Validation loss reached 1.07 at step 60, then rose to 1.26 at step 120 while training loss kept falling. Would a shorter run give better answers? Compare both runs on the same practice questions. A fresh 60-step schedule can produce different weights from checkpoint 60 of a longer run.
 

@@ -53,6 +53,7 @@ try {
   await page.goto(address)
   await button("Switch workspace").click()
   await page.getByRole("menuitemradio", { name: "Post-training", exact: true }).click()
+  await page.locator("main").getByRole("button", { name: "Post-training", exact: true }).click()
   await page.getByRole("link", { name: /^Analyze training/ }).click()
   await page.getByLabel("Folder or file with logs").fill(logs)
   await button("Open").click()

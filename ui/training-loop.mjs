@@ -137,6 +137,7 @@ try {
   await page.goto(address)
   await button("Switch workspace").click()
   await role("menuitemradio","Post-training").click()
+  await page.locator("main").getByRole("button", { name: "Recent experiments", exact: true }).click()
   await page.getByRole("table",{name:"Recent runs"}).getByRole("link",{name:"run-0001"}).click()
   await link("Auto training").click()
   assert.equal(await button("Auto training").getAttribute("aria-pressed"), "true")

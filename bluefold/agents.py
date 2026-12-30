@@ -463,6 +463,7 @@ def ask_server(a, prompt, schema, model, check, seconds, *, role=ROLE):
         limit = 256 if a.get("managed") and schema is HELLO else LONGEST_ANSWER
         address, body = address + "/chat/completions", dict(model=model, messages=said, stream=False, max_tokens=limit, response_format=form)
     key = key_of(a)
+    check()  # A stop may have arrived during model discovery.
     try:
         found = next(models.aside(types.SimpleNamespace(check=check), lambda: iter([talk(address, body, key, seconds)])))
     except urllib.error.HTTPError as e:
@@ -877,6 +878,7 @@ def question(id, a, prompt, schema, model, keep_out, check, seconds, effort, rol
         command = profile_command(command)
         given, out, err = (Path(place) / n for n in ("in.txt", "out.txt", "err.txt"))
         given.write_text(text, encoding="utf-8")
+        check()  # Building the command can involve CLI probes.
         with given.open() as i, out.open("w") as o, err.open("w") as e:
             child = subprocess.Popen([*wall, *command], cwd=folder, env=environment(), stdin=i, stdout=o, stderr=e, **programs.SESSION)
         try:
