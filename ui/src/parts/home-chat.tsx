@@ -297,7 +297,7 @@ export function HomeChat({ workspace, research, visitedResearch, project, runs, 
       conversation && "h-[calc(100dvh-var(--bar-height)-2.5rem)] min-h-80 sm:h-[calc(100dvh-var(--bar-height)-2.875rem)]")}>
     <div className={cn("flex items-center", focused ? "gap-2" : "mb-1.5 gap-2.5")}>
       <img alt="" src="/icon.svg" className={focused ? "size-5" : "size-7"} />
-      <h1 className={cn("font-semibold tracking-tight", focused ? "text-base" : "text-xl")}>Ask Yoomi</h1>
+      <h1 className={cn("font-semibold tracking-tight", focused ? "text-base" : "text-2xl")}>Ask Yoomi</h1>
       {focused && <Button size="sm" className="ml-auto text-muted-foreground" variant="ghost" disabled={action.going || !!pending}
         onClick={() => queue.length || text ? setDiscard({ draft: "" }) : start()}><ListRestart />New chat</Button>}
     </div>
