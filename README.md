@@ -2,7 +2,7 @@
   <a href="https://yoomi-labs.github.io/yoomi/"><img src="docs/brand/readme.png" width="100%" alt="Yoomi — Train better. Run faster."></a>
 </h1>
 
-<p align="center">An open-source desktop workbench for LLM post-training and inference optimization.</p>
+<p align="center">An open-source agent for LLM post-training and inference optimization.</p>
 
 <p align="center">
   <strong><a href="#download-the-desktop-app">Download</a></strong>
@@ -11,7 +11,7 @@
    ·  <a href="CONTRIBUTING.md">Contribute</a>
 </p>
 
-Fine-tune a model on your own hardware, benchmark a serving change and inspect GPU bottlenecks. Open existing logs and profiles, or run new experiments locally or over SSH. No agent account required.
+Yoomi helps you plan fine-tuning runs, benchmark serving changes and find GPU bottlenecks. Open existing logs and profiles, or run experiments locally or over SSH. You can try the offline examples without an account.
 
 <a name="what-can-you-test"></a>
 
@@ -51,7 +51,7 @@ At concurrency 4, two correct BF16 replies miss the 250 ms deadline. At 3, **all
 
 ## Download the desktop app
 
-The installers below include Yoomi 0.2.6. To try the [new workbench home screen](site/assets/dark/workbench.png), [run the current checkout](#command-line).
+The installers below include Yoomi 0.2.6. To try the [new home screen](site/assets/dark/workbench.png), [run the current checkout](#command-line).
 
 **Moving from Yoomi 0.2.5 or Bluefold?** Install the full app manually once. Earlier builds check the old repository for updates. Keep your existing projects and settings. [Upgrade instructions](docs/desktop.md#updating-yoomi)
 
@@ -87,7 +87,7 @@ Open **Settings → Updates** and choose **Download**. Finish training and save 
 <a name="turn-research-into-experiments"></a>
 
 <details>
-<summary>More examples, research and optional agents</summary>
+<summary>More examples, research and optional integrations</summary>
 
 [Inspect training](site/assets/dark/training.png) · [Benchmark inference](site/assets/dark/inference.png) · [Trace a tool call](site/assets/dark/connect.png) · [Read a paper](site/assets/dark/research.png)
 

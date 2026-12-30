@@ -200,7 +200,7 @@ def test_workspace_tour():
     tour.feed(home)
     readme = (root / "README.md").read_text(encoding="utf-8")
     title = "Train better. Run faster."
-    tagline = "An open-source desktop workbench for LLM post-training and inference optimization."
+    tagline = "An open-source agent for LLM post-training and inference optimization."
     assert f"<title>Yoomi — {title}</title>" in home
     heading = home.split('<h1 id="headline">', 1)[1].split('</h1>', 1)[0]
     assert heading.replace("<span>", "").replace("</span>", "") == title

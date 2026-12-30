@@ -1,6 +1,6 @@
 # Yoomi desktop
 
-[Yoomi](https://yoomi-labs.github.io/yoomi/) is an open-source desktop workbench for LLM post-training and inference optimization.
+[Yoomi](https://yoomi-labs.github.io/yoomi/) is an open-source agent for LLM post-training and inference optimization.
 
 [Download Yoomi 0.2.6](https://github.com/yoomi-labs/yoomi/releases/tag/v0.2.6) for your operating system. The app includes Python, uv and the interface. If you use Yoomi 0.2.5 or Bluefold, [install Yoomi manually once](#updating-yoomi).
 
