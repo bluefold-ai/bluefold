@@ -259,12 +259,13 @@ async function open() {
     const version = await call('version'), platform = await call('platform'), tools = await call('tools')
     // The same project has three different sidebars. Test each in the packaged
     // client, including its lazy-loaded pages, without changing launch preferences.
+    const homeTitle = platform === 'windows' ? 'Yoomi for Windows' : 'Ask Yoomi'
     const views = [
-      ['', 'Post-training', 'Post-training',
+      ['', homeTitle, 'Post-training',
         ['Runs', 'Training examples', 'Watch', 'Compare', platform === 'windows' ? 'Prepare data' : 'Plan runs']],
-      ['#/home/agent', platform === 'windows' ? 'Yoomi for Windows' : 'Yoomi', 'Agent',
+      ['#/home/agent', homeTitle, 'Agent',
         ['Monitor', 'Evaluate', 'Diagnose', 'Improve', 'Verify', 'Regression', 'Compare']],
-      ['#/home/inference', 'Inference', 'Inference', ['Import results', 'Compare files']],
+      ['#/home/inference', homeTitle, 'Inference', ['Import results', 'Compare files']],
       ['#/experiments', 'Experiments', 'Inference', []],
     ]
     for (const [route, expected, workspace, links] of views) {
@@ -284,7 +285,14 @@ async function open() {
         }
         await new Promise(resolve => setTimeout(resolve, 100))
       }
-      if (!ready) throw Error('Missing desktop navigation for ' + expected + ' at width ' + innerWidth + ', title ' + document.title)
+      if (!ready) throw Error('Missing desktop navigation for ' + workspace + ' / ' + expected + ' at width ' + innerWidth + ', title ' + document.title)
+      if (expected === homeTitle) {
+        const shortcuts = document.querySelectorAll('main [aria-label="Shortcuts"] button')
+        if ([...shortcuts].map(button => button.textContent.trim()).join('|') !== 'Post-training|Inference|Agent|Research')
+          throw Error('Missing Home shortcuts in ' + workspace)
+        const composer = document.querySelector('main textarea[aria-label="Message for Yoomi"]')
+        if (Boolean(composer) !== (platform !== 'windows')) throw Error('Unexpected chat controls in ' + workspace)
+      }
       const controls = navigator.windowControlsOverlay?.getTitlebarAreaRect()
       if (controls?.x) {
         const toggle = [...document.querySelectorAll('[data-slot="sidebar-trigger"]')].find(b => b.clientWidth)
