@@ -2,6 +2,15 @@ import assert from "node:assert/strict"
 import test from "node:test"
 import { clientTime, chunkPeaks, exampleFlow, fmt, inspectFlow, kernelSignal, kvEstimate, size } from "./src/lib/inference-flow.ts"
 
+test("non-streaming requests keep server timing without implying a client time split or a quality win", () => {
+  const s = { source: "benchmark", elapsedMs: 420, serverTtftMs: 45, prefillMs: 40, decodeMs: 22 }
+  assert.equal(clientTime(s), null)
+  assert.equal(inspectFlow(s).id, "prefill")
+  assert.equal(inspectFlow({ ...s, decodeMs: 50 }).id, "decode")
+  assert.equal(inspectFlow({ ...s, outcome: "failed" }).title, "Answer mismatch")
+  assert.equal(inspectFlow({ ...s, outcome: "capped" }).title, "Output limit reached")
+})
+
 test("KV includes the prompt at first output and rounds only the block allocation", () => {
   const { layout } = exampleFlow
   const one = kvEstimate(layout, 2048, 1)
@@ -39,7 +48,8 @@ test("suggests tests from corresponding measurements, without adding percentiles
   assert.equal(inspectFlow({ ...s, queueMs: 180, serverTtftMs: 30 }).id, "queue")
   assert.equal(inspectFlow({ ...s, serverTtftMs: 50 }).id, "decode")
   assert.equal(inspectFlow({ ...s, ttftMs: 900 }).id, "prefill")
-  assert.equal(inspectFlow({ ...s, ttftMs: null }).id, "stream")
+  assert.equal(inspectFlow({ ...s, ttftMs: null }).id, "decode")
+  assert.equal(inspectFlow({ ...s, ttftMs: null, decodeMs: null, prefillMs: null, serverTtftMs: null }).id, "stream")
   const live = { source: "live", metrics: { prefillP95Ms: 80, decodeP95Ms: 700, ttftP95Ms: 75 } }
   assert.match(inspectFlow(live).title, /Independent/)
   assert.equal(inspectFlow({ ...live, metrics: { waiting: 7 } }).id, "queue")

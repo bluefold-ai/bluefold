@@ -1,7 +1,8 @@
 import { useLayoutEffect, useState } from "react"
 import { ended, useCall } from "@/api"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { benchmarkLevels, benchmarkSnapshot, type RequestPair, type SavedBenchmark, type Side } from "@/lib/inference-flow-benchmark"
+import { fmt } from "@/lib/inference-flow"
+import { benchmarkLevels, benchmarkSnapshot, outcomes, type RequestPair, type SavedBenchmark, type Side } from "@/lib/inference-flow-benchmark"
 import type { FlowSnapshot } from "@/lib/inference-flow-types"
 import { ProblemNote } from "@/parts/state"
 import { at, go } from "@/route"
@@ -26,6 +27,34 @@ export function FlowPicker({ label, value, options, change }: {
       </SelectItem>)}
     </SelectContent>
   </Select>
+}
+
+function PairTiming({ pair, side, choose }: { pair: RequestPair; side: Side; choose: (side: Side) => void }) {
+  const { before, after } = pair
+  if (!before || !after || before.status === "error" || after.status === "error") return null
+  const columns = [
+    ["outputTokens", "Output", " tok"], ["prefillMs", "Prefill", " ms"], ["decodeMs", "Decode", " ms"],
+    ["serverTtftMs", "Server TTFT", " ms"], ["elapsedMs", "Client total", " ms"],
+  ] as const
+  const visible = columns.filter(([key]) => before[key] != null || after[key] != null)
+  return <div className="flow-pair" role="group" aria-label="Same case comparison">
+    <table>
+      <thead><tr><th>Target</th><th>Answer</th>
+        {visible.map(([key, title]) => <th key={key}>{title}</th>)}
+      </tr></thead>
+      <tbody>{(["before", "after"] as const).map(key => {
+        const row = pair[key]!
+        return <tr key={key}>
+          <th scope="row"><button onClick={() => choose(key)} aria-pressed={side === key}
+            className="text-action-ink hover:underline aria-pressed:font-semibold focus-ring">
+            {key === "before" ? "Baseline" : "Candidate"}</button></th>
+          <td className={row.status === "failed" || row.status === "capped" ? "font-medium text-warning" : ""}>
+            {row.status !== "error" && outcomes[row.status]}</td>
+          {visible.map(([field, , unit]) => <td key={field}>{fmt(row[field], unit)}</td>)}
+        </tr>
+      })}</tbody>
+    </table>
+  </div>
 }
 
 function Requests({ project, run, onChange }: { project: string; run: SavedBenchmark; onChange: Change }) {
@@ -55,7 +84,7 @@ function Requests({ project, run, onChange }: { project: string; run: SavedBench
     {problem ? <ProblemNote problem={problem} /> : !data ? <span role="status">Loading request…</span>
       : !data[side] ? <span role="status">No saved request here. Choose another target or case.</span>
       : data[side].status === "error" ? <span role="status">This request failed. Check the error in results or choose another request.</span>
-      : null}
+      : <PairTiming pair={data} side={side} choose={setSide} />}
   </>
 }
 

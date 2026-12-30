@@ -1,12 +1,15 @@
 import type { GpuDevice } from "@/parts/gpu-architecture"
+import type { TraceReport, TraceTrial } from "./inference-trace"
 
 // Absent and null both mean unobserved. Keep aggregate engine counters off the request timeline.
 type Reading = number | null
 export type FlowSnapshot = {
-  source: "example" | "benchmark" | "vllm" | "live"
+  source: "example" | "benchmark" | "vllm" | "live" | "trace"
+  trace?: { report: TraceReport; trial: TraceTrial; paired: TraceTrial; profile: TraceTrial }
   label: string
   scope: string
   benchmarkId?: string
+  outcome?: "passed" | "failed" | "capped" | "ungraded"
   framework?: string | null
   model?: string | null
   config: Record<string, string | number | boolean | null>

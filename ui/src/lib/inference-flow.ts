@@ -12,7 +12,7 @@ export const exampleFlow: FlowSnapshot = {
     chunkedPrefill: true, prefixCaching: true, gpuMemoryUtilization: 0.9, temperature: 0.7, topP: 0.95 },
   layout: { layers: 32, kvHeads: 8, headDim: 128, bytes: 2, blockSize: 16 },
   inputTokens: 2048, cachedTokens: 512, outputTokens: 64,
-  elapsedMs: 1476, ttftMs: 216, queueMs: 72, serverTtftMs: 136, prefillMs: 132, decodeMs: 1256, tpotMs: 20,
+  elapsedMs: 1476, ttftMs: 216, queueMs: 4, serverTtftMs: 136, prefillMs: 132, decodeMs: 1256, tpotMs: 20,
   serverMeanItlMs: 1256 / 63, serverTokensPerSecond: 64 / 1.392, maxTextGapMs: 34, textChunks: 64, lastTextMs: 1472,
   metrics: { running: 24, waiting: 4, batchSize: 24, kvCachePct: 78, prefixCacheHitPct: 35 },
 }
@@ -66,6 +66,9 @@ export type Finding = { id: NodeId; title: string; test: string }
 // attribute a separately imported kernel to the latency of a particular request.
 export function inspectFlow(s: FlowSnapshot): Finding {
   const m = s.metrics
+  if (s.outcome === "failed" || s.outcome === "capped")
+    return { id: "stream", title: s.outcome === "capped" ? "Output limit reached" : "Answer mismatch",
+      test: "Review this case in results. Recheck the expected answer and output limit before accepting a latency improvement." }
   if (m?.preemptions && m.preemptions > 0)
     return { id: "kv", title: fmt(m.preemptions) + " preemptions in the sample interval",
       test: "Repeat at lower concurrency. Compare preemptions, KV occupancy and time to first token." }
@@ -76,6 +79,14 @@ export function inspectFlow(s: FlowSnapshot): Finding {
     return { id: "queue", title: fmt(s.queueMs, " ms") + " server wait · " + fmt(s.ttftMs, " ms") + " client TTFT",
       test: "Lower concurrency one step. Compare queue time and throughput on the same requests." }
   const t = clientTime(s)
+  if (s.trace && t) {
+    const { trial, paired } = s.trace
+    if (!trial.sameTokens || !paired.sameTokens) return { id: "stream", title: "Token IDs differ from the reference.",
+      test: "Compare the outputs before drawing conclusions about speed." }
+    return { id: t.fraction >= .5 ? "prefill" : "decode",
+      title: fmt(100 * (1 - t.fraction), "%") + " of host time after the first token",
+      test: "Switch KV cache on and off at the same step. Compare the input positions processed and the time per pass." }
+  }
   if (t && s.outputTokens != null && s.outputTokens <= 1)
     return { id: "stream", title: fmt(s.outputTokens) + (s.outputTokens === 1 ? " output token" : " output tokens"),
       test: "This response cannot show a per-token interval. Use a longer output to measure sustained generation." }
@@ -91,6 +102,11 @@ export function inspectFlow(s: FlowSnapshot): Finding {
     test: "Check SM activity and DRAM together. Collect a kernel profile under the same workload." }
   if (s.source === "live") return { id: "queue", title: "Service sample",
     test: "Compare consecutive samples under a steady load. Look for sustained waiting or rising latency." }
+  if (s.prefillMs != null || s.decodeMs != null || s.serverTtftMs != null) {
+    const decode = s.decodeMs != null && (s.prefillMs == null || s.decodeMs > s.prefillMs)
+    return { id: decode ? "decode" : "prefill", title: "Server timing available",
+      test: "Compare the same case across targets. Stream responses to also measure when the client receives the first token." }
+  }
   return { id: "stream", title: "No first-token breakdown",
     test: "Capture a streamed request with a first-token timestamp to separate startup from generation." }
 }

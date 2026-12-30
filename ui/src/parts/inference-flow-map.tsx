@@ -9,6 +9,7 @@ import type { FlowSnapshot } from "@/lib/inference-flow-types"
 import { type Kernel, parseNsight } from "@/lib/nsight"
 import { exampleCsv } from "@/lib/nsight-example"
 import { FlowDetails, useKvSizing } from "./inference-flow-details"
+import { PassBars } from "./inference-trace-detail"
 import { PlanWithTeam } from "./team-launch"
 import "@/styles/inference-flow.css"
 
@@ -28,6 +29,13 @@ function Timing({ s, select }: { s: FlowSnapshot; select: (id: NodeId) => void }
         <span>End to end · P95 {fmt(m.e2eP95Ms, " ms")}</span></>}
     <span className="text-muted-foreground">Sampled metrics · No per-request timeline</span>
   </div>
+  if (!t && (s.serverTtftMs != null || s.prefillMs != null || s.decodeMs != null))
+    return <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs">
+      <button className="flow-key focus-ring" onClick={() => select("prefill")}>Server TTFT <strong>{fmt(s.serverTtftMs, " ms")}</strong></button>
+      <button className="flow-key flow-tail focus-ring" onClick={() => select("decode")}>Server mean ITL <strong>{fmt(s.serverMeanItlMs, " ms")}</strong></button>
+      <span className="text-muted-foreground">Client TTFT unavailable{s.config.Streaming === false && " · Streaming off"}</span>
+      <span className="ml-auto">Client total <strong>{fmt(s.elapsedMs, " ms")}</strong></span>
+    </div>
   return <div className="grid gap-2 text-xs">
     <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
       <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
@@ -35,7 +43,7 @@ function Timing({ s, select }: { s: FlowSnapshot; select: (id: NodeId) => void }
         {t && <button className="flow-key flow-tail focus-ring" onClick={() => select("decode")}>After first <strong>{fmt(t.after, " ms")}</strong></button>}
         <span className="text-muted-foreground">TPOT · {fmt(s.tpotMs, " ms")}</span>
       </div>
-      <span>Client total <strong>{fmt(s.elapsedMs, " ms")}</strong></span>
+      <span>{s.trace ? "Host total" : "Client total"} <strong>{fmt(s.elapsedMs, " ms")}</strong></span>
     </div>
     {t ? <div className="flex h-2 overflow-hidden rounded-xs bg-muted" aria-hidden>
       <div style={{ width: t.fraction * 100 + "%", background: "var(--flow-fill)" }} />
@@ -89,7 +97,7 @@ function Replay({ step, s, playing, play, seek }: {
   const count = s.outputTokens!
   const last = count + 3
   const emitted = Math.min(count, Math.max(0, step - 2))
-  const label = step === 0 ? "Tokenize" : step === 1 ? "Queue" : step === 2 ? "Prefill" : step === 3 ? "First token" :
+  const label = step === 0 ? "Tokenize" : step === 1 ? s.trace ? "Transfer" : "Queue" : step === 2 ? "Prefill" : step === 3 ? "First token" :
     step === last ? "Complete" : "Decode"
   const prompt = s.inputTokens
   const inputBars = Math.min(40, prompt ?? 0)
@@ -107,7 +115,7 @@ function Replay({ step, s, playing, play, seek }: {
       <ArrowRight className="size-4 self-end text-muted-foreground" />
       <div>
         <span>Output · {fmt(emitted)} / {fmt(count)}{step === 3 && " · from prefill"}</span>
-        <svg viewBox="0 0 640 12" preserveAspectRatio="none" aria-hidden>
+        <svg viewBox={"0 0 " + Math.max(20, outputBars) * 10 + " 12"} preserveAspectRatio="none" aria-hidden>
           {Array.from({ length: outputBars }, (_, i) => <rect key={i} x={10 * i} width="8" height="12" rx="1.5"
             fill="var(--flow-tail)" opacity={i < Math.ceil(emitted * outputBars / count) ? .9 : .16} />)}
         </svg>
@@ -121,7 +129,7 @@ function Replay({ step, s, playing, play, seek }: {
       <input aria-label="Flow step" type="range" min="0" max={last} value={step} aria-valuetext={label + " · " + fmt(emitted) + " emitted"} className="focus-ring"
         onChange={e => seek(Number(e.target.value))} />
       <span className="text-xs font-medium">{label}</span>
-      <span className="text-xs text-muted-foreground">Illustrative steps · scaled tokens</span>
+      <span className="text-xs text-muted-foreground">{s.trace ? "Recorded steps · playback scaled" : "Illustrative steps · scaled tokens"}</span>
     </div>
   </div>
 }
@@ -144,6 +152,8 @@ export function FlowMap({ s, profile }: { s: FlowSnapshot; profile: Kernel | nul
   const live = s.source === "live"
   const m = s.metrics ?? {}
   const sample = s.source === "example"
+  const trace = s.trace
+  const kvBytes = trace?.trial.kvBytes[emitted - 1] ?? 0
   const kernel = profile ?? (sample ? (current === "prefill" ? prefill : current === "decode" ? decode : null) : null)
   const sizing = useKvSizing(s, emitted)
   const { estimate } = sizing
@@ -152,7 +162,7 @@ export function FlowMap({ s, profile }: { s: FlowSnapshot; profile: Kernel | nul
   function seek(n: number) {
     setPlaying(false)
     setStep(n)
-    choose(phase(n, count))
+    if (!(trace && (id === "layers" || id === "kv") && n >= 3 && n <= count + 2)) choose(phase(n, count))
   }
   function select(next: NodeId) {
     setPlaying(false)
@@ -160,7 +170,8 @@ export function FlowMap({ s, profile }: { s: FlowSnapshot; profile: Kernel | nul
     if (count) {
       if (next === "input") setStep(0)
       if (next === "queue") setStep(1)
-      if (next === "prefill") setStep(2)
+      if (next === "prefill") setStep(trace ? 3 : 2)
+      if (next === "layers" && trace && step < 3) setStep(3)
       if (next === "decode") setStep(Math.min(count + 2, Math.max(4, step)))
       if (next === "stream") setStep(count + 3)
     }
@@ -188,11 +199,11 @@ export function FlowMap({ s, profile }: { s: FlowSnapshot; profile: Kernel | nul
   })
   const nodes: Record<typeof stages[number], [string, ReactNode, string]> = {
     input: ["Tokenize", <TextCursorInput />, live ? fmt(m.inputTokensPerSecond, " tok/s") : fmt(s.inputTokens, " tok")],
-    queue: ["Schedule", <ListOrdered />, live ? m.queueP95Ms != null ? fmt(m.queueP95Ms, " ms P95") :
+    queue: trace ? ["Transfer", <ListOrdered />, fmt(trace.trial.transferMs, " ms")] : ["Schedule", <ListOrdered />, live ? m.queueP95Ms != null ? fmt(m.queueP95Ms, " ms P95") :
       m.queueMeanMs != null ? fmt(m.queueMeanMs, " ms avg") : fmt(m.waiting, " waiting") : fmt(s.queueMs, " ms")],
     prefill: ["Prefill", <Layers />, live ? fmt(m.prefillP95Ms, " ms P95") : fmt(s.prefillMs, " ms")],
     decode: ["Decode", <Repeat2 />, live ? fmt(m.decodeP95Ms, " ms P95") : fmt(s.decodeMs, " ms")],
-    stream: ["Stream", <Waves />, live ? fmt(m.outputTokensPerSecond, " tok/s") : fmt(s.outputTokens, " tok")],
+    stream: [trace || s.config.Streaming === false ? "Output" : "Stream", <Waves />, live ? fmt(m.outputTokensPerSecond, " tok/s") : fmt(s.outputTokens, " tok")],
   }
   const counters = kernel?.counters
   const gpu = s.gpu
@@ -203,11 +214,12 @@ export function FlowMap({ s, profile }: { s: FlowSnapshot; profile: Kernel | nul
     sm: ["SM & Tensor", kernel ? kernel.sm : gpu?.smActive, kernel ? "SM peak" : "active"],
   }
   const spec = gpu?.architecture?.profile
+  const limits = trace?.report.device
   const fallback = {
-    dram: fmt(gpu?.usedMemoryMiB != null ? gpu.usedMemoryMiB / 1024 : null, " GiB used"),
-    l2: fmt(spec?.l2MB, " MB capacity"),
-    l1: fmt(spec?.sharedKB, " KB shared / SM"),
-    sm: fmt(gpu?.utilization, "% GPU busy"),
+    dram: trace ? size(trace.trial.peakBytes) + " peak" : fmt(gpu?.usedMemoryMiB != null ? gpu.usedMemoryMiB / 1024 : null, " GiB used"),
+    l2: limits ? size(limits.l2Bytes) + " capacity" : fmt(spec?.l2MB, " MB capacity"),
+    l1: limits ? size(limits.sharedBytesPerSM) + " shared / SM" : fmt(spec?.sharedKB, " KB shared / SM"),
+    sm: trace ? fmt(trace.report.sms, " SMs") : fmt(gpu?.utilization, "% GPU busy"),
   }
   return <div ref={shell} className="flow-shell tabular-nums">
     <div className="flow-board min-w-0">
@@ -221,6 +233,7 @@ export function FlowMap({ s, profile }: { s: FlowSnapshot; profile: Kernel | nul
         </button>
       </div>
       <Timing s={s} select={select} />
+      {trace && <PassBars trace={trace} emitted={emitted} seek={seek} />}
       <div className="flow-system" role="group" aria-label="Inference pipeline">
         <div className="flow-stages">
           {stages.map(key => {
@@ -241,12 +254,13 @@ export function FlowMap({ s, profile }: { s: FlowSnapshot; profile: Kernel | nul
         <div className="flow-runtime">
           <button className="flow-node focus-ring" {...props("kv")}>
             <strong>KV cache <span>{m.kvCachePct != null && percent(m.kvCachePct) + " used"}</span></strong>
-            <Blocks fill={m.kvCachePct} />
-            <span>{estimate ? (adjusted ? "What if · " : "Est. ") + fmt(estimate.blocks) + " blocks · " + size(estimate.payload)
+            <Blocks fill={trace ? trace.trial.cache ? kvBytes * 100 / trace.trial.kvBytes[count - 1] : 0 : m.kvCachePct} />
+            <span>{trace ? trace.trial.cache ? size(kvBytes) + " / " + size(trace.trial.kvBytes[count - 1]) + " final" : "Off · recompute context"
+              : estimate ? (adjusted ? "What if · " : "Est. ") + fmt(estimate.blocks) + " blocks · " + size(estimate.payload)
               : m.prefixCacheHitPct != null ? percent(m.prefixCacheHitPct) + " prefix hit" : "Block allocation"}</span>
           </button>
           <button className="flow-node focus-ring" {...props("layers")}>
-            <strong>Decoder layers <span>{s.layout && "× " + s.layout.layers}</span></strong>
+            <strong>Decoder layers <span>{trace ? "× " + trace.report.layers : s.layout && "× " + s.layout.layers}</span></strong>
             <span className="flow-ops">QKV <ArrowRight /> Attention <ArrowRight /> MLP</span>
             <span>{[s.config.dtype, s.config.tensorParallel && "TP " + s.config.tensorParallel, s.config.pipelineParallel && "PP " + s.config.pipelineParallel].filter(Boolean).join(" · ") || "Projection & residuals"}</span>
           </button>
@@ -255,9 +269,9 @@ export function FlowMap({ s, profile }: { s: FlowSnapshot; profile: Kernel | nul
         <div className="flow-gpu">
           <div className="flex min-w-0 flex-wrap items-center justify-between gap-x-2 gap-y-0.5">
             <strong className="flex min-w-0 items-center gap-1.5"><Cpu className="size-4 shrink-0" />
-              {profile ? "Independent GPU profile" : gpu?.name || (sample ? "CUDA · simulated" : "CUDA reference path")}</strong>
+              {profile ? "Independent GPU profile" : trace ? trace.report.gpu + " · CUDA " + trace.report.cuda : gpu?.name || (sample ? "CUDA · simulated" : "CUDA reference path")}</strong>
             <span className="min-w-0 truncate text-xs text-muted-foreground" title={kernel?.name}>
-              {kernel ? kernel.name : gpu ? "Device sample" : "No kernel counters"}
+              {kernel ? kernel.name : trace ? "CUDA events · No kernel counters" : gpu ? "Device sample" : "No kernel counters"}
             </span>
           </div>
           <div className="flow-hardware">
@@ -297,7 +311,7 @@ export function FlowMap({ s, profile }: { s: FlowSnapshot; profile: Kernel | nul
         <span>— Unreported</span>
       </div>
     </div>
-    <FlowDetails s={s} id={id} kernel={kernel} sizing={sizing} configure={() => select("engine")}
+    <FlowDetails s={s} id={id} kernel={kernel} simulated={sample && !profile} sizing={sizing} configure={() => select("engine")}
       back={() => {
         const node = shell.current?.querySelector<HTMLButtonElement>('[data-node][aria-pressed="true"]')
         node?.focus({ preventScroll: true })

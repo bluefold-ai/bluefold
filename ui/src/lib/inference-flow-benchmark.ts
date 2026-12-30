@@ -30,7 +30,7 @@ export function benchmarkLevels(run: SavedBenchmark): number[] {
   return run.readingMethod ? [] : run.config.optimization?.levels ?? []
 }
 
-const outcomes = { passed: "matched", failed: "mismatch", capped: "output limit reached", ungraded: "ungraded" }
+export const outcomes = { passed: "matched", failed: "mismatch", capped: "output limit reached", ungraded: "ungraded" }
 
 export function benchmarkSnapshot(run: SavedBenchmark, pair: RequestPair, side: Side, index: number,
   attempt: number, level?: number): FlowSnapshot | null {
@@ -50,6 +50,7 @@ export function benchmarkSnapshot(run: SavedBenchmark, pair: RequestPair, side: 
   // Keep prompts, responses, errors, free-form server notes and connection details out of the flow.
   return {
     source: "benchmark",
+    outcome: answer.status,
     benchmarkId: run.stale ? undefined : run.id,
     label: (side === "before" ? "Baseline" : "Candidate") + " · Case " + (index + 1) + " · Attempt " + (attempt + 1),
     scope: "Single request · " + outcomes[answer.status] + " · Concurrency " + concurrency,

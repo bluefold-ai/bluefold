@@ -34,7 +34,7 @@ export function FlowChoicePicker<T>({ choices, label, rank, choose }: {
   </>
 }
 
-function LocalReport<T>({ name, label, accept, hint, limit, parse, onChange }: FileProps<T>) {
+export function LocalReport<T>({ name, label, accept, hint, limit, parse, onChange }: FileProps<T>) {
   const [choices, setChoices] = useState<FlowChoices<T>>()
   const [rank, setRank] = useState(0)
   const [problem, setProblem] = useState("")
@@ -77,8 +77,8 @@ function LocalReport<T>({ name, label, accept, hint, limit, parse, onChange }: F
       <DropzoneTrigger size="sm" loading={busy}><FileUp />{choices ? "Change " : "Open "}{name}</DropzoneTrigger>
     </Dropzone>
     {choices ? <>
-      <FlowChoicePicker label={label} choices={choices} rank={rank}
-        choose={next => { setRank(next); onChange(choices.pick(next)) }} />
+      {label && <FlowChoicePicker label={label} choices={choices} rank={rank}
+        choose={next => { setRank(next); onChange(choices.pick(next)) }} />}
       <Button variant="ghost" size="xs" aria-label={"Clear " + name} onClick={() => clear()}>Clear</Button>
       <span role="status">{choices.note}</span>
     </> : problem ? <span role="alert" className="text-destructive">{problem}</span>

@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { lazy, Suspense, useState } from "react"
 import { Activity, ArrowLeft } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { PageHeader } from "@/components/ui/page-header"
@@ -12,8 +12,10 @@ import { FlowImport, FlowProfile } from "@/parts/inference-flow-import"
 import { FlowMap } from "@/parts/inference-flow-map"
 import { at, go } from "@/route"
 
+const TraceSource = lazy(() => import("@/parts/inference-trace-source"))
+
 export default function InferenceFlow({ project, source }: { project: string | null; source?: string }) {
-  const mode = !source ? "example" : source === "live" || source === "vllm" ? source : "benchmark"
+  const mode = !source ? "example" : source === "live" || source === "vllm" || source === "trace" ? source : "benchmark"
   const [request, setRequest] = useState<FlowSnapshot | null>(() =>
     mode === "example" ? exampleFlow : mode === "live" ? getLiveFlow() : null)
   const [kernel, setKernel] = useState<Kernel | null>(null)
@@ -22,6 +24,7 @@ export default function InferenceFlow({ project, source }: { project: string | n
       <SegmentedControl value={mode} aria-label="Flow source" className="h-auto flex-wrap"
         onValueChange={key => key === "example" ? go("inference", "flow") : go("inference", "flow", key)}>
         <SegmentedControlItem value="example">Example</SegmentedControlItem>
+        <SegmentedControlItem value="trace">GPU trace</SegmentedControlItem>
         <SegmentedControlItem value="benchmark">Saved run</SegmentedControlItem>
         <SegmentedControlItem value="vllm">vLLM JSON</SegmentedControlItem>
         {mode === "live" && <SegmentedControlItem value="live">Snapshot</SegmentedControlItem>}
@@ -30,9 +33,11 @@ export default function InferenceFlow({ project, source }: { project: string | n
     </>} />
     {mode === "benchmark" && <FlowBenchmark project={project} id={source === "benchmark" ? undefined : source} onChange={setRequest} />}
     {mode === "vllm" && <FlowImport onChange={setRequest} />}
+    {mode === "trace" && <Suspense fallback={<p role="status">Loading GPU trace…</p>}><TraceSource onChange={setRequest} /></Suspense>}
     {mode === "live" && !request && <p>Snapshot expired. Reopen the live monitor, select a sample and choose View flow, then Open snapshot.</p>}
     {request && <>
-      <FlowMap key={JSON.stringify([request.label, request.scope, request.model])} s={request} profile={kernel} />
+      <FlowMap key={JSON.stringify(request.trace ? [request.label, request.inputTokens, request.outputTokens] :
+        [request.label, request.scope, request.model])} s={request} profile={kernel} />
       <div className="flex min-w-0 flex-wrap items-center justify-between gap-3">
         <FlowProfile onChange={setKernel} />
         <Button size="sm" variant="ghost" asChild><a href={at("inference")}><ArrowLeft />Inference</a></Button>

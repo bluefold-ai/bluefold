@@ -43,7 +43,8 @@ Open **Inference → Inference flow → Example**. Select **Prefill**, advance o
 
 | Evidence | How to inspect it |
 | --- | --- |
-| Individual request | Select **Saved run**, or open **Inference flow** on a benchmark result. Choose the target, load, case and attempt. **Plan with team** drafts a follow-up test for a current saved run. Review the goal before sending it. |
+| Recorded GPU execution | Open **GPU trace**. Choose the prompt length, trial and KV setting. Select a token and a decoder layer to see the work behind that step. The recording opens offline. |
+| Individual request | Select **Saved run**, or open **Inference flow** on a benchmark result. Choose the load, case and attempt. Select **Baseline** or **Candidate** in the comparison to inspect its timings. Check both answers before accepting a speedup. **Plan with team** drafts a follow-up test for a current saved run. Review the goal before sending it. |
 | Detailed serving benchmark | Open **vLLM JSON** and select a completed request, or choose **View flow** in the report analyzer. Try the [simulated file](../examples/inference/vllm-simulated.json). The longest completion appears first. The stream chart preserves the largest gap in each group of events. |
 | Running server | In **Live monitor**, choose **View flow**. Select a GPU, step back through samples or follow the latest poll. **Open snapshot** stops polling and carries one sample in memory until you leave the flow. |
 | Kernel or kernel group | Use **Open Nsight profile CSV** on the flow page. Choose a [Compute raw export or Systems kernel summary](kernel-profiling.md). The profile is independent of request timing. Systems totals cover multiple launches. |
@@ -53,6 +54,25 @@ Open **Inference → Inference flow → Example**. Select **Prefill**, advance o
 **Check memory pressure.** Select **KV cache**. Change the layer count, KV heads, head size, precision or block size to estimate one sequence. This local calculation assumes uniform full-attention layers. It counts K and V for each cached position, then rounds up to whole blocks. The latest sampled token enters KV on the next forward pass. Prefix sharing, sharding, replication, eviction and allocator overhead can change physical usage. The engine pool reading stays separate from this estimate.
 
 **Inspect the GPU.** Select device memory, L2, L1/TEX or the SMs. Compare bytes transferred at each boundary, sector hit rates, registers and shared memory per block when the [Nsight Compute counters](https://docs.nvidia.com/nsight-compute/ProfilingGuide/index.html) are available. The same data can cross several boundaries. Check the suggested experiment on a matched workload before attributing a delay to any one component.
+
+### Inspect one token on a T4
+
+Open **GPU trace**, choose **1,492 input tokens**, then click token 24. Use the arrow keys to step through tokens or decoder layers. Turn **KV off** and back on at the same position. The uncached pass processes 1,515 positions. With KV on, the model reuses 1,514 positions and processes one. Select **KV cache** to see the tensor payload, then **Device memory** to compare peak allocations. Temporary tensors also affect that peak.
+
+The [recording](../ui/src/lib/modal-t4-sample.json) uses Qwen2.5-1.5B-Instruct in FP16, batch size one and 24 greedy outputs. For each synthetic prompt the script warms both settings, alternates their order across four timed pairs and checks token IDs against the first uncached trial. Matching IDs establish repeatability on that prompt. Evaluate answer quality separately on graded examples.
+
+- **Median** compares full durations on the GPU host, from tokenization through final text decoding. This excludes model loading, the network and serving queues. The diagram shows the selected individual trial. The first token comes from prefill.
+- **Forward pass by token** compares CUDA event intervals for the model call and greedy selection. Gray bars show the opposite KV setting for the same trial. Dispatch gaps can contribute. Host arrival times include synchronization.
+- **Decoder layers** uses an additional instrumented run for each setting. Attention includes projections. Other time is block duration minus attention and MLP. Hooks add overhead, so this run stays out of the speed comparison.
+- **Device limits** come from the GPU runtime. Capacity and maximum thread counts do not measure cache hit rates or occupancy. For those, open an independent Nsight Compute profile.
+
+To repeat the [capture](../examples/inference/modal_flow.py), use a separate authenticated Python 3.12 environment with `modal==1.7.1`. Check your [Modal credits and rates](https://modal.com/pricing) first. This command starts a temporary T4 job and consumes compute credits.
+
+```sh
+python examples/inference/modal_flow.py t4.json --run-gpu
+```
+
+Choose **Open GPU trace JSON** and select the new file (up to 2 MiB). The reader validates the measurements locally. The script saves configuration, timing, memory and equality checks. It omits prompts, responses and token IDs.
 
 ## Monitor a running server
 

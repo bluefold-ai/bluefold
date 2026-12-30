@@ -5,6 +5,9 @@ import { Input } from "@/components/ui/input"
 import { fmt, kernelSignal, kvEstimate, size, type NodeId } from "@/lib/inference-flow"
 import type { FlowSnapshot } from "@/lib/inference-flow-types"
 import { bandwidth, type Kernel } from "@/lib/nsight"
+import { GpuDrilldown } from "./inference-gpu-detail"
+import { StageDrilldown } from "./inference-stage-detail"
+import { LayerDrilldown, traceDetails } from "./inference-trace-detail"
 
 type Field = [string, ReactNode]
 function Fields({ rows }: { rows: Field[] }) {
@@ -72,6 +75,8 @@ function details(id: NodeId, s: FlowSnapshot, k: Kernel | null): Details {
   const m = s.metrics ?? {}
   const g = s.gpu
   const spec = g?.architecture?.profile
+  const trace = k ? undefined : s.trace
+  const limits = trace?.report.device
   const live = s.source === "live"
   const time = (name: string, value: number | undefined | null, key: string): Field =>
     live ? [name + " · P95", ms(m[key + "P95Ms"])] : [name, ms(value)]
@@ -110,11 +115,12 @@ function details(id: NodeId, s: FlowSnapshot, k: Kernel | null): Details {
     case "prefill": return {
       title: "Prefill & first token",
       body: "The model processes uncached prompt positions and stores keys and values. Sampling from the final logits can produce the first token.",
-      rows: [time("Prefill", s.prefillMs, "prefill"), time("Time to first token", s.ttftMs, "ttft"),
+      rows: [time("Prefill", s.prefillMs, "prefill"), time(live ? "Time to first token" : "Client TTFT", s.ttftMs, "ttft"),
+        ...(s.serverTtftMs != null ? [["Server TTFT", ms(s.serverTtftMs)] as Field] : []),
         ...(live ? [["Input rate", rate(m.inputTokensPerSecond)]] as Field[] :
           [["Prompt tokens", fmt(s.inputTokens)], ["Cached prefix", fmt(s.cachedTokens)], ["New positions", fmt(s.inputTokens != null && s.cachedTokens != null ? s.inputTokens - s.cachedTokens : null)]] as Field[]),
         ["Prefix hit rate · engine", pct(m.prefixCacheHitPct)]],
-      next: "TTFT also includes queueing and delivery. Collect server prefill time and compare cold and warm prefixes.",
+      next: "Client TTFT also includes queueing and delivery. Compare cold and warm prefixes under the same load.",
     }
     case "decode": return {
       title: "Autoregressive decode",
@@ -126,7 +132,13 @@ function details(id: NodeId, s: FlowSnapshot, k: Kernel | null): Details {
       next: live ? "Compare the same load across windows. Percentiles can describe different requests." :
         "Mean TPOT divides client time after the first token by remaining output tokens. Hold output length fixed and vary batch size.",
     }
-    case "stream": return {
+    case "stream": return s.config.Streaming === false ? {
+      title: "Non-streaming output",
+      body: "The client received a single response. The server can still report when it generated the first token.",
+      rows: [["Client elapsed", ms(s.elapsedMs)], ["Server TTFT", ms(s.serverTtftMs)], ["Server mean ITL", ms(s.serverMeanItlMs)],
+        ["Output tokens", fmt(s.outputTokens)], ["Output limit", s.config["Output limit"]]],
+      next: "Open results to compare the response with its expected answer. Enable streaming in an optimization run to inspect delivery.",
+    } : {
       title: "Sampling & delivery",
       body: "Logits become token IDs. Detokenization and buffering turn them into text chunks before they reach the client. A chunk can contain several tokens.",
       rows: live ? [time("End to end", null, "e2e"), ["Mean request", ms(m.requestMeanMs)], ["Output rate", rate(m.outputTokensPerSecond)], ["Failures / s", fmt(m.failedPerSecond)]]
@@ -150,7 +162,11 @@ function details(id: NodeId, s: FlowSnapshot, k: Kernel | null): Details {
     case "sm": return {
       title: "SM execution",
       body: "Streaming multiprocessors schedule warps. Thread registers hold operands and accumulators. Eligible matrix operations can run on Tensor Cores.",
-      rows: [["GPU utilization", pct(g?.utilization)], ["SM count · device", fmt(spec?.units)], ["SM active · device", pct(g?.smActive)], ["Tensor active · device", pct(g?.tensorActive)],
+      rows: [["GPU utilization", pct(g?.utilization)], ["SM count · device", fmt(trace?.report.sms ?? spec?.units)],
+        ...(limits ? [["Compute capability", limits.compute], ["Registers / SM", fmt(limits.registersPerSM)],
+          ["Max threads / SM", fmt(limits.threadsPerSM)], ["Warp size", fmt(limits.warpSize, " threads")],
+          ["Max warps / SM", fmt(limits.threadsPerSM / limits.warpSize)]] as Field[] : []),
+        ["SM active · device", pct(g?.smActive)], ["Tensor active · device", pct(g?.tensorActive)],
         ["SM occupancy · device", pct(g?.smOccupancy)], ["SM clock", fmt(g?.smClockMHz, " MHz")], ["Power", fmt(g?.powerWatts, " W")],
         ["SM throughput · kernel", pct(k?.sm)], ["Occupancy · kernel", pct(k?.occupancy)],
         ["Registers / thread", fmt(k?.counters?.registers)], ["Threads / block", fmt(k?.counters?.threads)],
@@ -162,11 +178,14 @@ function details(id: NodeId, s: FlowSnapshot, k: Kernel | null): Details {
       const boundary = id === "dram" ? "DRAM" : id === "l2" ? "L2" : "L1/TEX"
       const counter = k?.counters?.memory[boundary]
       const rows: Field[] = id === "dram" ? [
-        ["Used · device", fmt(g?.usedMemoryMiB, " MiB")], ["Capacity · device", fmt(g?.totalMemoryMiB, " MiB")],
+        trace ? ["PyTorch peak", size(trace.trial.peakBytes)] : ["Used · device", fmt(g?.usedMemoryMiB, " MiB")],
+        ["Capacity · device", trace ? size(trace.report.memoryBytes) : fmt(g?.totalMemoryMiB, " MiB")],
         ["DRAM active · device", pct(g?.dramActive)], ["Peak · catalog", fmt(spec?.bandwidthGBs, " GB/s")],
         ["DRAM throughput · kernel", pct(k?.dram)],
         ["Reads · kernel", size(k?.counters?.dramReadBytes)], ["Writes · kernel", size(k?.counters?.dramWriteBytes)],
-      ] : [id === "l2" ? ["L2 · catalog", fmt(spec?.l2MB, " MB")] : ["Shared / SM · catalog", fmt(spec?.sharedKB, " KB")],
+      ] : [id === "l2" ? limits ? ["L2 capacity", size(limits.l2Bytes)] : ["L2 · catalog", fmt(spec?.l2MB, " MB")]
+        : limits ? ["Shared / SM", size(limits.sharedBytesPerSM)] : ["Shared / SM · catalog", fmt(spec?.sharedKB, " KB")],
+        ...(id === "l1" && limits ? [["Default limit / block", size(limits.sharedBytesPerBlock)] as Field] : []),
         ["Sector hit rate · kernel", pct(counter?.hit)]]
       return {
         title: id === "dram" ? "Device memory" : id === "l2" ? "L2 cache" : "L1/TEX & shared memory",
@@ -181,10 +200,10 @@ function details(id: NodeId, s: FlowSnapshot, k: Kernel | null): Details {
   }
 }
 
-export function FlowDetails({ id, s, kernel, sizing, configure, back }: {
-  id: NodeId; s: FlowSnapshot; kernel: Kernel | null; sizing: Sizing; configure: () => void; back: () => void
+export function FlowDetails({ id, s, kernel, simulated, sizing, configure, back }: {
+  id: NodeId; s: FlowSnapshot; kernel: Kernel | null; simulated: boolean; sizing: Sizing; configure: () => void; back: () => void
 }) {
-  const d = details(id, s, kernel)
+  const d = (s.trace && traceDetails(id, s.trace, sizing.emitted)) ?? details(id, s, kernel)
   return <aside className="flow-details min-w-0 text-xs outline-none" aria-label="Stage details" tabIndex={-1}>
     <div className="grid content-start gap-3" key={id}>
       <div className="flex flex-wrap items-center justify-between gap-1">
@@ -198,8 +217,14 @@ export function FlowDetails({ id, s, kernel, sizing, configure, back }: {
         <Fields rows={kernel.instances != null ? [["Launches", fmt(kernel.instances)], ["Total time", fmt(kernel.durationNs, " ns")]]
           : [["Launch time", fmt(kernel.durationNs, " ns")]]} />
       </div>}
-      {id === "kv" && <Estimate {...sizing} />}
-      {d.next && <div className="grid gap-1 border-t pt-3"><strong className="font-semibold">What to check</strong><p>{d.next}</p></div>}
+      {(id === "dram" || id === "l2" || id === "l1" || id === "sm") &&
+        <GpuDrilldown id={id} s={s} kernel={kernel} simulated={simulated} />}
+      {!s.trace && (id === "input" || id === "queue" || id === "prefill" || id === "decode" || id === "stream" && s.config.Streaming !== false) &&
+        <StageDrilldown id={id} s={s} />}
+      <LayerDrilldown id={id} trace={s.trace} emitted={sizing.emitted} />
+      {id === "kv" && !s.trace && <Estimate {...sizing} />}
+      {d.next && <div className="grid gap-1 border-t pt-3"><strong className="font-semibold">
+        {s.trace && (id === "prefill" || id === "decode") ? "Timing method" : "What to check"}</strong><p>{d.next}</p></div>}
       {id !== "engine" && <Button size="sm" variant="outline" className="justify-self-start" onClick={configure}>
         <SlidersHorizontal />View configuration</Button>}
     </div>
