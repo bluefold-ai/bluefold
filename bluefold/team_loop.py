@@ -2,7 +2,6 @@
 
 import json
 import time
-from statistics import median
 
 from . import projects, team_git, team_runtime
 from .diagnosis import TEXT, _object
@@ -202,8 +201,10 @@ class _Experiment:
         with transaction(self.session["project"], self.session["id"], recover=False) as active:
             row = member(active, self.row["id"])
             for item in self.results:
+                # A confirmed lesson gets the numbers of the fresh runs, not the lucky one of the search.
+                baseline, candidate = (self.middle("baseline"), self.middle("candidate")) if winner is item else (self.base, item)
                 comparison = dict(stamp=self.plan["stamp"], at=now(), command=self.config["command"], metric=self.metric,
-                                  baseline=self.base, candidate=item, before=self.setting["value"], after=item["setting"],
+                                  baseline=baseline, candidate=candidate, before=self.setting["value"], after=item["setting"],
                                   setting=self.setting["name"], verdict=item["verdict"], confirmed=winner is item)
                 remember(active, row, comparison)
 
@@ -246,6 +247,9 @@ class _Experiment:
                 and not any(verdict(self.metric, self.base, c) == "regression" for c in candidates)
                 and all(verdict(self.metric, b, c) == "improved" for b in baselines for c in candidates))
 
+    def middle(self, side):
+        return sorted(self.fresh[side], key=lambda run: run["value"])[REPEATS // 2]
+
 
 def report(loop):
     """A reviewable follow-up summary. No command, case identifier, shell output or agent text."""
@@ -266,8 +270,7 @@ def run(session, row, task, check):
         winner, reason = trial.execute()
         trial.check()
         if winner:
-            baseline, score = (median(run["value"] for run in trial.fresh[side]) for side in ("baseline", "candidate"))
-            trial.loop["winner"] = dict(value=winner["setting"], score=score, baseline=baseline,
+            trial.loop["winner"] = dict(value=winner["setting"], score=trial.middle("candidate")["value"], baseline=trial.middle("baseline")["value"],
                                         stamp=digest([task.id, trial.plan["stamp"], winner["setting"]]))
         trial.loop.update(state="verified" if winner else "inconclusive", reason=reason)
         return dict(code=0, output=reason), reason

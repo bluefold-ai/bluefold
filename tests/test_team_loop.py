@@ -156,6 +156,9 @@ sed 1d "$file" > "$file.next" && mv "$file.next" "$file" """
     loop = console.status()["loop"]
     assert len(loop["runs"]) == runs and loop["state"] == ("verified" if winner else "inconclusive"), loop
     assert (loop["winner"] and (loop["winner"]["baseline"], loop["winner"]["score"])) == winner
+    lesson, = team_memory.team_memory(console.project, "agent")
+    assert lesson["result"] == ("improved" if winner else "inconclusive")
+    assert ("102 → 95" if winner else "100 → 90") in lesson["detail"]
 
 
 def test_time_budget_stops_a_command_and_cleans_up(console):  # noqa: F811

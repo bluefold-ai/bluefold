@@ -192,6 +192,15 @@ def test_a_candidate_does_not_end_the_search(original, trainer):
     assert "run-0003 is the strongest candidate. 2 more practice answers right and none lost." in session["outcome"]
 
 
+def test_suggested_changes_also_go_on_after_a_candidate(original, trainer):
+    trainer("i < 28")
+    run_loop(**request(setting="auto", values=None))
+    session, = api.improvements(".")
+    assert [r["result"]["status"] for r in session["rounds"]] == ["candidate"] * 3 and session["best"] is None
+    assert len({json.dumps(r["changed"]) for r in session["rounds"]}) == 3
+    assert session["loop"]["candidate"] == "run-0002" and "trial limit" in session["outcome"]  # the first of equals
+
+
 def test_missing_hardware_stops_before_scheduling(original):
     options = request(goal="memory")
     preview = api.training_loop_preview(**options)
