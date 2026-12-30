@@ -41,6 +41,7 @@ export function HomeComposer({ input, workspace, project, runs, panel, task, dis
   const [dismissed, dismiss] = useState(false)
   const [recall, setRecall] = useState(0)
   const [caret, setCaret] = useState(0)
+  const [placement, setPlacement] = useState<{ position: number }>()
   const composing = useRef(false)
   const context = !pending && !dismissed && !manual && /(?:^|\s)@([^\s@]*)$/.exec(question.slice(0, caret))
   const actions = !pending && !dismissed && (manual || /^\/[a-z]*$/i.test(question))
@@ -56,12 +57,14 @@ export function HomeComposer({ input, workspace, project, runs, panel, task, dis
   function apply(text: string, target?: Source, position = text.length) {
     close()
     setRecall(0)
-    if (!choose(target, text)) return
-    requestAnimationFrame(() => {
-      input.current?.focus({ preventScroll: true })
-      input.current?.setSelectionRange(position, position)
-    })
+    if (choose(target, text)) setPlacement({ position })
   }
+  // Place the caret as React commits the draft, before the next selection or paste.
+  useLayoutEffect(() => {
+    if (!placement) return
+    input.current?.focus({ preventScroll: true })
+    input.current?.setSelectionRange(placement.position, placement.position)
+  }, [input, placement])
   const options = context ? saved.filter(s => (s.label + " " + s.source).toLowerCase().includes(query)).slice(0, 32)
     .map(s => ({ label: s.label, hint: s.source === "training" ? "Training" : "Inference", icon: Paperclip,
       use: () => {
