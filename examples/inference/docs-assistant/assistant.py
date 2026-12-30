@@ -26,15 +26,21 @@ FREQUENCY = Counter(term for words in ENTRIES.values() for term in words)
 IDF = {term: math.log(len(ENTRIES) / count) for term, count in FREQUENCY.items()}
 
 
-def lookup(question):
+def best_match(question):
     """Rank CLI help by shared terms. Break ties in catalog order."""
     query = terms(question)
-    best, score = "", 0
+    best, score, second = "", 0, 0
     for line, words in ENTRIES.items():
         weight = sum(IDF[term] for term in sorted(query & words))
         if weight > score:
-            best, score = line, weight
-    return best
+            best, score, second = line, weight, score
+        elif weight > second:
+            second = weight
+    return best, round(score - second, 6)
+
+
+def lookup(question):
+    return best_match(question)[0]
 
 
 def request(question, variant):

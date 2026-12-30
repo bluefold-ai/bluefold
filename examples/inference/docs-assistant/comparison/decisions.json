@@ -1,0 +1,307 @@
+{
+  "model": "gpt-6.3-astra",
+  "effort": "medium",
+  "limit": 180,
+  "study": "abf2ef868e630d26a1fe07bdb38d40a8f9179a44c74f2eb9ad7845a976381f9d",
+  "cli": "codex-cli 0.180.0",
+  "preparation": {
+    "shared_seconds": 0.01,
+    "yoomi_seconds": 0.089
+  },
+  "runs": [
+    {
+      "arm": "A",
+      "seconds": 16.136,
+      "usage": {
+        "input_tokens": 41531,
+        "cached_input_tokens": 26960,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 539,
+        "reasoning_output_tokens": 0
+      },
+      "shell_calls": 2,
+      "answer": {
+        "policy": "0.5",
+        "calls": 1,
+        "ever_failed": [
+          "CLI-05",
+          "CLI-08",
+          "CLI-11",
+          "NEW-01",
+          "NEW-05",
+          "NEW-07",
+          "NEW-09",
+          "NEW-12",
+          "NEW-13",
+          "NEW-14",
+          "NEW-16",
+          "NEW-17",
+          "NEW-20",
+          "FRESH-01",
+          "FRESH-03",
+          "FRESH-06",
+          "FRESH-08",
+          "FRESH-10",
+          "FRESH-17",
+          "FRESH-18",
+          "FRESH-20",
+          "FRESH-21",
+          "FRESH-23",
+          "FRESH-24"
+        ],
+        "retrieval_disagreements": [
+          "NEW-05"
+        ],
+        "lookup_errors": [
+          "NEW-12"
+        ],
+        "explicit_errors": []
+      }
+    },
+    {
+      "arm": "B",
+      "seconds": 15.727,
+      "usage": {
+        "input_tokens": 42316,
+        "cached_input_tokens": 27539,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 524,
+        "reasoning_output_tokens": 0
+      },
+      "shell_calls": 2,
+      "answer": {
+        "policy": "0.5",
+        "calls": 1,
+        "ever_failed": [
+          "CLI-05",
+          "CLI-08",
+          "CLI-11",
+          "FRESH-01",
+          "FRESH-03",
+          "FRESH-06",
+          "FRESH-08",
+          "FRESH-10",
+          "FRESH-17",
+          "FRESH-18",
+          "FRESH-20",
+          "FRESH-21",
+          "FRESH-23",
+          "FRESH-24",
+          "NEW-01",
+          "NEW-05",
+          "NEW-07",
+          "NEW-09",
+          "NEW-12",
+          "NEW-13",
+          "NEW-14",
+          "NEW-16",
+          "NEW-17",
+          "NEW-20"
+        ],
+        "retrieval_disagreements": [
+          "NEW-05"
+        ],
+        "lookup_errors": [
+          "NEW-12"
+        ],
+        "explicit_errors": []
+      }
+    },
+    {
+      "arm": "B",
+      "seconds": 15.308,
+      "usage": {
+        "input_tokens": 41565,
+        "cached_input_tokens": 27214,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 534,
+        "reasoning_output_tokens": 0
+      },
+      "shell_calls": 2,
+      "answer": {
+        "policy": "0.5",
+        "calls": 1,
+        "ever_failed": [
+          "CLI-05",
+          "CLI-08",
+          "CLI-11",
+          "NEW-01",
+          "NEW-05",
+          "NEW-07",
+          "NEW-09",
+          "NEW-12",
+          "NEW-13",
+          "NEW-14",
+          "NEW-16",
+          "NEW-17",
+          "NEW-20",
+          "FRESH-01",
+          "FRESH-03",
+          "FRESH-06",
+          "FRESH-08",
+          "FRESH-10",
+          "FRESH-17",
+          "FRESH-18",
+          "FRESH-20",
+          "FRESH-21",
+          "FRESH-23",
+          "FRESH-24"
+        ],
+        "retrieval_disagreements": [
+          "NEW-05"
+        ],
+        "lookup_errors": [
+          "NEW-12"
+        ],
+        "explicit_errors": []
+      }
+    },
+    {
+      "arm": "A",
+      "seconds": 15.664,
+      "usage": {
+        "input_tokens": 41649,
+        "cached_input_tokens": 27080,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 516,
+        "reasoning_output_tokens": 0
+      },
+      "shell_calls": 2,
+      "answer": {
+        "policy": "0.5",
+        "calls": 1,
+        "ever_failed": [
+          "CLI-05",
+          "CLI-08",
+          "CLI-11",
+          "NEW-01",
+          "NEW-05",
+          "NEW-07",
+          "NEW-09",
+          "NEW-12",
+          "NEW-13",
+          "NEW-14",
+          "NEW-16",
+          "NEW-17",
+          "NEW-20",
+          "FRESH-01",
+          "FRESH-03",
+          "FRESH-06",
+          "FRESH-08",
+          "FRESH-10",
+          "FRESH-17",
+          "FRESH-18",
+          "FRESH-20",
+          "FRESH-21",
+          "FRESH-23",
+          "FRESH-24"
+        ],
+        "retrieval_disagreements": [
+          "NEW-05"
+        ],
+        "lookup_errors": [
+          "NEW-12"
+        ],
+        "explicit_errors": []
+      }
+    },
+    {
+      "arm": "A",
+      "seconds": 17.268,
+      "usage": {
+        "input_tokens": 41922,
+        "cached_input_tokens": 27129,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 615,
+        "reasoning_output_tokens": 0
+      },
+      "shell_calls": 2,
+      "answer": {
+        "policy": "0.5",
+        "calls": 1,
+        "ever_failed": [
+          "CLI-05",
+          "CLI-08",
+          "CLI-11",
+          "NEW-01",
+          "NEW-05",
+          "NEW-07",
+          "NEW-09",
+          "NEW-12",
+          "NEW-13",
+          "NEW-14",
+          "NEW-16",
+          "NEW-17",
+          "NEW-20",
+          "FRESH-01",
+          "FRESH-03",
+          "FRESH-06",
+          "FRESH-08",
+          "FRESH-10",
+          "FRESH-17",
+          "FRESH-18",
+          "FRESH-20",
+          "FRESH-21",
+          "FRESH-23",
+          "FRESH-24"
+        ],
+        "retrieval_disagreements": [
+          "NEW-05"
+        ],
+        "lookup_errors": [
+          "NEW-12"
+        ],
+        "explicit_errors": []
+      }
+    },
+    {
+      "arm": "B",
+      "seconds": 16.787,
+      "usage": {
+        "input_tokens": 42285,
+        "cached_input_tokens": 27545,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 532,
+        "reasoning_output_tokens": 0
+      },
+      "shell_calls": 2,
+      "answer": {
+        "policy": "0.5",
+        "calls": 1,
+        "ever_failed": [
+          "CLI-05",
+          "CLI-08",
+          "CLI-11",
+          "FRESH-01",
+          "FRESH-03",
+          "FRESH-06",
+          "FRESH-08",
+          "FRESH-10",
+          "FRESH-17",
+          "FRESH-18",
+          "FRESH-20",
+          "FRESH-21",
+          "FRESH-23",
+          "FRESH-24",
+          "NEW-01",
+          "NEW-05",
+          "NEW-07",
+          "NEW-09",
+          "NEW-12",
+          "NEW-13",
+          "NEW-14",
+          "NEW-16",
+          "NEW-17",
+          "NEW-20"
+        ],
+        "retrieval_disagreements": [
+          "NEW-05"
+        ],
+        "lookup_errors": [
+          "NEW-12"
+        ],
+        "explicit_errors": []
+      }
+    }
+  ]
+}
