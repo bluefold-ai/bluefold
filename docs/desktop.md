@@ -146,14 +146,20 @@ The [Research library](research.md) and [reading positions](research.md#read-a-p
 
 On **Home**, type a question directly in **Ask Yoomi**. On Windows, [restart with WSL 2](#train-with-wsl-2) first. For suggested questions, open **Post-training**, **Inference** or **Agent** with an empty chat. Try a simulated example or use **Add context** to select a training run or a recent completed benchmark from your project. To analyze recorded traces, open **Home → Agent** and select **Agent** under **Agent tools**.
 
+Type `/` to find a starter or `@` to attach a run or benchmark. For example, type `/lora` or `/benchmark` and press **Enter** to fill the editor with an editable question and a simulated example. Use **↑** and **↓** to browse, **Tab** or **Enter** to select, and **Esc** to dismiss. In an empty editor, **↑** recalls an earlier question from this chat. Attachments stay visible above your draft.
+
 To investigate a new question, type up to 500 characters in an empty chat without attachments and choose **Draft in Research**. Yoomi carries only the question into Research and leaves the public search terms blank. You decide when to search or contact an agent. If you’ve already opened Research, you can cancel before replacing an unsaved draft.
 
 1. Describe the decision you need to make. For example, ask “Which run kept the most previously correct answers?” or “Which concurrency level meets my latency target?”
-2. Press **Enter** to preview the request. **Shift+Enter** adds a line. Inspect the measurements and expand **Full request and available tools** to see the text that will be shared. Remove sensitive details from your question. Choose an agent and model, then approve and send. Your provider may charge for each turn.
+2. Press **Enter** to preview the request. **Shift+Enter** adds a line. Inspect the measurements and expand **Full request and available tools** to see the text that will be shared. Remove sensitive details from your question. Choose an agent and model, then approve and send. After checking the box, you can also press **⌘ Enter** or **Ctrl Enter** to send. **Esc** returns to editing. Your provider may charge for each turn.
 3. Check the agent’s interpretation against the local measurements. A lower training loss can coincide with worse validation results. A faster endpoint can lose a correct answer. If the agent selects a tool, Yoomi runs it locally after the reply. Choose **Ask about this result** to prepare a follow-up that includes its summary.
 4. Ask a follow-up or review a suggested change. To draft a recipe, include the exact model ID and chat template. For a concurrency test, review the proposed levels and select both endpoints in the benchmark editor. Saving a trial draft and starting a job each require a separate action.
 
-Home keeps up to 12 turns in memory while the page is open. Each new preview includes up to three previous turns and their local tool summaries. **New chat**, changing context, changing projects or leaving Home clears the conversation. Switching between Home views in the same project keeps the conversation. Use **Copy experiment brief** before leaving Home. [Agent usage](#usage) is recorded separately.
+While waiting, type another question and press **Enter** to queue it. Up to five follow-ups stay on this page. Edit or remove them at any time. After the reply, choose **Review** to preview a queued message with the latest results. Each one needs your approval. **Stop** interrupts the local command or stops Yoomi waiting for the provider. The provider may still process and bill the request. **Retry request** opens a fresh preview and keeps your follow-up drafts.
+
+Expand **Experiment & verification** under a reply to see the proposed change and copy the experiment brief. Use **Jump to latest** to return to the bottom of a long exchange.
+
+Home keeps up to 12 turns in memory while the page is open. Each new preview includes up to three previous turns and their local tool summaries. **New chat**, changing context, changing projects or leaving Home clears the conversation and its queue. Switching between Home views in the same project keeps the conversation. Use **Copy experiment brief** before leaving Home. [Agent usage](#usage) is recorded separately.
 
 ### Quick open
 

@@ -1,7 +1,10 @@
 """Consent, local tool boundaries and follow-ups from Ask Yoomi. No external provider."""
 
 import json
+from concurrent.futures import ThreadPoolExecutor
+from threading import Event
 from unittest.mock import Mock
+from uuid import uuid4
 
 import pytest
 
@@ -10,6 +13,7 @@ from bluefold import (
     api,
     benchmark_transport,
     diagnosis,
+    home_agent,
     platforms,
     training_trial,
 )
@@ -247,3 +251,93 @@ def test_native_windows_can_preview_but_cannot_send(agent, monkeypatch):
         api.ask_home_agent(**request)
     assert error.value.code == "not_supported"
     agent.assert_not_called()
+
+
+@pytest.mark.parametrize("bad", ["", "not-a-uuid", "a" * 36, 42, []])
+def test_invalid_request_ids_never_reach_provider(agent, bad):
+    for call in (api.home_agent_status, api.stop_home_agent):
+        with pytest.raises(Problem, match="UUID"):
+            call(bad)
+    with pytest.raises(Problem, match="UUID"):
+        api.ask_home_agent(**approve(), request_id=bad)
+    agent.assert_not_called()
+
+
+def test_stop_while_reviewed_snapshot_is_rechecked(agent, monkeypatch):
+    key, request = str(uuid4()), approve()
+    preview = home_agent.home_agent_preview
+
+    def slow_preview(*args):
+        assert api.home_agent_status(key) == {"state": "waiting"}
+        assert api.stop_home_agent(key) == {"cancelled": True}
+        return preview(*args)
+
+    monkeypatch.setattr(home_agent, "home_agent_preview", slow_preview)
+    with pytest.raises(Problem) as error:
+        api.ask_home_agent(**request, request_id=key)
+    assert error.value.code == "cancelled"
+    assert api.home_agent_status(key) == {"state": "closed"}
+    agent.assert_not_called()
+
+
+@pytest.mark.parametrize("late_answer", [False, True])
+def test_home_stop_is_scoped_and_blocks_late_tool_calls(agent, monkeypatch, late_answer):
+    key, other = str(uuid4()), str(uuid4())
+    first = approve(source="training", run="example")
+    entered, release = Event(), Event()
+    compare = Mock()
+    monkeypatch.setattr(home_agent, "_compare", compare)
+
+    def answer(selected, message, schema, *, check, **options):
+        assert "request_id" not in options  # Home never enables live steering.
+        if message == first["preview"]:
+            entered.set()
+            assert release.wait(10)
+            if not late_answer:
+                check()
+                pytest.fail("A cancelled provider must be interrupted by its check callback.")
+            return dict(answer=dict(**ADVICE, action=dict(name="compare_practice")))
+        check()
+        return agent.return_value
+
+    agent.side_effect = answer
+    with ThreadPoolExecutor(max_workers=1) as pool:
+        running = pool.submit(api.ask_home_agent, **first, request_id=key)
+        try:
+            assert entered.wait(10)
+            assert api.home_agent_status(key) == {"state": "agent"}
+            assert api.steering_status(key)["canSteer"] is False
+            with pytest.raises(Problem) as duplicate:
+                api.ask_home_agent(**first, request_id=key.upper())
+            assert duplicate.value.code == "busy"
+            assert api.stop_home_agent(other) == {"cancelled": False}
+            assert api.stop_home_agent(key) == {"cancelled": True}
+            assert api.stop_home_agent(key) == {"cancelled": False}
+            assert api.ask_home_agent(**approve(), request_id=other)["tool"] == "none"
+        finally:
+            release.set()
+        with pytest.raises(Problem) as error:
+            running.result(timeout=5)
+    assert error.value.code == "cancelled"
+    assert api.home_agent_status(key) == api.home_agent_status(other) == {"state": "closed"}
+    assert agent.call_count == 2
+    compare.assert_not_called()
+
+
+def test_tool_phase_and_cleanup_on_failure_and_success(agent, monkeypatch):
+    key = str(uuid4())
+    request = approve(source="training", run="example")
+    with pytest.raises(Problem, match="changed"):
+        api.ask_home_agent(**(request | dict(stamp="old")), request_id=key)
+    agent.assert_not_called()
+    assert api.stop_home_agent(key) == {"cancelled": False}
+
+    def compare():
+        assert api.home_agent_status(key) == {"state": "tool"}
+        return {"summary": "Compared"}
+
+    propose(agent, "compare_practice", {})
+    monkeypatch.setattr(home_agent, "_compare", compare)
+    assert api.ask_home_agent(**request, request_id=key)["result"] == {"summary": "Compared"}
+    assert api.home_agent_status(key) == {"state": "closed"}
+    assert api.stop_home_agent(key) == {"cancelled": False}

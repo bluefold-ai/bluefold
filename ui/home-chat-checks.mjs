@@ -65,6 +65,8 @@ print(json.dumps(dict(answer="Reviewed locally.", experiment="Change one setting
       assert.ok(await send.isDisabled() && !await approve.isChecked())
       await approve.check()
       await send.click()
+      await button("Stop response").waitFor({ state: "hidden" })
+      await button("Copy response").last().waitFor()
       await input.waitFor()
       assert.ok(calls.at(-1).approved && calls.at(-1).agent === "home_test")
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390)

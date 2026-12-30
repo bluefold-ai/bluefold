@@ -2,6 +2,8 @@
 
 import json
 import re
+import threading
+from contextlib import contextmanager
 
 from . import benchmark_optimization, diagnosis, flow_advisor, traces
 from .engine import Problem
@@ -215,27 +217,89 @@ def _invoke(name, args, data, run, project, question, models):
     raise Problem("The agent proposed invalid settings for this tool. Ask for a revised plan.", "agent_reply")
 
 
+# Only a phase is held while a turn is running. Home accepts exactly the reviewed
+# prompt, so these IDs are never registered for live agent steering.
+_lock = threading.Lock()
+_active = {}
+
+
+def _key(request_id):
+    if not isinstance(request_id, str) or not re.fullmatch(r"[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}", request_id, re.I):
+        raise Problem("Use a UUID for the Home request ID.")
+    return request_id.lower()
+
+
+@call
+def home_agent_status(request_id):
+    key = _key(request_id)
+    with _lock:
+        return dict(state=_active.get(key, "closed"))
+
+
+@call
+def stop_home_agent(request_id):
+    """Stop this local process or stop waiting for a server that may still charge for its work."""
+    key = _key(request_id)
+    with _lock:
+        if _active.get(key, "closed") == "closed":
+            return dict(cancelled=False)
+        _active[key] = "closed"
+        return dict(cancelled=True)
+
+
+@contextmanager
+def _track(request_id):
+    if request_id is None:
+        yield lambda state=None: None
+        return
+    key = _key(request_id)
+    with _lock:
+        if key in _active:
+            raise Problem("This Home request is already running.", "busy")
+        _active[key] = "waiting"
+
+    def progress(state=None):
+        with _lock:
+            if _active[key] == "closed":
+                raise Problem("Request stopped.", "cancelled")
+            if state:
+                _active[key] = state
+
+    try:
+        yield progress
+    finally:
+        # A stop accepted as a reply arrives also suppresses that reply.
+        with _lock:
+            stopped = _active.pop(key) == "closed"
+        if stopped:
+            raise Problem("Request stopped.", "cancelled") from None
+
+
 @call
 def ask_home_agent(question, stamp, preview, agent, source=None, run=None, project=None, history=None,
-                   model=None, effort=None, approved=False):
+                   model=None, effort=None, approved=False, request_id=None):
     """Run a structured agent turn. Only Yoomi dispatches validated, read-only tools."""
     if approved is not True:
         raise Problem("Review and approve the request before sending it.")
-    packet = home_agent_preview(question, source, run, project, history)
-    fields = ("answer", "experiment", "verification")
-    models = _requested_models(question, history)
-    actions = _actions(packet["tools"], models, packet["data"])
-    schema = diagnosis._object(**dict.fromkeys(fields, diagnosis.TEXT),
-                               action=dict(anyOf=actions) if len(actions) > 1 else actions[0])
-    reply = diagnosis._request(home(), packet, stamp, preview, agent, model, effort, schema, "analysis")
-    action = reply["action"]
-    if not isinstance(action, dict) or action.get("name") not in packet["tools"]:
-        raise Problem("The agent requested a tool outside this preview.", "agent_reply")
-    name = action["name"]
-    args = {k: v for k, v in action.items() if k != "name"}
-    try:
-        advice = {k: traces.field(reply[k], _TURN[k], k, multiline=True, optional=k != "answer") for k in fields}
-    except Problem as error:
-        raise Problem(f"Check the agent reply. {error}", "agent_reply") from None
-    result = _invoke(name, args, packet["data"], run, project, question, models)
-    return dict(**advice, tool=name, result=result)
+    with _track(request_id) as progress:
+        packet = home_agent_preview(question, source, run, project, history)
+        fields = ("answer", "experiment", "verification")
+        models = _requested_models(question, history)
+        actions = _actions(packet["tools"], models, packet["data"])
+        schema = diagnosis._object(**dict.fromkeys(fields, diagnosis.TEXT),
+                                   action=dict(anyOf=actions) if len(actions) > 1 else actions[0])
+        progress("agent")
+        reply = diagnosis._request(home(), packet, stamp, preview, agent, model, effort, schema, "analysis",
+                                   check=progress if request_id is not None else None)
+        action = reply["action"]
+        if not isinstance(action, dict) or action.get("name") not in packet["tools"]:
+            raise Problem("The agent requested a tool outside this preview.", "agent_reply")
+        name = action["name"]
+        args = {k: v for k, v in action.items() if k != "name"}
+        try:
+            advice = {k: traces.field(reply[k], _TURN[k], k, multiline=True, optional=k != "answer") for k in fields}
+        except Problem as error:
+            raise Problem(f"Check the agent reply. {error}", "agent_reply") from None
+        progress("tool" if name != "none" else None)
+        result = _invoke(name, args, packet["data"], run, project, question, models)
+        return dict(**advice, tool=name, result=result)

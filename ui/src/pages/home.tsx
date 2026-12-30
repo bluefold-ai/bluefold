@@ -170,7 +170,7 @@ const modules = [
 const columns = "grid min-w-0 grid-cols-1 gap-y-5 @2xl:grid-cols-2 @2xl:gap-x-10"
 
 function Modules({ workspace, panel }: { workspace: Workspace; panel?: string }) {
-  return <div role="group" aria-label="Shortcuts" className="grid grid-cols-2 gap-x-2 gap-y-1 @xl:grid-cols-4">
+  return <div role="group" aria-label="Shortcuts" data-home-extras className="grid grid-cols-2 gap-x-2 gap-y-1 @xl:grid-cols-4">
     {modules.map(({ id, title, icon: Icon }) => {
       const active = id === "research" ? panel === "research" : workspace === id && panel === "shortcuts"
       const target = id === "research" ? workspace : id
@@ -261,8 +261,9 @@ export function HomePage({ project, workspace, runs, research, visitedResearch, 
   const recent = !!project && prefs.showRecent
   const historyOpen = recent && panel === "recent"
   const expanded = panel === "shortcuts" || panel === "research" || historyOpen
-  return <div className={cn("@container mx-auto grid w-full max-w-workspace grid-cols-1 gap-5 motion-safe:transition-[padding-top] motion-safe:duration-200 motion-safe:ease-out",
-    !expanded && "pt-[clamp(0rem,calc(42dvh-10rem),22rem)] has-[[role=log]]:pt-0 has-[[data-review]]:pt-0")}>
+  return <div className={cn("@container mx-auto grid w-full max-w-workspace grid-cols-1 gap-5",
+    "has-[[data-conversation]]:[&_[data-home-extras]]:hidden",
+    !expanded && "pt-[clamp(0rem,calc(42dvh-10rem),22rem)] has-[[data-conversation]]:pt-0")}>
     <div className="mx-auto grid w-full max-w-[44rem] min-w-0 grid-cols-1 gap-3">
       {windows ? <header className="grid justify-items-center gap-2 text-center">
         <h1 className="text-2xl font-semibold">Yoomi for Windows</h1>
@@ -270,13 +271,13 @@ export function HomePage({ project, workspace, runs, research, visitedResearch, 
       </header> : <HomeChat workspace={workspace} project={project} runs={runs} research={research}
         panel={panel} visitedResearch={visitedResearch} />}
       <Modules workspace={workspace} panel={panel} />
-      {recent && <button type="button" aria-expanded={historyOpen} aria-controls={historyOpen ? "home-panel" : undefined}
+      {recent && <button data-home-extras type="button" aria-expanded={historyOpen} aria-controls={historyOpen ? "home-panel" : undefined}
         className="inline-flex min-h-8 items-center gap-2 justify-self-center rounded-md px-2 text-xm text-muted-foreground focus-ring hover:text-foreground aria-expanded:text-action-ink"
         onClick={() => historyOpen ? go("home", workspace) : go("home", workspace, "recent")}>
         <History className="size-4" aria-hidden />Recent experiments
       </button>}
     </div>
-    {expanded && <div id="home-panel" className={cn("mx-auto grid w-full min-w-0 grid-cols-1 gap-5 border-t pt-5",
+    {expanded && <div data-home-extras id="home-panel" className={cn("mx-auto grid w-full min-w-0 grid-cols-1 gap-5 border-t pt-5",
       workspace !== "agent" && !historyOpen && "max-w-[44rem]")}>
       {historyOpen && project ? <HomeRecent project={project} workspace={workspace} runs={runs}>
         <ViewExperiments />

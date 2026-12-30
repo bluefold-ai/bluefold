@@ -38,7 +38,7 @@ REVIEW_SCHEMA = _object(finding=TEXT, hypothesis=TEXT, proposal=TEXT, target=TEX
 TRIAL_SCHEMA = _object(answers=dict(type="array", items=_object(row=dict(type="integer"), response=TEXT)))
 
 
-def _request(project, packet, stamp, preview, agent, model, effort, schema, use, *, part="message"):
+def _request(project, packet, stamp, preview, agent, model, effort, schema, use, *, part="message", check=None):
     platforms.require_training()
     if packet["message"] != preview or packet["stamp"] != stamp:
         raise Problem("The inputs changed. Preview the request again before sending.", "not_ready")
@@ -47,8 +47,11 @@ def _request(project, packet, stamp, preview, agent, model, effort, schema, use,
         model = traces.field(model, 256, "a model")
         if model.startswith("-"):
             raise Problem("Choose a model by name")
+    if check is not None:
+        check()
     answer = agents.ask(agent, packet[part], schema, model=model, effort=effort, role=ROLE, use=use,
-                        keep_out=[home(), projects.place(), *projects.known(), project])["answer"]
+                        keep_out=[home(), projects.place(), *projects.known(), project],
+                        **({"check": check} if check is not None else {}))["answer"]
     if not isinstance(answer, dict) or answer.keys() != schema["properties"].keys():
         raise Problem("The agent did not return the required fields", "agent_reply")
     return answer

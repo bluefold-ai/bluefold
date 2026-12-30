@@ -17,12 +17,21 @@ export function sourceLink({ source, run }: Source) {
     run === "example" ? at("watch", "example", "sft") : at("runs", run)
 }
 
+export function useHomeSources(project: string | null, runs: Run[] | undefined, open: boolean) {
+  const { data, problem } = useCall<Recent[]>(open && project ? "recent_benchmarks" : null, { project })
+  const training = (open ? runs : undefined)?.slice().reverse().map(r => ({
+    source: "training" as const, run: r.run, label: r.run + " · " + r.state,
+  })) ?? []
+  const benchmarks = data?.filter(entry => entry.subtitle.endsWith(" · done") && entry.status !== "stale")
+    .map(b => ({ source: "inference" as const, run: b.id, label: b.title + " · " + b.id.slice(-6) }))
+  return { training, benchmarks, problem }
+}
+
 export function AttachRun({ workspace, project, runs, source, choose, disabled }: {
   workspace: Workspace; project: string | null; runs?: Run[]; source?: Source; choose: (s?: Source) => void; disabled: boolean
 }) {
   const [open, show] = useState(false)
-  const { data, problem } = useCall<Recent[]>(open && project ? "recent_benchmarks" : null, { project })
-  const benchmarks = data?.filter(entry => entry.subtitle.endsWith(" · done") && entry.status !== "stale")
+  const { training: savedRuns, benchmarks, problem } = useHomeSources(project, runs, open)
   function item(s: Source) {
     return <DropdownMenuItem key={s.source + s.run} onSelect={() => choose(s)}>
       <span className="truncate" title={s.label}>{s.label}</span>
@@ -30,21 +39,21 @@ export function AttachRun({ workspace, project, runs, source, choose, disabled }
   }
   const training = project && <>
     <DropdownMenuLabel>Training runs</DropdownMenuLabel>
-    {runs?.length ? runs.slice().reverse().map(r => item({ source: "training", run: r.run, label: r.run + " · " + r.state }))
+    {savedRuns.length ? savedRuns.map(item)
       : <DropdownMenuItem disabled>No training runs</DropdownMenuItem>}
   </>
   const inference = project && <>
     <DropdownMenuLabel>Recent benchmarks</DropdownMenuLabel>
     {problem ? <ProblemNote problem={problem} /> : benchmarks?.length ?
-      benchmarks.map(b => item({ source: "inference", run: b.id, label: b.title + " · " + b.id.slice(-6) })) :
-      <DropdownMenuItem disabled>{data ? "No completed benchmarks" : "Loading…"}</DropdownMenuItem>}
+      benchmarks.map(item) :
+      <DropdownMenuItem disabled>{benchmarks ? "No completed benchmarks" : "Loading…"}</DropdownMenuItem>}
   </>
   const inferenceFirst = workspace === "inference"
   return <DropdownMenu open={open} onOpenChange={show}>
     <DropdownMenuTrigger asChild>
       <Button type="button" size="sm" variant="ghost" className="min-w-0 max-w-full px-1.5 font-normal"
         disabled={disabled} aria-label="Choose context" title={source?.label ?? "Choose a training run or a benchmark"}>
-        <Paperclip /><span className="max-w-52 truncate">{source?.label ?? "Add context"}</span><ChevronDown className="size-3" />
+        <Paperclip /><span className="hidden @sm:inline">Add context</span><ChevronDown className="size-3" />
       </Button>
     </DropdownMenuTrigger>
     <DropdownMenuContent align="start" className="w-72 max-w-[calc(100vw-2rem)]">
