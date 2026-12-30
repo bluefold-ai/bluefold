@@ -174,6 +174,16 @@ def test_homepage_measured_runs():
     assert f"{before} <span>→</span> {after} ms" in home and f"{before} ms to {after} ms" in readme
     assert all(f'{inference["prefix_build_ms"]:.1f} ms' in page for page in (home, readme))
 
+    # The opening comparison must agree with the two downloadable recordings.
+    replay = home.split('<fieldset class="replay">', 1)[1].split('</fieldset>', 1)[0]
+    reduction = 1 - stats["reuse_median_ms"] / stats["full_median_ms"]
+    for latency in (before, after):
+        assert f"<strong>{latency} ms</strong>" in replay
+    assert all(f"{reduction:.1%}" in page for page in (replay, readme))
+    for stage in ("before", "after"):
+        assert f'<strong>{practice[stage]}/{practice["total"]}</strong>' in replay
+    assert 'href="#routing"' in replay and 'href="#latency"' in replay
+
 
 def test_workbench_examples():
     """Bind the interactive training plot, estimated prefix totals and profiling demo to their source data."""
@@ -277,19 +287,20 @@ def test_workspace_tour():
     home = (root / "site/index.html").read_text(encoding="utf-8")
     tour.feed(home)
     readme = (root / "README.md").read_text(encoding="utf-8")
-    title = "Your personal agent for AI engineering."
+    title = "Your own AI research team."
+    desktop_title = "Your personal agent for AI engineering."
     package_description = "An open-source desktop agent for AI research, post-training, inference, and agent development."
     assert f"<title>Yoomi — {title}</title>" in home
     heading = home.split('<h1 id="headline">', 1)[1].split('</h1>', 1)[0]
     assert heading.replace("<span>", "").replace("</span>", "") == title
-    assert f"{title} {package_description}" in (root / "bluefold/cli.py").read_text(encoding="utf-8")
+    assert f"{desktop_title} {package_description}" in (root / "bluefold/cli.py").read_text(encoding="utf-8")
     assert package_description in (root / "pyproject.toml").read_text(encoding="utf-8")
     workbench = (root / "ui/src/pages/home.tsx").read_text(encoding="utf-8")
     assert all(term in workbench for term in ("Post-training", "Inference", "GPU profiling", "View experiments"))
-    assert f'content="{title} {package_description}"' in (root / "ui/index.html").read_text(encoding="utf-8")
+    assert f'content="{desktop_title} {package_description}"' in (root / "ui/index.html").read_text(encoding="utf-8")
     assert json.loads((root / "desktop/package.json").read_text(encoding="utf-8"))["description"] == package_description
     assert (root / "site/icon.svg").read_bytes() == (root / "ui/public/icon.svg").read_bytes()
-    tagline = "Turn research into code, train models, speed up inference, and build agents with Yoomi."
+    tagline = "Yoomi is an open-source agent that fine-tunes models, benchmarks inference and checks each answer for regressions."
     assert f'<meta name="description" content="{tagline}">' in home
     assert f'<meta property="og:description" content="{tagline}">' in home
     assert f"<p>{tagline}</p>" in home
@@ -298,7 +309,7 @@ def test_workspace_tour():
     assert 'src="docs/brand/readme.png"' in readme
     profile = (root / "docs/brand/organization.md").read_text(encoding="utf-8")
     assert title in profile and tagline in profile
-    promise = "It works with Codex and Claude Code, learning from your experiments to decide what to try next."
+    promise = "Give it one GPU and a night to train. In the morning, see what improved, what broke and which settings to keep."
     assert f'<p class="promise">{promise}</p>' in home
     assert f'<p align="center">{promise}</p>' in readme
     assert promise in profile

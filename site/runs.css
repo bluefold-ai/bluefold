@@ -115,7 +115,7 @@
 
 /* The controls are links to the original captures, including without JS. */
 .product-shots{min-width:0}
-#inside{margin:24px auto 0;scroll-margin-top:16px}
+#inside{margin:clamp(40px,5vw,72px) auto 0;scroll-margin-top:24px}
 .product-shots .tour-steps{
   display:flex;align-items:stretch;justify-content:center;flex-wrap:wrap;
   gap:0 clamp(10px,2vw,30px);margin:0;
@@ -145,7 +145,7 @@
   .product-shots .tour-steps{gap:0 14px}
   .product-shots .tour-steps a{font-size:clamp(13px,3.4vw,15px);padding-inline:0}
   .product-shots .gallery figcaption{align-items:stretch;gap:8px}
-  #inside{margin-top:12px}
+  #inside{margin-top:36px}
   #inside .slide:not(:has(img)){aspect-ratio:440/735}
   .product-shots .slide-controls{justify-content:center}
   .run-notes article{padding-top:25px}

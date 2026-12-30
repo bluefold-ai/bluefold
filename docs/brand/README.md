@@ -1,21 +1,21 @@
 # Yoomi on GitHub
 
-Use **Your personal agent for AI engineering.** on the banner, homepage and share images. Introduce Yoomi first. Codex and Claude Code are tools people can use inside Yoomi.
+Use **Your own AI research team.** on the banner, homepage and share images. Introduce Yoomi first. Codex and Claude Code are tools people can use inside Yoomi.
 
-> Turn research into code, train models, speed up inference, and build agents with Yoomi.
-> It works with Codex and Claude Code, learning from your experiments to decide what to try next.
+> Yoomi is an open-source agent that fine-tunes models, benchmarks inference and checks each answer for regressions.
+> Give it one GPU and a night to train. In the morning, see what improved, what broke and which settings to keep.
 
 **GitHub repository About**
 
-> Your personal agent for AI engineering. Turn papers into code, train models, optimize inference down to the GPU kernel, and build agents with Codex or Claude Code. Yoomi runs your evals and learns from past experiments.
+> Your own AI research team. Yoomi runs fine-tuning experiments on your GPU, benchmarks inference and checks each answer for regressions. Plan trials with Codex or Claude Code.
 
 **Organization bio**
 
-> We build Yoomi, an open-source personal agent for AI engineering. It learns from your experiments to help you build better models and agents.
+> We build Yoomi, an open-source agent that helps individual developers run AI experiments on one GPU and verify what improved.
 
 Show what carries over when a user changes coding agents. [Experiment memory](../experiment-memory.md) uses saved results from the project to guide the next trial. Keep claims about learning tied to those records. Avoid implying that Yoomi continually retrains its own model.
 
-Follow the headline with the user's goal, the one change tested and the verdict on the same tasks. Name the model and hardware alongside any speed claim. Show regressions even when the score improves. Label simulations wherever they appear.
+The overnight example describes [auto training](../post-training.md#auto-training) on a prepared job with a reviewed budget. An improvement is never guaranteed. For inference, distinguish an approved benchmark from a separate verification run. Present the two M4 Pro recordings separately from the overnight example. Name the model and hardware alongside any speed claim. Show regressions even when the score improves. Label simulations wherever they appear.
 
 The [Banking77 trial](../../examples/post-training/banking77/) and [CLI assistant benchmark](../../examples/inference/docs-assistant/) supply the homepage examples. The site serves a copy of each recording in `site/assets/runs/` so readers can download exactly what the charts use. After replacing a recording, update its summary and run `pytest tests/test_site.py` to check the numbers and file copies.
 
