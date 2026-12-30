@@ -10,7 +10,7 @@ async function data(path, mime) {
 const font = await data("site/assets/plex-sans.woff2", "font/woff2")
 const loop = await data("site/assets/loop.svg", "image/svg+xml")
 const icon = await data("site/icon.svg", "image/svg+xml")
-const slogan = "Your personal agent for AI engineering."
+const slogan = "Your own AI research team."
 const browser = await chromium.launch()
 try {
   await mkdir(root + "docs/brand", { recursive: true })
@@ -30,13 +30,13 @@ try {
       p{font-size:3.3vw;letter-spacing:-.025em;font-weight:430;margin-top:1.1vw;color:#adccfa}
       img{position:absolute;width:33%;right:4%}
       .share img{width:47%;right:2%}
-      .share p{font-size:5vw;line-height:1.12}
+      .share p{font-size:5.8vw;line-height:1.12}
       .share small{display:block;font-size:1.95vw;font-weight:430;color:#c2c9d4;margin-top:2.65vw}
       .share span{display:block}
       .avatar img{position:static;margin:auto;width:80%}
     </style><body class="${kind}">
-    ${kind === "avatar" ? "" : '<div><h1>Yoomi</h1><p>' + slogan.replace("for AI engineering.", "<span>for AI engineering.</span>") + "</p>" +
-      (kind === "share" ? "<small>Open source · Works with Codex and Claude Code</small>" : "") + "</div>"}
+    ${kind === "avatar" ? "" : '<div><h1>Yoomi</h1><p>' + slogan.replace("research team.", "<span>research team.</span>") + "</p>" +
+      (kind === "share" ? "<small>Fine-tune models and benchmark inference.</small>" : "") + "</div>"}
     <img alt="" src="${kind === "avatar" ? icon : loop}"></body></html>`)
     await page.evaluate(async () => {
       await document.fonts.ready
