@@ -1,0 +1,70 @@
+"""Try a CLI question without executing the answer. Optionally inspect both prefills."""
+
+import argparse
+import json
+from pathlib import Path
+
+import assistant
+import bench
+
+
+def first_tokens(model, tok, kernel, prefix, ids, split):
+    """Probe the first decision separately so logging cannot affect the benchmark."""
+    import mlx.core as mx
+    from mlx_lm.models.cache import make_prompt_cache
+
+    cache = make_prompt_cache(model)
+    if split:
+        kernel["prefill"](model, prefix, cache)
+        ids = ids[len(prefix) :]
+    kernel["prefill"](model, ids[:-1], cache)
+    scores = model(mx.array([[ids[-1]]]), cache=cache)[0, -1]
+    top = mx.argsort(-scores)[:2].tolist()
+    return [dict(token=tok.decode([i]), id=i, logit=scores[i].item()) for i in top]
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("question")
+    parser.add_argument(
+        "--variant",
+        choices=("base", "catalog", "retrieval", "explicit", "lookup"),
+        default="explicit",
+    )
+    parser.add_argument("--model-dir", type=Path)
+    parser.add_argument(
+        "--inspect",
+        action="store_true",
+        help="also show full vs cached answers and first-token logits",
+    )
+    args = parser.parse_args()
+    if args.variant == "lookup":
+        print(assistant.lookup(args.question).partition(":")[0] or "(no match)")
+        return
+
+    model, tok, kernel, _ = bench.load_model(args.model_dir)
+    from mlx_lm.models.cache import make_prompt_cache
+
+    messages = assistant.instructions(bench.messages(), args.variant)
+    prompt = assistant.request(args.question, args.variant)
+    prefix, (ids,) = bench.prompts(tok, messages, [dict(prompt=prompt)])
+    cache = make_prompt_cache(model)
+    kernel["prefill"](model, prefix, cache)
+    result = {}
+    for mode, state in [("reuse", cache), ("full", None)]:
+        _, output = kernel["run"](model, tok, ids, prefix, state)
+        reply = tok.decode([t for t in output if t not in tok.eos_token_ids])
+        if not args.inspect:
+            print(reply)
+            return
+        result[mode] = dict(
+            reply=reply,
+            ids=output,
+            capped=output[-1] not in tok.eos_token_ids,
+            top=first_tokens(model, tok, kernel, prefix, ids, state is not None),
+        )
+    print(json.dumps(result, indent=2))
+
+
+if __name__ == "__main__":
+    main()

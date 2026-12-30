@@ -18,6 +18,10 @@ Reusing the prefix reduced median first-token latency by **88.6%** on this workl
 | CLI-08 | Export metrics to TensorBoard | `curves` | `log` |
 | CLI-11 | Combine a finished run into a single model | `merge` | `new` |
 
+## Did we fix the three mistakes?
+
+[Follow the next experiment](followup.md). A revised command reference and a retrieved help entry fixed all three. On the first unseen set, one answer changed with the cache, so we rejected that prompt. After another revision, the assistant improved from **13/24 to 24/24** on a fresh set with identical outputs in both modes. Retrieval alone also got 24/24. The revised warm path took an extra 5.15 ms per first token on that set.
+
 ## Verify the recording on a CPU
 
 From the repository root, use a virtual environment with Yoomi installed (`python -m pip install .`). The following command recomputes medians and token agreement from [the recording](results.json), then reruns `yoomi regression` on the decoded replies. It exits successfully when the recorded figures and gate result reproduce, even when that gate rejects the candidate.
@@ -44,4 +48,4 @@ python3.12 -m venv .venv-docs
 3. After four warm-up pairs, the script times the cache build once. It runs all 12 questions three times per mode, alternating which mode goes first and reversing the order on each round. Each median pools 36 observations. Repeated outputs must agree within each mode.
 4. Yoomi matches case IDs, questions and references across the two sets of generated replies. It checks exact answers after trimming outer whitespace and rejects truncated responses. The report leaves end-to-end duration blank because the benchmark only measures first-token latency.
 
-The timing excludes tokenization, model load, prefix setup, subsequent tokens, networking and queueing. A cold request still needs the shared prefix processed. These measurements apply to this exact prompt, model and machine. Throughput under load and accuracy on new questions remain open.
+The timing excludes tokenization, model load, prefix setup, subsequent tokens, networking and queueing. A cold request still needs the shared prefix processed. These measurements apply to this exact prompt, model and machine. Throughput under load remains unmeasured.

@@ -1,0 +1,684 @@
+{
+  "model": "mlx-community/Qwen2.5-0.5B-Instruct-4bit",
+  "revision": "a5339a4131f135d0fdc6a5c8b5bbed2753bbe0f3",
+  "weights_sha256": "ddffab9cbc7bf6dde941c6724841eeca8981fcfa81ca20ff8efff1396326d153",
+  "utc": "2026-12-30T23:30:01+00:00",
+  "chip": "Apple M4 Pro",
+  "device": "Metal GPU",
+  "macos": "15.5",
+  "python": "3.12.12",
+  "packages": {
+    "mlx": "0.33.0",
+    "mlx-lm": "0.32.2",
+    "transformers": "5.27.1",
+    "tokenizers": "0.23.3",
+    "huggingface-hub": "2.8.0"
+  },
+  "batch_size": 1,
+  "greedy": true,
+  "max_new_tokens": 8,
+  "warmup_pairs": 4,
+  "rounds": 3,
+  "cases": 24,
+  "prefix_tokens": 663,
+  "prefix_build_ms": 80.462,
+  "rows": [
+    {
+      "id": "FRESH-01",
+      "prompt": "CLI help:\nsplit: Divide one dataset into training, practice and test files. Partition examples into three subsets for train, validation and evaluation.\nQ: All my examples are in an Alpaca file. How do I set some aside for practice and testing and use the rest for training?\nSubcommand:",
+      "suffix_tokens": 69,
+      "full_ms": [
+        91.14,
+        107.162,
+        95.939
+      ],
+      "reuse_ms": [
+        18.356,
+        25.537,
+        19.899
+      ],
+      "full_ids": [
+        6960,
+        151645
+      ],
+      "full_answer": "split",
+      "full_capped": false,
+      "reuse_ids": [
+        6960,
+        151645
+      ],
+      "reuse_answer": "split",
+      "reuse_capped": false
+    },
+    {
+      "id": "FRESH-02",
+      "prompt": "CLI help:\nnotify: Send a local notification or broadcast a message to the Yoomi inbox across all projects on this computer.\nQ: My backup script just finished. How can it send a completion notice to every local Yoomi project?\nSubcommand:",
+      "suffix_tokens": 60,
+      "full_ms": [
+        90.228,
+        97.383,
+        92.594
+      ],
+      "reuse_ms": [
+        31.046,
+        21.31,
+        16.982
+      ],
+      "reuse_ids": [
+        21948,
+        151645
+      ],
+      "reuse_answer": "notify",
+      "reuse_capped": false,
+      "full_ids": [
+        21948,
+        151645
+      ],
+      "full_answer": "notify",
+      "full_capped": false
+    },
+    {
+      "id": "FRESH-03",
+      "prompt": "CLI help:\nmodels: List installed local base models, see available weights already downloaded on disk, register a folder or download a model.\nQ: I need to download a base model before going offline. Which Yoomi command handles that?\nSubcommand:",
+      "suffix_tokens": 59,
+      "full_ms": [
+        90.151,
+        95.863,
+        91.968
+      ],
+      "reuse_ms": [
+        14.645,
+        16.08,
+        15.747
+      ],
+      "full_ids": [
+        6507,
+        151645
+      ],
+      "full_answer": "models",
+      "full_capped": false,
+      "reuse_ids": [
+        6507,
+        151645
+      ],
+      "reuse_answer": "models",
+      "reuse_capped": false
+    },
+    {
+      "id": "FRESH-04",
+      "prompt": "CLI help:\nrun: Start training and follow its progress live, launch a job and monitor it.\nQ: I just finished configuring a training job. How do I start it and keep the terminal attached to its output?\nSubcommand:",
+      "suffix_tokens": 55,
+      "full_ms": [
+        96.809,
+        97.289,
+        90.58
+      ],
+      "reuse_ms": [
+        14.432,
+        16.087,
+        14.807
+      ],
+      "reuse_ids": [
+        6108,
+        151645
+      ],
+      "reuse_answer": "run",
+      "reuse_capped": false,
+      "full_ids": [
+        6108,
+        151645
+      ],
+      "full_answer": "run",
+      "full_capped": false
+    },
+    {
+      "id": "FRESH-05",
+      "prompt": "CLI help:\nlimit: Change the time limit or budget of an active training job. Extend or shorten the deadline, adjust the timeout, allow more minutes or hours.\nQ: I gave a job 30 minutes by mistake. Can I raise the cutoff to two hours without restarting training?\nSubcommand:",
+      "suffix_tokens": 69,
+      "full_ms": [
+        93.169,
+        95.119,
+        91.22
+      ],
+      "reuse_ms": [
+        19.783,
+        19.495,
+        18.782
+      ],
+      "full_ids": [
+        9506,
+        151645
+      ],
+      "full_answer": "limit",
+      "full_capped": false,
+      "reuse_ids": [
+        9506,
+        151645
+      ],
+      "reuse_answer": "limit",
+      "reuse_capped": false
+    },
+    {
+      "id": "FRESH-06",
+      "prompt": "CLI help:\nmerge: Merge a finished run into a single standalone model for Ollama or vLLM. Combine, fold or fuse a trained LoRA adapter into base weights for deployment.\nQ: How do I turn the result of my LoRA training into a standalone model that a serving tool can load?\nSubcommand:",
+      "suffix_tokens": 74,
+      "full_ms": [
+        226.198,
+        93.176,
+        92.104
+      ],
+      "reuse_ms": [
+        18.793,
+        19.924,
+        18.859
+      ],
+      "reuse_ids": [
+        19052,
+        151645
+      ],
+      "reuse_answer": "merge",
+      "reuse_capped": false,
+      "full_ids": [
+        19052,
+        151645
+      ],
+      "full_answer": "merge",
+      "full_capped": false
+    },
+    {
+      "id": "FRESH-07",
+      "prompt": "CLI help:\ntokens: Count the tokens in the input questions, estimate prompt length or measure token usage.\nQ: My model has a 4K context window. How do I get a token count for each question in my file?\nSubcommand:",
+      "suffix_tokens": 58,
+      "full_ms": [
+        92.075,
+        92.826,
+        91.89
+      ],
+      "reuse_ms": [
+        15.723,
+        15.708,
+        15.72
+      ],
+      "full_ids": [
+        30566,
+        151645
+      ],
+      "full_answer": "tokens",
+      "full_capped": false,
+      "reuse_ids": [
+        30566,
+        151645
+      ],
+      "reuse_answer": "tokens",
+      "reuse_capped": false
+    },
+    {
+      "id": "FRESH-08",
+      "prompt": "CLI help:\nregression: Compare two agent versions in CI or locally. Catch failures or regressions in a candidate against a baseline, block a pull request if passing cases break.\nQ: Which command can I put in GitHub Actions to catch cases where an agent update turns a pass into a failure?\nSubcommand:",
+      "suffix_tokens": 71,
+      "full_ms": [
+        91.12,
+        92.236,
+        91.732
+      ],
+      "reuse_ms": [
+        19.275,
+        19.191,
+        19.566
+      ],
+      "reuse_ids": [
+        1580,
+        11185,
+        151645
+      ],
+      "reuse_answer": "regression",
+      "reuse_capped": false,
+      "full_ids": [
+        1580,
+        11185,
+        151645
+      ],
+      "full_answer": "regression",
+      "full_capped": false
+    },
+    {
+      "id": "FRESH-09",
+      "prompt": "CLI help:\ncheck: Validate, read or sanity-check three input data files for errors without creating a job, dry run before training.\nQ: I suspect a formatting problem in one of my three data files. Can I test all three without creating a training job?\nSubcommand:",
+      "suffix_tokens": 64,
+      "full_ms": [
+        94.408,
+        98.78,
+        95.768
+      ],
+      "reuse_ms": [
+        17.562,
+        24.255,
+        28.046
+      ],
+      "full_ids": [
+        2028,
+        151645
+      ],
+      "full_answer": "check",
+      "full_capped": false,
+      "reuse_ids": [
+        2028,
+        151645
+      ],
+      "reuse_answer": "check",
+      "reuse_capped": false
+    },
+    {
+      "id": "FRESH-10",
+      "prompt": "CLI help:\ncurves: Export training metrics to TensorBoard, write an event file and show how to plot learning curves.\nQ: I want to graph a Yoomi run in TensorBoard. Which command saves the training statistics in the right format?\nSubcommand:",
+      "suffix_tokens": 62,
+      "full_ms": [
+        97.67,
+        92.397,
+        96.267
+      ],
+      "reuse_ms": [
+        25.328,
+        25.854,
+        20.765
+      ],
+      "reuse_ids": [
+        2352,
+        2342,
+        151645
+      ],
+      "reuse_answer": "curves",
+      "reuse_capped": false,
+      "full_ids": [
+        2352,
+        2342,
+        151645
+      ],
+      "full_answer": "curves",
+      "full_capped": false
+    },
+    {
+      "id": "FRESH-11",
+      "prompt": "CLI help:\nopen: Open the desktop window, launch the local graphical interface (GUI) in a browser.\nQ: I'm writing a shortcut for the graphical interface. What subcommand should go after yoomi to display its window?\nSubcommand:",
+      "suffix_tokens": 59,
+      "full_ms": [
+        94.758,
+        91.609,
+        91.844
+      ],
+      "reuse_ms": [
+        15.444,
+        14.607,
+        15.656
+      ],
+      "full_ids": [
+        2508,
+        151645
+      ],
+      "full_answer": "open",
+      "full_capped": false,
+      "reuse_ids": [
+        2508,
+        151645
+      ],
+      "reuse_answer": "open",
+      "reuse_capped": false
+    },
+    {
+      "id": "FRESH-12",
+      "prompt": "CLI help:\nstop: Stop training early, cancel, abort, halt, kill or terminate a running job.\nQ: The loss is exploding. How can I abort this training job right now?\nSubcommand:",
+      "suffix_tokens": 50,
+      "full_ms": [
+        96.765,
+        105.877,
+        111.548
+      ],
+      "reuse_ms": [
+        16.231,
+        16.675,
+        23.055
+      ],
+      "reuse_ids": [
+        9495,
+        151645
+      ],
+      "reuse_answer": "stop",
+      "reuse_capped": false,
+      "full_ids": [
+        9495,
+        151645
+      ],
+      "full_answer": "stop",
+      "full_capped": false
+    },
+    {
+      "id": "FRESH-13",
+      "prompt": "CLI help:\ntokens: Count the tokens in the input questions, estimate prompt length or measure token usage.\nQ: I rewrote a batch of prompts to save context space. Which command measures their token lengths?\nSubcommand:",
+      "suffix_tokens": 53,
+      "full_ms": [
+        96.411,
+        93.619,
+        92.161
+      ],
+      "reuse_ms": [
+        15.857,
+        14.78,
+        14.996
+      ],
+      "full_ids": [
+        30566,
+        151645
+      ],
+      "full_answer": "tokens",
+      "full_capped": false,
+      "reuse_ids": [
+        30566,
+        151645
+      ],
+      "reuse_answer": "tokens",
+      "reuse_capped": false
+    },
+    {
+      "id": "FRESH-14",
+      "prompt": "CLI help:\nrun: Start training and follow its progress live, launch a job and monitor it.\nQ: My teammate prepared a job folder for me. How can I begin training from it and follow along as it goes?\nSubcommand:",
+      "suffix_tokens": 56,
+      "full_ms": [
+        97.598,
+        96.895,
+        97.752
+      ],
+      "reuse_ms": [
+        17.466,
+        22.664,
+        25.661
+      ],
+      "reuse_ids": [
+        6108,
+        151645
+      ],
+      "reuse_answer": "run",
+      "reuse_capped": false,
+      "full_ids": [
+        6108,
+        151645
+      ],
+      "full_answer": "run",
+      "full_capped": false
+    },
+    {
+      "id": "FRESH-15",
+      "prompt": "CLI help:\nnotify: Send a local notification or broadcast a message to the Yoomi inbox across all projects on this computer.\nQ: I want to post a maintenance warning across projects on this computer. Does Yoomi have a command for that?\nSubcommand:",
+      "suffix_tokens": 62,
+      "full_ms": [
+        96.524,
+        90.925,
+        91.991
+      ],
+      "reuse_ms": [
+        20.688,
+        20.49,
+        27.681
+      ],
+      "full_ids": [
+        21948,
+        151645
+      ],
+      "full_answer": "notify",
+      "full_capped": false,
+      "reuse_ids": [
+        21948,
+        151645
+      ],
+      "reuse_answer": "notify",
+      "reuse_capped": false
+    },
+    {
+      "id": "FRESH-16",
+      "prompt": "CLI help:\nstop: Stop training early, cancel, abort, halt, kill or terminate a running job.\nQ: I accidentally launched the same training twice. How do I terminate the extra run?\nSubcommand:",
+      "suffix_tokens": 51,
+      "full_ms": [
+        98.309,
+        94.86,
+        94.332
+      ],
+      "reuse_ms": [
+        15.9,
+        15.169,
+        15.353
+      ],
+      "reuse_ids": [
+        9495,
+        151645
+      ],
+      "reuse_answer": "stop",
+      "reuse_capped": false,
+      "full_ids": [
+        9495,
+        151645
+      ],
+      "full_answer": "stop",
+      "full_capped": false
+    },
+    {
+      "id": "FRESH-17",
+      "prompt": "CLI help:\ncheck: Validate, read or sanity-check three input data files for errors without creating a job, dry run before training.\nQ: Before scheduling a job, how do I make sure Yoomi can parse the train, practice and test inputs without making a run?\nSubcommand:",
+      "suffix_tokens": 67,
+      "full_ms": [
+        100.4,
+        92.352,
+        96.694
+      ],
+      "reuse_ms": [
+        19.253,
+        18.809,
+        22.343
+      ],
+      "full_ids": [
+        2028,
+        151645
+      ],
+      "full_answer": "check",
+      "full_capped": false,
+      "reuse_ids": [
+        2028,
+        151645
+      ],
+      "reuse_answer": "check",
+      "reuse_capped": false
+    },
+    {
+      "id": "FRESH-18",
+      "prompt": "CLI help:\nmodels: List installed local base models, see available weights already downloaded on disk, register a folder or download a model.\nQ: I copied model weights into a new directory. Which command registers that directory as a local base model?\nSubcommand:",
+      "suffix_tokens": 60,
+      "full_ms": [
+        96.121,
+        92.926,
+        92.674
+      ],
+      "reuse_ms": [
+        19.643,
+        29.316,
+        33.165
+      ],
+      "reuse_ids": [
+        6507,
+        151645
+      ],
+      "reuse_answer": "models",
+      "reuse_capped": false,
+      "full_ids": [
+        6507,
+        151645
+      ],
+      "full_answer": "models",
+      "full_capped": false
+    },
+    {
+      "id": "FRESH-19",
+      "prompt": "CLI help:\nopen: Open the desktop window, launch the local graphical interface (GUI) in a browser.\nQ: How can I start the Yoomi desktop interface from a shell script using an explicit subcommand?\nSubcommand:",
+      "suffix_tokens": 55,
+      "full_ms": [
+        94.362,
+        92.037,
+        92.073
+      ],
+      "reuse_ms": [
+        19.583,
+        15.368,
+        21.277
+      ],
+      "full_ids": [
+        2508,
+        151645
+      ],
+      "full_answer": "open",
+      "full_capped": false,
+      "reuse_ids": [
+        2508,
+        151645
+      ],
+      "reuse_answer": "open",
+      "reuse_capped": false
+    },
+    {
+      "id": "FRESH-20",
+      "prompt": "CLI help:\nsplit: Divide one dataset into training, practice and test files. Partition examples into three subsets for train, validation and evaluation.\nQ: Can I partition my Label Studio export into a training file and separate files for practice and test questions?\nSubcommand:",
+      "suffix_tokens": 61,
+      "full_ms": [
+        91.996,
+        92.901,
+        96.504
+      ],
+      "reuse_ms": [
+        20.925,
+        20.932,
+        20.419
+      ],
+      "reuse_ids": [
+        6960,
+        151645
+      ],
+      "reuse_answer": "split",
+      "reuse_capped": false,
+      "full_ids": [
+        6960,
+        151645
+      ],
+      "full_answer": "split",
+      "full_capped": false
+    },
+    {
+      "id": "FRESH-21",
+      "prompt": "CLI help:\ncurves: Export training metrics to TensorBoard, write an event file and show how to plot learning curves.\nQ: Where do I go in the CLI to convert a completed job's numbers into a TensorBoard event file?\nSubcommand:",
+      "suffix_tokens": 59,
+      "full_ms": [
+        91.612,
+        91.335,
+        91.669
+      ],
+      "reuse_ms": [
+        15.924,
+        15.552,
+        15.643
+      ],
+      "full_ids": [
+        2352,
+        2342,
+        151645
+      ],
+      "full_answer": "curves",
+      "full_capped": false,
+      "reuse_ids": [
+        2352,
+        2342,
+        151645
+      ],
+      "reuse_answer": "curves",
+      "reuse_capped": false
+    },
+    {
+      "id": "FRESH-22",
+      "prompt": "CLI help:\nlimit: Change the time limit or budget of an active training job. Extend or shorten the deadline, adjust the timeout, allow more minutes or hours.\nQ: My GPU reservation was cut short. How do I adjust the maximum duration of the current training run?\nSubcommand:",
+      "suffix_tokens": 66,
+      "full_ms": [
+        97.859,
+        91.237,
+        92.753
+      ],
+      "reuse_ms": [
+        20.828,
+        19.453,
+        18.963
+      ],
+      "reuse_ids": [
+        9506,
+        151645
+      ],
+      "reuse_answer": "limit",
+      "reuse_capped": false,
+      "full_ids": [
+        9506,
+        151645
+      ],
+      "full_answer": "limit",
+      "full_capped": false
+    },
+    {
+      "id": "FRESH-23",
+      "prompt": "CLI help:\nregression: Compare two agent versions in CI or locally. Catch failures or regressions in a candidate against a baseline, block a pull request if passing cases break.\nQ: Before shipping a revised agent, how do I compare it with the deployed version for newly broken tasks on my laptop?\nSubcommand:",
+      "suffix_tokens": 72,
+      "full_ms": [
+        143.001,
+        114.045,
+        98.745
+      ],
+      "reuse_ms": [
+        22.239,
+        86.724,
+        19.854
+      ],
+      "full_ids": [
+        1580,
+        11185,
+        151645
+      ],
+      "full_answer": "regression",
+      "full_capped": false,
+      "reuse_ids": [
+        1580,
+        11185,
+        151645
+      ],
+      "reuse_answer": "regression",
+      "reuse_capped": false
+    },
+    {
+      "id": "FRESH-24",
+      "prompt": "CLI help:\nmerge: Merge a finished run into a single standalone model for Ollama or vLLM. Combine, fold or fuse a trained LoRA adapter into base weights for deployment.\nQ: My training run finished. Which command combines the learned changes with the base model so I can deploy one set of weights in Ollama?\nSubcommand:",
+      "suffix_tokens": 80,
+      "full_ms": [
+        184.36,
+        107.488,
+        126.602
+      ],
+      "reuse_ms": [
+        58.396,
+        19.322,
+        20.329
+      ],
+      "reuse_ids": [
+        19052,
+        151645
+      ],
+      "reuse_answer": "merge",
+      "reuse_capped": false,
+      "full_ids": [
+        19052,
+        151645
+      ],
+      "full_answer": "merge",
+      "full_capped": false
+    }
+  ],
+  "messages_sha256": "4f9801890a9a95730abb237e372f31939b0a420f420ca7a4779815c060d00bb2"
+}

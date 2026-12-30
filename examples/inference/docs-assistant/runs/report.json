@@ -1,0 +1,213 @@
+{
+  "dev": {
+    "base": {
+      "full_ms": 105.399,
+      "reuse_ms": 11.741,
+      "build_ms": 101.593,
+      "mismatches": [],
+      "correct": 9,
+      "cases": 12,
+      "dataset_sha256": "8acf0ce6629fff573f3b81279dc6bee297bbcbe79c8efd94ae7599d2ebe80623",
+      "focus": "CLI-05",
+      "diagnosis": "answer_mismatch",
+      "proposal": {
+        "kind": "prompt",
+        "metric": "correctness",
+        "note": "Clarify one decision rule in the prompt without including the case answer.",
+        "target": "Pass this case and preserve all previous passes on the same inputs and checks."
+      }
+    },
+    "lookup": {
+      "correct": 12,
+      "fixed": 3,
+      "regressed": 0,
+      "status": "passed",
+      "issues": []
+    },
+    "catalog": {
+      "full_ms": 84.852,
+      "reuse_ms": 13.66,
+      "build_ms": 74.842,
+      "mismatches": [],
+      "full": {
+        "correct": 11,
+        "fixed": 2,
+        "regressed": 0,
+        "status": "failed",
+        "issues": [
+          {
+            "id": "CLI-11",
+            "reason": "failed"
+          }
+        ]
+      },
+      "reuse": {
+        "correct": 11,
+        "fixed": 2,
+        "regressed": 0,
+        "status": "failed",
+        "issues": [
+          {
+            "id": "CLI-11",
+            "reason": "failed"
+          }
+        ]
+      },
+      "passed": false
+    },
+    "retrieval": {
+      "full_ms": 93.124,
+      "reuse_ms": 17.099,
+      "build_ms": 79.449,
+      "mismatches": [],
+      "full": {
+        "correct": 12,
+        "fixed": 3,
+        "regressed": 0,
+        "status": "passed",
+        "issues": []
+      },
+      "reuse": {
+        "correct": 12,
+        "fixed": 3,
+        "regressed": 0,
+        "status": "passed",
+        "issues": []
+      },
+      "passed": true
+    },
+    "explicit": {
+      "full_ms": 92.487,
+      "reuse_ms": 15.3,
+      "build_ms": 79.378,
+      "mismatches": [],
+      "full": {
+        "correct": 12,
+        "fixed": 3,
+        "regressed": 0,
+        "status": "passed",
+        "issues": []
+      },
+      "reuse": {
+        "correct": 12,
+        "fixed": 3,
+        "regressed": 0,
+        "status": "passed",
+        "issues": []
+      },
+      "passed": true
+    }
+  },
+  "first": {
+    "base": {
+      "full_ms": 106.492,
+      "reuse_ms": 12.745,
+      "build_ms": 102.61,
+      "mismatches": [],
+      "correct": 14,
+      "cases": 24,
+      "dataset_sha256": "b536780cf10a53960b9dcd28cc90fdcb295c9bb698259f60360b2123e9ea64ce"
+    },
+    "lookup": {
+      "correct": 23,
+      "fixed": 9,
+      "regressed": 0,
+      "status": "failed",
+      "issues": [
+        {
+          "id": "NEW-12",
+          "reason": "failed"
+        }
+      ]
+    },
+    "retrieval": {
+      "full_ms": 92.38,
+      "reuse_ms": 19.543,
+      "build_ms": 79.262,
+      "mismatches": [
+        "NEW-05"
+      ],
+      "full": {
+        "correct": 23,
+        "fixed": 9,
+        "regressed": 0,
+        "status": "failed",
+        "issues": [
+          {
+            "id": "NEW-05",
+            "reason": "failed"
+          }
+        ]
+      },
+      "reuse": {
+        "correct": 24,
+        "fixed": 10,
+        "regressed": 0,
+        "status": "passed",
+        "issues": []
+      },
+      "passed": false
+    },
+    "explicit": {
+      "full_ms": 94.414,
+      "reuse_ms": 19.237,
+      "build_ms": 79.615,
+      "mismatches": [],
+      "full": {
+        "correct": 24,
+        "fixed": 10,
+        "regressed": 0,
+        "status": "passed",
+        "issues": []
+      },
+      "reuse": {
+        "correct": 24,
+        "fixed": 10,
+        "regressed": 0,
+        "status": "passed",
+        "issues": []
+      },
+      "passed": true
+    }
+  },
+  "fresh": {
+    "base": {
+      "full_ms": 107.103,
+      "reuse_ms": 14.146,
+      "build_ms": 101.836,
+      "mismatches": [],
+      "correct": 13,
+      "cases": 24,
+      "dataset_sha256": "12347a4bc11a8e0745f77b6a6c26c2b11a20f2a2cab9bbcbada86ebcae7b3af6"
+    },
+    "lookup": {
+      "correct": 24,
+      "fixed": 11,
+      "regressed": 0,
+      "status": "passed",
+      "issues": []
+    },
+    "explicit": {
+      "full_ms": 94.347,
+      "reuse_ms": 19.298,
+      "build_ms": 80.462,
+      "mismatches": [],
+      "full": {
+        "correct": 24,
+        "fixed": 11,
+        "regressed": 0,
+        "status": "passed",
+        "issues": []
+      },
+      "reuse": {
+        "correct": 24,
+        "fixed": 11,
+        "regressed": 0,
+        "status": "passed",
+        "issues": []
+      },
+      "passed": true
+    }
+  },
+  "decision": "review"
+}
