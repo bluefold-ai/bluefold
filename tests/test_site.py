@@ -150,6 +150,32 @@ def test_workbench_examples():
         assert f'{round(report[key][3] * 1000)} ms' in home
 
 
+def test_homepage_trial_comparison():
+    """Each bar shows the same practice cases, ordered by receipt ID, as the offline demo."""
+    import re
+
+    site = Path(__file__).resolve().parents[1] / "site"
+    script = (site / "workbench.js").read_text(encoding="utf-8")
+    strips = dict(re.findall(r'^\s*(\d+): "([01]+)",$', script, re.MULTILINE))
+    assert set(strips) == {"120", "60", "90"}
+    assert {len(strip) for strip in strips.values()} == {40}
+    for steps in (60, 90):
+        report = api.training_comparison_example(steps=steps)
+        cases = sorted(report["cases"], key=lambda case: case["id"])
+        assert len(cases) == 40
+        for i, case in enumerate(cases):
+            assert case["id"] == f"RF-{i + 1:03}"
+            assert (strips["120"][i] == "1") == (case["outcome"] in {"retained", "regressed"})
+            assert (strips[str(steps)][i] == "1") == (case["outcome"] in {"retained", "fixed"})
+        result = report["practice"]
+        assert strips[str(steps)].count("1") == result["after"]
+        assert f'{result["fixed"]} fixes' in script
+    assert api.training_comparison_example()["recommendation"]["change"] == {"maxSteps": 90}
+    assert api.training_comparison_example(steps=90)["recommendation"]["action"] == "verify"
+    error = api.training_comparison_example("RF-030")
+    assert f'RF-030 was {error["right"]}. The 60-step run called it {error["after"]}.' in script
+
+
 def test_workspace_tour():
     """Keep the homepage, interactive demos and desktop tour in sync with the README."""
     from html.parser import HTMLParser
@@ -246,7 +272,8 @@ def test_workspace_tour():
         if panel == "example":
             assert "controls" in fields and "autoplay" not in fields
         assert {"muted", "playsinline", "aria-label"} <= fields.keys()
-        for key, extension in [("src", "mp4"), ("poster", "webp")]:
+        assert fields["preload"] == "none" and "poster" not in fields and "autoplay" not in fields
+        for key, extension in [("src", "mp4"), ("data-poster", "webp")]:
             assert fields[key] == f"assets/demo/{name}.{extension}"
             assert (root / "site" / fields[key]).stat().st_size > 0
     assert 'id="playback"' in home

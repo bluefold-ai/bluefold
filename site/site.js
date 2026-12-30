@@ -267,7 +267,19 @@
   }
   // Keep the chapter controls and captions on the same timeline.
   const chapters = new Map()
+  const pickers = new Map()
+  function markChapter(path, index) {
+    pickers.get(path).selectedIndex = index
+    chapters.get(path).forEach((button, i) => {
+      if (index === i) button.setAttribute("aria-current", "step")
+      else button.removeAttribute("aria-current")
+    })
+  }
   function buildChapters(path, video) {
+    const picker = document.createElement("select")
+    picker.className = "chapter-picker"
+    picker.setAttribute("aria-label", "Jump to a demo step")
+    pickers.set(path, picker)
     const list = document.createElement("ol")
     list.className = "chapters"
     list.setAttribute("aria-label", "Jump to a step in the demo")
@@ -278,6 +290,7 @@
       const time = document.createElement("span")
       time.textContent = "0:" + String(Math.floor(start)).padStart(2, "0")
       button.append(time, label)
+      picker.add(new Option(time.textContent + "  " + label))
       button.addEventListener("click", () => {
         // A reduced-motion visitor may seek before the first frame has loaded.
         if (!video.readyState) video.preload = "auto"
@@ -292,38 +305,56 @@
       return button
     }))
     path.querySelector(".case-copy").append(list)
+    picker.addEventListener("change", () => chapters.get(path)[picker.selectedIndex].click())
+    path.querySelector(".screen").after(picker)
   }
-  // The optional Agent walkthrough plays only on request, outside the workbench loop.
+  function loadPoster(video) {
+    if (!video.poster) video.poster = video.dataset.poster
+  }
+  // The optional Agent walkthrough loads only when its section is open.
   const agent = get("example")
   const agentVideo = agent.querySelector("video")
   const agentCaption = document.createElement("p")
   function updateAgentFrame() {
     const index = narration.example.findLastIndex(([start]) => start <= agentVideo.currentTime)
     agentCaption.textContent = narration.example[index][2]
-    chapters.get(agent).forEach((button, i) => {
-      if (index === i) button.setAttribute("aria-current", "step")
-      else button.removeAttribute("aria-current")
-    })
+    markChapter(agent, index)
   }
   buildChapters(agent, agentVideo)
   agent.querySelector(".screen").append(agentCaption)
   agentVideo.addEventListener("timeupdate", updateAgentFrame)
-  get("optional").addEventListener("toggle", () => {
-    if (!get("optional").open) agentVideo.pause()
-  })
+  function syncAgent() {
+    if (get("optional").open) loadPoster(agentVideo)
+    else agentVideo.pause()
+  }
+  get("optional").addEventListener("toggle", syncAgent)
+  syncAgent()
   updateAgentFrame()
-  let active, visible = false, paused = motion.matches
+  const connection = navigator.connection
+  let savingData = connection?.saveData
+  let active, visible = false, paused = motion.matches || !!savingData
   function syncPlayback() {
     const video = active.querySelector("video")
-    playback.setAttribute("aria-label", paused ? "Play recordings" : "Pause recordings")
-    playback.querySelector("path").setAttribute("d", paused ? "M4 2v12l10-6z" : "M4 2h3v12H4zM10 2h3v12h-3z")
-    if (paused || !visible || document.hidden) return video.pause()
-    video.play().catch(error => {
-      if (error.name === "AbortError" || active.querySelector("video") !== video) return
+    const playing = !paused && visible && !document.hidden && !video.ended && !video.error
+    const label = video.ended ? "Replay" : playing ? "Pause" : "Play demo"
+    playback.setAttribute("aria-label", label)
+    playback.querySelector("span").textContent = label
+    playback.querySelector("path").setAttribute("d", playing ? "M4 2h3v12H4zM10 2h3v12h-3z" : "M4 2v12l10-6z")
+    if (!playing) return video.pause()
+    video.play().catch(() => {
+      if (active.querySelector("video") !== video || !visible || document.hidden || !video.paused) return
       paused = true
       syncPlayback()
     })
   }
+  // The tabs can be in view while the entire recording is below the fold.
+  const screenObserver = new IntersectionObserver(entries => {
+    for (const entry of entries) {
+      if (entry.target !== active.querySelector(".screen")) continue
+      visible = entry.intersectionRatio >= 0.4
+      syncPlayback()
+    }
+  }, { threshold: 0.4 })
   function updateFrame(path) {
     if (path !== active) return
     const video = path.querySelector("video")
@@ -334,10 +365,7 @@
     const caption = cues[index][2]
     if (get("commentary").textContent !== caption) {
       get("commentary").textContent = caption
-      chapters.get(path).forEach((button, i) => {
-        if (i === index) button.setAttribute("aria-current", "step")
-        else button.removeAttribute("aria-current")
-      })
+      markChapter(path, index)
     }
     const value = video.duration ? video.currentTime / video.duration : 0
     links[paths.indexOf(path)].style.setProperty("--played", value * 100 + "%")
@@ -352,30 +380,54 @@
       else link.removeAttribute("aria-current")
     }
     const video = next.querySelector("video")
+    loadPoster(video)
     if (video.currentTime) video.currentTime = 0
-    active = next
+    if (active !== next) {
+      active = next
+      visible = false
+      screenObserver.disconnect()
+      screenObserver.observe(next.querySelector(".screen"))
+    }
     get("film-link").href = video.src
     get("film-link").setAttribute("aria-label", "Open " + links[paths.indexOf(next)].textContent + " recording")
     updateFrame(next)
     syncPlayback()
   }
-  for (const [i, path] of paths.entries()) {
+  for (const path of paths) {
     const video = path.querySelector("video")
     buildChapters(path, video)
     video.addEventListener("timeupdate", () => updateFrame(path))
-    video.addEventListener("ended", () => {
-      if (path === active) showPath(paths[(i + 1) % paths.length])
-    })
+    for (const event of ["ended", "error"]) {
+      video.addEventListener(event, () => {
+        if (path === active) syncPlayback()
+      })
+    }
   }
   showPath(paths.find(path => "#" + path.id === location.hash) || paths[0])
   playback.hidden = false
-  playback.addEventListener("click", () => { paused = !paused; syncPlayback() })
-  motion.addEventListener("change", () => { paused = motion.matches; updateFrame(active); syncPlayback() })
-  document.addEventListener("visibilitychange", syncPlayback)
-  new IntersectionObserver(([entry]) => {
-    visible = entry.isIntersecting
+  playback.addEventListener("click", () => {
+    const video = active.querySelector("video")
+    paused = !video.paused && !video.error
+    if (!paused) {
+      if (video.error) video.load()
+      if (video.ended) video.currentTime = 0
+      if (!visible) active.querySelector(".screen").scrollIntoView({ block: "center" })
+    }
     syncPlayback()
-  }).observe(get("workflows"))
+  })
+  function updatePreferences() {
+    paused = motion.matches || !!savingData
+    updateFrame(active)
+    syncPlayback()
+  }
+  motion.addEventListener("change", updatePreferences)
+  connection?.addEventListener?.("change", () => {
+    // A network speed change must not undo a manual pause.
+    if (savingData === connection.saveData) return
+    savingData = connection.saveData
+    updatePreferences()
+  })
+  document.addEventListener("visibilitychange", syncPlayback)
 
   // Keep existing demo links useful, including direct visits and browser history.
   function reveal(id) {
