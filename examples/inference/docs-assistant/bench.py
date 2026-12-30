@@ -154,7 +154,7 @@ def measure(runtime, common, inputs):
     kernel["prefill"](model, prefix, init)
     for i in range(WARMUPS):
         for cache in (None, init) if i % 2 == 0 else (init, None):
-            kernel["run"](model, tok, cases[i], prefix, cache)
+            kernel["run"](model, tok, cases[i % len(cases)], prefix, cache)
     del init
     mx.synchronize()
     start = perf_counter_ns()
