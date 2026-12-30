@@ -1,10 +1,14 @@
 import { useMemo, useState } from "react"
+import { Workflow } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Dropzone, DropzoneDescription, DropzoneHeader, DropzoneTitle, DropzoneTrigger } from "@/components/ui/dropzone"
 import { Input } from "@/components/ui/input"
 import { PageHeader, SectionHeader } from "@/components/ui/page-header"
 import { SegmentedControl, SegmentedControlItem } from "@/components/ui/segmented-control"
 import { InferenceMetrics } from "@/parts/inference-metrics"
+import { FlowChoicePicker } from "@/parts/inference-flow-import"
+import { FlowMap } from "@/parts/inference-flow-map"
+import { requestChoices } from "@/lib/inference-flow-import"
 import { distribution, parseVllm, type Distribution, type VllmResult } from "@/lib/vllm"
 import { count } from "@/lib/words"
 import { latency, number } from "@/parts/benchmark-results"
@@ -88,8 +92,23 @@ function TimingTable({ rows, stats }: { rows: Row[]; stats: Record<Metric, Distr
   </section>
 }
 
+function ReportFlow({ data }: { data: VllmResult }) {
+  const choices = useMemo(() => requestChoices(data), [data])
+  const [rank, setRank] = useState(0)
+  const s = choices.pick(rank)
+  return <section aria-label="Request flow" className="flow-page grid min-w-0 grid-cols-1 gap-3 text-xm [overflow-wrap:anywhere]">
+    <div className="flex min-w-0 flex-wrap items-center gap-2 text-xs text-muted-foreground">
+      <FlowChoicePicker choices={choices} label="Completed request" rank={rank} choose={setRank} />
+      <span>Longest total time first</span>
+      {!data.gapsMs && <span className="text-warning">Invalid stream intervals omitted.</span>}
+    </div>
+    <FlowMap key={s.label} s={s} profile={null} />
+  </section>
+}
+
 function Analysis({ data }: { data: VllmResult }) {
   const { rows, duration, failed } = data
+  const [showFlow, setShowFlow] = useState(false)
   const [limits, setLimits] = useState({ elapsed: "", ttft: "", tpot: "" })
   const active = fields.filter(key => limits[key] !== "")
   const valid = active.every(key => Number.isFinite(+limits[key]) && +limits[key] > 0)
@@ -108,10 +127,16 @@ function Analysis({ data }: { data: VllmResult }) {
   return <>
     <section className="grid min-w-0 gap-3">
       <SectionHeader title="Completed requests" description={count(rows.length, "completion") + " · " + failed + " failed · " + number(duration) + " s · " + number(rows.length / duration) + " completed/s"}
-        actions={<InferenceMetrics expected={rows.length + failed} samples={[{ name: "Report", measurements: {
-          latencyMs: measured.elapsed, ttftMs: measured.ttft, tpotMs: measured.tpot, inputTokens: measured.input, outputTokens: measured.output,
-          clientQueueMs: measured.clientQueue, serverQueueMs: measured.serverQueue, serverTtftMs: measured.serverTtft,
-        } }]} />} />
+        actions={<>
+          <Button size="sm" variant="outline" aria-expanded={showFlow} onClick={() => setShowFlow(!showFlow)}>
+            <Workflow />{showFlow ? "Hide flow" : "View flow"}
+          </Button>
+          <InferenceMetrics expected={rows.length + failed} samples={[{ name: "Report", measurements: {
+            latencyMs: measured.elapsed, ttftMs: measured.ttft, tpotMs: measured.tpot, inputTokens: measured.input, outputTokens: measured.output,
+            clientQueueMs: measured.clientQueue, serverQueueMs: measured.serverQueue, serverTtftMs: measured.serverTtft,
+          } }]} />
+        </>} />
+      {showFlow && <ReportFlow data={data} />}
       <div className="grid gap-3 @xl:grid-cols-3">
         {stats.map(({ key, n, p95 }) => <label key={key} className="grid min-w-0 gap-1.5">
           <span className="font-medium">{labels[key]}</span>
@@ -143,8 +168,12 @@ export function VllmReport() {
     setBusy(true)
     try {
       const text = new TextDecoder("utf-8", {fatal:true}).decode(await file.arrayBuffer())
-      try { setResult(parseVllm(text)) }
-      catch (e) { setProblem(e instanceof Error ? e.message : "Check the benchmark file.") }
+      try { setResult(parseVllm(text, { includeFlow: true })) }
+      catch {
+        // A malformed optional interval series must not prevent reading an otherwise valid summary.
+        try { setResult(parseVllm(text)) }
+        catch (e) { setProblem(e instanceof Error ? e.message : "Check the benchmark file.") }
+      }
     } catch { setProblem("Choose a readable UTF-8 JSON file.") }
     finally { setBusy(false) }
   }

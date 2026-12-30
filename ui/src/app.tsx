@@ -50,6 +50,7 @@ const EvalPage = lazy(() => import("@/pages/eval").then(module => ({ default: mo
 const ExperimentsPage = lazy(() => import("@/pages/experiments"))
 const TrainingComparisonPage = lazy(() => import("@/pages/training-comparison"))
 const BenchmarkPage = lazy(() => import("@/pages/benchmark"))
+const InferenceFlow = lazy(() => import("@/pages/inference-flow"))
 const InferencePage = lazy(() => import("@/pages/inference"))
 const TeamPage = lazy(() => import("@/pages/team"))
 const CodePage = lazy(() => import("@/pages/code"))
@@ -265,7 +266,7 @@ export function App() {
   }
   const breadcrumb = page === "tools" ? reports.find(r => r.id === detail)?.title
     : page === "code" ? { agent: undefined, training: "Post-training", inference: "Inference" }[workspace]
-    : page === "home" || page === "experiments" || page === "baseline" || page === "training-review" || page === "benchmark" ? undefined : page === "inference" && detail ? (detail === "live" ? "Live monitor" : "Saved comparison") : page === "cycle" ? (detail === "workflow" ? "Workflow verification" : detail === "test" ? "Test prompt" : detail === "experiment" ? "Prompt experiment" : detail === "results" ? "Experiment results" : stageFor(detail).title) : page === "regression" && detail?.startsWith("case-") ? "Verify change" : page === "eval" && detail ? "Trace" : fromEval ? "From Eval" : page === "improve" && detail === "from" ? route[2] : detail
+    : page === "home" || page === "experiments" || page === "baseline" || page === "training-review" || page === "benchmark" ? undefined : page === "inference" && detail ? (detail === "live" ? "Live monitor" : detail === "flow" ? "Inference flow" : "Saved comparison") : page === "cycle" ? (detail === "workflow" ? "Workflow verification" : detail === "test" ? "Test prompt" : detail === "experiment" ? "Prompt experiment" : detail === "results" ? "Experiment results" : stageFor(detail).title) : page === "regression" && detail?.startsWith("case-") ? "Verify change" : page === "eval" && detail ? "Trace" : fromEval ? "From Eval" : page === "improve" && detail === "from" ? route[2] : detail
   useEffect(() => { document.title = `${breadcrumb ?? pages[page] ?? "Yoomi"} · Yoomi` }, [page, route])
   useEffect(() => { window.scrollTo(0, 0) }, [page, route[1], route[2]])
 
@@ -319,7 +320,7 @@ export function App() {
           </Sidebar>
           <div className="workspace-pane min-w-0 flex-1 bg-background">
             {/* Only the visible workspace can request the full pane. */}
-            <main className={cn("mx-auto w-full max-w-5xl px-4 py-5 sm:px-7", page !== "code" && page !== "team" && page !== "research" && "sm:pt-6.5", page === "experiments" && "max-w-7xl", (page === "code" || page === "team") && "max-w-none p-0 sm:px-0", page === "research" && "has-data-[pane=full]:max-w-none has-data-[pane=full]:p-0")}>
+            <main className={cn("mx-auto w-full max-w-5xl px-4 py-5 sm:px-7", page !== "code" && page !== "team" && page !== "research" && "sm:pt-6.5", (page === "experiments" || page === "inference" && detail === "flow") && "max-w-7xl", (page === "code" || page === "team") && "max-w-none p-0 sm:px-0", page === "research" && "has-data-[pane=full]:max-w-none has-data-[pane=full]:p-0")}>
               <OpenReadingSource.Provider value={page === "research" ? null : excerpt => {
                 setPassage({ project, excerpt })
                 go("research")
@@ -343,6 +344,7 @@ export function App() {
                   : page === "training-compare" || page === "training-review" ? <TrainingComparisonPage key={JSON.stringify([project, page, detail, route[2]])} project={project} runs={runs ?? []} candidate={page === "training-compare" ? detail : undefined} baseline={route[2]} reviewId={page === "training-review" ? detail : undefined} />
                   : page === "benchmark" ? <BenchmarkPage key={JSON.stringify([project, detail, route[2]])} project={project}
                     optimize={detail === "optimize"} id={detail === "copy" || detail === "optimize" ? undefined : detail} copyId={detail === "copy" ? route[2] : undefined} onProject={setDialog} />
+                  : page === "inference" && detail === "flow" ? <InferenceFlow key={JSON.stringify([project, route[2]])} project={project} source={route[2]} />
                   : page === "inference" || page === "home" && workspace === "inference" ? <InferencePage key={JSON.stringify([project, page, detail])} project={project} id={page === "inference" ? detail : undefined} />
                   : page === "home" && workspace === "training" ? <TrainingHome key={project} project={project} runs={runs} />
                   : page === "home" ? <HomePage research={research} key={project} project={project} onSample={openTraces} />

@@ -78,6 +78,10 @@ type Counters = {
   registers: number | null
   threads: number | null
   grid: number | null
+  staticSharedBytes?: number | null
+  dynamicSharedBytes?: number | null
+  dramReadBytes?: number | null
+  dramWriteBytes?: number | null
 }
 
 function finite(n: number) {
@@ -101,17 +105,17 @@ function counterReader(header: string[], units: string[]) {
     const sectors = counter(prefix + "sectors.sum", /^sectors?$/)
     const read = counter(prefix + "bytes_read.sum", bytes)
     const write = counter(prefix + "bytes_write.sum", bytes)
-    return (row: string[]) => {
+    function bytesAtLevel(row: string[], r = read(row), w = write(row)) {
       const all = total(row)
       if (all != null) return all
       const count = sectors(row)
       if (count != null) return finite(count * 32)
-      const r = read(row), w = write(row)
       return r != null && w != null ? finite(r + w) : null
     }
+    return { bytesAtLevel, read, write }
   }
   const cache = (prefix: string) => {
-    const bytesAtLevel = traffic(prefix + "__t_")
+    const { bytesAtLevel } = traffic(prefix + "__t_")
     const hit = counter(prefix + "__t_sector_hit_rate.pct", /^%$/)
     return (row: string[]) => {
       const value = hit(row)
@@ -142,6 +146,9 @@ function counterReader(header: string[], units: string[]) {
   const registers = counter("launch__registers_per_thread", /^(?:register(?:\/thread)?|reg|)$/)
   const threads = counter("launch__block_size", /^(?:thread(?:\/block)?|)$/)
   const grid = counter("launch__grid_size", /^(?:block|)$/)
+  const bytesPerBlock = /^(?:byte|bytes|B)\/block$/
+  const sharedStatic = counter("launch__shared_mem_per_block_static", bytesPerBlock)
+  const sharedDynamic = counter("launch__shared_mem_per_block_dynamic", bytesPerBlock)
   if (!found) return undefined
   return (row: string[]): Counters => {
     const flops: Record<string, number> = {}
@@ -149,8 +156,11 @@ function counterReader(header: string[], units: string[]) {
       const value = read(row)
       if (value != null) flops[label] ??= value
     }
+    const dramReadBytes = dram.read(row), dramWriteBytes = dram.write(row)
+    const dramBytes = dram.bytesAtLevel(row, dramReadBytes, dramWriteBytes)
     return { flops, registers: registers(row), threads: threads(row), grid: grid(row),
-      memory: { "L1/TEX": l1(row), L2: l2(row), DRAM: { bytes: dram(row), hit: null } } }
+      staticSharedBytes: sharedStatic(row), dynamicSharedBytes: sharedDynamic(row), dramReadBytes, dramWriteBytes,
+      memory: { "L1/TEX": l1(row), L2: l2(row), DRAM: { bytes: dramBytes, hit: null } } }
   }
 }
 
@@ -219,7 +229,9 @@ export function parseNsight(text: string): KernelProfile {
     kernels.push(item)
   }
   if (!kernels.some(k => k.durationNs !== null || k.occupancy !== null || k.sm !== null || k.dram !== null ||
-    k.counters && (Object.keys(k.counters.flops).length || Object.values(k.counters.memory).some(m => m.bytes != null || m.hit != null)))) {
+    k.counters && (k.counters.staticSharedBytes != null || k.counters.dynamicSharedBytes != null ||
+      k.counters.dramReadBytes != null || k.counters.dramWriteBytes != null ||
+      Object.keys(k.counters.flops).length || Object.values(k.counters.memory).some(m => m.bytes != null || m.hit != null)))) {
     throw new Error("No kernel measurements found. Include duration, achieved occupancy, SM or DRAM throughput.")
   }
   return { source: compute ? "compute" : "systems", kernels }

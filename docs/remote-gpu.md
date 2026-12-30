@@ -4,6 +4,7 @@ You can keep Yoomi on a laptop and run inference or training on hardware you con
 
 | Goal | Where to start | What runs remotely |
 | --- | --- | --- |
+| [Follow an inference request](#follow-an-inference-request) | **Inference → Inference flow** | The example, saved requests and file analysis work offline |
 | [Monitor a running server](#monitor-a-running-server) | **Inference → Live monitor** | Read-only engine metrics and optional NVIDIA GPU queries |
 | [Inspect multiple GPUs](multi-gpu.md) | **Inference → Live monitor → GPU topology** | Approved topology query and optional DCGM traffic readings |
 | [Analyze a kernel](kernel-profiling.md) | **Inference → Live monitor → CUDA kernel profile** | Saved Nsight exports are read locally |
@@ -33,6 +34,25 @@ Set limits for total duration, time to first token (TTFT) or average time per su
 If present, **Client queue** shows time waiting at the load generator before dispatch. **Server queue** and **Server TTFT** use [optional server arrays in the detailed result](https://github.com/vllm-project/vllm/blob/main/vllm/benchmarks/serve.py#L429-L441). Each column shows the number of readings and a P95 over that measured subset. Use the sort control to find requests with the longest waits.
 
 Sort by **TTFT** or **TPOT** to inspect the slowest requests by original number. Compare similar prompt and output lengths. Check [server metrics](https://docs.vllm.ai/en/latest/design/metrics/) for queueing, prefill, decoding and cache pressure before attributing a delay to one cause.
+
+## Follow an inference request
+
+Open **Inference → Inference flow → Example**. Select **Prefill**, advance one step to see the first token, then step through **Decode**. The example uses simulated measurements. Playback illustrates a typical autoregressive decoder, with groups of tokens for long outputs. Its speed and the arrows are schematic. A stream event can contain several tokens.
+
+![An example request at output token 33 of 64, with the GPU execution details open.](pictures/inference-flow.png)
+
+| Evidence | How to inspect it |
+| --- | --- |
+| Individual request | Select **Saved run**, or open **Inference flow** on a benchmark result. Choose the target, load, case and attempt. **Plan with team** drafts a follow-up test for a current saved run. Review the goal before sending it. |
+| Detailed serving benchmark | Open **vLLM JSON** and select a completed request, or choose **View flow** in the report analyzer. Try the [simulated file](../examples/inference/vllm-simulated.json). The longest completion appears first. The stream chart preserves the largest gap in each group of events. |
+| Running server | In **Live monitor**, choose **View flow**. Select a GPU, step back through samples or follow the latest poll. **Open snapshot** stops polling and carries one sample in memory until you leave the flow. |
+| Kernel or kernel group | Use **Open Nsight profile CSV** on the flow page. Choose a [Compute raw export or Systems kernel summary](kernel-profiling.md). The profile is independent of request timing. Systems totals cover multiple launches. |
+
+**Read the timing strip.** Client time to first token includes transport and waiting. The remaining time includes delivery and any trailing overhead. Compare the server queue, prefill and decode readings separately. An endpoint can supply explicit `prefill_time_ms` and `decode_time_ms` in response metrics. For [vLLM per-request metrics](https://github.com/vllm-project/vllm/blob/main/docs/features/per_request_metrics.md), `generation_time_ms` measures the first-to-last output interval. Server TTFT starts at scheduling. A dash means that a measurement is unavailable. Each [live P95](https://docs.vllm.ai/en/stable/design/metrics/) may describe a different request, so the map never adds them into a timeline.
+
+**Check memory pressure.** Select **KV cache**. Change the layer count, KV heads, head size, precision or block size to estimate one sequence. This local calculation assumes uniform full-attention layers. It counts K and V for each cached position, then rounds up to whole blocks. The latest sampled token enters KV on the next forward pass. Prefix sharing, sharding, replication, eviction and allocator overhead can change physical usage. The engine pool reading stays separate from this estimate.
+
+**Inspect the GPU.** Select device memory, L2, L1/TEX or the SMs. Compare bytes transferred at each boundary, sector hit rates, registers and shared memory per block when the [Nsight Compute counters](https://docs.nvidia.com/nsight-compute/ProfilingGuide/index.html) are available. The same data can cross several boundaries. Check the suggested experiment on a matched workload before attributing a delay to any one component.
 
 ## Monitor a running server
 

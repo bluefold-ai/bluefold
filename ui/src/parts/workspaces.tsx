@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from "react"
 import {
   Activity, BookOpen, Bot, ChartNoAxesCombined, ChevronsUpDown, ClipboardCheck, CodeXml, Database, FileText,
-  FlaskConical, Gauge, GitCompareArrows, HardDrive, House, Layers, Package, Radio, Route, Rows3, Server, Upload, UsersRound,
+  FlaskConical, Gauge, GitCompareArrows, Workflow, HardDrive, House, Layers, Package, Radio, Route, Rows3, Server, Upload, UsersRound,
 } from "lucide-react"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuLabel, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { SidebarGroup, SidebarItem, SidebarNav, useSidebar } from "@/components/ui/sidebar"
@@ -83,7 +83,7 @@ export function WorkspaceNav({ workspace, page, detail, focus, runs }: Props) {
   return <SidebarNav aria-label="Workspace" className="-mx-2 gap-1 px-2 pt-0">
     <Switcher workspace={workspace} />
     <SidebarGroup>
-      <SidebarItem label="Home" href={at("home", workspace)} active={page === "home" || page === "inference" && detail !== "live"} icon={<House />} />
+      <SidebarItem label="Home" href={at("home", workspace)} active={page === "home" || page === "inference" && detail !== "live" && detail !== "flow"} icon={<House />} />
       {!windows && item("team", "Agent team", <UsersRound />)}
       {!windows && <SidebarItem label="Code" icon={<CodeXml />} href={at(...codeRoute(workspace))} active={page === "code"} />}
       {item("experiments", "Experiments", <FlaskConical />)}
@@ -109,6 +109,7 @@ export function WorkspaceNav({ workspace, page, detail, focus, runs }: Props) {
       {item("compare", "Compare", <GitCompareArrows />)}
     </SidebarGroup>}
     {workspace === "inference" && <SidebarGroup label="Inference">
+      <SidebarItem label="Inference flow" href={at("inference", "flow")} icon={<Workflow />} active={page === "inference" && detail === "flow"} />
       <SidebarItem label="Live monitor" href={at("inference", "live")} icon={<Activity />} active={page === "inference" && detail === "live"} />
       {!windows && item("benchmark", "Benchmark", <Gauge />)}
       <SidebarItem label="Import results" href={at("baseline", "inference")} icon={<Upload />} active={page === "baseline"} />

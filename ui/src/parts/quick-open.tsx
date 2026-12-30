@@ -3,7 +3,7 @@ import { useEffect, useId, useLayoutEffect, useRef, useState } from "react"
 import {
   ArrowLeft, ArrowRight, BookOpen, Bot, ChartNoAxesCombined, Check, ClipboardCheck, Clock3, CodeXml,
   Database, FileText, FlaskConical, Gauge, GitCompareArrows, HardDrive, House, Layers, ListChecks,
-  MessageSquare, Package, Plug, Radio, Route, Rows3, Search, Server, SlidersHorizontal, Upload, Activity, X, type LucideIcon,
+  MessageSquare, Package, Plug, Radio, Route, Rows3, Search, Server, SlidersHorizontal, Upload, Activity, Workflow, X, type LucideIcon,
 } from "lucide-react"
 import { useCall, type Run } from "@/api"
 import { completeOnTab } from "@/lib/completion"
@@ -67,6 +67,7 @@ function pages({ project, workspace, subject }: Context, windows: boolean) {
   add("Watch", Activity, "Post-training · Logs", "watch")
   add("Compare files", GitCompareArrows, "Evaluations", "compare")
   add("Inference", Gauge, "Compare versions", "inference")
+  add("Inference flow", Workflow, "Tokens, prefill, decode, KV cache and GPU memory", "inference", "flow")
   add("Live monitor", Activity, "Inference · Engine and GPU metrics", "inference", "live")
   if (!windows) {
     add("Inference benchmark", Gauge, "Inference · Model servers", "benchmark")

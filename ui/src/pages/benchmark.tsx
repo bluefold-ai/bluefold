@@ -1,7 +1,7 @@
 import { PlanWithTeam } from "@/parts/team-launch"
 import { ReadingOutcome } from "@/parts/reading-advisor"
 import { useEffect, useState } from "react"
-import { ArrowLeftRight, ArrowRight, ChevronRight, FolderOpen, FolderPlus, Square, Trash2 } from "lucide-react"
+import { ArrowLeftRight, ArrowRight, ChevronRight, FolderOpen, FolderPlus, Square, Trash2, Workflow } from "lucide-react"
 import { call, ended, useAction, useCall } from "@/api"
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog"
 import { Button } from "@/components/ui/button"
@@ -539,6 +539,9 @@ function Saved({ project, id }: { project: string; id: string }) {
       (optimizing ? "Optimization results" : "Benchmark results")}
       description={(data.config.version ?? "Refund example") + " · " + count(data.names.length, data.config.version == null ? "synthetic case" : "case") + " · " + new Date(data.createdAt).toLocaleString("en")}
       actions={<>
+        {!active && data.done > 0 && <Button size="sm" variant="outline" asChild>
+          <a href={at("inference", "flow", id)}><Workflow />Inference flow</a>
+        </Button>}
         {!active && <Button size="sm" variant="ghost" aria-expanded={showSettings} aria-controls="benchmark-settings"
           onClick={() => setShowSettings(!showSettings)}>
           <ChevronRight aria-hidden className={showSettings ? "rotate-90" : undefined} />Run settings

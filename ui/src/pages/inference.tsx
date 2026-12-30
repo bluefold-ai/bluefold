@@ -252,6 +252,9 @@ function Choose({ project }: { project: string | null }) {
     </>} />
     {project && prefs.showRecent && <RecentBenchmarks project={project} />}
     {(!project || !!data) && <section className="grid min-w-0 gap-3 border-y border-border py-4">
+      <SectionHeader title="Where does a request spend its time?"
+        description="Follow tokens from the scheduler through prefill and decode. Inspect KV blocks, GPU caches and compute on one map."
+        actions={<Button variant="outline" size="sm" asChild><a href={at("inference", "flow")}>Explore inference flow<ChevronRight /></a></Button>} />
       <SectionHeader title="What’s running on your server?"
         description="Detect the inference engine, track latency and queue depth, and inspect GPU activity or a CUDA kernel profile."
         actions={<Button variant="outline" size="sm" asChild><a href={at("inference", "live")}>Open live monitor<ChevronRight /></a></Button>} />

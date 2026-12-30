@@ -1,11 +1,13 @@
 import { useState, type ReactNode } from "react"
-import { ArrowRight, ChevronLeft, ChevronRight, Cpu, Network, Server } from "lucide-react"
+import { ArrowRight, ChevronLeft, ChevronRight, Cpu, Network, Server, Workflow } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { SectionHeader } from "@/components/ui/page-header"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { planSweep, proposedLevels, type SweepSuggestion } from "@/lib/diagnosis-sweep"
+import { liveFlow, openLiveFlow } from "@/lib/inference-flow-live"
 import { GpuTopology, placement, type Topology } from "./gpu-topology"
+import { FlowMap } from "./inference-flow-map"
 import { MetricDiagnosis, type Analysis } from "./metric-diagnosis"
 import { GpuArchitecture, type GpuDevice as Device } from "./gpu-architecture"
 import { useNativeWindows } from "@/platform"
@@ -153,6 +155,7 @@ export function LiveDashboard({ samples, scope, interval, analysis, session, sto
   const changingGpu = !stopped && selected && selected !== analysis?.device && last.host?.devices.some(d => d.uuid === selected)
   const [cursor, setCursor] = useState<number>()
   const [hover, setHover] = useState<number>()
+  const [showFlow, setShowFlow] = useState(false)
   const focused = samples.findIndex(s => s.at === (hover ?? cursor))
   const index = focused < 0 ? samples.length - 1 : focused
   const sample = samples[index]
@@ -174,6 +177,9 @@ export function LiveDashboard({ samples, scope, interval, analysis, session, sto
     gpuReference: analysis?.gpuReference,
   }
   const m = engine?.metrics
+  const hasReadings = !!gpu || Object.values(m ?? {}).some(value => value != null)
+  const flow = showFlow ? liveFlow(sample, gpu, scope.model) : null
+  const following = !stopped && (focused < 0 || (cursor == null && index === samples.length - 1))
   const settings = engine?.settings
   const triton = engine?.framework === "Triton"
   const canReplay = !!last.engine?.framework && last.engine.framework !== "Triton" && !windows
@@ -199,19 +205,35 @@ export function LiveDashboard({ samples, scope, interval, analysis, session, sto
       </>}
     </section>
     {notes.length > 0 && <div className="grid gap-1 border-l-2 border-warning pl-3 text-xs leading-5">{notes.map((note, i) => <p key={i}>{note}</p>)}</div>}
-    <section className="grid min-w-0 gap-5 @3xl/results:grid-cols-[minmax(0,1fr)_15rem]">
+    <section className="grid min-w-0 gap-x-5 gap-y-2 @3xl/results:grid-cols-[minmax(0,1fr)_15rem]">
+      <SectionHeader className="@3xl/results:col-span-2" title={engine ? "Request performance" : "Device activity"} actions={<>
+        {devices.length > 1 && gpu && <Select value={gpu.uuid} onValueChange={select}>
+          <SelectTrigger size="sm" aria-label="Active GPU"><SelectValue /></SelectTrigger>
+          <SelectContent>{devices.map(d => <SelectItem key={d.uuid} value={d.uuid}>GPU {d.index}</SelectItem>)}</SelectContent>
+        </Select>}
+        <Button size="icon-xs" variant="ghost" aria-label="Previous sample" disabled={!index} onClick={() => setCursor(samples[index - 1].at)}><ChevronLeft /></Button>
+        <span className="font-mono text-xs">{clock(sample.at)}</span>
+        <Button size="icon-xs" variant="ghost" aria-label="Next sample" disabled={index === samples.length - 1}
+          onClick={() => setCursor(samples[index + 1].at)}><ChevronRight /></Button>
+        {cursor != null && <Button size="xs" variant="outline" onClick={() => setCursor(undefined)}>Latest</Button>}
+        <Button size="xs" variant="outline" aria-expanded={showFlow} aria-controls={showFlow ? "live-flow" : undefined}
+          disabled={!showFlow && !hasReadings} onClick={() => setShowFlow(!showFlow)}>
+          <Workflow />{showFlow ? "Hide flow" : "View flow"}
+        </Button>
+      </>} />
+      {flow && <section id="live-flow" aria-label="Live inference flow" className="grid min-w-0 gap-1 pb-2 @3xl/results:col-span-2">
+        <div className="flow-page min-w-0 text-xm [overflow-wrap:anywhere]">
+          <FlowMap s={{ ...flow, label: (following ? "Following latest" : "Selected sample") + " · " + clock(sample.at) }} profile={null} />
+        </div>
+        <div className="flex min-w-0 flex-wrap items-center justify-end gap-x-2 gap-y-1">
+          {!stopped && <span className="text-xs text-muted-foreground" id="snapshot-note">Opening a snapshot stops monitoring.</span>}
+          <Button size="xs" variant="outline" disabled={!hasReadings} aria-describedby={stopped ? undefined : "snapshot-note"}
+            onClick={() => openLiveFlow(at("inference", "flow", "live"), flow)}>
+            Open snapshot <ArrowRight />
+          </Button>
+        </div>
+      </section>}
       <div className="grid min-w-0 content-start gap-1">
-        <SectionHeader title={engine ? "Request performance" : "Device activity"} actions={<>
-          {devices.length > 1 && gpu && <Select value={gpu.uuid} onValueChange={select}>
-            <SelectTrigger size="sm" aria-label="Active GPU"><SelectValue /></SelectTrigger>
-            <SelectContent>{devices.map(d => <SelectItem key={d.uuid} value={d.uuid}>GPU {d.index}</SelectItem>)}</SelectContent>
-          </Select>}
-          <Button size="icon-xs" variant="ghost" aria-label="Previous sample" disabled={!index} onClick={() => setCursor(samples[index - 1].at)}><ChevronLeft /></Button>
-          <span className="font-mono text-xs">{clock(sample.at)}</span>
-          <Button size="icon-xs" variant="ghost" aria-label="Next sample" disabled={index === samples.length - 1}
-            onClick={() => setCursor(samples[index + 1].at)}><ChevronRight /></Button>
-          {cursor != null && <Button size="xs" variant="outline" onClick={() => setCursor(undefined)}>Latest</Button>}
-        </>} />
         <div onPointerLeave={() => setHover(undefined)}>
           {engine && <>
             {triton ? trend("Mean request", " ms", "text-chart-4", s => s.engine?.metrics.requestMeanMs)

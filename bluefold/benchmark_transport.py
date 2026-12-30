@@ -136,19 +136,33 @@ def _content(message):
 
 def _usage(used):
     if used is None:
-        return None, None
+        return None, None, None
     counts = used.get("prompt_tokens"), used.get("completion_tokens")
     if any(n is not None and (type(n) is not int or n < 0 or n > 10**9) for n in counts):
         raise ValueError
-    return counts
+    details = used.get("prompt_tokens_details")
+    cached = details.get("cached_tokens") if isinstance(details, dict) else None
+    valid = type(cached) is int and counts[0] is not None and 0 <= cached <= counts[0]
+    return *counts, cached if valid else None
 
 
 def _server_timings(metrics):
-    """Copy only the two optional server readings, already in milliseconds."""
+    """Keep explicitly named measurements only. TTFT cannot isolate prefill or decode."""
     if not isinstance(metrics, dict):
         return {}
-    fields = {"serverQueueMs": "queue_time_ms", "serverTtftMs": "time_to_first_token_ms"}
-    return {name: value for name, key in fields.items() if _nonnegative(value := metrics.get(key))}
+    fields = {
+        "serverQueueMs": "queue_time_ms",
+        "serverTtftMs": "time_to_first_token_ms",
+        "prefillMs": "prefill_time_ms",
+        "decodeMs": "decode_time_ms",
+        "serverMeanItlMs": "mean_itl_ms",
+        "serverTokensPerSecond": "tokens_per_second",
+    }
+    readings = {name: value for name, key in fields.items() if _nonnegative(value := metrics.get(key))}
+    # vLLM's per-request metrics call the first-to-last output interval generation_time_ms.
+    if "decodeMs" not in readings and _nonnegative(value := metrics.get("generation_time_ms")):
+        readings["decodeMs"] = value
+    return readings
 
 
 def _answer(answer, finish, key, counts):
@@ -156,7 +170,10 @@ def _answer(answer, finish, key, counts):
         raise ValueError
     if key and (f"Bearer {key}" in answer or len(key) >= 8 and key in answer):
         raise ValueError
-    return dict(response=answer, inputTokens=counts[0], outputTokens=counts[1], capped=finish == "length")
+    result = dict(response=answer, inputTokens=counts[0], outputTokens=counts[1], capped=finish == "length")
+    if counts[2] is not None:
+        result["cachedTokens"] = counts[2]
+    return result
 
 
 def _reply(raw, key):
@@ -205,7 +222,7 @@ def _stream_reply(response, key, started):
     size = 0
     first = last = longest = finish = None
     final_metrics = None
-    counts = None, None
+    counts = _usage(None)
     try:
         for payload in _events(response):
             if payload == "[DONE]":
