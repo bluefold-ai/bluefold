@@ -468,7 +468,7 @@ def test_community_links():
     paper = read_page(root / "site/paper/index.html")
     replay = "paper/?k=3&q=Q08#order"
     assert {"community/", replay} <= page.links
-    assert {"../" + replay, "../#stability"} <= projects.links
+    assert {"../" + replay, "../#stability", "../#post-training", "../#profiling", "../#experiments"} <= projects.links
     assert {"areas", "review"} <= projects.ids and "order" in paper.ids
     assert {"#community", "#stability", "#example", "#download", "#experiment"} <= page.links
     assert {"#connect", "#train", "#inference", "#research"} <= page.links
