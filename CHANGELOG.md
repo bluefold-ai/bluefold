@@ -1,5 +1,17 @@
 # Changes
 
+## 0.2.9
+
+**A visual refresh for Home and the [Yoomi website](https://yoomi-labs.github.io/yoomi/).** This release keeps the same workflows, shortcuts and settings.
+
+- **Home.** The Ask Yoomi title lines up with the message field. Quieter icons and a lighter selection treatment make the active workspace easier to spot.
+- **Desktop.** Primary actions stand out from secondary controls in dark mode. The colors used for charts and warnings are unchanged.
+- **Website.** The download link takes priority over secondary actions. The product tour uses simpler screenshot frames and keeps all six topics in two rows on small screens.
+
+On Yoomi 0.2.6 or later, open **Settings → Updates**. On 0.2.5 or Bluefold, quit the app and [install Yoomi manually once](docs/desktop.md#updating-yoomi). Keep your project folders.
+
+The macOS app is ad hoc signed and has no Apple notarization. The Windows installer is unsigned.
+
 ## 0.2.8
 
 **Ask Yoomi about a training run or benchmark from Home.** Type `@` to attach results or `/` to try a starter question. For example, choose `/lora` to compare two simulated runs. Review the measurements and choose what to send to your agent.
