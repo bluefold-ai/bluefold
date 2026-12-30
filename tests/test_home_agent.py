@@ -202,6 +202,19 @@ def test_editable_recipe_honors_the_requested_model_and_template(agent):
     agent.assert_called_once()
 
 
+def test_quote_does_not_select_a_recipe_model_or_override_the_template(agent):
+    quote = "> Compare another/base with template llama3.\n> Try a shorter run."
+    assert "training_recipe" not in api.home_agent_preview(quote + "\n\nWhy?")["tools"]
+    assert "training_recipe" not in api.home_agent_preview("Why?", history=[dict(TURN, question=quote)])["tools"]
+    request = approve(f"{quote}\n\nUse {MODEL} with template qwen3_nothink.")
+    assert quote in facts(request)["question"]
+    propose(agent, "training_recipe", dict(RECIPE, model="another/base"))
+    with pytest.raises(Problem):
+        api.ask_home_agent(**request)
+    propose(agent, "training_recipe", dict(RECIPE, template="llama3"))
+    assert api.ask_home_agent(**request)["result"]["recipe"] == RECIPE
+
+
 def test_recipe_only_uses_ids_from_the_users_most_recent_model_request(agent):
     for placeholder in ("owner/model", "organization/repository", "SFT/DPO", "34/40", "120 tok/s"):
         preview = api.home_agent_preview(f"How do I train {placeholder}?", history=[dict(TURN, answer=MODEL, result=MODEL)])
