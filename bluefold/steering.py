@@ -1,4 +1,4 @@
-"""One short-lived, tool-free Claude Code or Codex turn with live user input.
+"""One short-lived, tool-free Claude Code or Codex turn with optional live user input.
 
 The provider owns the turn. We only acknowledge a steer when the CLI confirms
 it. A late message never opens another process or replays the original request.
@@ -121,7 +121,7 @@ class _Claude(_Turn):
         super().__init__()
         self.command = agents.profile_command(list(command))
         self.command[self.command.index("--output-format") + 1] = "stream-json"
-        self.command.extend(["--input-format", "stream-json", "--verbose", "--replay-user-messages", "--disable-slash-commands"])
+        self.command.extend(["--input-format", "stream-json", "--verbose", "--disable-slash-commands"])
         self.read = read
         self.session = ""
         self.first = self.message(text)
@@ -177,6 +177,13 @@ def _input(text):
     return [dict(type="text", text=text, text_elements=[])]
 
 
+class UnsupportedIsolation(Problem):
+    """Only this pre-prompt response allows fallback to Codex exec."""
+
+    def __init__(self):
+        super().__init__("Codex does not support isolated steering.", "not_supported")
+
+
 class _Codex(_Turn):
     # https://github.com/openai/codex/blob/main/codex-rs/app-server/README.md
     # The client must verify isolatedDynamicTools *before* sharing the prompt.
@@ -209,14 +216,14 @@ class _Codex(_Turn):
                     self.settle("error" not in event and result.get("turnId") == self.turn)
             elif "error" in event:
                 if rpc in (1, 2) and not self.thread and event["error"].get("code") in (-32601, -32602):
-                    raise Problem("Codex does not support isolated steering.", "not_supported")
+                    raise UnsupportedIsolation()
                 self.failed(event["error"].get("message", ""))
             elif rpc == 1:
                 send(dict(method="initialized", params={}))
                 send(dict(id=2, method="thread/start", params=self.start))
             elif rpc == 2 and not self.thread:
                 if result.get("isolatedDynamicTools") is not True:
-                    raise Problem("Codex does not support isolated steering.", "not_supported")
+                    raise UnsupportedIsolation()
                 if result.get("modelProvider") != self.start["modelProvider"]:
                     raise Problem("Codex could not confirm the OpenAI provider. Your request was not sent.", "agent_failed")
                 self.thread = result["thread"]["id"]
@@ -305,17 +312,24 @@ def _exchange(child, turn, check, until):
 
 
 def run(request_id, agent, command, text, read, schema, model, effort, folder, wall, env, check, seconds, *, accepted=None, stream=None):
-    _key(request_id)
+    # A reviewed chat can use the same event protocol without registering a
+    # steering channel. Its cancellation check belongs to the caller.
+    if request_id is not None or stream is None:
+        _key(request_id)
     if agent not in ("claude", "codex"):
         raise Problem("This agent does not support steering.", "not_supported")
     turn = _Claude(command, text, read) if agent == "claude" else _Codex(command, text, schema, model, effort, folder)
     turn.stream = stream
-    if agent == "claude" and stream:
-        turn.command.append("--include-partial-messages")
-    with _lock:
-        if request_id in _active:
-            raise Problem("This request is already running.", "busy")
-        _active[request_id] = turn
+    if agent == "claude":
+        if request_id is not None:
+            turn.command.append("--replay-user-messages")
+        if stream is not None:
+            turn.command.append("--include-partial-messages")
+    if request_id is not None:
+        with _lock:
+            if request_id in _active:
+                raise Problem("This request is already running.", "busy")
+            _active[request_id] = turn
     until = time.monotonic() + seconds
     try:
         check()
@@ -350,5 +364,6 @@ def run(request_id, agent, command, text, read, schema, model, effort, folder, w
     except (OSError, ValueError, TypeError, AttributeError, LookupError, RecursionError):
         raise Problem("Could not read a valid response from the agent.", "agent_failed") from None
     finally:
-        with _lock:
-            _active.pop(request_id, None)
+        if request_id is not None:
+            with _lock:
+                _active.pop(request_id, None)

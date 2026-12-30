@@ -12,11 +12,12 @@ function position(log: HTMLElement) {
   return Math.min(remaining, turn.getBoundingClientRect().top - log.getBoundingClientRect().top - 8 + clamp)
 }
 
-export function useHomeThread(visible: boolean, request?: string, reply?: string) {
+export function useHomeThread(visible: boolean, restored: number, request?: string, reply?: string) {
   const thread = useRef<HTMLDivElement>(null)
   const [away, setAway] = useState(false)
   const [unread, setUnread] = useState(false)
   const pinned = useRef(false)
+  const lastRestore = useRef(0)
 
   function goToTurn(index: number) {
     const log = thread.current
@@ -39,7 +40,10 @@ export function useHomeThread(visible: boolean, request?: string, reply?: string
       setUnread(false)
       return
     }
-    if (request) log.scrollTop += position(log)
+    // A restored thread opens at its most recent exchange. Incoming replies
+    // to a live request never move someone reading earlier messages.
+    if (request || lastRestore.current !== restored) log.scrollTop += position(log)
+    lastRestore.current = restored
     const measure = () => {
       const distance = position(log)
       pinned.current = Math.abs(distance) < 2
@@ -60,7 +64,7 @@ export function useHomeThread(visible: boolean, request?: string, reply?: string
     log.addEventListener("scroll", measure)
     measure()
     return () => { observer.disconnect(); log.removeEventListener("scroll", measure) }
-  }, [visible, request, reply])
+  }, [visible, restored, request, reply])
 
   useLayoutEffect(() => {
     if (reply && thread.current && position(thread.current) > 16) setUnread(true)

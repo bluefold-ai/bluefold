@@ -22,7 +22,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
-from . import agent_login, agents, api, endpoint, papers, reading
+from . import agent_login, agents, api, endpoint, home_stream, papers, reading
 from .engine import Problem
 from .engine.files import home, read_json
 
@@ -53,12 +53,15 @@ class Handler(BaseHTTPRequestHandler):
     def log_message(self, *args):
         pass
 
-    def reply(self, code, body=b"", kind="application/json", **headers):
+    def start_reply(self, code, kind, **headers):
         self.send_response(code)
-        for name, value in {"Content-Type": kind, "Content-Length": str(len(body)), "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff", "Referrer-Policy": "no-referrer",
+        for name, value in {"Content-Type": kind, "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff", "Referrer-Policy": "no-referrer",
                             "Content-Security-Policy": RULES, "Cross-Origin-Resource-Policy": "same-origin", **{name.replace("_", "-"): value for name, value in headers.items()}}.items():
             self.send_header(name, value)
         self.end_headers()
+
+    def reply(self, code, body=b"", kind="application/json", **headers):
+        self.start_reply(code, kind, Content_Length=str(len(body)), **headers)
         if self.command != "HEAD":
             self.wfile.write(body)
 
@@ -172,14 +175,48 @@ class Handler(BaseHTTPRequestHandler):
             if isinstance(given, dict) and "_account" in given:
                 # A stale window must never send an approved prompt to a different login.
                 with agents.account_scope(given.get("agent"), expected=given.pop("_account")):
-                    return self.json(getattr(api, name)(**given))
-            self.json(getattr(api, name)(**given))
+                    return self.dispatch(name, given)
+            self.dispatch(name, given)
         except Problem as e:
             self.json(e.as_dict(), 400)
         except (TypeError, ValueError, KeyError) as e:
             self.json(dict(error="Yoomi did not understand this request", code="bad_input", detail=f"{type(e).__name__}: {e}", link=None), 400)
         except Exception as e:  # noqa: BLE001 - the person in front of the window has to see something
             self.json(dict(error=f"Something in Yoomi went wrong ({type(e).__name__})", code="tool_failed", detail=str(e)[:1500], link=None), 500)
+
+    def dispatch(self, name, given):
+        if name != "ask_home_agent" or self.headers.get("Accept") != "application/x-ndjson":
+            return self.json(getattr(api, name)(**given))
+
+        # Each frame travels on the original approved POST. No public subscription
+        # ID, extra prompts, or stored partial answers. A closed view must not cause
+        # a second invocation or prevent saving a completed turn.
+        self.start_reply(200, "application/x-ndjson", Transfer_Encoding="chunked")
+        connected = True
+
+        def emit(frame):
+            nonlocal connected
+            if not connected:
+                return
+            data = json.dumps(frame, allow_nan=False).encode() + b"\n"
+            try:
+                self.wfile.write(b"%x\r\n" % len(data) + data + b"\r\n")
+            except OSError:
+                connected = False
+
+        try:
+            with home_stream.window(emit):
+                result = api.ask_home_agent(**given)
+            emit({"type": "result", "value": result})
+        except Problem as error:
+            emit({"type": "error", "value": error.as_dict()})
+        except (TypeError, ValueError, KeyError):
+            emit({"type": "error", "value": Problem("Yoomi did not understand this request").as_dict()})
+        except Exception:  # noqa: BLE001 - keep internal details and provider data out of the stream
+            emit({"type": "error", "value": Problem("Yoomi could not finish the response.", "tool_failed").as_dict()})
+        if connected:
+            with contextlib.suppress(OSError):
+                self.wfile.write(b"0\r\n\r\n")
 
     def length(self, most):
         size = int(self.headers.get("Content-Length") or 0)

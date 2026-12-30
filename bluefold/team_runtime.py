@@ -4,13 +4,13 @@ The worker owns the event log and the inbox. Only the CLI can acknowledge a
 steer. Never send a task to a different account, even after a quota failure.
 """
 
-import json
 import re
 import time
 from pathlib import Path
 from uuid import uuid4
 
 from . import agent_accounts, agents, steering
+from .agent_preview import CREDENTIAL, first_string
 from .engine import Problem
 from .engine.files import digest
 
@@ -27,30 +27,10 @@ def binding(profile):
 
 _MESSAGE = re.compile(r'^\s*\{\s*"message"\s*:\s*(?=")')
 _PREVIEW_LIMIT = 16_384
-_CREDENTIAL = re.compile(
-    r"(?i)\b(?:sk-|gh[pousr]_|github_pat_|xox[baprs]-|AKIA[A-Z0-9]{16}|bearer\s|eyJ[\w-]+\.)"
-    r"|(?:api[ _-]?key|secret|password|token|authorization)\s*['\"]?\s*[:=]|-----BEGIN .*PRIVATE KEY"
-)
 
 
 def _preview(raw):
-    """Decode just the first JSON string field, never partial edits or tool data."""
-    prefix = _MESSAGE.match(raw)
-    if not prefix:
-        return ""
-    try:
-        text, _ = json.JSONDecoder().raw_decode(raw, prefix.end())
-    except ValueError:
-        # A chunk may end half way through an escape, a surrogate pair, or
-        # a credential. Wait until we have a complete word before displaying.
-        try:
-            text = json.loads(raw[prefix.end():] + '"')
-        except ValueError:
-            return ""
-        # An unfinished Latin word can be an API key. East Asian text
-        # generally has no spaces and can safely stream between characters.
-        text = re.sub(r"(?<![\x21-\x7e])[\x21-\x7e]+$", "", text)
-    return text
+    return first_string(raw, _MESSAGE)
 
 
 class _Live:
@@ -119,7 +99,7 @@ class _Live:
     def preview(self, text):
         # A provider may restart its answer after a steer. A divergent draft
         # cannot safely be appended. The worker replaces it with the final answer.
-        if not isinstance(text, str) or len(text) > _PREVIEW_LIMIT or _CREDENTIAL.search(text) or re.search(r"[\ud800-\udfff]", text):
+        if not isinstance(text, str) or len(text) > _PREVIEW_LIMIT or CREDENTIAL.search(text) or re.search(r"[\ud800-\udfff]", text):
             return
         text = agents.scrub(text)
         if text.startswith(self.sent) and len(text) > len(self.sent):

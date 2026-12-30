@@ -155,13 +155,21 @@ To investigate a new question, type up to 500 characters in an empty chat withou
 3. Check the agent’s interpretation against the local measurements. A lower training loss can coincide with worse validation results. A faster endpoint can lose a correct answer. If the agent selects a tool, Yoomi runs it locally after the reply. Choose **Ask about this result** to prepare a follow-up that includes its summary.
 4. Ask a follow-up or review a suggested change. To draft a recipe, include the exact model ID and chat template. For a concurrency test, review the proposed levels and select both endpoints in the benchmark editor. Saving a trial draft and starting a job each require a separate action.
 
+Codex, Claude Code, compatible OpenAI-style servers and Ollama can show the answer while it arrives. A custom command can also stream by writing the `answer` field first and flushing its output. Some programs or response formats show the complete answer at the end. Wait for the local check before acting on a preview. If the provider rejects streaming, choose **Retry request**, turn off **Stream replies** and review the new request. Yoomi never automatically resends an approved question after a failed response.
+
 While waiting, type another question and press **Enter** to queue it. Up to five follow-ups stay on this page. Use **Edit queued question** to change one in place without replacing your draft. Choose **Save** or **Cancel** before previewing another request. After the reply, choose **Review** to preview a queued message with the latest results. Each one needs your approval. **Stop** interrupts the local command or stops Yoomi waiting for the provider. The provider may still process and bill the request. **Retry request** opens a fresh preview and keeps your follow-up drafts.
 
 Select text in an answer, a local result or an expanded measurements table and choose **Quote in reply**. Yoomi appends the passage to your draft. Quoted model IDs and templates do not select the target for a training recipe. Specify them outside the quote.
 
 Expand **Experiment & verification** under a reply to see the proposed change and copy the experiment brief. After a second question, open **Ask Yoomi** above the conversation to jump to any question in this chat. If you scroll back while waiting, **New reply** takes you to the start of the new turn. **Latest** takes you to the end of a long answer.
 
-Home keeps up to 12 turns in memory while the page is open. Each new preview includes up to three previous turns and their local tool summaries. **New chat**, changing context, changing projects or leaving Home clears the conversation and its queue. Switching between Home views in the same project keeps the conversation. Use **Copy experiment brief** before leaving Home. [Agent usage](#usage) is recorded separately.
+#### Save and reopen a conversation
+
+The first preview offers **Save chat and attached results on this device**, on by default. Each chat keeps the most recent 100 completed exchanges, including attached measurements and local tool results. Yoomi stores them in local SQLite files under `home-chats` in its data folder, without application-level encryption. Turn the switch off before sending the first question for a temporary chat. This setting applies to the current conversation. The provider may still keep requests and [Agent usage](#usage) is recorded separately.
+
+Open **History** beside **Ask Yoomi** to search titles, rename, reopen or delete a conversation. History is separate for each project and for chats without a project. Reopening a chat restores the attachment and results without contacting an agent or rerunning tools. A new preview includes up to three previous turns and their tool summaries. Check the full request before each send. Deleting a chat leaves its original runs and benchmarks intact.
+
+Switching modules in the same project keeps your chat, draft and queue in memory and closes any pending approval. **New chat** or a change of attachment starts a fresh conversation. Drafts, queued questions, temporary chats and partial replies are never saved to History. They disappear when you change projects or close the window. An approved request may finish and save its completed answer after the window closes. Use **Stop** to interrupt it.
 
 ### Quick open
 
@@ -375,7 +383,7 @@ Check that `yoomi --version` prints `0.2.9`. To reinstall from the matching tag,
 
 - Yoomi creates new projects under `~/Yoomi`, or `%USERPROFILE%\Yoomi` in native Windows mode. Existing projects stay in place. Use **Open a folder** to reopen a project from `~/Bluefold` or another location.
 - The project’s `eval/traces.sqlite3` contains saved traces, labels, plans and prompt experiments. Treat instructions and answers as private.
-- The local backend keeps the agent preference, research library, tool environments and downloaded models under `~/.bluefold` by default. Set `YOOMI_HOME` to choose another directory. Existing installations keep their data directory. The app checks `BLUEFOLD_HOME` first, then `YOOMI_HOME`, then the preview variables `POMI_HOME` and `LOOPOMI_HOME`.
+- The local backend keeps [saved Home chats](#save-and-reopen-a-conversation), the agent preference, research library, tool environments and downloaded models under `~/.bluefold` by default. Set `YOOMI_HOME` to choose another directory. Existing installations keep their data directory. The app checks `BLUEFOLD_HOME` first, then `YOOMI_HOME`, then the preview variables `POMI_HOME` and `LOOPOMI_HOME`.
 - The local preference in `agent-preference.json` contains only agent IDs, model names and effort levels. `agent-choices.json` holds what each agent last reported about its models and your plan, and `agent-questions.jsonl` counts Yoomi’s own requests and tokens. Neither contains a sign-in, an email address or the text of a request. The shared reading library in `research.sqlite3` holds private notes, `papers/` holds the PDFs and `posts/` the pages of blog posts. All of them live in the Yoomi data folder.
 - WSL 2 stores the bundled Linux runtime under `~/.local/share/bluefold` inside the distribution.
 

@@ -1,5 +1,5 @@
 import { memo, useCallback, useLayoutEffect, useRef, useState, type ComponentProps } from "react"
-import { ArrowDown, ArrowUpRight, BookOpen, Check, ChevronDown, ChevronRight, CornerUpLeft, FileText, FlaskConical, ListRestart, RotateCcw, Table2, TextQuote, X } from "lucide-react"
+import { ArrowDown, ArrowUpRight, BookOpen, Check, ChevronDown, ChevronRight, CornerUpLeft, EyeOff, FileText, FlaskConical, ListRestart, RotateCcw, Table2, TextQuote, X } from "lucide-react"
 import { call, Problem, useAction, type Run } from "@/api"
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription,
@@ -11,7 +11,9 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel,
 import { cn } from "@/lib/utils"
 import { HomeReplyText } from "./home-reply-text"
 import { HomeComposer, starters } from "./home-composer"
-import { HomeProgress, StopResponse } from "./home-progress"
+import { HomeProgress, StopResponse, type Pending } from "./home-progress"
+import { ChatHistory, type ChatSummary } from "./home-chats"
+import { Switch } from "@/components/ui/switch"
 import { FollowUps, type QueueEdit } from "./home-follow-ups"
 import { HomeQuote } from "./home-quote"
 import { useHomeThread } from "./home-thread"
@@ -47,7 +49,8 @@ const summary = "flex w-fit cursor-pointer items-center gap-1.5 rounded-sm py-1 
 const caret = "size-3.5 shrink-0"
 const examples = { training: starters.slice(0, 2), inference: starters.slice(2, 4), agent: starters.slice(4) }
 type Review = { args: Request; packet: Packet; from?: number | "retry" }
-type Pending = { id: string; question: string; agent: string; since: number; stopping?: boolean }
+type StoredChat = ChatSummary & { source: Source | null; turns: (Omit<Turn, "args"> & { question: string })[] }
+type Completed = Reply & { chat?: ChatSummary; saveError?: string }
 type Failure = { question: string; problem: Problem }
 
 function EvidenceDetails({ data, source }: { data: Evidence; source: Source }) {
@@ -161,6 +164,17 @@ function prior({ args: { question }, answer, experiment, verification, result }:
   return { question, answer, experiment, verification, result: result?.summary ?? "" }
 }
 
+function restore(chat: StoredChat, project: string | null) {
+  const source = chat.source
+  const turns: Turn[] = []
+  for (const { question, ...turn } of chat.turns) {
+    const args = { question, history: turns.slice(-3).map(prior), source: source?.source, run: source?.run,
+      project: source && source.run !== "example" ? project ?? undefined : undefined }
+    turns.push({ ...turn, args })
+  }
+  return turns
+}
+
 function DraftResearch({ visited, disabled, open }: { visited: boolean; disabled: boolean; open: () => void }) {
   const trigger = <button type="button" className={link + " disabled:text-muted-foreground"} disabled={disabled} onClick={visited ? undefined : open}>
     <BookOpen className="size-3.5" />Draft in Research
@@ -184,6 +198,11 @@ function DraftResearch({ visited, disabled, open }: { visited: boolean; disabled
 export function HomeChat({ workspace, research, visitedResearch, project, runs, panel: activePanel }: {
   workspace: Workspace; research: ResearchAction; visitedResearch: boolean; project: string | null; runs?: Run[]; panel?: string
 }) {
+  const [chatId, setChatId] = useState<string>()
+  const [temporary, setTemporary] = useState(false)
+  const [streaming, setStreaming] = useState(true)
+  const [restored, setRestored] = useState(0)
+  const [saveError, setSaveError] = useState<string>()
   const task = useTaskAgent()
   const action = useAction()
   const [question, edit] = useState("")
@@ -193,18 +212,26 @@ export function HomeChat({ workspace, research, visitedResearch, project, runs, 
   const [pending, setPending] = useState<Pending>()
   const [failure, setFailure] = useState<Failure>()
   const [queue, setQueue] = useState<string[]>([])
-  const [discard, setDiscard] = useState<{ next?: Source; draft: string }>()
+  const [discard, setDiscard] = useState<{ next?: Source; draft: string; resume?: ChatSummary }>()
   const [queueEdit, setQueueEdit] = useState<QueueEdit>()
   const input = useRef<HTMLTextAreaElement>(null)
   const approval = useRef<HTMLDivElement>(null)
   const sendButton = useRef<HTMLButtonElement>(null)
   const inFlight = useRef(false)
+  const generation = useRef(0)
+  // A hidden Activity keeps the draft and running request. A review never
+  // survives navigation and a late preview cannot re-authorize a hidden view.
+  useLayoutEffect(() => () => {
+    generation.current++
+    setReview(undefined)
+    setDiscard(undefined)
+  }, [])
   const last = history.at(-1)
   const text = question.trim()
   const conversation = !!(last || pending || failure)
   const focused = conversation || !!review
   const locked = action.going || !!review || !!pending
-  const { thread, away, unread, jump, goToTurn } = useHomeThread(conversation, pending?.id, last?.id)
+  const { thread, away, unread, jump, goToTurn } = useHomeThread(conversation, restored, pending?.id, last?.id)
 
   const prompts = history.map(t => t.args.question)
   const extra = pending ?? failure
@@ -222,18 +249,32 @@ export function HomeChat({ workspace, research, visitedResearch, project, runs, 
     }
   }, [review])
 
-  function start(next?: Source, draft = "") {
+  function start(next?: Source, draft = "", saved?: StoredChat) {
     if (pending || action.going) return
     setReview(undefined)
     setFailure(undefined)
-    setHistory([])
+    setHistory(saved ? restore(saved, project) : [])
+    setChatId(saved?.id)
+    if (saved) setRestored(n => n + 1)
+    setTemporary(false)
+    setStreaming(true)
+    setSaveError(undefined)
+    task.reset()
     setQueue([])
     setQueueEdit(undefined)
-    attach(next)
+    attach(saved?.source ?? next)
     action.clear()
     edit(draft)
     focus()
   }
+  function resume(chat: ChatSummary) {
+    const at = generation.current
+    void action.run(async () => {
+      const saved = await call<StoredChat>("home_chat", { project, chat_id: chat.id })
+      if (generation.current === at) start(undefined, "", saved)
+    })
+  }
+  const unsaved = !!(text || queue.length || temporary && history.length)
   function choose(next?: Source, draft = question) {
     if (locked) return false
     if (source?.source !== next?.source || source?.run !== next?.run) {
@@ -241,11 +282,10 @@ export function HomeChat({ workspace, research, visitedResearch, project, runs, 
         setDiscard({ next, draft })
         return false
       }
-      start(next, draft)
-    } else {
-      action.clear()
-      edit(draft)
+      attach(next)
     }
+    action.clear()
+    edit(draft)
     return true
   }
   const compose = useCallback((message: string) => {
@@ -260,9 +300,10 @@ export function HomeChat({ workspace, research, visitedResearch, project, runs, 
     const args: Request = { question: value, history: history.slice(-3).map(prior),
       source: source?.source, run: source?.run, project: source && source.run !== "example" ? project ?? undefined : undefined }
     inFlight.current = true
+    const at = generation.current
     void action.run(async () => {
       const packet = await call<Packet>("home_agent_preview", args)
-      setReview({ args, packet, from })
+      if (generation.current === at) setReview({ args, packet, from })
     }).finally(() => { inFlight.current = false })
   }
   function submit() {
@@ -288,15 +329,27 @@ export function HomeChat({ workspace, research, visitedResearch, project, runs, 
     const { packet, args, from } = review
     const agent = [task.title, profileName(task.selected), task.names.model, task.names.effort].filter(Boolean).join(" · ")
     const id = crypto.randomUUID()
-    setPending({ id, question: args.question, agent, since: Date.now() })
+    setPending({ id, question: args.question, agent, since: Date.now(), text: "" })
     setReview(undefined)
     setFailure(undefined)
     if (typeof from === "number") remove(from)
     else if (from !== "retry" || text === args.question) edit("")
     focus()
     try {
-      const reply = await task.ask<Reply>("ask_home_agent", { ...args, stamp: packet.stamp, preview: packet.message, approved: true, request_id: id })
-      setHistory(old => [...old.slice(-11), { ...reply, id, args, stamp: packet.stamp, agent, workspace, data: packet.data }])
+      const chat = temporary ? undefined : { id: chatId ?? crypto.randomUUID(), project, previous: last?.id ?? null,
+        agentLabel: agent, workspace, sourceLabel: source?.label ?? null }
+      const { chat: saved, saveError, ...reply } = await task.ask<Completed>("ask_home_agent", {
+        ...args, stamp: packet.stamp, preview: packet.message, approved: true, request_id: id, chat,
+      }, streaming ? frame => {
+        setPending(p => {
+          if (!p || p.id !== id || p.stopping) return p
+          if (frame.type === "phase") return { ...p, phase: frame.state }
+          return { ...p, text: frame.type === "reset" ? "" : p.text + frame.text }
+        })
+      } : undefined)
+      setHistory(old => [...old.slice(-99), { ...reply, id, args, stamp: packet.stamp, agent, workspace, data: packet.data }])
+      if (saved) setChatId(saved.id)
+      if (saveError) { setSaveError(saveError); setTemporary(true); setChatId(undefined) }
     } catch (e) {
       setFailure({ question: args.question, problem: e instanceof Problem ? e : new Problem(String(e), "agent_failed", null, null) })
     } finally {
@@ -309,31 +362,39 @@ export function HomeChat({ workspace, research, visitedResearch, project, runs, 
     className={cn("flex min-w-0 flex-col gap-3 text-xm leading-5 [overflow-wrap:anywhere]",
       conversation && "h-[calc(100dvh-var(--bar-height)-2.5rem)] min-h-80 sm:h-[calc(100dvh-var(--bar-height)-2.875rem)]")}>
     <div className={cn("flex items-center", focused ? "gap-2" : "mb-1.5 gap-2.5")}>
-      <img alt="" src="/icon.svg" className={focused ? "size-5" : "size-7"} />
-      <h1 aria-label="Ask Yoomi" className={cn("font-semibold tracking-tight", focused ? "text-base" : "text-2xl")}>
+      {temporary ? <span title="Temporary chat · History off" role="img" aria-label="Temporary chat">
+        <EyeOff className="size-5 text-muted-foreground" />
+      </span> : <img alt="" src="/icon.svg" className={focused ? "size-5" : "size-7"} />}
+      <h1 aria-label="Ask Yoomi" className={cn("font-semibold tracking-tight whitespace-nowrap", focused ? "text-base" : "text-2xl")}>
         {questions.length > 1 ? <ConversationMenu questions={questions} go={goToTurn} /> : "Ask Yoomi"}
       </h1>
       <div className="ml-auto flex items-center gap-1">
         {away && <Button size="sm" variant="ghost" aria-label="Jump to latest" title="Jump to latest"
           className="px-1.5 text-action-ink" onClick={jump}><ArrowDown /><span className="hidden @xs:inline">{unread ? "New reply" : "Latest"}</span></Button>}
+        {!pending && !review && <ChatHistory project={project} current={chatId} disabled={action.going}
+          resume={chat => unsaved ? setDiscard({ draft: "", resume: chat }) : resume(chat)}
+          deleted={id => { if (chatId === id) start() }} />}
         {pending ? <StopResponse id={pending.id} stopping={pending.stopping}
           stopped={() => setPending(p => p?.id === pending.id ? { ...p, stopping: true } : p)} />
-          : focused && <Button size="sm" className="text-muted-foreground" variant="ghost" disabled={action.going}
-          onClick={() => queue.length || text ? setDiscard({ draft: "" }) : start()}><ListRestart />New chat</Button>}
+          : focused && <Button size="sm" aria-label="New chat" title="New chat" className="px-1.5 text-muted-foreground" variant="ghost" disabled={action.going}
+          onClick={() => unsaved ? setDiscard({ draft: "" }) : start()}><ListRestart /><span className="hidden @xs:inline">New chat</span></Button>}
       </div>
     </div>
     {discard && <AlertDialog open onOpenChange={open => { if (!open) setDiscard(undefined) }}>
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle>Start a new chat?</AlertDialogTitle>
+          <AlertDialogTitle>{discard.resume ? "Open another chat?" : "Start a new chat?"}</AlertDialogTitle>
           <AlertDialogDescription>
-            This clears the current conversation{queue.length > 0 && " and queued follow-ups"}.
+            {temporary && history.length > 0 ? "This temporary conversation will be lost." : chatId ? "The completed turns are saved in History." : "This closes the current conversation."}
+            {queue.length > 0 && " Queued follow-ups will be lost."}
             {discard.draft ? " The new question stays in the editor." : text && " Any unsent draft will be lost."}
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
           <AlertDialogCancel>Keep editing</AlertDialogCancel>
-          <AlertDialogAction onClick={() => start(discard.next, discard.draft)}>Start new chat</AlertDialogAction>
+          <AlertDialogAction onClick={() => discard.resume ? resume(discard.resume) : start(discard.next, discard.draft)}>
+            {discard.resume ? "Open chat" : "Start new chat"}
+          </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>}
@@ -361,6 +422,7 @@ export function HomeChat({ workspace, research, visitedResearch, project, runs, 
       </div>
       <HomeQuote thread={thread} input={input} question={question} edit={edit} disabled={!!review || action.going} />
     </div>}
+    {saveError && <p role="alert" className="text-xs text-warning">{saveError}</p>}
     <ProblemNote problem={action.problem} />
     {review ? <div data-review ref={approval} tabIndex={-1}
       className="grid max-h-[min(65dvh,40rem)] min-h-32 min-w-0 grid-cols-1 gap-2 overflow-y-auto overscroll-contain rounded-2xl border border-input bg-card p-3.5 shadow-xs outline-hidden"
@@ -391,7 +453,16 @@ export function HomeChat({ workspace, research, visitedResearch, project, runs, 
         </details>
       </div>
       {!task.active && !task.looking && <p className="text-xm">Choose an agent above or <a className={link} href={at("agents")}>connect a model</a>.</p>}
-      <Approval key={review.packet.stamp} selection={task} label="Home" description="Send this request to" action="Send to agent"
+      {!last ? <label className="flex cursor-pointer items-center gap-2 text-xs">
+        <Switch size="sm" checked={!temporary} aria-label="Save chat on this device" onCheckedChange={value => setTemporary(!value)} />
+        {temporary ? "Temporary chat · History off" : "Save chat and attached results on this device"}
+      </label> : temporary && <p className="text-xs text-muted-foreground">Temporary chat · History off</p>}
+      {(!streaming || (failure && ["agent_reply", "agent_failed", "interrupted", "not_supported"].includes(failure.problem.code))) &&
+        <label className="flex cursor-pointer items-center gap-2 text-xs">
+          <Switch size="sm" checked={streaming} aria-label="Stream replies" onCheckedChange={setStreaming} />
+          {streaming ? "Stream replies · Turn off if your provider rejects streaming" : "Wait for complete replies in this chat"}
+        </label>}
+      <Approval key={review.packet.stamp + temporary + streaming} selection={task} label="Home" description="Send this request to" action="Send to agent"
         sendRef={sendButton} ready busy={false} send={send} back={back} />
     </div> : <>
       {!!queue.length && <FollowUps queue={queue} disabled={action.going}

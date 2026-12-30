@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode, type Ref } from "react"
 import { Bot, ChevronDown, RefreshCw } from "lucide-react"
 import { Popover } from "radix-ui"
+import type { AgentFrame } from "@/lib/agent-stream"
 import { call, Problem, useAction, useCall, type Agent, type AgentAccountsState, type Choices } from "@/api"
 import { Button } from "@/components/ui/button"
 import { menuPanel } from "@/components/ui/menu-styles"
@@ -266,14 +267,14 @@ function useSelection() {
     if (agent.kind === "program" && agent.id !== id) void read(agent.id, "old")
   }
   /** One request to an agent, with its model. Afterwards its program is asked how much of the plan is used now, also when the request failed. */
-  async function ask<T>(name: string, args: object, who: { agent: string; model: string | null; effort: string | null } | undefined = resolved.active) {
+  async function ask<T>(name: string, args: object, who: { agent: string; model: string | null; effort: string | null } | undefined = resolved.active, update?: (frame: AgentFrame) => void) {
     if (!who) throw new Problem("Choose an agent first", "bad_input", null, null)
     const { agent, model, effort } = who
     const target = agents?.find(a => a.id === agent)
     const account = target?.profile?.id
     let refresh = target?.kind === "program"
     try {
-      return await call<T>(name, { ...args, agent, model, effort, _account: account })
+      return await call<T>(name, { ...args, agent, model, effort, _account: account }, update)
     } catch (problem) {
       if (account && account !== profiles.current.get(agent)) refresh = false
       else if (account && problem instanceof Problem && ["account_changed", "agent_limit", "agent_auth_unknown"].includes(problem.code)) {
@@ -353,10 +354,10 @@ export function useTaskAgent(key?: string) {
   function setDefault() {
     if (task.selected && task.active && !isDefault) defaults.choose(task.selected, task.choice)
   }
-  function ask<T>(name: string, args: object) {
+  function ask<T>(name: string, args: object, update?: (frame: AgentFrame) => void) {
     // Passing undefined to defaults.ask would silently send to the default.
     if (!task.active) throw new Problem("Choose an agent first", "bad_input", null, null)
-    return defaults.ask<T>(name, args, task.active)
+    return defaults.ask<T>(name, args, task.active, update)
   }
   const reset = useCallback(() => setDraft(undefined), [])
   return { ...defaults, ...task, choose, ask, isDefault, setDefault, reset }

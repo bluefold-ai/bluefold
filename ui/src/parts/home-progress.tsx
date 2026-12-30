@@ -1,11 +1,16 @@
 import { useEffect, useState } from "react"
 import { Square } from "lucide-react"
-import { call, useCall } from "@/api"
+import { call } from "@/api"
 import { Button } from "@/components/ui/button"
 import { Spinner } from "@/components/ui/spinner"
 import { toast } from "@/components/ui/toast"
 
-type Phase = "waiting" | "agent" | "tool" | "closed"
+import { HomeReplyText } from "./home-reply-text"
+
+export type Pending = {
+  id: string; question: string; agent: string; since: number; stopping?: boolean
+  phase?: "agent" | "tool"; text: string
+}
 
 export function StopResponse({ id, stopping, stopped }: { id: string; stopping?: boolean; stopped: () => void }) {
   const [busy, setBusy] = useState(false)
@@ -26,18 +31,23 @@ export function StopResponse({ id, stopping, stopped }: { id: string; stopping?:
     disabled={stopping || busy} onClick={stop}><Square className="size-3 fill-current" />Stop</Button>
 }
 
-export function HomeProgress({ id, since, agent, stopping }: { id: string; since: number; agent: string; stopping?: boolean }) {
+export function HomeProgress({ since, agent, stopping, phase, text }: Pending) {
   const [elapsed, tick] = useState(0)
-  const { data } = useCall<{ state: Phase }>("home_agent_status", { request_id: id }, 1000)
   useEffect(() => {
     const timer = setInterval(() => tick(Math.floor((Date.now() - since) / 1000)), 1000)
     return () => clearInterval(timer)
   }, [since])
-  const state = stopping ? "Stopping…" : data?.state === "tool" ? "Checking locally…" :
-    data?.state === "agent" ? "Waiting for " + agent : "Working…"
-  return <div className="flex min-w-0 items-center gap-2 text-xm text-muted-foreground">
-    <Spinner className="size-4 shrink-0 text-action-ink" />
-    <span role="status" className="truncate" title={state}>{state}</span>
-    <span className="shrink-0 text-xs tabular-nums">{Math.floor(elapsed / 60)}:{String(elapsed % 60).padStart(2, "0")}</span>
+  const state = stopping ? "Stopping…" : phase === "tool" ? "Checking locally…" :
+    text ? "Responding…" : phase === "agent" ? "Waiting for " + agent : "Working…"
+  return <div className="grid min-w-0 grid-cols-1 gap-3">
+    <div className="flex min-w-0 items-center gap-2 text-xm text-muted-foreground">
+      <img className="size-5" src="/icon.svg" alt="" />
+      <span className="font-semibold text-foreground">Yoomi</span>
+      <Spinner className="size-3.5 shrink-0" />
+      <span role="status" className="truncate" title={state}>{state}</span>
+      <span className="shrink-0 text-xs tabular-nums">{Math.floor(elapsed / 60)}:{String(elapsed % 60).padStart(2, "0")}</span>
+    </div>
+    {text && <div dir="auto" aria-live="off" aria-busy="true" data-streaming
+      className="min-w-0 text-[0.9375rem] leading-relaxed"><HomeReplyText text={text} streaming /></div>}
   </div>
 }

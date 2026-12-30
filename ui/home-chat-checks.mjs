@@ -141,6 +141,9 @@ print(json.dumps(dict(answer="Reviewed locally.", experiment="Change one setting
     assert.equal(calls.length, 5)
 
     await page.goto(new URL("/#/home/agent", address).href)
+    // Returning from a benchmark preserves the current chat.
+    await button("Review benchmark").waitFor()
+    await button("New chat").click()
     await shortcuts("Agent").click()
     await button("How do I catch a missed tool call?").click()
     await input.press("Enter")
@@ -154,6 +157,8 @@ print(json.dumps(dict(answer="Reviewed locally.", experiment="Change one setting
 
     // Hand off a question locally. It must not become an automatic search, agent turn, or URL.
     await page.goto(new URL("/#/home/agent", address).href)
+    await home.getByRole("link", { name: "Inspect agent traces" }).waitFor()
+    await button("New chat").click()
     await input.fill("Private draft on tracing")
     await button("Draft in Research").click()
     const goal = page.locator("#research-goal")
