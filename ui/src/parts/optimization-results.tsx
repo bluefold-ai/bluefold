@@ -169,7 +169,7 @@ function Curve({ data, current, select }: { data: Optimization; current: number;
       </span>}
     </div>
     {!values.length ? <p className="py-3 text-muted-foreground">No complete measurements for this metric.</p> :
-      <div className="relative mt-3 mb-7 ml-24 mr-5 h-32 text-xs tabular-nums">
+      <div className="relative mt-3 mb-7 ml-24 mr-5 h-[clamp(6rem,calc(25vh-7.25rem),8rem)] text-xs tabular-nums">
         {(peak ? [0, 50, 100] : [100]).map(t =>
           <div key={t} className="absolute inset-x-0 border-t border-border" style={{ top: t + "%" }}>
             <span className="absolute right-full -top-px mr-3 -translate-y-1/2 whitespace-nowrap text-muted-foreground">{format(peak * (1 - t / 100))}</span>
@@ -391,7 +391,7 @@ export function OptimizationResults({ data: original, names, stale, reviewSweep,
         <SectionHeader title="Tested configurations" inlineDescription description="Select a load to compare replies."
           actions={losses && <span className="text-xs text-destructive">{losses}</span>} />
         <div className="overflow-x-auto">
-          <table aria-label="Tested configurations" className="w-full min-w-[38rem] text-right text-xs tabular-nums">
+          <table aria-label="Tested configurations" className="w-full min-w-[38rem] text-right text-xs tabular-nums [&_td]:pr-2 [&_td:not(:last-child)]:whitespace-nowrap">
             <thead className="text-muted-foreground"><tr className="border-b border-border [&>th]:pb-2 [&>th]:font-medium">
               <th scope="col" className="text-left">Endpoint · Load</th>
               <th scope="col">Passed</th><th scope="col">P95</th>{settings.stream && <th scope="col">P95 TTFT</th>}
@@ -408,7 +408,7 @@ export function OptimizationResults({ data: original, names, stale, reviewSweep,
                 className={cn("h-8.5 cursor-pointer hover:bg-muted [&>td]:py-1", side === "after" && "border-b border-border",
                   chosen ? "bg-success/5" : level === row.level && "bg-muted/60")}>
                 <th scope="row" className="py-1 pr-2 text-left font-normal">
-                  <div className="flex flex-wrap items-center gap-x-2">
+                  <div className="flex items-center gap-x-2 whitespace-nowrap">
                     <button type="button" aria-label={"Inspect " + labels[side] + " at concurrency " + row.level}
                       aria-pressed={level === row.level} className="inline-flex min-h-6 items-center gap-1 rounded-sm text-left focus-ring">
                       {labels[side]} · {row.level}
