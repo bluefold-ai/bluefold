@@ -1,0 +1,163 @@
+{
+  "model": "mlx-community/Qwen2.5-0.5B-Instruct-4bit",
+  "revision": "a5339a4131f135d0fdc6a5c8b5bbed2753bbe0f3",
+  "weights_sha256": "ddffab9cbc7bf6dde941c6724841eeca8981fcfa81ca20ff8efff1396326d153",
+  "utc": "2026-12-30T23:53:57+00:00",
+  "chip": "Apple M4 Pro",
+  "device": "Metal GPU",
+  "macos": "15.5",
+  "python": "3.12.12",
+  "packages": {
+    "mlx": "0.33.0",
+    "mlx-lm": "0.32.2",
+    "transformers": "5.27.1",
+    "tokenizers": "0.23.3",
+    "huggingface-hub": "2.8.0"
+  },
+  "batch_size": 1,
+  "greedy": true,
+  "max_new_tokens": 8,
+  "warmup_pairs": 4,
+  "rounds": 3,
+  "cases": 5,
+  "prefix_tokens": 663,
+  "prefix_build_ms": 80.199,
+  "rows": [
+    {
+      "id": "TEST-28",
+      "prompt": "CLI help:\nmodels: List installed local base models, see available weights already downloaded on disk, register a folder or download a model.\nQ: How do I get Yoomi to recognize a pretrained checkpoint folder on an external drive?\nSubcommand:",
+      "suffix_tokens": 58,
+      "full_ms": [
+        91.146,
+        90.907,
+        90.672
+      ],
+      "reuse_ms": [
+        14.92,
+        14.8,
+        14.733
+      ],
+      "full_ids": [
+        6507,
+        151645
+      ],
+      "full_answer": "models",
+      "full_capped": false,
+      "reuse_ids": [
+        6507,
+        151645
+      ],
+      "reuse_answer": "models",
+      "reuse_capped": false
+    },
+    {
+      "id": "TEST-07",
+      "prompt": "CLI help:\ntokens: Count the tokens in the input questions, estimate prompt length or measure token usage.\nQ: Where can I get the size of a question in tokenizer units rather than characters?\nSubcommand:",
+      "suffix_tokens": 50,
+      "full_ms": [
+        90.307,
+        90.411,
+        91.127
+      ],
+      "reuse_ms": [
+        14.819,
+        14.812,
+        14.836
+      ],
+      "reuse_ids": [
+        30566,
+        151645
+      ],
+      "reuse_answer": "tokens",
+      "reuse_capped": false,
+      "full_ids": [
+        30566,
+        151645
+      ],
+      "full_answer": "tokens",
+      "full_capped": false
+    },
+    {
+      "id": "TEST-10",
+      "prompt": "CLI help:\nopen: Open the desktop window, launch the local graphical interface (GUI) in a browser.\nQ: I'm at a shell prompt on my laptop. Take me back to the app's point-and-click interface.\nSubcommand:",
+      "suffix_tokens": 57,
+      "full_ms": [
+        90.312,
+        90.329,
+        91.014
+      ],
+      "reuse_ms": [
+        14.732,
+        14.766,
+        14.616
+      ],
+      "full_ids": [
+        2508,
+        151645
+      ],
+      "full_answer": "open",
+      "full_capped": false,
+      "reuse_ids": [
+        2508,
+        151645
+      ],
+      "reuse_answer": "open",
+      "reuse_capped": false
+    },
+    {
+      "id": "TEST-13",
+      "prompt": "CLI help:\nnotify: Send a local notification or broadcast a message to the Yoomi inbox across all projects on this computer.\nQ: How can a disk-space monitor deliver a warning to all of my Yoomi projects on this workstation?\nSubcommand:",
+      "suffix_tokens": 60,
+      "full_ms": [
+        90.95,
+        91.231,
+        90.492
+      ],
+      "reuse_ms": [
+        14.709,
+        15.036,
+        14.486
+      ],
+      "reuse_ids": [
+        21948,
+        151645
+      ],
+      "reuse_answer": "notify",
+      "reuse_capped": false,
+      "full_ids": [
+        21948,
+        151645
+      ],
+      "full_answer": "notify",
+      "full_capped": false
+    },
+    {
+      "id": "NEW-19",
+      "prompt": "CLI help:\ntokens: Count the tokens in the input questions, estimate prompt length or measure token usage.\nQ: Before inference, can I find out how many tokens each prompt will use?\nSubcommand:",
+      "suffix_tokens": 49,
+      "full_ms": [
+        90.515,
+        90.575,
+        90.51
+      ],
+      "reuse_ms": [
+        14.666,
+        14.6,
+        14.438
+      ],
+      "full_ids": [
+        30566,
+        151645
+      ],
+      "full_answer": "tokens",
+      "full_capped": false,
+      "reuse_ids": [
+        30566,
+        151645
+      ],
+      "reuse_answer": "tokens",
+      "reuse_capped": false
+    }
+  ],
+  "messages_sha256": "4f9801890a9a95730abb237e372f31939b0a420f420ca7a4779815c060d00bb2"
+}

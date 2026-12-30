@@ -28,7 +28,7 @@ def main():
     parser.add_argument("question")
     parser.add_argument(
         "--variant",
-        choices=("base", "catalog", "retrieval", "explicit", "lookup"),
+        choices=("base", "catalog", "retrieval", "explicit", "lookup", "repaired"),
         default="explicit",
     )
     parser.add_argument("--model-dir", type=Path)
@@ -41,6 +41,20 @@ def main():
     if args.variant == "lookup":
         print(assistant.lookup(args.question).partition(":")[0] or "(no match)")
         return
+
+    if args.variant == "repaired":
+        import auto_repair
+
+        catalog = auto_repair.index(auto_repair.frozen()["aliases"])
+        answer = auto_repair.route(args.question, catalog)
+        if answer is not None:
+            print(
+                json.dumps(dict(source="lookup", reply=answer))
+                if args.inspect
+                else answer
+            )
+            return
+        args.variant = "explicit"
 
     model, tok, kernel, _ = bench.load_model(args.model_dir)
     from mlx_lm.models.cache import make_prompt_cache

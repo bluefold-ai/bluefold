@@ -1,0 +1,147 @@
+{
+  "development": {
+    "calls": 5,
+    "vs_router": {
+      "before": 84,
+      "after": 96,
+      "status": "passed",
+      "fixed": [
+        "TEST-01",
+        "TEST-05",
+        "TEST-09",
+        "TEST-12",
+        "TEST-14",
+        "TEST-16",
+        "TEST-18",
+        "TEST-20",
+        "TEST-23",
+        "TEST-29",
+        "TEST-34",
+        "TEST-35"
+      ],
+      "regressed": []
+    },
+    "vs_model": {
+      "before": 86,
+      "after": 96,
+      "status": "passed",
+      "fixed": [
+        "TEST-01",
+        "TEST-05",
+        "TEST-09",
+        "TEST-12",
+        "TEST-14",
+        "TEST-18",
+        "TEST-23",
+        "TEST-29",
+        "TEST-34",
+        "TEST-35"
+      ],
+      "regressed": []
+    }
+  },
+  "unseen": {
+    "calls": {
+      "model": 48,
+      "router": 9,
+      "repair": 8
+    },
+    "cache_disagreements": [],
+    "full": {
+      "vs_router": {
+        "before": 26,
+        "after": 31,
+        "status": "failed",
+        "fixed": [
+          "BLIND-06",
+          "BLIND-13",
+          "BLIND-17",
+          "BLIND-30",
+          "BLIND-31",
+          "BLIND-41",
+          "BLIND-44"
+        ],
+        "regressed": [
+          "BLIND-10",
+          "BLIND-25"
+        ]
+      },
+      "vs_model": {
+        "before": 26,
+        "after": 31,
+        "status": "failed",
+        "fixed": [
+          "BLIND-06",
+          "BLIND-13",
+          "BLIND-17",
+          "BLIND-30",
+          "BLIND-31",
+          "BLIND-41",
+          "BLIND-44"
+        ],
+        "regressed": [
+          "BLIND-10",
+          "BLIND-25"
+        ]
+      }
+    },
+    "reuse": {
+      "vs_router": {
+        "before": 26,
+        "after": 31,
+        "status": "failed",
+        "fixed": [
+          "BLIND-06",
+          "BLIND-13",
+          "BLIND-17",
+          "BLIND-30",
+          "BLIND-31",
+          "BLIND-41",
+          "BLIND-44"
+        ],
+        "regressed": [
+          "BLIND-10",
+          "BLIND-25"
+        ]
+      },
+      "vs_model": {
+        "before": 26,
+        "after": 31,
+        "status": "failed",
+        "fixed": [
+          "BLIND-06",
+          "BLIND-13",
+          "BLIND-17",
+          "BLIND-30",
+          "BLIND-31",
+          "BLIND-41",
+          "BLIND-44"
+        ],
+        "regressed": [
+          "BLIND-10",
+          "BLIND-25"
+        ]
+      }
+    }
+  },
+  "next_failures": [
+    "BLIND-03",
+    "BLIND-05",
+    "BLIND-09",
+    "BLIND-10",
+    "BLIND-11",
+    "BLIND-19",
+    "BLIND-21",
+    "BLIND-22",
+    "BLIND-23",
+    "BLIND-25",
+    "BLIND-28",
+    "BLIND-33",
+    "BLIND-35",
+    "BLIND-36",
+    "BLIND-37",
+    "BLIND-38",
+    "BLIND-42"
+  ],
+  "decision": "blocked"
+}

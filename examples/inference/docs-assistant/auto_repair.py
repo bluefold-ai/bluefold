@@ -2,6 +2,7 @@
 
 import argparse
 import contextlib
+import hashlib
 import io
 import json
 import math
@@ -11,8 +12,10 @@ from collections import Counter
 from pathlib import Path
 
 import assistant
+import bench
 import challenge
 import followup
+import repair_checks
 import routes
 
 from bluefold import agents
@@ -262,35 +265,106 @@ def run(project, planner, save):
     )
 
 
+def pinned(name, digest):
+    raw = (SAVED / name).read_text().encode()
+    if hashlib.sha256(raw).hexdigest() != digest:
+        raise ValueError(f"The frozen {name} record changed")
+    return json.loads(raw)
+
+
+def frozen():
+    return pinned(
+        "search.json",
+        "cae2324e9dc05894ff79a036f247c43b2c50696bec23cb5778ac0ec1bcd75d4a",
+    )
+
+
+def experiment(args, project):
+    folder = args.record or args.remeasure or SAVED
+    if args.record:
+        path = folder / "search.json"
+
+        def save(rounds):
+            path.write_text(json.dumps(dict(rounds=rounds), indent=2) + "\n")
+
+        result = run(project, propose, save)
+        path.write_text(json.dumps(result, indent=2) + "\n")
+    else:
+        expected = frozen()
+        replay = iter(expected["rounds"])
+        result = run(project, lambda *_: next(replay)["proposal"], lambda _: None)
+        if expected != result:
+            raise ValueError("The recorded selection changed")
+    print(result["stop"], "remaining", result["remaining"], flush=True)
+    original, selected = index({}), index(result["aliases"])
+    if args.check:
+        pinned(
+            "repair-explicit.json",
+            "8e91fdcf01e2d6c7d2eda35a794f9274261a4cffc61ab6ab3ab8994b2e800a35",
+        )
+        pinned(
+            "unseen-explicit.json",
+            "169caa75c2cf20f5a58111f6d40519f3bbcd54cefa223b54e43cdadb64a897dc",
+        )
+    runtime = None if args.check else bench.load_model(args.model_dir)
+    summary = repair_checks.verify(
+        project,
+        folder,
+        runtime,
+        SAVED / "unseen.json",
+        result,
+        lambda q: route(q, original),
+        lambda q: route(q, selected),
+    )
+    report = folder / "report.json"
+    if args.check:
+        if summary != json.loads(report.read_text()):
+            raise ValueError("The saved evaluation changed")
+    else:
+        report.write_text(json.dumps(summary, indent=2) + "\n")
+    print(json.dumps(summary, indent=2))
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     modes = parser.add_mutually_exclusive_group(required=True)
     modes.add_argument(
         "--record",
         type=Path,
-        help="ask Codex for up to six batches and save a new experiment",
+        help="ask Codex for up to six batches and measure with MLX in a new directory",
     )
     modes.add_argument(
-        "--check", action="store_true", help="repeat the decisions offline"
+        "--remeasure",
+        type=Path,
+        help="retest the frozen search with MLX in a new directory",
+    )
+    modes.add_argument(
+        "--check",
+        action="store_true",
+        help="repeat the decisions and score saved outputs offline",
+    )
+    parser.add_argument("--model-dir", type=Path)
+    parser.add_argument(
+        "--project",
+        type=Path,
+        help="keep traces and next.jsonl for an offline check in a new project",
     )
     args = parser.parse_args()
-    if args.record:
-        args.record.mkdir(parents=True)
-        path = args.record / "search.json"
-
-        def save(rounds):
-            path.write_text(json.dumps(dict(rounds=rounds), indent=2) + "\n")
-
-        result = run(args.record / "project", propose, save)
-        path.write_text(json.dumps(result, indent=2) + "\n")
+    if args.check:
+        if args.model_dir:
+            parser.error("--model-dir is for --record or --remeasure")
+        if args.project:
+            args.project.mkdir(parents=True)
+            experiment(args, args.project)
+        else:
+            with tempfile.TemporaryDirectory() as tmp:
+                experiment(args, Path(tmp))
     else:
-        expected = json.loads((SAVED / "search.json").read_text())
-        replay = iter(expected["rounds"])
-        with tempfile.TemporaryDirectory() as tmp:
-            result = run(Path(tmp), lambda *_: next(replay)["proposal"], lambda _: None)
-        if expected != result:
-            raise ValueError("The recorded selection changed")
-    print(result["stop"], "remaining", result["remaining"])
+        if args.project:
+            parser.error("A new project is included in the measurement directory")
+        folder = args.record or args.remeasure
+        folder.mkdir(parents=True)
+        experiment(args, folder / "project")
 
 
 if __name__ == "__main__":
