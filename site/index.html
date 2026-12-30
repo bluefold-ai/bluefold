@@ -76,7 +76,7 @@
           <dialog id="install" aria-labelledby="install-title" aria-describedby="install-note">
             <form method="dialog"><button aria-label="Close installer list">×</button></form>
             <h2 id="install-title">Download Yoomi</h2>
-            <p id="install-note">Yoomi 0.2.6 · Full installer. Quit Yoomi or Bluefold before installing.</p>
+            <p id="install-note">Yoomi 0.2.6 · Full installer. Quit Yoomi or Bluefold before installing. Then choose Post-training or Inference in the sidebar.</p>
             <div id="install-links"></div>
             <a href="#download">All downloads and checksums →</a>
           </dialog>
@@ -340,7 +340,7 @@
             <h3 id="inference-title">How many samples are worth paying for?</h3>
             <p>Replay one Qwen2.5 1.5B run on 16 math problems. Each vote uses the first three, five, or seven recorded answers. A tie goes to whichever tied answer appeared first.</p>
             <a href="paper/?k=3">Replay the full experiment <span aria-hidden="true">→</span></a>
-            <a href="#serving">Benchmark your server <span aria-hidden="true">↓</span></a>
+            <a href="#serving">Benchmark your server <span aria-hidden="true">↑</span></a>
           </div>
         </section>
         <section id="overlap" class="notebook" aria-labelledby="models-title">
@@ -382,7 +382,7 @@
             <h3 id="models-title">Did the model learn the task or the wording?</h3>
             <p>In one trial, the model classified 40 of 40 test messages correctly. On 20 reworded messages it got 13 right. Check the split before trusting the score.</p>
             <a href="https://github.com/yoomi-labs/yoomi/blob/main/docs/workflows.md#try-fine-tuning">Review the trial <span aria-hidden="true">→</span></a>
-            <a href="#train">Train and compare models <span aria-hidden="true">↓</span></a>
+            <a href="#train">Train and compare models <span aria-hidden="true">↑</span></a>
           </div>
         </section>
         <section id="refund-comparison" class="notebook" aria-labelledby="comparison-title">
@@ -487,7 +487,7 @@
           <details name="tour" id="verify" data-view="verify">
             <summary><span aria-hidden="true">05</span>Verify</summary>
             <p>Choose <strong>Verify change</strong>. Version 1.8 passed 7/8 but broke RF-012. The comparison uses recorded answers. Run a prompt experiment to test your own change.</p>
-            <a href="#refund-comparison">Compare all eight cases <span aria-hidden="true">↓</span></a>
+            <a href="#refund-comparison">Compare all eight cases <span aria-hidden="true">↑</span></a>
             <a href="#stability">Check repeatability <span aria-hidden="true">↓</span></a>
           </details>
           <details id="more-views">
@@ -610,7 +610,7 @@
        <div class="packages">
         <div class="section-head">
           <div><div class="eyebrow">Desktop release · 0.2.6</div><h2 id="download-title">Download Yoomi</h2></div>
-          <p>Using Yoomi 0.2.5 or Bluefold? Install this version manually once to switch to the new update address. Your projects and settings stay in place.</p>
+          <p>Using Yoomi 0.2.5 or Bluefold? Install this version manually once to switch to the new update address. Your projects and settings stay in place. To try the new home screen, <a href="https://github.com/yoomi-labs/yoomi#command-line">run Yoomi from source</a>.</p>
         </div>
         <div class="downloads">
           <div data-os="Mac"><h3>macOS</h3><a href="https://github.com/yoomi-labs/yoomi/releases/download/v0.2.6/Yoomi-0.2.6-mac-arm64.dmg">Apple silicon <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg></a><a href="https://github.com/yoomi-labs/yoomi/releases/download/v0.2.6/Yoomi-0.2.6-mac-x64.dmg">Intel <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg></a>
