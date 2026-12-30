@@ -1,0 +1,47 @@
+# Can a CLI assistant answer faster with the same instructions?
+
+A developer asks how to export metrics to TensorBoard. Yoomi's command for this is `curves`. Our small language model suggested `log` in both trials. The cached version returned its first token sooner, and the same mistake survived.
+
+We used [Qwen2.5-0.5B-Instruct 4-bit](https://huggingface.co/mlx-community/Qwen2.5-0.5B-Instruct-4bit/tree/a5339a4131f135d0fdc6a5c8b5bbed2753bbe0f3) on one Apple M4 Pro to answer [12 questions](questions.json) about the [actual Yoomi CLI](help.txt). The model chose a single subcommand. The benchmark never executed a generated command.
+
+| MLX on Metal · batch size 1 | Full prefill | Warm prefix cache |
+| --- | ---: | ---: |
+| Median time to first token | 109.300 ms | 12.494 ms |
+| One-time cache build, measured separately | — | 104.425 ms |
+| Correct commands | 9/12 | 9/12 |
+
+Reusing the prefix reduced median first-token latency by **88.6%** on this workload. All 12 generated token sequences matched across modes, including stop tokens. The [Yoomi regression check](../../../docs/regression.md) found zero regressions and zero fixes. **The default release check failed.** The assistant still missed three commands.
+
+| Case | Task | Expected | Both modes returned |
+| --- | --- | --- | --- |
+| CLI-05 | Check two agent versions in CI | `regression` | `comparison` |
+| CLI-08 | Export metrics to TensorBoard | `curves` | `log` |
+| CLI-11 | Combine a finished run into a single model | `merge` | `new` |
+
+## Verify the recording on a CPU
+
+From the repository root, use a virtual environment with Yoomi installed (`python -m pip install .`). The following command recomputes medians and token agreement from [the recording](results.json), then reruns `yoomi regression` on the decoded replies. It exits successfully when the recorded figures and gate result reproduce, even when that gate rejects the candidate.
+
+```sh
+python examples/inference/docs-assistant/bench.py --check examples/inference/docs-assistant/results.json
+```
+
+## Measure on an Apple silicon Mac
+
+From the repository root with Python 3.12 and Metal available, run the following commands. The first run downloads the pinned public weights and tokenizer. To use an existing local snapshot, add `--model-dir /path/to/snapshot` to the benchmark command.
+
+```sh
+python3.12 -m venv .venv-docs
+.venv-docs/bin/python -m pip install . mlx==0.33.0 mlx-lm==0.32.2 transformers==5.27.1 tokenizers==0.23.3 huggingface-hub==2.8.0
+.venv-docs/bin/python examples/inference/docs-assistant/bench.py > rerun.json
+.venv-docs/bin/python examples/inference/docs-assistant/bench.py --check rerun.json
+```
+
+## How it works
+
+1. The system prompt, a snapshot of `yoomi --help` and two example conversations form an 834-token prefix. Each question adds 16–27 tokens including the chat template. Both modes get identical inputs and use greedy decoding with an eight-token cap.
+2. MLX runs both modes sequentially. Full prefill starts with an empty KV cache. The warm trial reuses the exact prefix and trims the new tokens from every layer after each request. The [timing helper](../prefix-cache/prefix_cache.py) synchronizes the GPU before request setup and when the first token ID reaches the CPU.
+3. After four warm-up pairs, the script times the cache build once. It runs all 12 questions three times per mode, alternating which mode goes first and reversing the order on each round. Each median pools 36 observations. Repeated outputs must agree within each mode.
+4. Yoomi matches case IDs, questions and references across the two sets of generated replies. It checks exact answers after trimming outer whitespace and rejects truncated responses. The report leaves end-to-end duration blank because the benchmark only measures first-token latency.
+
+The timing excludes tokenization, model load, prefix setup, subsequent tokens, networking and queueing. A cold request still needs the shared prefix processed. These measurements apply to this exact prompt, model and machine. Throughput under load and accuracy on new questions remain open.

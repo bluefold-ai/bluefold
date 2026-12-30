@@ -1,0 +1,65 @@
+usage: yoomi [-h] [--version] command ...
+
+Train better. Run faster. An open-source agent for LLM post-training and
+inference optimization. Run yoomi without a command to open the app.
+
+positional arguments:
+  command
+    tools         list, install or remove the tools
+    models        list the base models here, add a folder, or download one
+    tasks         installs, downloads and answers that are going on
+    settings      what can be set for a run
+    check         read the three files without making a run
+    ask           ask a base model or a finished run. The model stays loaded
+                  for five minutes
+    tokens        count the tokens of questions
+    new           make a job folder from three files, a tool, a method and a
+                  base model
+    run           start training and follow it
+    watch         follow a run
+    stop          stop a run
+    set-test      give a run its test questions, or other ones, until yoomi
+                  release
+    limit         change the time limit of a run, also while it trains
+    answer        answer the practice questions, or the test questions after
+                  yoomi release
+    release       give the test questions to one run, once
+    import        bring in a run from another computer or another tool
+    runs          every run ever made
+    results       what a file with results holds: lm-eval, Inspect, promptfoo,
+                  EvalScope, DeepEval, NeMo Gym, CSV, JSON or JSON Lines
+    compare       is the new result better than the old one? Without training
+    comparisons   every comparison ever made in this project
+    regression    check two agent versions for regressions locally or in CI
+    notify        send a local notification across projects on this computer
+    open          open the window
+    serve         let evaluation tools on this computer question your finished
+                  runs, in OpenAI's format
+    sample        write the sample's three files, or start a first run with
+                  them
+    servers       manage remote GPU model servers without sending requests
+    agents        plan runs with a fixed plan, a coding agent, or a local or
+                  remote model
+    improve       plan the next runs from the numbers so far, and train them
+    carry-on      go on with an improvement that was stopped or interrupted
+    improvements  what agents have planned in this project, and what they were
+                  sent
+    verdict       is this run really better? Uses its test questions, once
+    merge         make one whole model of a finished run, for Ollama, vLLM and
+                  other programs that serve models
+    curves        write the numbers of a run as a TensorBoard file, and show
+                  how other tools open it
+    log           read the log of another training tool: TensorBoard, MLflow,
+                  Trackio, trainer_state.json, JSON Lines or CSV
+    split         one file of examples (OpenAI, ShareGPT, Alpaca, Label
+                  Studio, Argilla, CSV and others) into training, practice and
+                  test
+    pack          make a folder that brings Yoomi, tools and models to a
+                  computer without internet
+    unpack        install the tools and models of such a folder, without
+                  internet
+    computers     computers of your own with a graphics card, reached with ssh
+
+options:
+  -h, --help      show this help message and exit
+  --version       show program's version number and exit

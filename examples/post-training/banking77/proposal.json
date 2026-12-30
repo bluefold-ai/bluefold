@@ -1,0 +1,101 @@
+{
+  "agent": "codex",
+  "input": {
+    "source": "training",
+    "question": "Fine-tune a small classifier on four Banking77 intents. It now routes 62 of 80 practice tickets correctly. Improve routing without losing previously correct cases. Budget for one fresh MLX LoRA run from the same base, max 80 steps. Pick one maxSteps value from 24, 48 or 72 based on the evidence. Keep batch, learning rate, split and seed fixed. Define how to verify on the 80 practice cases. Do not use a final test.",
+    "checked": 0,
+    "settings": {
+      "maxSteps": 12,
+      "learningRate": 0.001,
+      "batch": 4
+    },
+    "rows": [
+      {
+        "label": "Selected stage - Validation",
+        "metrics": {
+          "simulated": false,
+          "remoteMirror": false,
+          "snapshotStep": 12,
+          "hasValidationLoss": true,
+          "hasPracticeTotals": true,
+          "linkedTrial": false,
+          "validationBehind": false,
+          "nonFiniteMetric": false,
+          "outOfMemory": false,
+          "timeLimit": false
+        }
+      },
+      {
+        "label": "Recorded settings · SFT · LoRA",
+        "metrics": {
+          "learningRate": 0.001,
+          "batch": 4,
+          "maxSteps": 12,
+          "seed": 42,
+          "maxLength": 1024,
+          "loraR": 16,
+          "loraAlpha": 32,
+          "evalEvery": 6,
+          "methodIdentified": true,
+          "tuningIdentified": true
+        }
+      },
+      {
+        "label": "Recorded split sizes",
+        "metrics": {
+          "trainingRows": 320,
+          "practiceRows": 80
+        }
+      },
+      {
+        "label": "Training loss",
+        "metrics": {
+          "readings": 12,
+          "firstStep": 1,
+          "first": 8.108,
+          "lastStep": 12,
+          "last": 0.16,
+          "bestStep": 12,
+          "best": 0.16
+        }
+      },
+      {
+        "label": "Validation loss",
+        "metrics": {
+          "readings": 3,
+          "firstStep": 0,
+          "first": 5.113408517837525,
+          "lastStep": 12,
+          "last": 0.2066562094208267,
+          "bestStep": 12,
+          "best": 0.2066562094208267
+        }
+      }
+    ],
+    "checks": [
+      {
+        "id": "validation_curve",
+        "label": "Compare training and validation at recorded validation steps"
+      },
+      {
+        "id": "practice_scores",
+        "label": "Inspect practice totals and controls, without inferring individual regressions"
+      },
+      {
+        "id": "optimizer_path",
+        "label": "Inspect the optimizer schedule and gradient readings by step"
+      },
+      {
+        "id": "hardware_window",
+        "label": "Check recorded time, token counts and available device metrics"
+      }
+    ]
+  },
+  "proposal": {
+    "experiment": "Run one fresh MLX LoRA trial from the same base, changing only maxSteps from 12 to 24. Keep batch 4, learning rate 0.001, seed 42, data splits and all other settings fixed. This doubles the nominal training examples from 48 to 96 and stays within the 80-step budget.",
+    "verification": "Compare baseline and trial predictions by ticket ID on the same 80 practice cases using identical scoring. Accept only if at least 63 are correct and all 62 previously correct tickets remain correct. Record gains and regressions individually. Require completion within 24 steps with finite losses and no out-of-memory errors. Compare tokens per second over matched first-12-step workloads and flag a decline exceeding 10%. Leave the final test untouched.",
+    "setting": "maxSteps",
+    "value": 24,
+    "check": "validation_curve"
+  }
+}
