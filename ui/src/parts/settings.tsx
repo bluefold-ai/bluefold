@@ -169,7 +169,7 @@ export function NotificationSettings() {
 
 function Privacy() {
   return <>
-    <Toggle name="showRecent" label="Show recent activity on Home" description="Include recent tasks, runs and the suggested next step." />
+    <Toggle name="showRecent" label="Show recent activity on Home" description="Include recent experiments, runs, agent tasks and suggested next steps." />
     <Toggle name="rememberLogs" label="Remember log paths" description="Save up to six paths locally. Turning this off clears only the list." />
     <p className={hint + " py-3"}>Yoomi saves preferences locally. Agent requests and workflow runs still require your approval.</p>
     <Reset keys={["showRecent", "rememberLogs"]} />

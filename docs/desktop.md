@@ -15,7 +15,7 @@ Try the simulated examples without a GPU, model download or agent account. In Yo
 | Question | Try it on desktop | Learn more |
 | --- | --- | --- |
 | Would a shorter run fix the model? | **Post-training → Home → Analyze training → Explore example**. Select **Validate**, then **Compare example answers**. Inspect RF-030. | [Replay the training run](post-training.md#inspect-a-run-without-training) |
-| Which requests missed the deadline? | **Inference → Explore example**. Choose **Goodput** at concurrency 4, then **Try concurrency 3**. | [Check the replies](remote-gpu.md#explore-inference-without-a-server) |
+| Which requests missed the deadline? | **Inference → Home → Explore an inference example**. Choose **Goodput** at concurrency 4, then **Try concurrency 3**. | [Check the replies](remote-gpu.md#explore-inference-without-a-server) |
 | Is a kernel limited by memory or compute? | **Inference → Live monitor → CUDA kernel profile → Explore kernel example**. Compare the reduction and matrix multiply. | [Read the roofline](kernel-profiling.md#interpret-a-point) |
 
 You can also [explore the post-training demo](https://yoomi-labs.github.io/yoomi/#post-training), [inspect a serving change](https://yoomi-labs.github.io/yoomi/#inference) or [audit a dataset](https://yoomi-labs.github.io/yoomi/labs/template-overlap/) in your browser.
@@ -132,7 +132,11 @@ Messages are shared only by windows using the same Yoomi home. The inbox keeps t
 
 A new installation opens in **Post-training**. Use **Switch workspace** to change the sidebar and save your Home preference. Opening a result or following a shortcut leaves that preference intact. Your project stays open across workspaces. Use the project menu in the toolbar to change folders.
 
-On **Agent → Home**, choose **Manual** to work without an agent. Choose **Agent** to ask a question with **Analyze traces** or **Find research**. Review the request before sending. On Windows, [restart with WSL 2](#train-with-wsl-2) to use an agent.
+Every workspace has the same Home. Use **Post-training** to start a run, **Open inference** to compare recorded versions, **Agent** to inspect a failure or **Research** to look for evidence. **Deep research** opens the study tab directly. Shortcuts below these four sections follow the current workspace. Research keeps the sidebar you came from.
+
+**Recent experiments** links to up to three active records across the current project. Post-training also lists recent runs and lets you filter for runs in progress. Disable **Show recent activity on Home** in **Settings → Privacy** to hide this history.
+
+On **Agent → Home**, choose **Manual** under **Agent tools** to work without an agent. Choose **Agent** to ask a question with **Analyze traces** or **Find research**. Review the request before sending. On Windows, [restart with WSL 2](#train-with-wsl-2) to use an agent.
 
 In **Agent**, the **Improvement** group follows four stages. **Evaluate** scores your agent’s tasks. **Diagnose** links failures to evidence. **Improve** lets you plan a change or compare prompts. **Verify** checks the results against the same tasks. Under **Evidence**, choose **Observe** for recorded activity and **Repeat** for decision history. **Research** stays available from any stage.
 
@@ -140,14 +144,16 @@ The [Research library](research.md) and [reading positions](research.md#read-a-p
 
 ### Ask Yoomi
 
-Open **Post-training → Home** to ask about training or inference. On Windows, [restart with WSL 2](#train-with-wsl-2) first. Choose one of the two sample questions to explore simulated data, or use **Add context** to select a training run or a recent completed benchmark from your project. You can also ask a question without attaching anything.
+Open **Home** in any workspace. On Windows, [restart with WSL 2](#train-with-wsl-2) first. The suggested questions follow your workspace. Try the simulated LoRA or inference examples, or use **Add context** to select a training run or a recent completed benchmark from your project. You can also ask a question without attaching anything. For analysis of recorded agent traces, use **Agent → Home → Agent tools → Agent**.
+
+To investigate a new question, type up to 500 characters in an empty chat without attachments and choose **Draft in Research**. Yoomi carries only the question into Research and leaves the public search terms blank. You decide when to search or contact an agent. If you’ve already opened Research, you can cancel before replacing an unsaved draft.
 
 1. Describe the decision you need to make. For example, ask “Which run kept the most previously correct answers?” or “Which concurrency level meets my latency target?”
 2. Press **Enter** to preview the request. **Shift+Enter** adds a line. Inspect the measurements and expand **Full request and available tools** to see the text that will be shared. Remove sensitive details from your question. Choose an agent and model, then approve and send. Your provider may charge for each turn.
-3. Check the agent’s interpretation against the local measurements. A lower training loss can coincide with worse validation results. A faster endpoint can lose a correct answer. A local tool runs after the agent replies. Choose **Ask about this result** to prepare a follow-up that includes its summary.
+3. Check the agent’s interpretation against the local measurements. A lower training loss can coincide with worse validation results. A faster endpoint can lose a correct answer. If the agent selects a tool, Yoomi runs it locally after the reply. Choose **Ask about this result** to prepare a follow-up that includes its summary.
 4. Ask a follow-up or review a suggested change. To draft a recipe, include the exact model ID and chat template. For a concurrency test, review the proposed levels and select both endpoints in the benchmark editor. Saving a trial draft and starting a job each require a separate action.
 
-Home keeps up to 12 turns in memory while the page is open. Each new preview includes up to three previous turns and their local tool summaries. **New chat**, changing context, changing projects or leaving Home clears the conversation. Use **Copy experiment brief** before moving to another workspace. [Agent usage](#usage) is recorded separately.
+Home keeps up to 12 turns in memory while the page is open. Each new preview includes up to three previous turns and their local tool summaries. **New chat**, changing context, changing projects or leaving Home clears the conversation. Switching between Home views in the same project keeps the conversation. Use **Copy experiment brief** before leaving Home. [Agent usage](#usage) is recorded separately.
 
 ### Quick open
 

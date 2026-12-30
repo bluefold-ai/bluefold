@@ -160,7 +160,7 @@ try {
   await snapshot("history")
   await link("Home").click()
   await see("Recent activity")
-  const suggested = page.locator("main section").filter({has: link("Diagnose failure")})
+  const suggested = page.getByRole("region", { name: "Next step" }).filter({has: link("Diagnose failure")})
   if (await suggested.count()) assert.doesNotMatch(await suggested.innerText(), /returns-v1/)
   await page.locator("aside").getByRole("link", {name:"Diagnose", exact:true}).click()
   await byLabel("Working case").waitFor()

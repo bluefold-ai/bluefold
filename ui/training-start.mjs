@@ -93,7 +93,7 @@ try {
   }
 
   await page.goto(address)
-  await heading("Post-training")
+  await heading("Ask Yoomi")
   await shot("workbench")
   await link("Set up training").click()
   await heading("Train a model")

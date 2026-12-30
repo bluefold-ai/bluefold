@@ -164,7 +164,11 @@ export default function ResearchPage({ project, intent, passage, consumed }: {
   }, [project, action.clear])
 
   useEffect(() => {
-    if (!intent || intent === last.current || action.going || opened || (intent.paperId && !data)) return
+    if (!intent || intent === last.current || action.going || (intent.paperId && !data)) return
+    if (opened) {
+      if (intent.back.startsWith("#/home")) desk.browse()
+      return
+    }
     last.current = intent
     resetAgent()
     setProposal(undefined)
@@ -230,6 +234,15 @@ export default function ResearchPage({ project, intent, passage, consumed }: {
     else toast.error("This source is no longer available in the local library.")
     location.replace(at("research"))
   }, [page, detail, reportId, data, savedPosts, problem, postsProblem])
+
+  useEffect(() => {
+    if (page !== "research" || detail !== "deep") return
+    // Open the existing tab, preserving any draft or report already in this desk.
+    if (opened) desk.browse()
+    setStudying(true)
+    setTab("deep")
+    location.replace(at("research"))
+  }, [page, detail, opened])
 
   useEffect(() => {
     if (page !== "research" || !reportId || (detail !== "report" && detail !== "question")) return

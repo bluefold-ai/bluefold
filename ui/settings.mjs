@@ -113,12 +113,14 @@ try {
       return getComputedStyle(probe).color
     }
     const select = getComputedStyle(dialog.querySelector(".settings-select"))
-    const primary = getComputedStyle(document.querySelector('main [data-variant="default"]'))
+    const primary = getComputedStyle(document.querySelector('main [data-variant="default"]:not(:disabled)'))
+    const preview = getComputedStyle(document.querySelector('main button[aria-label="Preview request"]:disabled'))
     const result = {
       page: getComputedStyle(document.querySelector(".workspace-pane")).backgroundColor,
       preview: getComputedStyle(dialog.querySelector('.theme-swatch[data-color-theme="bluefold"]')).backgroundColor,
       dialog: getComputedStyle(dialog).backgroundColor, field: select.backgroundColor, edge: select.borderTopColor,
-      button: primary.backgroundColor, label: primary.color, text: token("foreground"), muted: token("muted-foreground"),
+      button: primary.backgroundColor, label: primary.color, arrow: preview.color, idle: preview.backgroundColor,
+      text: token("foreground"), muted: token("muted-foreground"),
       focus: token("focus-color"), training: token("chart-primary"), practice: token("chart-practice"),
     }
     probe.remove()
@@ -138,6 +140,7 @@ try {
   assert.ok(luminance(colors.dialog) > luminance(colors.page))
   for (const role of ["text", "muted"]) contrast(role, "dialog", 4.5)
   contrast("label", "button", 4.5)
+  contrast("arrow", "idle", 4.5)
   for (const role of ["edge", "focus", "training", "practice"]) contrast(role, "dialog", 3)
   contrast("edge", "field", 3)
   await page.emulateMedia({ colorScheme: "light" })

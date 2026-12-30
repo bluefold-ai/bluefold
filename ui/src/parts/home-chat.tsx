@@ -1,6 +1,10 @@
 import { useLayoutEffect, useRef, useState, type ComponentProps } from "react"
-import { ArrowUp, ArrowUpRight, ChevronRight, ListRestart } from "lucide-react"
+import { ArrowUp, ArrowUpRight, BookOpen, ChevronRight, ListRestart } from "lucide-react"
 import { call, Problem, useAction, type Run } from "@/api"
+import {
+  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription,
+  AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger,
+} from "@/components/ui/alert-dialog"
 import { Button } from "@/components/ui/button"
 import { CopyButton } from "@/components/ui/copy-button"
 import { Textarea } from "@/components/ui/textarea"
@@ -8,10 +12,13 @@ import { planHomeSweep } from "@/lib/diagnosis-sweep"
 import { at } from "@/route"
 import { Approval } from "./agent-approval"
 import { AgentFields, profileName, useTaskAgent } from "./agent-switcher"
+import type { ResearchAction } from "./assistance"
+import { cycleLink } from "./cycle"
 import { AttachRun, inferenceExample, Measurements, TrainingHighlights, sourceLink, trainingExample, type Evidence, type Source, type Sweep } from "./home-evidence"
 import { HomeTrainingActions } from "./home-training-actions"
 import { ProblemNote } from "./state"
 import { PlanWithTeam } from "./team-launch"
+import type { Workspace } from "./workspaces"
 
 const tools = {
   none: "Advice only", compare_practice: "Compare practice answers", rank_benchmark: "Rank benchmark",
@@ -25,15 +32,22 @@ type Advice = { answer: string; experiment: string; verification: string }
 type Prior = Advice & { question: string; result: string }
 type Packet = { message: string; stamp: string; data: Evidence | null }
 type Reply = Advice & { tool: Tool; result: Result | null }
-type Turn = Reply & { id: number; agent: string; args: Request; stamp: string; data: Evidence | null }
+type Turn = Reply & { id: number; agent: string; workspace: Workspace; args: Request; stamp: string; data: Evidence | null }
 type Request = { question: string; source?: Source["source"]; run?: string; project?: string; history: Prior[] }
 
 const link = "inline-flex items-center gap-1 rounded-sm text-xs text-action-ink underline-offset-4 hover:underline focus-ring"
 const summary = "cursor-pointer rounded-sm text-xs text-action-ink focus-ring"
-const examples: [Source, string][] = [
-  [trainingExample, "Which LoRA run should I keep?"],
-  [inferenceExample, "Can I speed up inference without losing accuracy?"],
-]
+const speed = { source: inferenceExample, text: "Can I speed up inference without losing accuracy?" }
+const examples: Record<Workspace, { text: string; source?: Source }[]> = {
+  training: [{ source: trainingExample, text: "Which LoRA run should I keep?" }, speed],
+  inference: [speed, { text: "Plan a latency test at concurrency 1, 2 and 4." }],
+  agent: [{ text: "How do I catch a missed tool call?" }, { text: "How can I test a prompt fix for regressions?" }],
+}
+const placeholders = {
+  training: "What would you like to fine-tune or compare?",
+  inference: "What should run faster or cost less?",
+  agent: "Describe an agent failure or a change you want to test…",
+}
 
 function EvidenceDetails({ data, source, preview }: { data: Evidence; source: Source; preview?: boolean }) {
   return <details className="min-w-0">
@@ -75,6 +89,9 @@ function Response({ turn, source, project, follow }: {
       </section>}
       <div className="flex items-center gap-2 text-xs text-muted-foreground"><img className="size-5" src="/icon.svg" alt="" />{agent}{result && " · Before the local check"}</div>
       <p className="whitespace-pre-wrap">{answer}</p>
+      {!source && tool === "none" && turn.workspace === "agent" && <a className={link + " justify-self-start"} href={cycleLink("diagnose")}>
+        Inspect agent traces<ChevronRight className="size-3" />
+      </a>}
       {data && source && <EvidenceDetails data={data} source={source} />}
       {(experiment || verification) && <>
         <div className="grid min-w-0 gap-1.5 border-l-2 border-border pl-3 whitespace-pre-line">
@@ -95,7 +112,29 @@ function prior({ args: { question }, answer, experiment, verification, result }:
   return { question, answer, experiment, verification, result: result?.summary ?? "" }
 }
 
-export function HomeChat({ project, runs }: { project: string | null; runs?: Run[] }) {
+function DraftResearch({ visited, disabled, open }: { visited: boolean; disabled: boolean; open: () => void }) {
+  const trigger = <button type="button" className={link + " disabled:text-muted-foreground"} disabled={disabled} onClick={visited ? undefined : open}>
+    <BookOpen className="size-3.5" />Draft in Research
+  </button>
+  if (!visited) return trigger
+  return <AlertDialog>
+    <AlertDialogTrigger asChild>{trigger}</AlertDialogTrigger>
+    <AlertDialogContent>
+      <AlertDialogHeader>
+        <AlertDialogTitle>Start a new research question?</AlertDialogTitle>
+        <AlertDialogDescription>This replaces any unsaved search or study plan. Your saved questions and sources stay intact.</AlertDialogDescription>
+      </AlertDialogHeader>
+      <AlertDialogFooter>
+        <AlertDialogCancel>Cancel</AlertDialogCancel>
+        <AlertDialogAction onClick={open}>Start new draft</AlertDialogAction>
+      </AlertDialogFooter>
+    </AlertDialogContent>
+  </AlertDialog>
+}
+
+export function HomeChat({ workspace, research, visitedResearch, project, runs }: {
+  workspace: Workspace; research: ResearchAction; visitedResearch: boolean; project: string | null; runs?: Run[]
+}) {
   const task = useTaskAgent()
   const action = useAction()
   const [question, edit] = useState("")
@@ -106,6 +145,7 @@ export function HomeChat({ project, runs }: { project: string | null; runs?: Run
   const input = useRef<HTMLTextAreaElement>(null)
   const panel = useRef<HTMLElement>(null)
   const last = history.at(-1)
+  const text = question.trim()
   useLayoutEffect(() => {
     if (!last && !review && !action.problem) return
     if (thread.current && !review) {
@@ -132,9 +172,13 @@ export function HomeChat({ project, runs }: { project: string | null; runs?: Run
     edit("How does the latest local result change your recommendation? What should I check next?")
     input.current?.focus()
   }
+  function draftResearch() {
+    // The question goes into the private draft, never the public search terms or the URL.
+    research({ question: text.replace(/[\r\n]+/g, " "), keywords: "", guided: true, back: at("home", workspace) })
+  }
   function preview() {
-    if (!question.trim() || action.going || review) return
-    const args: Request = { question: question.trim(), history: history.slice(-3).map(prior),
+    if (!text || action.going || review) return
+    const args: Request = { question: text, history: history.slice(-3).map(prior),
       source: source?.source, run: source?.run, project: source && source.run !== "example" ? project ?? undefined : undefined }
     void action.run(async () => {
       const packet = await call<Packet>("home_agent_preview", args)
@@ -147,7 +191,7 @@ export function HomeChat({ project, runs }: { project: string | null; runs?: Run
     const agent = [task.title, profileName(task.selected), task.names.model, task.names.effort].filter(Boolean).join(" · ")
     void action.run(async () => {
       const reply = await task.ask<Reply>("ask_home_agent", { ...args, stamp: packet.stamp, preview: packet.message, approved: true })
-      setHistory(old => [...old.slice(-11), { ...reply, id: (old.at(-1)?.id ?? 0) + 1, args, stamp: packet.stamp, agent, data: packet.data }])
+      setHistory(old => [...old.slice(-11), { ...reply, id: (old.at(-1)?.id ?? 0) + 1, args, stamp: packet.stamp, agent, workspace, data: packet.data }])
       setReview(undefined)
       edit("")
       requestAnimationFrame(() => input.current?.focus({ preventScroll: true }))
@@ -157,7 +201,7 @@ export function HomeChat({ project, runs }: { project: string | null; runs?: Run
   return <section ref={panel} aria-label="Ask Yoomi" className="grid min-w-0 scroll-mt-16 grid-cols-1 gap-2.5 text-xm leading-5 [overflow-wrap:anywhere]">
     <div className="flex flex-wrap items-center gap-2">
       <img alt="" src="/icon.svg" className="size-6" />
-      <h2 className="text-page font-semibold tracking-tight">Ask Yoomi</h2>
+      <h1 className="text-page font-semibold tracking-tight">Ask Yoomi</h1>
       {(last || review) && <Button size="xs" className="ml-auto" variant="ghost" disabled={action.going} onClick={reset}><ListRestart />New chat</Button>}
     </div>
     {last && <div ref={thread} role="log" aria-label="Conversation" tabIndex={0}
@@ -171,6 +215,7 @@ export function HomeChat({ project, runs }: { project: string | null; runs?: Run
       {review.packet.data && source && <EvidenceDetails data={review.packet.data} source={source} preview />}
       <p className="text-xs text-muted-foreground">
         {review.args.history.length ? "Includes the last " + review.args.history.length + (review.args.history.length === 1 ? " turn. " : " turns. ") : ""}
+        {!source && workspace === "agent" && "No project traces are attached. "}
         Yoomi can run one local tool after the reply. No files are changed or jobs started.
       </p>
       <details className="min-w-0">
@@ -184,9 +229,9 @@ export function HomeChat({ project, runs }: { project: string | null; runs?: Run
       {action.going && <p role="status" className="text-xs text-muted-foreground">Waiting for {task.title}… Keep Home open for the reply.</p>}
     </div> : <>
       <div className="grid min-w-0 grid-cols-1 gap-1 rounded-xl border border-input bg-field-surface p-2.5 focus-within:border-input-focus">
-        <Textarea ref={input} value={question} maxLength={1200} rows={2} aria-label="Ask about training or inference" disabled={action.going}
+        <Textarea ref={input} value={question} maxLength={1200} rows={2} aria-label="Message for Yoomi" disabled={action.going}
           className="max-h-32 min-h-11 resize-none rounded-none border-0 bg-transparent px-1 py-0.5 hover:bg-transparent focus-visible:ring-0"
-          placeholder={last ? "Ask a follow-up…" : "What do you want to improve?"}
+          placeholder={last ? "Ask a follow-up…" : placeholders[workspace]}
           onChange={e => edit(e.target.value)}
           onKeyDown={e => {
             if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing && e.keyCode !== 229) {
@@ -196,19 +241,25 @@ export function HomeChat({ project, runs }: { project: string | null; runs?: Run
           }} />
         <div className="flex min-w-0 items-end gap-1.5">
           <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1">
-            <AttachRun project={project} runs={runs} source={source} choose={choose} disabled={action.going} />
+            <AttachRun workspace={workspace} project={project} runs={runs} source={source} choose={choose} disabled={action.going} />
             <AgentFields task={task} label="Home" disabled={action.going} defer />
           </div>
-          <Button aria-label="Preview request" title="Preview request (Enter)" size="icon-sm" disabled={!question.trim()} loading={action.going} onClick={preview}><ArrowUp /></Button>
+          <Button aria-label="Preview request" title="Preview request (Enter)" size="icon-sm"
+            className="disabled:bg-card disabled:text-muted-foreground" disabled={!text} loading={action.going} onClick={preview}><ArrowUp /></Button>
         </div>
       </div>
       {last ? <p className="text-xs text-muted-foreground">Changing context starts a new chat. Only the last three turns go into the next preview.</p> :
-        !source && !question && <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
-          <span className="text-xs text-muted-foreground">Try an example</span>
-          {examples.map(([example, text]) => <button key={text} className={link + " text-left"} disabled={action.going}
-            title={"Try the simulated " + example.label} onClick={() => { choose(example); edit(text); input.current?.focus() }}>
-            <ArrowUpRight className="size-3.5 shrink-0" />{text}
-          </button>)}
+        !source && <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
+          {text ? <>
+            <DraftResearch visited={visitedResearch} disabled={action.going || text.length > 500} open={draftResearch} />
+            {text.length > 500 && <span className="text-xs text-muted-foreground">Research questions can have up to 500 characters.</span>}
+          </> : <>
+            <span className="text-xs text-muted-foreground">Try an example</span>
+            {examples[workspace].map(({ source: example, text }) => <button key={text} className={link + " text-left"} disabled={action.going}
+              title={example && "Try the simulated " + example.label} onClick={() => { choose(example); edit(text); input.current?.focus() }}>
+              <ArrowUpRight className="size-3.5 shrink-0" />{text}
+            </button>)}
+          </>}
         </div>}
     </>}
     <ProblemNote problem={action.problem} />

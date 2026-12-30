@@ -57,7 +57,15 @@ try {
     await page.setViewportSize({ width: 1250, height: 820 })
   }
   const main = page.locator("main")
-  const training = main.getByRole("heading", { name: "Post-training", level: 1 })
+  const training = main.getByRole("heading", { name: "Post-training", level: 2 })
+  const home = async starter => {
+    await main.getByRole("heading", { name: "Ask Yoomi", level: 1 }).waitFor()
+    for (const name of ["Post-training", "Inference", "Agent", "Research"]) {
+      await main.getByRole("region", { name, exact: true }).getByRole("heading", { name, level: 2, exact: true }).waitFor()
+    }
+    await button(starter).waitFor()
+  }
+  await home("Which LoRA run should I keep?")
   await training.waitFor()
   assert.equal(await button("Switch workspace").innerText(), "Post-training")
   assert.deepEqual(await sidebar.getByRole("link").allTextContents(), ["Home", "Experiments", "Runs", "Plan runs", "Training examples", "Watch", "Compare", "Research", "Code", "Agent team"])
@@ -112,10 +120,11 @@ try {
   assert.deepEqual(await page.getByRole("menuitemradio").evaluateAll(items => items.map(item => item.getAttribute("aria-label"))),
     ["Post-training", "Inference", "Agent"])
   await page.getByRole("menuitemradio", { name: "Agent", exact: true }).click()
+  await home("How do I catch a missed tool call?")
   await button("Open sample project").waitFor()
   assert.deepEqual(await sidebar.getByRole("link").allTextContents(), ["Home", "Experiments", "Monitor", "Evaluate", "Diagnose", "Improve", "Verify", "Research", "Code", "Agent team"])
   for (const name of ["Evidence", "Resources"]) assert.equal(await group(name).getAttribute("aria-expanded"), "false")
-  assert.equal(await page.locator("main").getByRole("link").count(), 5)
+  assert.equal(await main.getByRole("region", { name: "Use your own data" }).getByRole("link").count(), 5)
   await page.getByRole("link", { name: /^Edit code with an agent/ }).waitFor()
   await page.evaluate(() => document.fonts.ready)
   const layout = await page.locator("main").evaluate(main => {

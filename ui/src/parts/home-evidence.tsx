@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { at } from "@/route"
 import { ProblemNote } from "./state"
+import type { Workspace } from "./workspaces"
 
 export type Source = { source: "training" | "inference"; run: string; label: string }
 type Recent = { id: string; title: string; subtitle: string; status: string }
@@ -16,8 +17,8 @@ export function sourceLink({ source, run }: Source) {
     run === "example" ? at("watch", "example", "sft") : at("runs", run)
 }
 
-export function AttachRun({ project, runs, source, choose, disabled }: {
-  project: string | null; runs?: Run[]; source?: Source; choose: (s?: Source) => void; disabled: boolean
+export function AttachRun({ workspace, project, runs, source, choose, disabled }: {
+  workspace: Workspace; project: string | null; runs?: Run[]; source?: Source; choose: (s?: Source) => void; disabled: boolean
 }) {
   const [open, show] = useState(false)
   const { data, problem } = useCall<Recent[]>(open && project ? "recent_benchmarks" : null, { project })
@@ -27,6 +28,18 @@ export function AttachRun({ project, runs, source, choose, disabled }: {
       <span className="truncate" title={s.label}>{s.label}</span>
     </DropdownMenuItem>
   }
+  const training = project && <>
+    <DropdownMenuLabel>Training runs</DropdownMenuLabel>
+    {runs?.length ? runs.slice().reverse().map(r => item({ source: "training", run: r.run, label: r.run + " · " + r.state }))
+      : <DropdownMenuItem disabled>No training runs</DropdownMenuItem>}
+  </>
+  const inference = project && <>
+    <DropdownMenuLabel>Recent benchmarks</DropdownMenuLabel>
+    {problem ? <ProblemNote problem={problem} /> : benchmarks?.length ?
+      benchmarks.map(b => item({ source: "inference", run: b.id, label: b.title + " · " + b.id.slice(-6) })) :
+      <DropdownMenuItem disabled>{data ? "No completed benchmarks" : "Loading…"}</DropdownMenuItem>}
+  </>
+  const inferenceFirst = workspace === "inference"
   return <DropdownMenu open={open} onOpenChange={show}>
     <DropdownMenuTrigger asChild>
       <Button type="button" size="sm" variant="ghost" className="min-w-0 max-w-full px-1.5 font-normal"
@@ -36,17 +49,10 @@ export function AttachRun({ project, runs, source, choose, disabled }: {
     </DropdownMenuTrigger>
     <DropdownMenuContent align="start" className="w-72 max-w-[calc(100vw-2rem)]">
       <DropdownMenuItem onSelect={() => choose()}>Question only</DropdownMenuItem>
-      {project && <>
-        <DropdownMenuLabel>Training runs</DropdownMenuLabel>
-        {runs?.length ? runs.slice().reverse().map(r => item({ source: "training", run: r.run, label: r.run + " · " + r.state }))
-          : <DropdownMenuItem disabled>No training runs</DropdownMenuItem>}
-        <DropdownMenuLabel>Recent benchmarks</DropdownMenuLabel>
-        {problem ? <ProblemNote problem={problem} /> : benchmarks?.length ?
-          benchmarks.map(b => item({ source: "inference", run: b.id, label: b.title + " · " + b.id.slice(-6) })) :
-          <DropdownMenuItem disabled>{data ? "No completed benchmarks" : "Loading…"}</DropdownMenuItem>}
-      </>}
+      {inferenceFirst ? inference : training}
+      {inferenceFirst ? training : inference}
       <DropdownMenuLabel>Simulated examples</DropdownMenuLabel>
-      {item(trainingExample)}{item(inferenceExample)}
+      {(inferenceFirst ? [inferenceExample, trainingExample] : [trainingExample, inferenceExample]).map(item)}
     </DropdownMenuContent>
   </DropdownMenu>
 }
