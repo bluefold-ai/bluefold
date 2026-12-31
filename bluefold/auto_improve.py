@@ -7,6 +7,8 @@ postprocessor on the original responses. Keep independent and live checks separa
 import re
 from collections import Counter, defaultdict
 
+from yoomi.improvement import Goal, Measurement, Search
+
 from . import agent_metrics, diagnostic_signals, traces
 from .engine import Problem
 
@@ -244,19 +246,20 @@ def optimize(
                 decision="prepared",
                 policy=policy,
             )
-        start = current = score(rows, policy)
-        history = []
 
-        def enough():
-            return 100 * current["correct"] >= goal * len(rows)
+        def measurement(result):
+            failed = set(result["failed"])
+            return Measurement({name: name not in failed for name in rows})
+
+        start = current = score(rows, policy)
+        search = Search(measurement(start), goal=Goal(target=goal), budget=trials)
+        history = []
 
         # Progressively try context, shared words, then morphological variants.
         for kind in ("pair", "word", "stem"):
-            if enough() or len(history) >= trials:
+            if search.stop:
                 break
             for rule in proposals(rows, groups, kind):
-                if enough() or len(history) >= trials:
-                    break
                 if not any(
                     rows[n]["actual"] == rule["source"]
                     and rows[n]["expected"] == rule["target"]
@@ -266,20 +269,22 @@ def optimize(
                     continue
                 candidate = dict(schema=1, rules=[*policy["rules"], rule])
                 result = score(rows, candidate)
-                lost = sorted(set(result["failed"]) - set(current["failed"]))
-                keep = not lost and result["correct"] > current["correct"]
+                trial = search.consider(f"{kind}-{len(history)}", measurement(result))
                 history.append(
-                    dict(rule=rule, correct=result["correct"], lost=lost, accepted=keep)
+                    dict(
+                        rule=rule,
+                        correct=result["correct"],
+                        lost=trial["lost"],
+                        accepted=trial["accepted"],
+                    )
                 )
-                if keep:
+                if trial["accepted"]:
                     policy, current = candidate, result
-        stop = (
-            "goal"
-            if enough()
-            else "budget"
-            if len(history) >= trials
-            else "no_evidence"
-        )
+                if search.stop:
+                    break
+        stop = search.finish()["stop"]
+        if stop == "exhausted":
+            stop = "no_evidence"
         # No validation input, label, or grade is available to proposal generation.
         check = None
         if validation is not None:
@@ -294,9 +299,9 @@ def optimize(
         decision = "validate" if check is None else "blocked"
         if (
             check
-            and enough()
+            and stop == "goal"
             and not check["regressed"]
-            and 100 * check["correct"] >= goal * check["total"]
+            and 100 * check["correct"] / check["total"] >= goal
         ):
             decision = "live_check"
     return dict(

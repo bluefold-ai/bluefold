@@ -3,6 +3,8 @@
 from bluefold.auto_improve import LABEL
 from bluefold.engine import Problem
 
+from .improvement import Goal, Measurement, Search
+
 
 def select(rows, strategies, first_pass, goal, budget):
     """Builders receive immutable pairs of passing inputs and labels, never validation data."""
@@ -39,19 +41,18 @@ def select(rows, strategies, first_pass, goal, budget):
         order = ["route", "prompt", "augment", "refit"]
     elif sparse:
         order = ["augment", "prompt", "route", "refit"]
+
+    search = Search(
+        Measurement({r["id"]: r["id"] not in failed for r in rows}),
+        goal=Goal(target=goal),
+        budget=budget,
+    )
     history = []
-    winner = None
-    best = failed
-    answers = {}
-    choice = None
-    total = len(rows)
-
-    def enough():
-        return 100 * (total - len(best)) >= goal * total
-
+    winner, answers, choice = None, {}, None
+    fixed = []
     for kind in order:
         for name, build in strategies.get(kind, {}).items():
-            if enough() or len(history) >= budget:
+            if search.stop:
                 break
             predict = build(passing)
             if not callable(predict):
@@ -62,35 +63,38 @@ def select(rows, strategies, first_pass, goal, budget):
                 if not isinstance(answer, str) or not LABEL.fullmatch(answer.strip()):
                     raise Problem("Strategies must return a single short label.")
                 outputs[r["id"]] = answer.strip()
-            errors = {r["id"] for r in rows if outputs[r["id"]] != r["expected"]}
-            keep = errors < best
-            trial = dict(
-                kind=kind,
-                name=name,
-                correct=total - len(errors),
-                fixed=sorted(failed - errors),
-                lost=sorted(errors - best),
-                accepted=keep,
+            trial = search.consider(
+                f"{kind}/{name}",
+                Measurement({r["id"]: outputs[r["id"]] == r["expected"] for r in rows}),
             )
-            history.append(trial)
-            if keep:
-                winner, best, answers = predict, errors, outputs
+            history.append(
+                dict(
+                    kind=kind,
+                    name=name,
+                    correct=trial["metrics"]["correct"],
+                    fixed=trial["fixed"],
+                    lost=trial["lost"],
+                    accepted=trial["accepted"],
+                )
+            )
+            if trial["accepted"]:
+                winner, answers = predict, outputs
                 choice = dict(kind=kind, name=name)
+                fixed = trial["fixed"].copy()
+            del predict
+    result = search.finish()
+    before = result["baseline"]["correct"]
     report = dict(
         firstPassCorrectOnFailures=overrides,
         strategy=choice,
         history=history,
-        stop="goal"
-        if enough()
-        else "budget"
-        if len(history) >= budget
-        else "exhausted",
-        before=total - len(failed),
+        stop=result["stop"],
+        before=before,
         development=dict(
-            total=total,
-            correct=total - len(best),
-            fixed=sorted(failed - best),
-            failed=sorted(best),
+            total=len(rows),
+            correct=before + len(fixed),
+            fixed=fixed,
+            failed=sorted(failed.difference(fixed)),
             regressed=[],
         ),
     )

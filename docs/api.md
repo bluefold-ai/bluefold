@@ -464,6 +464,8 @@ Yoomi uses the `ssh` program and settings you already have. It never asks for a 
 
 ## Agents and improvements
 
+For a custom Python workflow, use [one search across agents, post-training and inference](../examples/improvement/). The `yoomi.improvement` module accepts trusted local evaluators and returns a JSON report. The desktop service runs its built-in strategies only.
+
 Settings → Agents stores the default for new tasks. The picker beside a request overrides it for that task only. Set as default saves that choice for future tasks. Running jobs keep their settings. Scripts still pass an agent explicitly to the calls below. The default for `improve` remains `"fixed"`.
 
 | Call | Result |
