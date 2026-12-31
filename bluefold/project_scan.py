@@ -256,6 +256,37 @@ def _analysis(nodes, rows):
     return areas, training_path, findings
 
 
+def _modules(rows):
+    """Keep the supporting evidence once per file, including files outside the overview map."""
+    paths = {row.path for row in rows}
+    # Budget across files so a large generated source cannot crowd out other modules.
+    remaining = 2048
+    priority = {"flow": 0, "setting": 1, "tool": 2, "call": 3, "class": 4, "function": 4, "import": 5}
+    entries = []
+    budgets = [0] * len(rows)
+    for row in rows:
+        records = sorted(row.events, key=lambda e: (priority[e["kind"]], e["line"]))
+        entries.append(records)
+    for depth in range(64):
+        for i, events in enumerate(entries):
+            if remaining and depth < len(events):
+                budgets[i] += 1
+                remaining -= 1
+        if not remaining:
+            break
+    modules = []
+    for row, events, limit in zip(rows, entries, budgets, strict=True):
+        components = []
+        for (kind, label), (relation, facts) in sorted(row.signals.items()):
+            values = {k: ", ".join(sorted(v)[:6]) for k, v in facts.items() if v}
+            components.append(dict(kind=kind, label=label, relation=relation, facts=_facts(values)))
+        refs = sorted(row.refs & paths)
+        modules.append(dict(path=row.path, language=row.language, entry=row.main, recipe=row.recipe,
+                            components=components, references=refs[:32], events=events[:limit],
+                            partial=len(events) > limit or len(refs) > 32))
+    return modules
+
+
 def scan(root: Path) -> dict:
     """Inspect an original directory or a temporary, filtered import snapshot."""
     root, single = agents._selection(root)
@@ -266,4 +297,4 @@ def scan(root: Path) -> dict:
     nodes, edges = _graph(rows, languages)
     areas, training_path, findings = _analysis(nodes, rows)
     return dict(scanned=len(rows), truncated=truncated, languages=languages, areas=areas,
-                nodes=nodes, edges=edges, findings=findings, trainingPath=training_path)
+                nodes=nodes, edges=edges, findings=findings, trainingPath=training_path, modules=_modules(rows))

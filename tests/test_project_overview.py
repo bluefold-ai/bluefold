@@ -113,3 +113,29 @@ def test_review_sends_only_the_approved_redacted_summary(source, monkeypatch):
     with pytest.raises(Problem) as err:
         api.review_project(**request)
     assert err.value.code == "not_ready" and len(calls) == 1
+
+
+def test_component_review_binds_selection_and_omits_symbol_names(source, monkeypatch):
+    (Path(source["path"]) / "internal.py").write_text(
+        'from langgraph.graph import StateGraph, START\n'
+        'def classify_ticket(state): return state\n'
+        'g = StateGraph(dict)\ng.add_node(classify_ticket)\ng.add_edge(START, "classify_ticket")\n')
+    report = api.import_project(source)
+    folder = report["project"]
+    module = next(m for m in report["modules"] if m["path"] == "internal.py")
+    assert any(e.get("toName") == "classify_ticket" and e["line"] == 5 for e in module["events"])
+    packet = api.project_review_preview(folder, component="agent-langgraph")
+    assert "Focus on component" in packet["message"] and "flow · step" in packet["message"]
+    assert all(value not in packet["message"] for value in ("classify_ticket", "internal.py", source["path"]))
+    with pytest.raises(Problem, match="Select a component"):
+        api.project_review_preview(folder, component="missing")
+    if platforms.WINDOWS:
+        return
+    response = dict(observation="A graph is declared.", experiment="Trace the first step.", verification="Compare the path.")
+    monkeypatch.setattr(agents, "ask", lambda *args, **kwargs: dict(answer=response))
+    request = dict(project=folder, stamp=packet["stamp"], preview=packet["message"], approved=True, agent="planner")
+    with pytest.raises(Problem, match="changed"):
+        api.review_project(**request, component="inference-vllm")
+    with pytest.raises(Problem, match="changed"):
+        api.review_project(**request)
+    assert api.review_project(**request, component="agent-langgraph") == response

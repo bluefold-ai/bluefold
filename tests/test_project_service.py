@@ -29,6 +29,11 @@ def test_approved_sample_and_reopen_without_credentials_or_another_read(server):
     assert report["areas"] == ["inference"]
     assert report["nodes"][1]["label"] == "vLLM"
     assert report["nodes"][2]["label"] == "NVIDIA H100"
+    facts = {item["label"]: item["value"] for item in report["nodes"][2]["facts"]}
+    assert float(facts["Free (MiB)"]) == 81920 - 1234
+    assert float(facts["SM clock (MHz)"]) == 1455
+    assert float(facts["Power (W)"]) == 245.3
+    assert "GPU-12345678" not in json.dumps(report)
     assert "8192" in str(report["nodes"][1]["facts"])
     assert report["edges"][-1]["label"] == "visible on host"
     assert not inference_live._sessions

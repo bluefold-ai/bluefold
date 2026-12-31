@@ -34,7 +34,16 @@ try {
     'print(json.dumps(dict(observation="Tensor parallel size is two.", experiment="Replay the same requests.", verification="Compare queue delay.")))',
   ].join("\n"))
   const reviews = []
-  writeFileSync(join(source, "assistant.py"), 'from langgraph.graph import StateGraph\nimport tools\nif __name__ == "__main__":\n    raise RuntimeError("PRIVATE")\n')
+  writeFileSync(join(source, "assistant.py"), [
+    "from langgraph.graph import StateGraph, START, END", "import tools",
+    "def decide(state):", "    return tools.query(state)",
+    "def lookup(state):", "    return state",
+    "def route(state):", '    return "lookup" if state else END',
+    "graph = StateGraph(dict)", "graph.add_node(decide)", "graph.add_node(lookup)",
+    'graph.add_edge(START, "decide")', 'graph.add_conditional_edges("decide", route)',
+    'graph.add_edge("lookup", "decide")', "app = graph.compile()",
+    'if __name__ == "__main__":', '    raise RuntimeError("PRIVATE")',
+  ].join("\n"))
   writeFileSync(join(source, "tools.py"), "import torch\n")
   writeFileSync(join(source, "serve.sh"), "vllm serve Qwen/Qwen3-8B --tensor-parallel-size 2 --dtype bfloat16 --api-key PRIVATE")
   writeFileSync(join(source, "train.yaml"), "stage: dpo\nmodel_name_or_path: Qwen/Qwen3-8B\nfinetuning_type: lora\nlora_rank: 8\n")
@@ -103,6 +112,34 @@ try {
   const panel = page.getByRole("region", { name: "Component details" })
   assert.match(await panel.innerText(), /Tensor parallel\s*2/)
   assert.match(await panel.innerText(), /serve.sh/)
+  assert.match(await panel.innerText(), /Splits model tensors/)
+  const view = name => page.getByRole("radio", { name, exact: true })
+  const inner = page.getByRole("region", { name: "Component architecture" })
+  await view("Settings").click()
+  await inner.getByRole("button", { name: "Tensor parallel", exact: true }).click()
+  assert.match(await panel.innerText(), /serve.sh:1/)
+  await view("Overview").click()
+  await map.getByRole("button", { name: "LangGraph", exact: true }).click()
+  assert.match(await panel.innerText(), /decide → lookup/)
+  await view("Workflow").click()
+  await inner.getByRole("button", { name: "decide", exact: true }).click()
+  assert.match(await panel.innerText(), /lookup → decide/)
+  await shot("workflow")
+  await panel.getByRole("button", { name: /assistant.py:12/ }).first().click()
+  const local = page.getByRole("dialog")
+  await local.locator('[data-evidence-line="12"]').waitFor()
+  assert.match(await local.locator('[data-evidence-line="12"]').innerText(), /add_edge/)
+  await page.keyboard.press("Escape")
+  await view("Calls").click()
+  await inner.getByRole("button", { name: "tools.query", exact: true }).click()
+  assert.match(await panel.innerText(), /assistant.py:4/)
+  await view("Overview").click()
+  await button("Ask agent").click()
+  assert.match(await local.locator("pre").innerText(), /Focus on component/)
+  assert.doesNotMatch(await local.locator("pre").innerText(), /decide|assistant.py|lookup|PRIVATE/)
+  await page.keyboard.press("Escape")
+  assert.equal(reviews.length, 0)
+  await map.getByRole("button", { name: "vLLM", exact: true }).click()
   await shot("architecture")
   await button("Zoom in").click()
   await button("Fit to view").click()
@@ -118,6 +155,20 @@ try {
   assert.equal(reviews.length, 1)
   assert.equal(reviews[0].preview, preview)
   assert.equal(reviews[0].approved, true)
+  await button("Ask agent").click()
+  const focused = await local.locator("pre").innerText()
+  assert.match(focused, /Focus on component/)
+  await local.getByRole("checkbox", { name: /Send this summary to Local reviewer/ }).check()
+  await local.getByRole("button", { name: "Ask for an experiment" }).click()
+  await local.getByText("Compare queue delay.", { exact: true }).waitFor()
+  assert.equal(reviews.length, 2)
+  assert.equal(reviews[1].component, "inference-vllm")
+  assert.equal(reviews[1].preview, focused)
+  const stale = await page.request.post(new URL("/api/review_project", address).href, {
+    data: { ...reviews[1], component: "agent-langgraph" },
+  })
+  assert.equal((await stale.json()).code, "not_ready")
+  await page.keyboard.press("Escape")
   await button("Open in Code").click()
   await button("Attach").waitFor()
   assert.ok(!page.url().includes("serve.sh"))

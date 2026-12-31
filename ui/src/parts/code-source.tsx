@@ -37,12 +37,12 @@ function highlight(line: string, tokens?: RegExp) {
   return parts.length ? [...parts, line.slice(at)] : line
 }
 
-type Props = { path: string; content: string }
+type Props = { path: string; content: string; line?: number }
 export function CodeSource(props: Props) {
   return <Source key={props.path} {...props} />
 }
 
-function Source({ path, content }: Props) {
+function Source({ path, content, line }: Props) {
   const box = useRef<HTMLPreElement>(null)
   const input = useRef<HTMLInputElement>(null)
   const [wrap, setWrap] = useState(false)
@@ -95,6 +95,10 @@ function Source({ path, content }: Props) {
     box.current?.querySelector("mark[aria-current]")?.scrollIntoView({ block: "center", inline: "nearest" })
   }, [hits, active, wrap])
 
+  useLayoutEffect(() => {
+    if (line) box.current?.querySelector("[data-evidence-line]")?.scrollIntoView({ block: "center" })
+  }, [line, content])
+
   // Search the original text across syntax boundaries. For a very common term only
   // mark the active occurrence, but keep every match reachable with Enter.
   let cursor = hits.length > 1000 ? active : 0
@@ -140,7 +144,7 @@ function Source({ path, content }: Props) {
       className="min-h-0 min-w-0 flex-1 overflow-auto overscroll-contain py-3 font-mono text-xm leading-5 [tab-size:4] focus-ring-inset">
       <code className={cn("block min-w-full [counter-reset:line]", wrap ? "w-full whitespace-pre-wrap [overflow-wrap:anywhere]" : "w-max")}
         style={{ "--digits": String(file.count).length + "ch" } as React.CSSProperties}>
-        {file.rows.map((row, i) => <span key={i} className={cn("block min-h-5 px-3", !file.plain &&
+        {file.rows.map((row, i) => <span key={i} data-evidence-line={!file.plain && line === i + 1 ? i + 1 : undefined} className={cn("block min-h-5 px-3 data-[evidence-line]:bg-selection data-[evidence-line]:text-selection-foreground", !file.plain &&
           "relative pl-[calc(var(--digits)+2rem)] [counter-increment:line] before:absolute before:left-3 before:w-(--digits) before:text-right before:text-code-number before:content-[counter(line)]")}>{render(row)}</span>)}
       </code>
     </pre>

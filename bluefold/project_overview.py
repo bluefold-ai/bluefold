@@ -1,6 +1,7 @@
 """Project discovery snapshots. Source trees are never used as Yoomi data folders."""
 
 import re
+from collections import Counter
 from pathlib import Path
 
 from . import (
@@ -104,10 +105,17 @@ def _service(source, scope):
     devices = (sample.get("host") or {}).get("devices", [])
     for index, device in enumerate(devices[:16]):
         node = f"gpu-{index}"
+        total, used = device.get("totalMemoryMiB"), device.get("usedMemoryMiB")
+        profile = (device.get("architecture") or {}).get("profile") or {}
         nodes.append(dict(id=node, kind="infra", label=device.get("name") or f"GPU {index}", files=[],
-                          detail=f"Host GPU {index}", facts=project_scan._facts({
+                          detail=f"Host GPU {device.get('index', index)}", facts=project_scan._facts({
                               "Memory (MiB)": device.get("totalMemoryMiB"), "Utilization (%)": device.get("utilization"),
-                              "Used (MiB)": device.get("usedMemoryMiB"),
+                              "Used (MiB)": used, "Free (MiB)": total - used if total and used is not None else None,
+                              "Memory busy (%)": device.get("memoryBusy"), "Power (W)": device.get("powerWatts"),
+                              "Temperature (°C)": device.get("temperatureC"), "SM clock (MHz)": device.get("smClockMHz"),
+                              "Memory clock (MHz)": device.get("memoryClockMHz"), "Driver": device.get("driver"),
+                              "Board profile": profile.get("name"), "SM count": profile.get("units"),
+                              "Memory type": profile.get("memoryType"), "Peak bandwidth (GB/s)": profile.get("bandwidthGBs"),
                           })))
         edges.append(dict(source="source", target=node, label="visible on host"))
     waiting = metrics.get("waiting")
@@ -183,7 +191,40 @@ def import_project(source, stamp=None, approved=False):
     return _save(plan, name, result, revision)
 
 
-def _packet(report):
+def _focus(report, component, ids):
+    """Describe one module to an agent using opaque IDs in place of file and symbol names."""
+    node = next((n for n in report["nodes"] if n["id"] == component), None)
+    if not node:
+        raise Problem("Select a component in the current project map.", "not_ready")
+    lines = [f"Focus on component {ids[component]}. Explain its responsibility and how it interacts with its neighbors. "
+             "Identify one specific risk, a test and a metric for deciding whether to make a change."]
+    symbols = {}
+    for i, module in enumerate(report.get("modules", []), 1):
+        if node["kind"] == "source":
+            if component != "source" and module["path"] not in node["files"]:
+                continue
+        elif not any(c["kind"] == node["kind"] and c["label"] == node["label"] for c in module["components"]):
+            continue
+        relevant = [e for e in module["events"] if node["kind"] == "source" or e.get("component") == node["label"]]
+        counts = Counter(e["kind"] for e in relevant)
+        if not counts:
+            continue
+        lines.append(f"File {i} · " + ", ".join(f"{k} = {v}" for k, v in sorted(counts.items())))
+        for event in relevant:
+            if len(lines) >= 32:
+                break
+            if event["kind"] == "setting" and "value" in event:
+                lines.append(f"  {event['label']} = {event['value']}")
+            elif event.get("fromName") and event.get("toName"):
+                a, b = [symbols.setdefault((i, event[k]), len(symbols) + 1) for k in ("fromName", "toName")]
+                lines.append(f"  {event['kind']} · step {a} → step {b}")
+        if len(lines) >= 32:
+            lines.append("Additional evidence omitted.")
+            break
+    return lines
+
+
+def _packet(report, component=None):
     if not report:
         raise Problem("Import a project before requesting a review.", "not_ready")
     nodes = report["nodes"]
@@ -201,22 +242,24 @@ def _packet(report):
                "one controlled experiment and a measurable verification criterion. State what is unknown. "
                "Do not assume execution, causation or GPU assignment. Do not request secrets or run commands.\n\n" +
                "\n".join(["Components", *components, "", "Relationships", *relations]))
+    if component is not None:
+        message += "\n\n" + "\n".join(_focus(report, component, ids))
     return dict(message=message, stamp=digest([report, message]))
 
 
 @call
-def project_review_preview(project):
+def project_review_preview(project, component=None):
     """Summarize detected components without project names, file paths or raw source text."""
-    return _packet(project_overview(project))
+    return _packet(project_overview(project), component)
 
 
 @call
-def review_project(project, stamp, preview, agent, model=None, effort=None, approved=False):
+def review_project(project, stamp, preview, agent, model=None, effort=None, approved=False, component=None):
     """Ask the chosen agent about exactly the reviewed summary. No code access or experiment execution."""
     if approved is not True:
         raise Problem("Review the project summary before sending it.", "needs_permission")
     report = project_overview(project)
-    packet = _packet(report)
+    packet = _packet(report, component)
     # The results directory is already protected with the other known projects.
     # Extend the local agent fence to the imported working tree as well.
     protected = report["source"]["path"] if report["source"]["kind"] == "local" else project

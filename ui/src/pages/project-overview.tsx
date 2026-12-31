@@ -1,15 +1,17 @@
 import { useRef, useState } from "react"
-import { ArrowRight, Bot, CodeXml, FileText, FolderInput, RefreshCw } from "lucide-react"
+import { ArrowRight, Bot, FolderInput, RefreshCw } from "lucide-react"
 import { useAction, useCall } from "@/api"
 import { Button } from "@/components/ui/button"
 import { PageHeader, SectionHeader } from "@/components/ui/page-header"
-import type { ProjectFinding, ProjectInspection, ProjectNode, ProjectOverview, ProjectSource } from "@/lib/project-overview"
+import { firstComponent } from "@/lib/project-insights"
+import type { ProjectFinding, ProjectInspection, ProjectNode, ProjectOverview } from "@/lib/project-overview"
 import { count, moment } from "@/lib/words"
 import { Approval } from "@/parts/agent-approval"
 import { useAgentChoice } from "@/parts/agent-switcher"
 import { useCodeLaunch } from "@/parts/code-launch"
 import { ProjectImport, useProjectImport } from "@/parts/project-import"
-import { ProjectMap } from "@/parts/project-map"
+import { ProjectInspector } from "@/parts/project-inspector"
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog"
 import { ProblemNote } from "@/parts/state"
 import { PlanWithTeam } from "@/parts/team-launch"
 import { useNativeWindows } from "@/platform"
@@ -19,16 +21,16 @@ type Inspect = (destination: ProjectInspection) => void
 type Answer = { observation: string; experiment: string; verification: string }
 const areas = { agent: "Agent", training: "Post-training", inference: "Inference" }
 
-function AgentReview({ report }: { report: ProjectOverview }) {
+function AgentReview({ report, component }: { report: ProjectOverview; component?: ProjectNode }) {
   const { project, source } = report
-  const [open, show] = useState(false)
+  const [open, show] = useState(!!component)
   const [answer, setAnswer] = useState<Answer>()
-  const preview = useCall<{ stamp: string; message: string }>(open ? "project_review_preview" : null, { project })
+  const preview = useCall<{ stamp: string; message: string }>(open ? "project_review_preview" : null, { project, component: component?.id })
   const { ask } = useAgentChoice()
   const action = useAction()
-  return <section className="grid min-w-0 gap-3 border-t pt-5">
-    <SectionHeader title="Agent review" description="Ask your agent for one controlled experiment and a way to verify the result."
-      actions={!open && <Button variant="secondary" size="sm" onClick={() => show(true)}><Bot />Review summary</Button>} />
+  return <section className={component ? "grid min-w-0 gap-3" : "grid min-w-0 gap-3 border-t pt-5"}>
+    {!component && <SectionHeader title="Agent review" description="Ask your agent for one controlled experiment and a way to verify the result."
+      actions={!open && <Button variant="secondary" size="sm" onClick={() => show(true)}><Bot />Review summary</Button>} />}
     {open && <>
       <p className="text-muted-foreground">Only the summary below goes to your agent. Review the detected settings before sharing.</p>
       {preview.data && <pre className="max-h-56 overflow-auto rounded-md bg-muted p-3 text-xs whitespace-pre-wrap [overflow-wrap:anywhere]">{preview.data.message}</pre>}
@@ -36,11 +38,11 @@ function AgentReview({ report }: { report: ProjectOverview }) {
         ready={!!preview.data} busy={action.going} send={agent => void action.run(async () => {
           if (!preview.data) return
           const { stamp, message } = preview.data
-          setAnswer(await ask<Answer>("review_project", { project, stamp, preview: message, approved: true }, agent))
+          setAnswer(await ask<Answer>("review_project", { project, stamp, preview: message, approved: true, component: component?.id }, agent))
           show(false)
         })} />
       <ProblemNote problem={action.problem ?? preview.problem} />
-      <Button className="justify-self-start" variant="ghost" size="sm" disabled={action.going} onClick={() => { show(false); action.clear() }}>Cancel</Button>
+      {!component && <Button className="justify-self-start" variant="ghost" size="sm" disabled={action.going} onClick={() => { show(false); action.clear() }}>Cancel</Button>}
     </>}
     {answer && <div className="grid gap-3 [overflow-wrap:anywhere]">
       {(["observation", "experiment", "verification"] as const).map(key => <div key={key}>
@@ -49,32 +51,6 @@ function AgentReview({ report }: { report: ProjectOverview }) {
       {source.kind === "local" && <div><PlanWithTeam intent={{ root: source.path, area: report.areas[0] ?? "agent",
         goal: answer.experiment + "\n\nVerify the result\n" + answer.verification }} /></div>}
     </div>}
-  </section>
-}
-
-function Inspector({ node, source }: { node: ProjectNode; source: ProjectSource }) {
-  const edit = useCodeLaunch()
-  const windows = useNativeWindows()
-  return <section key={node.id} aria-label="Component details" className="grid min-w-0 content-start gap-4 overflow-y-auto rounded-(--radius-panel) border p-4 [overflow-wrap:anywhere] @min-[950px]:max-h-[500px]">
-    <div aria-live="polite">
-      <div className="mb-1 text-xs text-muted-foreground">{node.detail}</div>
-      <h3 className="text-base font-semibold">{node.label}</h3>
-    </div>
-    {!!node.facts.length && <dl className="grid gap-2">
-      {node.facts.map(fact => <div key={fact.label} className="flex justify-between gap-3">
-        <dt className="text-muted-foreground">{fact.label}</dt>
-        <dd className="max-w-[60%] text-right font-medium tabular-nums">{fact.value}</dd>
-      </div>)}
-    </dl>}
-    {!!node.files.length && <div className="grid gap-2 border-t pt-3">
-      <h4 className="font-medium">Source files</h4>
-      <ul className="grid gap-2">
-        {node.files.map(file => <li key={file} className="flex min-w-0 items-start gap-2 font-mono text-xs"><FileText className="mt-0.5 size-3.5 shrink-0 text-muted-foreground" />{file}</li>)}
-      </ul>
-    </div>}
-    {source.kind === "local" && !windows && <div><Button variant="secondary" size="sm"
-      onClick={() => edit({ source: source.path, previewFile: node.files.length === 1 && node.kind !== "data" && node.kind !== "evidence" ? node.files[0] : undefined })}><CodeXml />Open in Code</Button></div>}
-    {source.kind === "service" && <p className="text-muted-foreground">This sample describes one moment. A visible GPU may be serving another process.</p>}
   </section>
 }
 
@@ -115,8 +91,10 @@ function NextStep({ finding, report, inspect }: { finding: ProjectFinding; repor
 }
 
 function Report({ report, done, inspect }: { report: ProjectOverview; done: (report: ProjectOverview) => void; inspect: Inspect }) {
-  const { name, source, nodes, edges, findings } = report
-  const [selected, select] = useState(nodes.find(n => n.kind !== "source")?.id ?? nodes[0].id)
+  const { name, source, nodes, findings } = report
+  const [selected, select] = useState(() => firstComponent(report).id)
+  const [review, setReview] = useState<ProjectNode>()
+  const [reset, setReset] = useState(0)
   const current = nodes.find(n => n.id === selected) ?? nodes[0]
   const frame = useRef<HTMLDivElement>(null)
   const { start, action, panel } = useProjectImport(done)
@@ -141,15 +119,16 @@ function Report({ report, done, inspect }: { report: ProjectOverview; done: (rep
     </div>
     {report.truncated && <p role="status" className="rounded-md bg-muted p-3">{live ? "Only the first 16 GPUs are shown." :
       "Partial scan. Some files were skipped or a scan limit was reached. Import a smaller folder to see more detail."}</p>}
-    <div className="grid gap-3" ref={frame}>
-      <SectionHeader title="Architecture" description={live
-        ? "Select a component to inspect the reported settings and measurements."
-        : "Select a component to see the files behind it. Links show static evidence and may differ from runtime behavior."} />
-      <div className="grid min-w-0 grid-cols-1 gap-3 @min-[950px]:grid-cols-[minmax(0,1fr)_18rem]">
-        <ProjectMap nodes={nodes} edges={edges} selected={selected} onSelect={select} />
-        <Inspector node={current} source={source} />
-      </div>
+    <div className="grid min-w-0 grid-cols-1" ref={frame}>
+      <ProjectInspector key={reset} report={report} node={current} select={select} review={setReview} />
     </div>
+    {review && <Dialog open onOpenChange={open => { if (!open) setReview(undefined) }}>
+      <DialogContent className="sm:max-w-2xl">
+        <DialogTitle>Analyze {review.label}</DialogTitle>
+        <DialogDescription>Review component behavior, a possible risk and a test. File and symbol names are replaced with numbers.</DialogDescription>
+        <AgentReview report={report} component={review} />
+      </DialogContent>
+    </Dialog>}
     <section aria-label="Suggested next steps" className="grid min-w-0 gap-1">
       <SectionHeader title="What to check next" actions={root && report.scanned > 0 &&
         <PlanWithTeam intent={{ root, area: report.areas[0] ?? "agent", goal: findings.map(f => f.title + ". " + f.detail).join("\n") }} />} />
@@ -162,6 +141,7 @@ function Report({ report, done, inspect }: { report: ProjectOverview; done: (rep
           <div className="flex flex-wrap items-center gap-1">
             {f.node && <Button type="button" variant="ghost" size="sm" onClick={() => {
               select(f.node!)
+              setReset(n => n + 1)
               frame.current?.scrollIntoView({ block: "start" })
             }}>Show evidence</Button>}
             <NextStep report={report} finding={f} inspect={inspect} />

@@ -8,7 +8,7 @@ import type { ProjectEdge, ProjectNode } from "@/lib/project-overview"
 import "@/styles/project-map.css"
 
 type Graph = { nodes: ProjectNode[]; edges: ProjectEdge[] }
-type Props = Graph & { selected: string | null; onSelect: (id: string) => void }
+type Props = Graph & { inner?: boolean; selected: string | null; onSelect: (id: string) => void }
 type Vertex = { node: ProjectNode; column: number; x: number; y: number }
 const cardWidth = 168, cardHeight = 58, gap = 54, pitch = 76, margin = 26
 const kinds = {
@@ -64,9 +64,12 @@ function layout({ nodes, edges }: Graph) {
 
 // Adjacent ranks use Bézier curves. Route longer links in the margin so they
 // never disappear behind an intermediate node.
-function path(a: Vertex, b: Vertex) {
+function path(a: Vertex, b: Vertex, reciprocal: boolean) {
+  const offset = reciprocal ? (a.x < b.x ? -9 : 9) : 0
   const diff = b.column - a.column
+  if (a === b) return `M${a.x + cardWidth - 25} ${a.y - 29} c0 -27 47 -22 27 15`
   if (!diff) {
+    if (reciprocal && a.y > b.y) return `M${a.x} ${a.y - 8} C${a.x - 26} ${a.y - 8} ${b.x - 26} ${b.y + 8} ${b.x - 3} ${b.y + 8}`
     const x = a.x + cardWidth
     return `M${x} ${a.y - 8} C${x + 26} ${a.y - 8} ${x + 26} ${b.y + 8} ${x + 3} ${b.y + 8}`
   }
@@ -74,13 +77,17 @@ function path(a: Vertex, b: Vertex) {
   const start = a.x + (diff > 0 ? cardWidth : 0)
   const end = b.x + (diff > 0 ? 0 : cardWidth) - direction * 3
   const half = gap * direction / 2
-  if (Math.abs(diff) === 1) return `M${start} ${a.y} C${start + half} ${a.y} ${end - half} ${b.y} ${end} ${b.y}`
+  if (Math.abs(diff) === 1) return `M${start} ${a.y + offset} C${start + half} ${a.y + offset} ${end - half} ${b.y + offset} ${end} ${b.y + offset}`
   const r = 10 * direction
   return `M${start} ${a.y} h${half - r} q${r} 0 ${r} -10 V20 q0 -10 ${r} -10 H${end - half - r} q${r} 0 ${r} 10 V${b.y - 10} q0 10 ${r} 10 H${end}`
 }
 
-export function ProjectMap({ nodes, edges, selected, onSelect }: Props) {
+export function ProjectMap({ nodes, edges, selected, onSelect, inner }: Props) {
   const { vertices, links, width, height } = useMemo(() => layout({ nodes, edges }), [nodes, edges])
+  const wire = useMemo(() => {
+    const forward = new Set(links.map(e => JSON.stringify([e.a.node.id, e.b.node.id])))
+    return links.map(e => path(e.a, e.b, forward.has(JSON.stringify([e.b.node.id, e.a.node.id]))))
+  }, [links])
   const id = useId()
   const viewport = useRef<HTMLDivElement>(null)
   const drag = useRef<{ id: number; x: number; y: number } | null>(null)
@@ -157,7 +164,7 @@ export function ProjectMap({ nodes, edges, selected, onSelect }: Props) {
   const endpoint = (v: Vertex) => <button type="button" className="truncate focus-ring" title={caption(v)}
     aria-label={"Select linked component " + caption(v)} onClick={() => onSelect(v.node.id)}>{caption(v)}</button>
 
-  return <section className="project-map" aria-label="Project architecture"
+  return <section className="project-map" aria-label={inner ? "Component architecture" : "Project architecture"}
     onKeyDown={event => {
       if (event.metaKey || event.ctrlKey || event.altKey) return
       if (event.key === "0") setZoom("fit")
@@ -167,7 +174,7 @@ export function ProjectMap({ nodes, edges, selected, onSelect }: Props) {
       event.preventDefault()
     }}>
     <div className="project-map-tools">
-      <span>{nodes.length} component{nodes.length === 1 ? "" : "s"} · {links.length} link{links.length === 1 ? "" : "s"}</span>
+      <span>{nodes.length} {inner ? "node" : "component"}{nodes.length === 1 ? "" : "s"} · {links.length} link{links.length === 1 ? "" : "s"}</span>
       <div className="flex items-center">
         <Button type="button" size="icon-xs" variant="ghost" title="Zoom out (−)" aria-label="Zoom out"
           disabled={scale <= minScale} onClick={() => setZoom(limit(scale - .2))}><Minus /></Button>
@@ -203,11 +210,11 @@ export function ProjectMap({ nodes, edges, selected, onSelect }: Props) {
             </marker>)}</defs>
             {links.map((e, i) => {
               const related = e.a === focus || e.b === focus || e === active
-              return <path key={i} d={path(e.a, e.b)} stroke={related ? "var(--action-ink)" : "var(--wire)"}
+              return <path key={i} d={wire[i]} stroke={related ? "var(--action-ink)" : "var(--wire)"}
                 strokeWidth={active === e ? 2 : 1.35} opacity={e === active ? 1 : related ? .75 : .7}
                 markerEnd={`url(#${id}${related ? "highlight" : "muted"})`} />
             })}
-            {links.map((e, i) => <path key={i} d={path(e.a, e.b)} stroke="transparent" strokeWidth="12"
+            {links.map((e, i) => <path key={i} d={wire[i]} stroke="transparent" strokeWidth="12"
               onPointerEnter={() => setHovered(i)} onPointerLeave={() => setHovered(undefined)}>
               <title>{caption(e.a)} → {e.label} → {caption(e.b)}</title>
             </path>)}
@@ -223,7 +230,7 @@ export function ProjectMap({ nodes, edges, selected, onSelect }: Props) {
               <Icon aria-hidden="true" />
               <span className="min-w-0">
                 <strong className="block truncate font-semibold">{node.label}</strong>
-                <span className="text-xs text-muted-foreground">{label}</span>
+                <span className="block truncate text-xs text-muted-foreground">{inner ? node.detail : label}</span>
               </span>
             </button>
           })}

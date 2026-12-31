@@ -12,6 +12,7 @@ import yaml
 
 from . import agent_discovery as agents
 from . import inference_engine as serving
+from . import project_javascript, project_parameters, project_python
 from . import project_sources_ssh as reader
 from . import training_discovery as training
 
@@ -49,9 +50,6 @@ _SETTINGS = {
 }
 _MODEL = re.compile(r"(?:^|[/_-])(qwen|llama|mistral|mixtral|gemma|deepseek|phi|gpt|claude|gemini|falcon|bert)(?=\d|[-_.:/]|$)", re.I)
 _FAMILY = {s.lower(): s for s in "Qwen Llama Mistral Mixtral Gemma DeepSeek Phi GPT Claude Gemini Falcon BERT".split()}
-_JS = re.compile(
-    r"""(?m)^[ \t]*(?:(?:import|export)[ \t]++(?:[^'"\n;]+?\bfrom\s*)?|(?:const|let|var)[ \t]++[^\n;=]+=\s*require\(\s*)["']([.@\w/-]+)["']"""
-)
 
 
 @dataclass
@@ -61,6 +59,7 @@ class Source:
     main: bool = False
     recipe: bool = False
     refs: set = field(default_factory=set)
+    events: list = field(default_factory=list)
     signals: dict = field(default_factory=dict)
 
     def signal(self, kind, label, relation, **facts):
@@ -195,6 +194,10 @@ def _python(src, text, known):
         if func == "cuda" and "torch" in packages:
             src.signal("infra", "CUDA", "references")
 
+    src.events = project_python.analyze(tree, packages=packages)
+    if src.signals:
+        src.events.extend(project_parameters.analyze(src.path, text, src.signals, tree=tree))
+
 
 def _command(src, words, known):
     options = {}
@@ -312,14 +315,16 @@ def inspect(path, text, known):
     elif suffix == ".py":
         _python(src, text, known)
     elif src.language in {"JavaScript", "TypeScript"}:
-        text = re.sub(r"/\*.*?(?:\*/|\Z)", "", text, flags=re.S)
-        imports = [m[1] for m in _JS.finditer(text) if not src.reference(m[1], known)]
+        src.events, modules = project_javascript.analyze_module(text)
+        imports = [name for name in modules if not src.reference(name, known)]
         src.dependencies({"/".join(p.split("/")[:2]) if p.startswith("@") else p.split("/")[0] for p in imports}, "imports")
     elif src.language == "CUDA":
         src.signal("infra", "CUDA", "contains")
     elif src.language == "Shell" or file.name.startswith("Dockerfile") or file.name == "Makefile":
         _shell(src, text, known)
+        src.events = project_parameters.analyze(path, text, src.signals)
     elif suffix in {".yaml", ".yml", ".json"}:
         data = json.loads(text, object_pairs_hook=training._unique) if suffix == ".json" else yaml.load(text, Loader=training._RecipeLoader)
         _config(src, data, known, suffix)
+        src.events = project_parameters.analyze(path, text, src.signals)
     return src

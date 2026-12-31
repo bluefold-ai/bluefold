@@ -236,3 +236,27 @@ def test_dockerfile_json_launch_and_container_image_options(project):
     assert facts(nodes["vLLM"])["Precision"] == "float16"
     assert nodes["CUDA"]["files"] == ["Dockerfile", "run.sh"]
     assert nodes["Qwen"]["files"] == ["Dockerfile", "run.sh"]
+
+
+def test_detail_index_covers_files_outside_the_map_and_bounds_total_evidence(project):
+    bodies = {f"module_{i}.py": "from helpers import serve\n" + "\n".join(
+        f"def worker_{j}(): serve()" for j in range(50)) for i in range(48)}
+    bodies["helpers.py"] = "def serve(): pass"
+    report = scan.scan(tree(project, bodies))
+    assert len(report["modules"]) == len(bodies)
+    assert sum(len(m["events"]) for m in report["modules"]) <= 2048
+    for module in report["modules"]:
+        if module["path"] == "helpers.py":
+            continue
+        assert module["partial"] and module["references"] == ["helpers.py"]
+        assert any(e["kind"] == "call" and e["toName"] == "serve" for e in module["events"])
+
+
+def test_detail_index_preserves_setting_values_by_file_but_never_raw_flags(project):
+    report = scan.scan(tree(project, {
+        "start.sh": "vllm serve Qwen/Qwen3-8B --tensor-parallel-size 2 --api-key PRIVATE",
+        "alt.sh": "# alternative\nvllm serve Qwen/Qwen3-8B --tensor-parallel-size 4",
+    }))
+    assert "PRIVATE" not in json.dumps(report)
+    assert [(f["path"], e["line"], e["value"]) for f in report["modules"] for e in f["events"]
+            if e["label"] == "Tensor parallel"] == [("alt.sh", 2, "4"), ("start.sh", 1, "2")]
