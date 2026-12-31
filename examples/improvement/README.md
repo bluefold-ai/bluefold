@@ -107,7 +107,7 @@ python -m examples.improvement.recordings
 
 The [training and cache adapters](recordings.py) derive the scores from the recorded cases. The [CLI study](../../docs/cli-assistant-study.md) replays one previously selected search change. These recordings cannot establish a gain on a new workload.
 
-To inspect the same 144 questions in a [desktop source build](../../docs/desktop.md#goal-based-experiments), run `python -m examples.improvement.assistant --desktop > cli-cases.json`. Import the file, leave project history off, set the accuracy target to 100, trial budget to 1 and **Max rise %** for `calls` to 0. The two regressions on validation block the revision even though it solved all 96 development questions.
+To inspect the same 144 questions in the [desktop app](../../docs/desktop.md#goal-based-experiments), run `python -m examples.improvement.assistant --desktop > cli-cases.json`. Import the file, leave project history off, set the accuracy target to 100, trial budget to 1 and **Max rise %** for `calls` to 0. The two regressions on validation block the revision even though it solved all 96 development questions.
 
 ### Train a new CLI classifier on desktop
 
