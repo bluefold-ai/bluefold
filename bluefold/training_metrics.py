@@ -238,4 +238,8 @@ def chart_series(validated):
                            count=len(values), firstStep=values[0][0], first=values[0][1], lastStep=values[-1][0],
                            last=values[-1][1], min=min(v for _, v in values), max=max(v for _, v in values),
                            points=[list(p) for p in logs.fewer(values, most=120)])
+        # Chart downsampling moves interior steps on each refresh. Window
+        # comparisons need a small, contiguous tail of actual readings.
+        if len(values) > 120:
+            result[key]["recent"] = [list(p) for p in values[-32:]]
     return list(result.values())

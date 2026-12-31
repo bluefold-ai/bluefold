@@ -79,7 +79,7 @@ write(p.folder(run) / "metrics.jsonl", lines([
   }
   const allowed = new Set(["platform", "version", "projects", "tasks", "notification_inbox", "traces", "runs",
     "client_preferences", "set_client_preferences", "run", "metrics", "improvements", "training_workflow",
-    "training_optimization", "training_sweep", "merged", "endpoint", "verdicts", "reading_issues", "reading_suggestions",
+    "verification_plan", "training_optimization", "training_sweep", "merged", "endpoint", "verdicts", "reading_issues", "reading_suggestions",
     "reading_training_source", "flow_agent_preview", "training_comparison_example", "training_comparison"])
   browser = await chromium.launch()
   const page = await browser.newPage({ viewport: { width: 1320, height: 880 }, serviceWorkers: "block", reducedMotion: "reduce" })

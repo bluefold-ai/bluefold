@@ -92,24 +92,30 @@ function LayerBars({ trace, index, pause, choice, choose }: LayerSelection & { t
     </div>
     <p className="text-muted-foreground">Separate profiled run · Token {index + 1}. Other includes normalization, residuals and hook overhead.</p>
     {!profile.sameTokens && <p className="text-destructive">Profiled output differs from the reference.</p>}
-    {trace.recorded && trace.trial.inputTokens === 1492 && trace.trial.cache &&
-      <Dialog onOpenChange={open => { if (open) pause() }}>
-        <DialogTrigger asChild>
-          <Button size="sm" variant="outline"><CircuitBoard />Inspect CUDA kernels</Button>
-        </DialogTrigger>
-        <DialogContent className="flow-page grid-cols-1 gap-3 p-4 sm:max-w-[min(1320px,calc(100%-2rem))] sm:p-6 text-xm [overflow-wrap:anywhere]">
-          <DialogHeader>
-            <DialogTitle>CUDA kernels</DialogTitle>
-            <DialogDescription>
-              Starting at token {index + 1}, layer {layer + 1} in a separate Kineto recording of the same workload. Timings can differ.
-            </DialogDescription>
-          </DialogHeader>
-          <Suspense fallback={<p role="status" className="text-muted-foreground">Loading CUDA kernels…</p>}>
-            <KernelExplorer initialToken={index + 1} initialLayer={layer + 1} />
-          </Suspense>
-        </DialogContent>
-      </Dialog>}
+    <TraceKernels trace={trace} index={index} layer={layer} pause={pause}/>
   </section>
+}
+
+export function TraceKernels({ trace, index, layer, pause }: {
+  trace: TraceSelection; index: number; layer: number; pause?: () => void
+}) {
+  return trace.recorded && trace.trial.inputTokens === 1492 && trace.trial.cache ?
+    <Dialog onOpenChange={open => { if (open) pause?.() }}>
+      <DialogTrigger asChild>
+        <Button size="sm" variant="outline"><CircuitBoard />Inspect CUDA kernels</Button>
+      </DialogTrigger>
+      <DialogContent className="flow-page grid-cols-1 gap-3 p-4 sm:max-w-[min(1320px,calc(100%-2rem))] sm:p-6 text-xm [overflow-wrap:anywhere]">
+        <DialogHeader>
+          <DialogTitle>CUDA kernels</DialogTitle>
+          <DialogDescription>
+            Starting at token {index + 1}, layer {layer + 1} in a separate Kineto recording of the same workload. Timings can differ.
+          </DialogDescription>
+        </DialogHeader>
+        <Suspense fallback={<p role="status" className="text-muted-foreground">Loading CUDA kernels…</p>}>
+          <KernelExplorer initialToken={index + 1} initialLayer={layer + 1} />
+        </Suspense>
+      </DialogContent>
+    </Dialog> : null
 }
 
 export function traceDetails(id: NodeId, trace: TraceSelection, emitted: number) {

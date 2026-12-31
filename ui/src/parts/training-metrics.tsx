@@ -6,7 +6,7 @@ import { MetricExplorer } from "@/parts/metric-explorer"
 
 export type MetricSeries = {
   key: string; label: string; source: string; phase: "train" | "validate"; group: string; unit: string
-  points: [number, number][]; count: number; first: number; firstStep: number; last: number; lastStep: number; min: number; max: number
+  recent?: [number, number][]; points: [number, number][]; count: number; first: number; firstStep: number; last: number; lastStep: number; min: number; max: number
 }
 
 function scaled(value: number, unit: string) {

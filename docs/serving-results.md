@@ -2,6 +2,8 @@
 
 Open **Tools → Serving benchmarks**. Drop a summary on **Baseline** or **Candidate** to inspect it. Add the other run for a side-by-side comparison. Use the same JSONL file on both sides to inspect two runs from one sweep. The run selectors follow file order, starting at 1.
 
+Use [Inference co-design](inference-codesign.md) to trace a slow stage to the serving configuration and GPU measurements before choosing a candidate.
+
 ## Test a change in Code
 
 On supported platforms, choose **Edit serving code** after loading a baseline. The editable request includes baseline measurements and a verification plan. The selected candidate, file paths, model identifiers, prompts and completions stay out of the request. After reviewing and applying a patch, rerun the benchmark separately. Drop the new summary into **Compare against the original benchmark** in Code. The original baseline stays with the open task. A speed change alone cannot establish output quality.

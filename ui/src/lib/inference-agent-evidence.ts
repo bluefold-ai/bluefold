@@ -1,3 +1,4 @@
+import type { Capture } from "./inference-paths"
 import type { NodeId } from "./inference-flow"
 import type { FlowSnapshot } from "./inference-flow-types"
 import type { KernelCapture, KernelLaunch } from "./inference-kernels"
@@ -351,5 +352,49 @@ export function flowEvidence(s: FlowSnapshot, node: NodeId, emitted: number, pro
     ...tensorRows(label, c?.flops ?? {}),
   ]).filter(measured)
   if (rows.length) data.checks.push({ id: "nsight_profile", label: "Inspect separate " + label, rows })
+  return data
+}
+
+// The caller keeps both polls in a single monitor window keyed by device. Send only
+// the explicit numeric fields below. Project declarations and host identifiers stay local.
+export function designEvidence(current: Capture, reference: Capture | undefined, node: NodeId,
+  emitted: number, profile?: Kernel | null, layerIndex?: number): Investigation {
+  const data = flowEvidence(current.s, node, emitted, profile, layerIndex)
+  if (current.s.source !== "live") return data
+  const { config: c, gpu } = current.s
+  const related = reference?.s.source === "live" && reference.s.framework === current.s.framework &&
+    reference.s.gpu?.index === gpu?.index && reference.at !== current.at ? reference : undefined
+  const runtime = row("Reported runtime settings and full-attention dimensions when available", {
+    tensorParallel: c.tensorParallel, pipelineParallel: c.pipelineParallel, gpuMemoryFraction: c.gpuMemoryUtilization,
+    chunkedPrefill: c.chunkedPrefill, prefixCaching: c.prefixCaching, enforceEager: c.enforceEager,
+    maxSequences: c.maxSequences, maxBatchedTokens: c.maxBatchedTokens, maxModelLen: c.maxModelLen, blockSize: c.blockSize,
+    layers: c.layers, queryHeads: c.queryHeads, kvHeads: c.kvHeads, headDim: c.headDim,
+  }, "engine")
+  if (measured(runtime)) data.rows.push(runtime)
+  if (related) {
+    const { gpu: g, metrics: m } = related.s
+    const engine = row("Reference poll - independent service percentiles and load", {
+      ttftP95Ms: m?.ttftP95Ms, tpotP95Ms: m?.tpotP95Ms, queueP95Ms: m?.queueP95Ms, itlP95Ms: m?.itlP95Ms,
+      prefillP95Ms: m?.prefillP95Ms, decodeP95Ms: m?.decodeP95Ms, running: m?.running, waiting: m?.waiting,
+      kvCachePct: m?.kvCachePct, batchSize: m?.batchSize, outputTokensPerSecond: m?.outputTokensPerSecond,
+    })
+    const device = row("Reference poll - GPU across all processes", {
+      utilizationPct: g?.utilization, smOccupancyPct: g?.smOccupancy, smActivePct: g?.smActive, tensorActivePct: g?.tensorActive,
+      dramActivePct: g?.dramActive, memoryBusyPct: g?.memoryBusy, usedMiB: g?.usedMemoryMiB, smClockMHz: g?.smClockMHz,
+      powerWatts: g?.powerWatts, temperatureC: g?.temperatureC,
+    })
+    data.rows.push(...[engine, device].filter(measured))
+  }
+  const board = gpu?.architecture?.profile
+  const traffic = (label: string, t: Capture["traffic"]) => row(label, {
+    nvlinkTxGBs: t?.nvlinkTxGBs, nvlinkRxGBs: t?.nvlinkRxGBs, pcieTxGBs: t?.pcieTxGBs, pcieRxGBs: t?.pcieRxGBs,
+  })
+  const rows = [
+    row("Published GPU specifications only", { units: board?.units, matrixUnits: board?.matrixUnits,
+      l2MB: board?.l2MB, peakBandwidthGBs: board?.bandwidthGBs, boardPowerWatts: board?.powerW }),
+    traffic("Selected device-wide transfers across all processes", current.traffic),
+    traffic("Reference device-wide transfers across all processes", related?.traffic),
+  ].filter(measured)
+  if (rows.length) data.checks.push({ id: "device_limits", label: "Inspect published limits and available device-wide transfers", rows })
   return data
 }
