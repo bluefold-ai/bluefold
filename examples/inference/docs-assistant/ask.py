@@ -37,12 +37,13 @@ def main():
             "repaired",
             "repair-144",
             "model-216",
+            "cascade-312",
         ),
         default="explicit",
     )
     parser.add_argument("--model-dir", type=Path)
     parser.add_argument(
-        "--weights", type=Path, help="Trained command-head.npz for model-216"
+        "--weights", type=Path, help="Weights for model-216 or cascade-312"
     )
     parser.add_argument(
         "--inspect",
@@ -50,6 +51,15 @@ def main():
         help="also show full vs cached answers and first-token logits",
     )
     args = parser.parse_args()
+    if args.variant == "cascade-312":
+        if not args.weights:
+            parser.error("Supply --weights for cascade-312")
+        import cost_route
+
+        predict = cost_route.load_route(args.weights, args.model_dir)
+        answer, calls = predict(args.question)
+        print(json.dumps(dict(reply=answer, calls=calls)) if args.inspect else answer)
+        return
     if (args.variant == "model-216") != bool(args.weights):
         parser.error("Use --variant model-216 and --weights together")
     if args.variant == "model-216":
