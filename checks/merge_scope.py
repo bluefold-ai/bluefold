@@ -16,7 +16,7 @@ OFFLINE = frozenset("""
 
 # An exact match (e.g. training-loop.tsx) takes precedence over a family.
 UI = {
-    "project-overview": ("project-import", "project-map", "project-insights", "project-inspector"),
+    "project-overview": ("project-import", "project-map", "project-insights", "project-inspector", "project-reader"),
     "reading-project": ("reading-experiment", "reading-method", "reading-retry", "reading-training", "reading-inference",
                         "reading-source", "reading-analysis", "reading-advisor", "reading-loop", "reading-reuse", "project-research"),
     "agent-accounts": ("claude-login",),

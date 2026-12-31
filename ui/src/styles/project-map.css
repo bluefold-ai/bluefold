@@ -172,3 +172,39 @@
   }
   svg { width: 12px; height: 12px; }
 }
+
+.project-inspector, .project-map-wide { container: project-inspector / inline-size; }
+.project-workspace[data-reading="true"] > section { display: none; }
+.project-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  min-width: 0;
+}
+.project-reader { height: calc(var(--map-height) + 80px); }
+.project-reader-divider {
+  position: relative;
+  width: 1px;
+  align-self: stretch;
+  justify-self: center;
+  border-radius: 1px;
+  background: var(--border);
+}
+@container project-inspector (width >= 880px) {
+  .project-workspace[data-reading="false"] {
+    grid-template-columns: minmax(0, 1fr) minmax(20rem, 33%);
+  }
+}
+@container project-inspector (width >= 740px) {
+  .project-split[data-reading="true"] {
+    grid-template-columns: minmax(0, 1fr) 13px clamp(20rem, var(--reader-width), calc(100% - 21rem));
+  }
+}
+@container project-inspector (width < 740px) {
+  .project-split[data-reading="true"] {
+    gap: 10px;
+    .project-map-viewport { height: clamp(185px, 30dvh, 320px); }
+    .project-reader { height: clamp(320px, 54dvh, 560px); }
+    .project-reader-divider { display: none; }
+  }
+}

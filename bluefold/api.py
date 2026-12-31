@@ -154,6 +154,7 @@ from .profile_reader import profile_reader_preview, read_profile
 from .project_experiments import organize_experiment, project_experiments
 from .project_overview import (
     import_project,
+    project_file,
     project_import_preview,
     project_overview,
     project_review_preview,
@@ -320,7 +321,7 @@ __all__ = [
     "team_evidence", "team_memory", "team_memory_action", "team_settings", "team_loop_preview", "start_team_loop", "keep_team_trial",
     "archive_team", "save_team_file", "start_team", "team_check_history", "team_context", "team_control", "team_diff", "team_file",
     "team_files", "team_list", "team_patch", "team_status", "team_terminal", "team_plan", "team_preview", "team_refine",
-    "import_project", "project_import_preview", "project_overview", "project_review_preview", "review_project",
+    "import_project", "project_import_preview", "project_overview", "project_file", "project_review_preview", "review_project",
     "project_experiments", "organize_experiment", "inference_versions", "inference_preview", "inference_comparison", "save_inference_comparison",
     "flow_agent_preview", "review_flow", "home_agent_preview", "ask_home_agent", "home_agent_status", "stop_home_agent",
     "copy_home_chat", "favorite_home_chat", "save_home_draft", "list_home_drafts", "delete_home_draft",

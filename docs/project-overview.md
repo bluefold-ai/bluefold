@@ -13,13 +13,13 @@ Yoomi analyzes the selected source, opens a separate results folder and saves th
 | Remote folder | Select a [saved SSH computer](remote-gpu.md) and enter an absolute path or `~/project`. | After review, a read-only Python 3 scanner runs on the remote computer. It transfers selected source and configuration files and recognized data and log filenames to temporary local storage. Native Windows users can restart with WSL 2 for SSH. |
 | Running service | Select a local port, saved model server or port on a saved SSH computer. | Review the exact endpoints and optional NVIDIA query. Approval takes one sample without prompts or API keys. The sample is saved locally. Use **Live monitor** for repeated measurements. |
 
-For an external source, choose **Review import** and check the destination before **Approve and analyze**. Temporary GitHub and SSH files are removed after the scan. Changing the destination requires a new review.
+For an external source, choose **Review import** and check the destination before **Approve and analyze**. Temporary GitHub and SSH files are removed from disk after the scan. Yoomi keeps scanned source in memory for the three most recently used remote snapshots. Changing the destination requires a new review.
 
 ## Read the map
 
 **Details** is on by default. Nodes show the functions a file defines, the paths a workflow can take, configuration values or measurements from a service sample. Use the chevron on a node to reveal more evidence. Follow **Workflow**, **Calls** or **Settings** on a node to open its internal map. Select **Expand map** for more room, then press **Esc** to return. Turn off **Details** for a compact view.
 
-Select a component to open **Analysis**. It explains the detected behavior and suggests what to verify. **Links** shows direct incoming and outgoing relationships. **Files** lists the matching files, including files outside the overview diagram. Select one to inspect its definitions and calls. You can search longer lists by symbol, setting or path.
+Select a component to open **Analysis**. It explains the detected behavior and suggests what to verify. **Links** shows direct incoming and outgoing relationships. **Files** lists the matching files, including files outside the overview diagram. Select a filename to read the code or use its arrow to inspect definitions and calls. You can search longer lists by symbol, setting or path.
 
 The controls above the diagram depend on the available evidence.
 
@@ -32,7 +32,13 @@ The controls above the diagram depend on the available evidence.
 
 For example, import `langchain-ai/react-agent` and select **LangGraph → Workflow**. In the sample revision, **call_model** binds tools and invokes the model. Follow **Has tool calls** to **tools** and back to **call_model**, or **No tool calls** to **END**. Dashed arrows mark possible branches. The scan labels supported Python conditions when both outcomes are clear. For an older report, choose **Rescan** to collect this evidence. Select **Calls** to see the model invocation and tool binding. A runtime trace is needed to establish which branch ran and how often it repeated.
 
-Hover over an arrow or cycle through links below the map. Drag the background to pan. Zoom with **+** and **−** or use **Fit to view**. Select a line citation to preview the current local file, or open the corresponding line on GitHub when an exact commit is available. SSH reports keep locations without retaining the raw files or reconnecting.
+Hover over an arrow or cycle through links below the map. Drag the background to pan. Zoom with **+** and **−** or use **Fit to view**. Select a file node or line number to read the source beside the map.
+
+### Read code in split view
+
+The reader uses the same syntax highlighting, line numbers, **Find in file** and **Wrap lines** controls as **Code**. Citations highlight the referenced line. Open another file from the map or path menu to compare files in tabs. Up to eight tabs retain their reading positions. Use **Outline** to jump to a detected class or function. Drag the divider or use its arrow keys to resize. Double-click it to reset. In a narrow window the reader sits below the map. **Esc** closes search first, then hides the reader. Choose **Source** to bring the tabs back.
+
+Local files are read from disk. If a file has changed, **Rescan** refreshes the analysis and line references. GitHub and SSH imports use the scanned snapshot. After quitting Yoomi or opening enough other projects to evict that snapshot, review the source and choose **Approve and load source** in the reader. Yoomi requests the imported GitHub commit when available and checks the returned revision before displaying files. If the remote source has changed, rescan it. Reading a file does not attach it to an agent request. Datasets and logs remain filename-only.
 
 Python analysis uses syntax trees. JavaScript and TypeScript analysis recognizes common declarations, imports and call patterns. Computed routing, aliases, generated code and calls across module boundaries may remain unresolved. Each detail diagram shows up to 22 nodes and 36 links. The saved report retains up to 64 observations per file and 2,048 overall.
 

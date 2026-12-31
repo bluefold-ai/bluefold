@@ -12,11 +12,11 @@ import "@/styles/project-map.css"
 
 type Props = {
   nodes: ProjectNode[]; edges: ProjectEdge[]; selected: string
-  mode: Mode; notes: Map<string, MapNote>; citation: (e: Evidence) => ReactNode
+  mode: Mode; notes: Map<string, MapNote>; citation: (e: Evidence, node: string) => ReactNode
   onSelect: (id: string, inPlace?: boolean) => void; drill: (id: string, view: Mode) => void
   detailed: boolean; setDetailed: (on: boolean) => void
   expanded: Set<string>; expand: (nodes: Set<string>) => void
-  wide: boolean; setWide: (on: boolean) => void
+  reading: boolean; wide: boolean; setWide: (on: boolean) => void
 }
 const kinds = {
   source: [Braces, "Source"], agent: [Bot, "Agent"], inference: [Gauge, "Inference"],
@@ -25,7 +25,7 @@ const kinds = {
 } as const
 
 export function ProjectMap({ nodes, edges, selected, onSelect, mode, notes, drill, citation,
-  detailed, setDetailed, wide, setWide, expanded, expand }: Props) {
+  detailed, setDetailed, reading, wide, setWide, expanded, expand }: Props) {
   const inner = mode !== "overview"
   const [heights, measure] = useState(new Map<string, number>())
   const { vertices, links, width, height } = useMemo(() => layout({ nodes, edges }, heights, mode, detailed),
@@ -42,7 +42,7 @@ export function ProjectMap({ nodes, edges, selected, onSelect, mode, notes, dril
   const nearby = links.filter(e => e.a === focus || e.b === focus)
   const highlighted = hovered == null ? undefined : links[hovered]
   const active = highlighted ?? nearby[link]
-  const scale = zoom === "fit" ? fit : zoom ?? Math.max(detailed ? .85 : .8, fit)
+  const scale = zoom === "fit" ? fit : zoom ?? Math.max(reading ? .73 : detailed ? .85 : .8, fit)
   const minScale = Math.min(.5, fit)
   const limit = (n: number) => Math.max(minScale, Math.min(2, n))
 
@@ -228,7 +228,7 @@ export function ProjectMap({ nodes, edges, selected, onSelect, mode, notes, dril
                   {rows.map((r, i) => <div key={i} data-row={r.kind ?? "fact"}>
                     <span>{r.text}</span>
                     {r.value != null && <strong>{r.value}</strong>}
-                    {r.origin && citation(r.origin)}
+                    {r.origin && citation(r.origin, node.id)}
                   </div>)}
                 </div>
                 {!!note.views.length && <div className="project-map-actions">

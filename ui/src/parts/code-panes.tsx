@@ -4,11 +4,11 @@ import { useCall } from "@/api"
 import { Button } from "@/components/ui/button"
 import { CodeBlock } from "@/components/ui/code-block"
 import { cn } from "@/lib/utils"
+import { CodeDivider } from "@/parts/code-divider"
 import { CodeSource } from "@/parts/code-source"
 import { ProblemNote } from "@/parts/state"
 
 export type Preview = { id: string; role: string; prompt: string }
-const clamp = (size: number) => Math.min(68, Math.max(28, Math.round(size)))
 
 export function CodePanes({ conversation, panel, wide, visible }: {
   conversation: ReactNode; panel: ReactNode; wide: boolean; visible: boolean
@@ -16,28 +16,13 @@ export function CodePanes({ conversation, panel, wide, visible }: {
   const ref = useRef<HTMLDivElement>(null)
   const [size, resize] = useState({ files: 34, review: 55 })
   const key = wide ? "review" : "files"
-  const move = (value: number) => resize(old => ({ ...old, [key]: clamp(value) }))
+  const move = (value: number) => resize(old => ({ ...old, [key]: value }))
   return <div ref={ref} className="@container/panes relative flex min-h-0 min-w-0 flex-1">
     <div className="flex min-w-0 flex-1 flex-col-reverse @min-[740px]/panes:flex-row">
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">{conversation}</div>
       <Activity mode={visible ? "visible" : "hidden"}>
         <div className="relative z-1 hidden w-px shrink-0 bg-border @min-[740px]/panes:block">
-          <div role="separator" aria-orientation="vertical" aria-label="Panel width" aria-valuemin={28} aria-valuemax={68}
-            aria-valuenow={size[key]} tabIndex={0} title="Resize panel · Double-click to reset"
-            className="absolute inset-y-0 -left-1 w-[9px] cursor-col-resize touch-none select-none focus-ring-inset after:absolute after:inset-y-0 after:left-[3px] after:w-[3px] hover:after:bg-input-focus active:after:bg-input-focus"
-            onPointerDown={e => { e.preventDefault(); e.currentTarget.setPointerCapture(e.pointerId) }}
-            onPointerMove={e => {
-              if (!e.currentTarget.hasPointerCapture(e.pointerId)) return
-              const box = ref.current!.getBoundingClientRect()
-              move((box.right - e.clientX) * 100 / box.width)
-            }}
-            onDoubleClick={() => move(wide ? 55 : 34)}
-            onKeyDown={e => {
-              if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
-                e.preventDefault()
-                move(size[key] + (e.key === "ArrowLeft" ? 3 : -3))
-              }
-            }} />
+          <CodeDivider container={ref} size={size[key]} initial={wide ? 55 : 34} move={move} />
         </div>
         <section aria-label="Code panel" style={{ width: size[key] + "%" }}
           className="flex h-[53%] min-h-0 min-w-0 shrink-0 flex-col overflow-hidden border-b bg-muted/20 @max-[740px]/panes:w-full! @min-[740px]/panes:h-auto @min-[740px]/panes:max-w-[calc(100%-20rem)] @min-[740px]/panes:min-w-72 @min-[740px]/panes:border-b-0">
