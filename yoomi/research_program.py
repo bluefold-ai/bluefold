@@ -58,7 +58,10 @@ def synthesize(plan, budget):
 def _parts(w, ops):
     text = "<" + w + ">"
     n = 4 if "char_ngrams" in ops else 3
-    return [w, *(":" + text[i : i + n] for i in range(len(text) - n + 1))]
+    terms = [w, *(":" + text[i : i + n] for i in range(len(text) - n + 1))]
+    if "multiscale" in ops:
+        terms.extend(":" + text[i : i + 3] for i in range(len(w)))
+    return terms
 
 
 def _keys(prompt, ops):
@@ -87,8 +90,12 @@ def _check(ops):
     if (
         not ops
         or len(set(ops)) != len(ops)
-        or any(type(op) is not str or op not in (*METHODS, "ridge") for op in ops)
+        or any(
+            type(op) is not str or op not in (*METHODS, "ridge", "multiscale")
+            for op in ops
+        )
         or ("ridge" in ops and "averaged_perceptron" in ops)
+        or ("multiscale" in ops and not {"ridge", "char_ngrams"}.issubset(ops))
     ):
         raise Problem("Unknown research program.")
 
@@ -169,6 +176,27 @@ def fit(pairs, ops):
     )
 
 
+def _multiscale_vector(packed):
+    """Combine each known four-character fragment with its three-character prefix."""
+    triples = {t[1:]: w for t, w in packed.items() if t.startswith(":") and len(t) == 4}
+    combined = {
+        t[1:]: w + triples.get(t[1:4], 0)
+        for t, w in packed.items()
+        if t.startswith(":") and len(t) == 5
+    }
+
+    def vector(word):
+        text = "<" + word + ">"
+        # The final triple lacks a four-character extension.
+        value = packed.get(word, 0) + triples.get(text[-3:], 0)
+        for i in range(len(word) - 1):
+            weight = combined.get(text[i : i + 4])
+            value += triples.get(text[i : i + 3], 0) if weight is None else weight
+        return value
+
+    return vector
+
+
 def compile_model(model):
     """Pack integer class scores into non-overlapping lanes for a fast sum."""
     if model["schema"] != "research-1":
@@ -204,9 +232,10 @@ def compile_model(model):
 
     if "ridge" in ops:
 
-        def vector(word):
+        def simple(word):
             return sum(packed.get(t, 0) for t in _parts(word, ops))
 
+        vector = _multiscale_vector(packed) if "multiscale" in ops else simple
         lookup = {
             w: vector(w) for w in packed if not w.startswith(":") and " " not in w
         }

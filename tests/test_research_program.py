@@ -53,6 +53,7 @@ def test_only_supported_operators_produce_training_code(tmp_path):
         ("word_ngrams",),
         ("ridge", "word_ngrams"),
         ("ridge", "char_ngrams", "nbsvm"),
+        ("ridge", "char_ngrams", "word_ngrams", "multiscale"),
     ],
 )
 def test_packed_matches_scalar_scores(ops):

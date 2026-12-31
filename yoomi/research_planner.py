@@ -17,7 +17,7 @@ _METHODS = {
         "word n-grams text classification",
         r"\b(?:word[- ](?:n[- ]?grams?|bigrams?|trigrams?)|(?:bigrams?|trigrams?) of words)\b",
         "Adjacent words may separate requests sharing a noun but asking for different actions.",
-        {"regression", "generalization_gap"},
+        {"regression", "generalization_gap", "representation", "ambiguity"},
     ),
     "nbsvm": (
         "NB-SVM text classification",
@@ -35,7 +35,7 @@ _METHODS = {
         "character n-grams classification",
         r"\b(?:char(?:acter)?[- ](?:n[- ]?grams?|bigrams?|trigrams?)|n[- ]?grams? of characters)\b",
         "Character fragments may transfer across inflections and unfamiliar word forms.",
-        {"generalization_gap", "no_gain"},
+        {"generalization_gap", "no_gain", "coverage", "representation"},
     ),
 }
 _CONTEXT = {
@@ -69,15 +69,21 @@ def _signals(reports, max_ms):
         live = report.get("live", {})
         fresh = live.get("fresh") or report.get("validation")
         dev = live.get("dev") or report.get("development")
+        exhausted = report["decision"] == "keep_baseline" and report.get("history")
+        if not fresh and not exhausted:
+            continue
+        # Only a fixed category changes the order. No diagnostic case text is a query.
+        focus = report.get("bottleneck", {}).get("focus")
+        if focus in ("coverage", "representation", "ambiguity"):
+            signals.add(focus)
         if not fresh:
             # A completed search can exhaust the budget before any validation run.
-            if report["decision"] == "keep_baseline" and report.get("history"):
-                signals.update(("stagnation", "exhausted"))
-                for trial in report["history"]:
-                    if any(trial.get(k, 0) > max_ms for k in ("meanMs", "p95Ms")):
-                        signals.add("latency")
-                    if trial.get("lost"):
-                        signals.add("regression")
+            signals.update(("stagnation", "exhausted"))
+            for trial in report["history"]:
+                if any(trial.get(k, 0) > max_ms for k in ("meanMs", "p95Ms")):
+                    signals.add("latency")
+                if trial.get("lost"):
+                    signals.add("regression")
             continue
         signals.add("stagnation")
         after = _score(fresh, "after" if "after" in fresh else "correct")

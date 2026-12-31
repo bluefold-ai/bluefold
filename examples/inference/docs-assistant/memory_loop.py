@@ -97,7 +97,9 @@ def reference(seed, rows, selection, programs):
     return ref
 
 
-def select(folder, seed, rows, programs, incumbent, reference, summary):
+def select(
+    folder, seed, rows, programs, incumbent, reference, summary, *, supplements=None
+):
     plan = summary["expanded"]
     names = plan["recommended"]
     if incumbent not in names:
@@ -105,21 +107,25 @@ def select(folder, seed, rows, programs, incumbent, reference, summary):
             "The same-recipe control is missing from the historical shortlist."
         )
 
-    def build(pairs, *, ops):
-        return compile_model(fit([*seed, *pairs], ops))
+    def train(pairs, name):
+        extra = supplements[name] if supplements else ()
+        return fit([*seed, *extra, *pairs], programs[name])
+
+    def build(pairs, *, name):
+        return compile_model(train(pairs, name))
 
     cv = cross_validate(
         rows,
         lambda n: n.split("-")[0],
-        {n: partial(build, ops=programs[n]) for n in names},
+        {n: partial(build, name=n) for n in names},
     )
     scores = {r["name"]: r["correct"] for r in cv["rounds"]}
     history = []
     chosen = None
     control = None
-    pairs = [*seed, *[(r["prompt"], r["expected"]) for r in rows]]
+    pairs = [(r["prompt"], r["expected"]) for r in rows]
     for name in cv["ranking"]:
-        model = fit(pairs, programs[name])
+        model = train(pairs, name)
         predict = compile_model(model)
         if name == incumbent:
             control = predict
@@ -161,14 +167,25 @@ def select(folder, seed, rows, programs, incumbent, reference, summary):
     return selected, control
 
 
-def verify(folder, seed, rows, selection, reference, control):
+def verify(
+    folder,
+    seed,
+    rows,
+    selection,
+    reference,
+    control,
+    *,
+    data=DATA,
+    reserved=FRESH,
+    prefix="memory",
+):
     predict = compile_model(p5.checked(folder / "model.json", selection["sha256"]))
     answers, timing = _measure(reference, None, rows, 3, predict)
-    dev = _compare(folder, "memory-dev", rows, answers, 100)
+    dev = _compare(folder, prefix + "-dev", rows, answers, 100)
     if dev["regressed"] or not dev["fixed"]:
         raise ValueError("Candidate predictions changed.")
     dev["timing"] = timing
-    pairs = p5.checked(DATA / "fresh.json", FRESH)
+    pairs = p5.checked(data / "fresh.json", reserved)
     seen = {key(r["prompt"]) for r in rows} | {
         key(q) for q, _ in seed + p5.g.prior.review.contrast()
     }
@@ -177,9 +194,9 @@ def verify(folder, seed, rows, selection, reference, control):
         if key(q) in seen:
             raise ValueError("Repeated input.")
         seen.add(key(q))
-        test.append(dict(id=f"MEMORY-{i:03}", prompt=q, expected=y))
+        test.append(dict(id=f"{prefix.upper()}-{i:03}", prompt=q, expected=y))
     answers, timing = _measure(reference, None, test, 10, predict)
-    fresh = _compare(folder, "memory-fresh", test, answers, 100)
+    fresh = _compare(folder, prefix + "-fresh", test, answers, 100)
     fresh["timing"] = timing
     answers["refit"] = [control(r["prompt"]) for r in test]
     fresh["refitCorrect"] = sum(

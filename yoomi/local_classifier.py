@@ -10,6 +10,7 @@ from bluefold import home_stream, traces
 from bluefold.auto_improve import diagnose, guard
 from bluefold.engine import Problem
 
+from . import classifier_diagnosis
 from . import classifier_memory as memory
 from . import research_program as programs
 from .generalization import contrasts, cross_validate
@@ -291,6 +292,16 @@ def train(
             reasons.append("Accuracy target missed.")
         if max(check["meanMs"], check["p95Ms"]) > max_ms:
             reasons.append("Validation latency exceeded the limit.")
+    if not research and (model is None or reasons):
+        home_stream.progress(
+            "Comparing data coverage and features on development folds"
+        )
+        details["bottleneck"] = classifier_diagnosis.diagnose(
+            rows,
+            groups.get if grouped else str,
+            trainer("words"),
+            trainer("mixed"),
+        )
     if research and model is not None:
         evidence["source"] = programs.emit(specs[chosen])
     if research:

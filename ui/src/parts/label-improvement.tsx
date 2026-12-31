@@ -39,6 +39,12 @@ type ExperimentMemory = {
     validation: { after: number; total: number; regressed: number } | null
   })[]
 }
+type Bottleneck = {
+  focus: "coverage" | "representation" | "ambiguity" | "inconclusive"
+  title: string; next: string; total: number; ambiguous: number
+  probes: { halfA: number; halfB: number; reference: number; alternative: number; dataWins: number; featureWins: number }
+  cases: { id: string; expected: string; observed: string; signal: string; support: number; nearest: string | null }[]
+}
 type Training = {
   decision: "review" | "blocked" | "keep_baseline"; chosen: string | null; reasons: string[]; grouped: boolean
   development: Evaluation | null; validation: Evaluation | null
@@ -46,6 +52,7 @@ type Training = {
   history: (Timing & { name: string; correct: number; lost: number; extra: number })[]
   research?: Research
   memory?: ExperimentMemory
+  bottleneck?: Bottleneck
 }
 
 function paperLink(url: string) {
@@ -103,11 +110,44 @@ function MemorySummary({ memory }: { memory: ExperimentMemory }) {
   </div>
 }
 
+function BottleneckSummary({ finding }: { finding: Bottleneck }) {
+  const { title, next, total, probes, ambiguous, cases } = finding
+  return <div className="grid min-w-0 gap-1">
+    <h4 className="font-medium">Bottleneck analysis · {title}</h4>
+    <p>{next}</p>
+    {ambiguous > 0 && <p className="text-xs text-warning">{ambiguous} {ambiguous === 1 ? "case needs" : "cases need"} review for possible ambiguity.</p>}
+    <details className="text-xs">
+      <summary className="w-fit cursor-pointer rounded-sm focus-ring">Compare training data and features</summary>
+      <div className="mt-2 grid gap-1">
+        <p className="text-muted-foreground">Correct predictions on the same {total} development cases across four folds. Each training fold was split by label into two halves.</p>
+        <dl className="grid grid-cols-[1fr_auto] gap-x-3 gap-y-1 rounded-md bg-muted p-2">
+          <dt>First half</dt><dd className="text-right">{probes.halfA}</dd>
+          <dt>Second half</dt><dd className="text-right">{probes.halfB}</dd>
+          <dt>Full training fold</dt><dd className="text-right">{probes.reference}</dd>
+          <dt>Full training fold with different features</dt><dd className="text-right">{probes.alternative}</dd>
+        </dl>
+        <p>Using all the data beat the average of the halves in {probes.dataWins}/4 folds. Changing features improved the full result in {probes.featureWins}/4 folds.</p>
+        {cases.length > 0 && <>
+          <h5 className="mt-1 font-medium">Baseline errors · {cases.length} shown</h5>
+          <ul className="max-h-44 divide-y divide-border overflow-auto">
+            {cases.map(c => <li key={c.id} className="grid gap-0.5 py-2">
+              <p className="font-medium">{c.id} · Got <code>{c.observed}</code>, expected <code>{c.expected}</code></p>
+              <p>{c.signal}</p>
+              <p className="text-muted-foreground">{c.support} training {c.support === 1 ? "example" : "examples"} for the expected label{c.nearest && <> · Compare with {c.nearest}</>}</p>
+            </li>)}
+          </ul>
+        </>}
+      </div>
+    </details>
+  </div>
+}
+
 function TrainingReport({ report }: { report: Training }) {
   const reviewed = report.research ? "New validation needed" : "Ready for review"
   const total = report.cv.sizes.reduce((sum, n) => sum + n, 0)
   return <section role="status" className="grid gap-2 rounded-md border border-border p-3 text-sm tabular-nums [overflow-wrap:anywhere]">
     <h3 className="font-medium">{report.decision === "review" ? reviewed : decisions[report.decision]}{report.chosen && " · " + report.chosen}</h3>
+    {report.bottleneck && <BottleneckSummary finding={report.bottleneck} />}
     {report.memory && <MemorySummary memory={report.memory} />}
     {report.research && <ResearchEvidence research={report.research} />}
     {[report.development, report.validation].map((s, i) => s && <div key={i}>
@@ -162,12 +202,13 @@ export function LabelImprovement({ project, initial, versions, close }: {
     let previous
     if (prior) {
       const { decision, chosen, reasons, history, development, validation } = prior
-      previous = { decision, chosen, reasons, history, development, validation }
+      previous = { decision, chosen, reasons, history, development, validation, ...(prior.bottleneck && { bottleneck: { focus: prior.bottleneck.focus } }) }
       setProgress("Checking past experiments and local sources…")
     }
-    setTraining(await call<Training>("train_agent_classifier", previous ? { ...args, research: true, previous, ...(shareMemory && { share_memory: true }) } : args, frame => {
+    const report = await call<Training>("train_agent_classifier", previous ? { ...args, research: true, previous, ...(shareMemory && { share_memory: true }) } : args, frame => {
       if (frame.type === "delta") setProgress(frame.text)
-    }))
+    })
+    setTraining(prior?.bottleneck && !report.bottleneck ? { ...report, bottleneck: prior.bottleneck } : report)
   }
   return <Dialog open onOpenChange={open => { if (!open && !act.going) close() }}>
     <DialogContent className="sm:max-w-2xl" showCloseButton={!act.going}>

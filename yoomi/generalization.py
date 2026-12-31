@@ -35,12 +35,10 @@ def contrasts(pairs, limit=96):
     return result
 
 
-def cross_validate(rows, group, builders, *, folds=4, progress=None):
-    """Rank named builders by total held-out hits, then worst fold accuracy.
-    Each builder takes training pairs and returns a prompt-only classifier.
-    """
-    if type(folds) is not int or not 2 <= folds <= 10 or not 1 <= len(builders) <= 32:
-        raise Problem("Choose 2–10 folds and 1–32 builders.")
+def fold_assignment(rows, group, folds=4):
+    """Keep whole source groups together for both diagnosis and selection."""
+    if type(folds) is not int or not 2 <= folds <= 10:
+        raise Problem("Choose 2–10 folds.")
     if not 1 <= len(rows) <= 5000 or len({key(r["prompt"]) for r in rows}) != len(rows):
         raise Problem("Provide distinct development prompts.")
     groups = [group(r["id"]) for r in rows]
@@ -53,6 +51,16 @@ def cross_validate(rows, group, builders, *, folds=4, progress=None):
         slot = loads.index(min(loads))
         assignment[name] = slot
         loads[slot] += count
+    return groups, assignment, loads
+
+
+def cross_validate(rows, group, builders, *, folds=4, progress=None):
+    """Rank named builders by total held-out hits, then worst fold accuracy.
+    Each builder takes training pairs and returns a prompt-only classifier.
+    """
+    if not 1 <= len(builders) <= 32:
+        raise Problem("Choose 1–32 builders.")
+    groups, assignment, loads = fold_assignment(rows, group, folds)
     splits = []
     for slot in range(folds):
         train, test = [], []

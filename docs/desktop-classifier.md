@@ -26,6 +26,17 @@ if report.get("model"):
     print(report["decision"], predict(report["model"], "When is the next train?"))
 ```
 
+## Bottleneck analysis
+
+When initial training is blocked or no strategy qualifies, open **Compare training data and features**. Yoomi runs four additional diagnostic fits per development fold. It splits each training fold into complementary halves by label, then compares a word classifier on each half and the full fold. A fourth fit adds character trigrams and word pairs to the full fold. All four predict the same held-out cases. Independent validation prompts and labels stay outside these probes.
+
+- **Coverage** suggests testing more varied examples. Yoomi flags a missed label with fewer than two examples in its training fold. Otherwise the full fit must beat both halves overall and their average in at least three folds.
+- **Representation** suggests testing richer features when the alternative improves on the full word model in at least three folds. Both gain tests require at least two additional correct answers and 0.5 percentage points overall. The larger qualifying gain takes priority.
+- **Possible ambiguity** flags a baseline miss when at least 80% of the distinct words in the two requests are shared with a differently labelled training case. The missed request needs at least three distinct words. Review takes priority when at least half of the misses are flagged. Labels stay unchanged.
+- **No clear bottleneck** means these checks found insufficient evidence for a direction. The probes cannot prove that the model has reached its limit.
+
+The local report includes up to ten baseline misses and the aggregate fold scores. The category can influence research ordering. The [CLI Assistant study](../examples/inference/docs-assistant/diagnosis-loop/) uses the same probe design with a ridge classifier, fixed seed examples and a separate final evaluation.
+
 ## Research alternatives
 
 If the first report is blocked or no strategy qualifies, choose **Research alternatives**. Yoomi matches the previous outcome against saved local reading and bundled paper notes. It displays hypotheses and links, builds up to eight new combinations of supported methods, and tests them with the same time and accuracy limits. This desktop step uses local resources only. No remote code is downloaded or executed.
