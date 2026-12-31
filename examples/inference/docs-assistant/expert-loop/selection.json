@@ -1,0 +1,2014 @@
+{
+  "cv": {
+    "groups": {
+      "ARCH": 0,
+      "DIAGNOSIS": 1,
+      "MEMORY": 2,
+      "PAIR": 3,
+      "RESERVED": 0,
+      "GEN": 1,
+      "MODEL": 2,
+      "AUTO": 3,
+      "CONF": 3,
+      "COST": 1,
+      "REVIEW": 2,
+      "STRATEGY": 0,
+      "VALID": 3,
+      "BLIND": 1,
+      "CONFIRM": 2,
+      "TEST": 0,
+      "FRESH": 1,
+      "NEW": 2,
+      "CLI": 3
+    },
+    "sizes": [
+      348,
+      360,
+      360,
+      348
+    ],
+    "rounds": [
+      {
+        "name": "Text refit",
+        "correct": 1367,
+        "folds": [
+          334,
+          349,
+          350,
+          334
+        ],
+        "worst": 0.9597701149425287
+      },
+      {
+        "name": "Words 25%",
+        "correct": 1368,
+        "folds": [
+          334,
+          348,
+          352,
+          334
+        ],
+        "worst": 0.9597701149425287,
+        "review": {
+          "routed": [
+            "VALID-04",
+            "VALID-65",
+            "VALID-01",
+            "CLI-03",
+            "CLI-06",
+            "MODEL-12",
+            "MODEL-27",
+            "MODEL-53",
+            "MODEL-72",
+            "MODEL-85",
+            "CONF-03",
+            "CONF-31",
+            "REVIEW-12",
+            "REVIEW-15",
+            "REVIEW-28",
+            "REVIEW-36",
+            "REVIEW-38",
+            "STRATEGY-07",
+            "STRATEGY-10",
+            "STRATEGY-33",
+            "GEN-28",
+            "CONFIRM-15",
+            "CONFIRM-22",
+            "RESERVED-031",
+            "RESERVED-046",
+            "RESERVED-054",
+            "RESERVED-063",
+            "RESERVED-098",
+            "MEMORY-020",
+            "MEMORY-039",
+            "MEMORY-052",
+            "MEMORY-055",
+            "MEMORY-060",
+            "DIAGNOSIS-019",
+            "DIAGNOSIS-021",
+            "DIAGNOSIS-039",
+            "DIAGNOSIS-049",
+            "DIAGNOSIS-114",
+            "PAIR-019",
+            "PAIR-022",
+            "PAIR-023",
+            "PAIR-062",
+            "ARCH-015",
+            "ARCH-019",
+            "ARCH-022",
+            "ARCH-025",
+            "ARCH-054",
+            "ARCH-100"
+          ],
+          "changed": [
+            "VALID-04",
+            "CONF-03",
+            "REVIEW-15",
+            "REVIEW-28",
+            "STRATEGY-07",
+            "DIAGNOSIS-039",
+            "ARCH-015",
+            "ARCH-025"
+          ],
+          "fixed": [
+            "VALID-04",
+            "REVIEW-15",
+            "REVIEW-28",
+            "STRATEGY-07"
+          ],
+          "regressed": [
+            "CONF-03",
+            "DIAGNOSIS-039",
+            "ARCH-025"
+          ]
+        }
+      },
+      {
+        "name": "Fragments 25%",
+        "correct": 1370,
+        "folds": [
+          333,
+          351,
+          349,
+          337
+        ],
+        "worst": 0.9568965517241379,
+        "review": {
+          "routed": [
+            "VALID-04",
+            "VALID-65",
+            "VALID-01",
+            "CLI-03",
+            "CLI-06",
+            "MODEL-12",
+            "MODEL-27",
+            "MODEL-53",
+            "MODEL-72",
+            "MODEL-85",
+            "CONF-03",
+            "CONF-31",
+            "REVIEW-12",
+            "REVIEW-15",
+            "REVIEW-28",
+            "REVIEW-36",
+            "REVIEW-38",
+            "STRATEGY-07",
+            "STRATEGY-10",
+            "STRATEGY-33",
+            "GEN-28",
+            "CONFIRM-15",
+            "CONFIRM-22",
+            "RESERVED-031",
+            "RESERVED-046",
+            "RESERVED-054",
+            "RESERVED-063",
+            "RESERVED-098",
+            "MEMORY-020",
+            "MEMORY-039",
+            "MEMORY-052",
+            "MEMORY-055",
+            "MEMORY-060",
+            "DIAGNOSIS-019",
+            "DIAGNOSIS-021",
+            "DIAGNOSIS-039",
+            "DIAGNOSIS-049",
+            "DIAGNOSIS-114",
+            "PAIR-019",
+            "PAIR-022",
+            "PAIR-023",
+            "PAIR-062",
+            "ARCH-015",
+            "ARCH-019",
+            "ARCH-022",
+            "ARCH-025",
+            "ARCH-054",
+            "ARCH-100"
+          ],
+          "changed": [
+            "VALID-04",
+            "CONFIRM-15",
+            "DIAGNOSIS-019",
+            "DIAGNOSIS-021",
+            "PAIR-022",
+            "PAIR-023",
+            "ARCH-054"
+          ],
+          "fixed": [
+            "VALID-04",
+            "DIAGNOSIS-019",
+            "DIAGNOSIS-021",
+            "PAIR-022",
+            "PAIR-023"
+          ],
+          "regressed": [
+            "CONFIRM-15",
+            "ARCH-054"
+          ]
+        }
+      },
+      {
+        "name": "Words 50%",
+        "correct": 1367,
+        "folds": [
+          333,
+          347,
+          353,
+          334
+        ],
+        "worst": 0.9568965517241379,
+        "review": {
+          "routed": [
+            "VALID-04",
+            "VALID-28",
+            "VALID-62",
+            "VALID-65",
+            "VALID-68",
+            "BLIND-33",
+            "NEW-16",
+            "VALID-01",
+            "VALID-71",
+            "CLI-03",
+            "CLI-06",
+            "NEW-18",
+            "MODEL-12",
+            "MODEL-27",
+            "MODEL-53",
+            "MODEL-64",
+            "MODEL-72",
+            "MODEL-82",
+            "MODEL-85",
+            "MODEL-92",
+            "COST-10",
+            "COST-15",
+            "COST-29",
+            "CONF-03",
+            "CONF-14",
+            "CONF-31",
+            "REVIEW-12",
+            "REVIEW-15",
+            "REVIEW-20",
+            "REVIEW-28",
+            "REVIEW-33",
+            "REVIEW-36",
+            "REVIEW-38",
+            "AUTO-32",
+            "STRATEGY-07",
+            "STRATEGY-10",
+            "STRATEGY-20",
+            "STRATEGY-33",
+            "STRATEGY-34",
+            "GEN-17",
+            "GEN-28",
+            "GEN-30",
+            "GEN-42",
+            "GEN-86",
+            "CONFIRM-06",
+            "CONFIRM-13",
+            "CONFIRM-15",
+            "CONFIRM-20",
+            "CONFIRM-22",
+            "CONFIRM-26",
+            "RESERVED-024",
+            "RESERVED-031",
+            "RESERVED-032",
+            "RESERVED-039",
+            "RESERVED-046",
+            "RESERVED-053",
+            "RESERVED-054",
+            "RESERVED-063",
+            "RESERVED-098",
+            "RESERVED-099",
+            "MEMORY-017",
+            "MEMORY-020",
+            "MEMORY-031",
+            "MEMORY-039",
+            "MEMORY-052",
+            "MEMORY-054",
+            "MEMORY-055",
+            "MEMORY-057",
+            "MEMORY-060",
+            "MEMORY-114",
+            "DIAGNOSIS-019",
+            "DIAGNOSIS-020",
+            "DIAGNOSIS-021",
+            "DIAGNOSIS-039",
+            "DIAGNOSIS-049",
+            "DIAGNOSIS-056",
+            "DIAGNOSIS-099",
+            "DIAGNOSIS-114",
+            "PAIR-019",
+            "PAIR-022",
+            "PAIR-023",
+            "PAIR-025",
+            "PAIR-048",
+            "PAIR-049",
+            "PAIR-050",
+            "PAIR-055",
+            "PAIR-062",
+            "PAIR-098",
+            "PAIR-113",
+            "ARCH-015",
+            "ARCH-016",
+            "ARCH-019",
+            "ARCH-022",
+            "ARCH-025",
+            "ARCH-042",
+            "ARCH-046",
+            "ARCH-048",
+            "ARCH-054",
+            "ARCH-058",
+            "ARCH-063",
+            "ARCH-079",
+            "ARCH-100",
+            "ARCH-112"
+          ],
+          "changed": [
+            "VALID-04",
+            "VALID-28",
+            "COST-15",
+            "CONF-03",
+            "REVIEW-15",
+            "REVIEW-28",
+            "STRATEGY-07",
+            "CONFIRM-20",
+            "CONFIRM-26",
+            "MEMORY-114",
+            "DIAGNOSIS-039",
+            "PAIR-049",
+            "ARCH-015",
+            "ARCH-016",
+            "ARCH-025"
+          ],
+          "fixed": [
+            "VALID-04",
+            "VALID-28",
+            "REVIEW-15",
+            "REVIEW-28",
+            "STRATEGY-07",
+            "CONFIRM-20",
+            "MEMORY-114"
+          ],
+          "regressed": [
+            "COST-15",
+            "CONF-03",
+            "CONFIRM-26",
+            "DIAGNOSIS-039",
+            "PAIR-049",
+            "ARCH-016",
+            "ARCH-025"
+          ]
+        }
+      },
+      {
+        "name": "Fragments 50%",
+        "correct": 1369,
+        "folds": [
+          332,
+          351,
+          350,
+          336
+        ],
+        "worst": 0.9540229885057471,
+        "review": {
+          "routed": [
+            "VALID-04",
+            "VALID-28",
+            "VALID-62",
+            "VALID-65",
+            "VALID-68",
+            "BLIND-33",
+            "NEW-16",
+            "VALID-01",
+            "VALID-71",
+            "CLI-03",
+            "CLI-06",
+            "NEW-18",
+            "MODEL-12",
+            "MODEL-27",
+            "MODEL-53",
+            "MODEL-64",
+            "MODEL-72",
+            "MODEL-82",
+            "MODEL-85",
+            "MODEL-92",
+            "COST-10",
+            "COST-15",
+            "COST-29",
+            "CONF-03",
+            "CONF-14",
+            "CONF-31",
+            "REVIEW-12",
+            "REVIEW-15",
+            "REVIEW-20",
+            "REVIEW-28",
+            "REVIEW-33",
+            "REVIEW-36",
+            "REVIEW-38",
+            "AUTO-32",
+            "STRATEGY-07",
+            "STRATEGY-10",
+            "STRATEGY-20",
+            "STRATEGY-33",
+            "STRATEGY-34",
+            "GEN-17",
+            "GEN-28",
+            "GEN-30",
+            "GEN-42",
+            "GEN-86",
+            "CONFIRM-06",
+            "CONFIRM-13",
+            "CONFIRM-15",
+            "CONFIRM-20",
+            "CONFIRM-22",
+            "CONFIRM-26",
+            "RESERVED-024",
+            "RESERVED-031",
+            "RESERVED-032",
+            "RESERVED-039",
+            "RESERVED-046",
+            "RESERVED-053",
+            "RESERVED-054",
+            "RESERVED-063",
+            "RESERVED-098",
+            "RESERVED-099",
+            "MEMORY-017",
+            "MEMORY-020",
+            "MEMORY-031",
+            "MEMORY-039",
+            "MEMORY-052",
+            "MEMORY-054",
+            "MEMORY-055",
+            "MEMORY-057",
+            "MEMORY-060",
+            "MEMORY-114",
+            "DIAGNOSIS-019",
+            "DIAGNOSIS-020",
+            "DIAGNOSIS-021",
+            "DIAGNOSIS-039",
+            "DIAGNOSIS-049",
+            "DIAGNOSIS-056",
+            "DIAGNOSIS-099",
+            "DIAGNOSIS-114",
+            "PAIR-019",
+            "PAIR-022",
+            "PAIR-023",
+            "PAIR-025",
+            "PAIR-048",
+            "PAIR-049",
+            "PAIR-050",
+            "PAIR-055",
+            "PAIR-062",
+            "PAIR-098",
+            "PAIR-113",
+            "ARCH-015",
+            "ARCH-016",
+            "ARCH-019",
+            "ARCH-022",
+            "ARCH-025",
+            "ARCH-042",
+            "ARCH-046",
+            "ARCH-048",
+            "ARCH-054",
+            "ARCH-058",
+            "ARCH-063",
+            "ARCH-079",
+            "ARCH-100",
+            "ARCH-112"
+          ],
+          "changed": [
+            "VALID-04",
+            "CONFIRM-15",
+            "CONFIRM-20",
+            "DIAGNOSIS-019",
+            "DIAGNOSIS-021",
+            "PAIR-022",
+            "PAIR-023",
+            "PAIR-049",
+            "ARCH-042",
+            "ARCH-054"
+          ],
+          "fixed": [
+            "VALID-04",
+            "CONFIRM-20",
+            "DIAGNOSIS-019",
+            "DIAGNOSIS-021",
+            "PAIR-022",
+            "PAIR-023"
+          ],
+          "regressed": [
+            "CONFIRM-15",
+            "PAIR-049",
+            "ARCH-042",
+            "ARCH-054"
+          ]
+        }
+      }
+    ],
+    "ranking": [
+      "Fragments 25%",
+      "Fragments 50%",
+      "Words 25%",
+      "Text refit",
+      "Words 50%"
+    ]
+  },
+  "chosen": "Fragments 25%",
+  "control": "Text refit",
+  "history": [
+    {
+      "name": "Fragments 25%",
+      "ops": [
+        "ridge",
+        "char_ngrams",
+        "word_ngrams",
+        "multiscale",
+        "expert_fragments"
+      ],
+      "timing": {
+        "meanMs": 0.0109,
+        "p95Ms": 0.0176,
+        "totalsMs": [
+          15.907,
+          15.214,
+          14.998
+        ]
+      },
+      "fixed": [
+        "ARCH-014",
+        "ARCH-015",
+        "ARCH-019",
+        "ARCH-022",
+        "ARCH-023",
+        "ARCH-025",
+        "ARCH-038",
+        "ARCH-059",
+        "ARCH-104",
+        "ARCH-112"
+      ],
+      "lost": [],
+      "eligible": true
+    },
+    {
+      "name": "Fragments 50%",
+      "ops": [
+        "ridge",
+        "char_ngrams",
+        "word_ngrams",
+        "multiscale",
+        "expert_fragments_wide"
+      ],
+      "timing": {
+        "meanMs": 0.0117,
+        "p95Ms": 0.0186,
+        "totalsMs": [
+          16.082,
+          16.45,
+          17.1
+        ]
+      },
+      "fixed": [
+        "ARCH-014",
+        "ARCH-015",
+        "ARCH-019",
+        "ARCH-022",
+        "ARCH-023",
+        "ARCH-025",
+        "ARCH-038",
+        "ARCH-059",
+        "ARCH-104",
+        "ARCH-112"
+      ],
+      "lost": [],
+      "eligible": true
+    },
+    {
+      "name": "Words 25%",
+      "ops": [
+        "ridge",
+        "char_ngrams",
+        "word_ngrams",
+        "multiscale",
+        "expert_words"
+      ],
+      "timing": {
+        "meanMs": 0.0086,
+        "p95Ms": 0.0132,
+        "totalsMs": [
+          12.311,
+          12.235,
+          12.181
+        ]
+      },
+      "fixed": [
+        "ARCH-014",
+        "ARCH-015",
+        "ARCH-019",
+        "ARCH-022",
+        "ARCH-023",
+        "ARCH-025",
+        "ARCH-038",
+        "ARCH-059",
+        "ARCH-104",
+        "ARCH-112"
+      ],
+      "lost": [],
+      "eligible": true
+    },
+    {
+      "name": "Text refit",
+      "ops": [
+        "ridge",
+        "char_ngrams",
+        "word_ngrams",
+        "multiscale"
+      ],
+      "timing": {
+        "meanMs": 0.0079,
+        "p95Ms": 0.0127,
+        "totalsMs": [
+          11.203,
+          11.394,
+          11.117
+        ]
+      },
+      "fixed": [
+        "ARCH-014",
+        "ARCH-015",
+        "ARCH-019",
+        "ARCH-022",
+        "ARCH-023",
+        "ARCH-025",
+        "ARCH-038",
+        "ARCH-059",
+        "ARCH-104",
+        "ARCH-112"
+      ],
+      "lost": [],
+      "eligible": false
+    },
+    {
+      "name": "Words 50%",
+      "ops": [
+        "ridge",
+        "char_ngrams",
+        "word_ngrams",
+        "multiscale",
+        "expert_words_wide"
+      ],
+      "timing": {
+        "meanMs": 0.0092,
+        "p95Ms": 0.0149,
+        "totalsMs": [
+          13.471,
+          13.218,
+          12.586
+        ]
+      },
+      "fixed": [
+        "ARCH-014",
+        "ARCH-015",
+        "ARCH-019",
+        "ARCH-022",
+        "ARCH-023",
+        "ARCH-025",
+        "ARCH-038",
+        "ARCH-059",
+        "ARCH-104",
+        "ARCH-112"
+      ],
+      "lost": [],
+      "eligible": true
+    }
+  ],
+  "memory": {
+    "expanded": {
+      "recommended": [
+        "Text refit",
+        "Words 25%",
+        "Fragments 25%",
+        "Words 50%",
+        "Fragments 50%"
+      ]
+    },
+    "splits": [
+      {
+        "training": 1068,
+        "source": 948,
+        "pairs": 8,
+        "digest": "1865a18f7f25dd8d75c2f169b605003816206beb949e23d61b2f64d6a4bc28cf",
+        "experts": [
+          {
+            "labels": [
+              "curves",
+              "log"
+            ],
+            "mistakes": 5,
+            "support": [
+              47,
+              42
+            ]
+          },
+          {
+            "labels": [
+              "run",
+              "watch"
+            ],
+            "mistakes": 4,
+            "support": [
+              47,
+              42
+            ]
+          },
+          {
+            "labels": [
+              "new",
+              "run"
+            ],
+            "mistakes": 3,
+            "support": [
+              42,
+              47
+            ]
+          },
+          {
+            "labels": [
+              "limit",
+              "stop"
+            ],
+            "mistakes": 2,
+            "support": [
+              47,
+              47
+            ]
+          },
+          {
+            "labels": [
+              "tasks",
+              "tools"
+            ],
+            "mistakes": 2,
+            "support": [
+              42,
+              42
+            ]
+          },
+          {
+            "labels": [
+              "ask",
+              "merge"
+            ],
+            "mistakes": 1,
+            "support": [
+              42,
+              47
+            ]
+          },
+          {
+            "labels": [
+              "ask",
+              "sample"
+            ],
+            "mistakes": 1,
+            "support": [
+              42,
+              42
+            ]
+          },
+          {
+            "labels": [
+              "ask",
+              "tasks"
+            ],
+            "mistakes": 1,
+            "support": [
+              42,
+              42
+            ]
+          },
+          {
+            "labels": [
+              "ask",
+              "tokens"
+            ],
+            "mistakes": 1,
+            "support": [
+              42,
+              47
+            ]
+          },
+          {
+            "labels": [
+              "ask",
+              "watch"
+            ],
+            "mistakes": 1,
+            "support": [
+              42,
+              42
+            ]
+          },
+          {
+            "labels": [
+              "carry-on",
+              "watch"
+            ],
+            "mistakes": 1,
+            "support": [
+              42,
+              42
+            ]
+          },
+          {
+            "labels": [
+              "check",
+              "split"
+            ],
+            "mistakes": 1,
+            "support": [
+              47,
+              47
+            ]
+          },
+          {
+            "labels": [
+              "curves",
+              "new"
+            ],
+            "mistakes": 1,
+            "support": [
+              47,
+              42
+            ]
+          },
+          {
+            "labels": [
+              "merge",
+              "models"
+            ],
+            "mistakes": 1,
+            "support": [
+              47,
+              47
+            ]
+          },
+          {
+            "labels": [
+              "merge",
+              "pack"
+            ],
+            "mistakes": 1,
+            "support": [
+              47,
+              42
+            ]
+          },
+          {
+            "labels": [
+              "models",
+              "pack"
+            ],
+            "mistakes": 1,
+            "support": [
+              47,
+              42
+            ]
+          },
+          {
+            "labels": [
+              "models",
+              "tasks"
+            ],
+            "mistakes": 1,
+            "support": [
+              47,
+              42
+            ]
+          },
+          {
+            "labels": [
+              "notify",
+              "open"
+            ],
+            "mistakes": 1,
+            "support": [
+              47,
+              47
+            ]
+          },
+          {
+            "labels": [
+              "pack",
+              "tools"
+            ],
+            "mistakes": 1,
+            "support": [
+              42,
+              42
+            ]
+          },
+          {
+            "labels": [
+              "run",
+              "set-test"
+            ],
+            "mistakes": 1,
+            "support": [
+              47,
+              42
+            ]
+          },
+          {
+            "labels": [
+              "run",
+              "tasks"
+            ],
+            "mistakes": 1,
+            "support": [
+              47,
+              42
+            ]
+          },
+          {
+            "labels": [
+              "stop",
+              "tasks"
+            ],
+            "mistakes": 1,
+            "support": [
+              47,
+              42
+            ]
+          },
+          {
+            "labels": [
+              "stop",
+              "watch"
+            ],
+            "mistakes": 1,
+            "support": [
+              47,
+              42
+            ]
+          }
+        ]
+      },
+      {
+        "training": 1056,
+        "source": 816,
+        "pairs": 0,
+        "digest": "82116510ed429e7e1542a797dafc9bf88fd61b81c87b0438ead0ea72847eae6b",
+        "experts": [
+          {
+            "labels": [
+              "curves",
+              "log"
+            ],
+            "mistakes": 4,
+            "support": [
+              46,
+              42
+            ]
+          },
+          {
+            "labels": [
+              "run",
+              "watch"
+            ],
+            "mistakes": 4,
+            "support": [
+              46,
+              42
+            ]
+          },
+          {
+            "labels": [
+              "limit",
+              "stop"
+            ],
+            "mistakes": 3,
+            "support": [
+              46,
+              46
+            ]
+          },
+          {
+            "labels": [
+              "stop",
+              "tasks"
+            ],
+            "mistakes": 3,
+            "support": [
+              46,
+              42
+            ]
+          },
+          {
+            "labels": [
+              "ask",
+              "models"
+            ],
+            "mistakes": 2,
+            "support": [
+              42,
+              46
+            ]
+          },
+          {
+            "labels": [
+              "check",
+              "new"
+            ],
+            "mistakes": 2,
+            "support": [
+              46,
+              42
+            ]
+          },
+          {
+            "labels": [
+              "check",
+              "split"
+            ],
+            "mistakes": 2,
+            "support": [
+              46,
+              46
+            ]
+          },
+          {
+            "labels": [
+              "models",
+              "tasks"
+            ],
+            "mistakes": 2,
+            "support": [
+              46,
+              42
+            ]
+          },
+          {
+            "labels": [
+              "ask",
+              "notify"
+            ],
+            "mistakes": 1,
+            "support": [
+              42,
+              46
+            ]
+          },
+          {
+            "labels": [
+              "ask",
+              "serve"
+            ],
+            "mistakes": 1,
+            "support": [
+              42,
+              42
+            ]
+          },
+          {
+            "labels": [
+              "carry-on",
+              "stop"
+            ],
+            "mistakes": 1,
+            "support": [
+              42,
+              46
+            ]
+          },
+          {
+            "labels": [
+              "compare",
+              "tokens"
+            ],
+            "mistakes": 1,
+            "support": [
+              42,
+              46
+            ]
+          },
+          {
+            "labels": [
+              "log",
+              "models"
+            ],
+            "mistakes": 1,
+            "support": [
+              42,
+              46
+            ]
+          },
+          {
+            "labels": [
+              "log",
+              "tools"
+            ],
+            "mistakes": 1,
+            "support": [
+              42,
+              42
+            ]
+          },
+          {
+            "labels": [
+              "merge",
+              "models"
+            ],
+            "mistakes": 1,
+            "support": [
+              46,
+              46
+            ]
+          },
+          {
+            "labels": [
+              "merge",
+              "pack"
+            ],
+            "mistakes": 1,
+            "support": [
+              46,
+              42
+            ]
+          },
+          {
+            "labels": [
+              "new",
+              "run"
+            ],
+            "mistakes": 1,
+            "support": [
+              42,
+              46
+            ]
+          },
+          {
+            "labels": [
+              "new",
+              "sample"
+            ],
+            "mistakes": 1,
+            "support": [
+              42,
+              42
+            ]
+          },
+          {
+            "labels": [
+              "open",
+              "serve"
+            ],
+            "mistakes": 1,
+            "support": [
+              46,
+              42
+            ]
+          },
+          {
+            "labels": [
+              "pack",
+              "tools"
+            ],
+            "mistakes": 1,
+            "support": [
+              42,
+              42
+            ]
+          },
+          {
+            "labels": [
+              "run",
+              "sample"
+            ],
+            "mistakes": 1,
+            "support": [
+              46,
+              42
+            ]
+          },
+          {
+            "labels": [
+              "run",
+              "set-test"
+            ],
+            "mistakes": 1,
+            "support": [
+              46,
+              42
+            ]
+          },
+          {
+            "labels": [
+              "tasks",
+              "watch"
+            ],
+            "mistakes": 1,
+            "support": [
+              42,
+              42
+            ]
+          }
+        ]
+      },
+      {
+        "training": 1056,
+        "source": 816,
+        "pairs": 11,
+        "digest": "46ad12b096a56a12245b39343411a861370d9122d9e67fd38439ee1bb1c76eb4",
+        "experts": [
+          {
+            "labels": [
+              "curves",
+              "log"
+            ],
+            "mistakes": 4,
+            "support": [
+              46,
+              42
+            ]
+          },
+          {
+            "labels": [
+              "models",
+              "tasks"
+            ],
+            "mistakes": 4,
+            "support": [
+              46,
+              42
+            ]
+          },
+          {
+            "labels": [
+              "stop",
+              "watch"
+            ],
+            "mistakes": 4,
+            "support": [
+              46,
+              42
+            ]
+          },
+          {
+            "labels": [
+              "new",
+              "run"
+            ],
+            "mistakes": 3,
+            "support": [
+              42,
+              46
+            ]
+          },
+          {
+            "labels": [
+              "ask",
+              "models"
+            ],
+            "mistakes": 2,
+            "support": [
+              42,
+              46
+            ]
+          },
+          {
+            "labels": [
+              "check",
+              "new"
+            ],
+            "mistakes": 2,
+            "support": [
+              46,
+              42
+            ]
+          },
+          {
+            "labels": [
+              "run",
+              "watch"
+            ],
+            "mistakes": 2,
+            "support": [
+              46,
+              42
+            ]
+          },
+          {
+            "labels": [
+              "stop",
+              "tasks"
+            ],
+            "mistakes": 2,
+            "support": [
+              46,
+              42
+            ]
+          },
+          {
+            "labels": [
+              "tasks",
+              "tools"
+            ],
+            "mistakes": 2,
+            "support": [
+              42,
+              42
+            ]
+          },
+          {
+            "labels": [
+              "ask",
+              "tokens"
+            ],
+            "mistakes": 1,
+            "support": [
+              42,
+              46
+            ]
+          },
+          {
+            "labels": [
+              "ask",
+              "watch"
+            ],
+            "mistakes": 1,
+            "support": [
+              42,
+              42
+            ]
+          },
+          {
+            "labels": [
+              "check",
+              "split"
+            ],
+            "mistakes": 1,
+            "support": [
+              46,
+              46
+            ]
+          },
+          {
+            "labels": [
+              "compare",
+              "tokens"
+            ],
+            "mistakes": 1,
+            "support": [
+              42,
+              46
+            ]
+          },
+          {
+            "labels": [
+              "curves",
+              "run"
+            ],
+            "mistakes": 1,
+            "support": [
+              46,
+              46
+            ]
+          },
+          {
+            "labels": [
+              "limit",
+              "run"
+            ],
+            "mistakes": 1,
+            "support": [
+              46,
+              46
+            ]
+          },
+          {
+            "labels": [
+              "limit",
+              "stop"
+            ],
+            "mistakes": 1,
+            "support": [
+              46,
+              46
+            ]
+          },
+          {
+            "labels": [
+              "merge",
+              "pack"
+            ],
+            "mistakes": 1,
+            "support": [
+              46,
+              42
+            ]
+          },
+          {
+            "labels": [
+              "models",
+              "tools"
+            ],
+            "mistakes": 1,
+            "support": [
+              46,
+              42
+            ]
+          },
+          {
+            "labels": [
+              "open",
+              "serve"
+            ],
+            "mistakes": 1,
+            "support": [
+              46,
+              42
+            ]
+          },
+          {
+            "labels": [
+              "run",
+              "set-test"
+            ],
+            "mistakes": 1,
+            "support": [
+              46,
+              42
+            ]
+          },
+          {
+            "labels": [
+              "sample",
+              "split"
+            ],
+            "mistakes": 1,
+            "support": [
+              42,
+              46
+            ]
+          },
+          {
+            "labels": [
+              "set-test",
+              "split"
+            ],
+            "mistakes": 1,
+            "support": [
+              42,
+              46
+            ]
+          },
+          {
+            "labels": [
+              "set-test",
+              "tokens"
+            ],
+            "mistakes": 1,
+            "support": [
+              42,
+              46
+            ]
+          }
+        ]
+      },
+      {
+        "training": 1068,
+        "source": 948,
+        "pairs": 6,
+        "digest": "7e38a86e4cea19ed9958b1b328fbfa3b51252c1d1f0ef928dadbd91ca0619012",
+        "experts": [
+          {
+            "labels": [
+              "tasks",
+              "tools"
+            ],
+            "mistakes": 6,
+            "support": [
+              42,
+              42
+            ]
+          },
+          {
+            "labels": [
+              "run",
+              "watch"
+            ],
+            "mistakes": 4,
+            "support": [
+              47,
+              42
+            ]
+          },
+          {
+            "labels": [
+              "models",
+              "tasks"
+            ],
+            "mistakes": 3,
+            "support": [
+              47,
+              42
+            ]
+          },
+          {
+            "labels": [
+              "new",
+              "run"
+            ],
+            "mistakes": 3,
+            "support": [
+              42,
+              47
+            ]
+          },
+          {
+            "labels": [
+              "pack",
+              "tools"
+            ],
+            "mistakes": 3,
+            "support": [
+              42,
+              42
+            ]
+          },
+          {
+            "labels": [
+              "ask",
+              "tokens"
+            ],
+            "mistakes": 2,
+            "support": [
+              42,
+              47
+            ]
+          },
+          {
+            "labels": [
+              "curves",
+              "log"
+            ],
+            "mistakes": 2,
+            "support": [
+              47,
+              42
+            ]
+          },
+          {
+            "labels": [
+              "ask",
+              "limit"
+            ],
+            "mistakes": 1,
+            "support": [
+              42,
+              47
+            ]
+          },
+          {
+            "labels": [
+              "ask",
+              "new"
+            ],
+            "mistakes": 1,
+            "support": [
+              42,
+              42
+            ]
+          },
+          {
+            "labels": [
+              "ask",
+              "sample"
+            ],
+            "mistakes": 1,
+            "support": [
+              42,
+              42
+            ]
+          },
+          {
+            "labels": [
+              "ask",
+              "watch"
+            ],
+            "mistakes": 1,
+            "support": [
+              42,
+              42
+            ]
+          },
+          {
+            "labels": [
+              "check",
+              "new"
+            ],
+            "mistakes": 1,
+            "support": [
+              47,
+              42
+            ]
+          },
+          {
+            "labels": [
+              "check",
+              "run"
+            ],
+            "mistakes": 1,
+            "support": [
+              47,
+              47
+            ]
+          },
+          {
+            "labels": [
+              "check",
+              "split"
+            ],
+            "mistakes": 1,
+            "support": [
+              47,
+              47
+            ]
+          },
+          {
+            "labels": [
+              "new",
+              "pack"
+            ],
+            "mistakes": 1,
+            "support": [
+              42,
+              42
+            ]
+          },
+          {
+            "labels": [
+              "notify",
+              "open"
+            ],
+            "mistakes": 1,
+            "support": [
+              47,
+              47
+            ]
+          },
+          {
+            "labels": [
+              "notify",
+              "stop"
+            ],
+            "mistakes": 1,
+            "support": [
+              47,
+              47
+            ]
+          },
+          {
+            "labels": [
+              "open",
+              "serve"
+            ],
+            "mistakes": 1,
+            "support": [
+              47,
+              42
+            ]
+          },
+          {
+            "labels": [
+              "set-test",
+              "split"
+            ],
+            "mistakes": 1,
+            "support": [
+              42,
+              47
+            ]
+          },
+          {
+            "labels": [
+              "set-test",
+              "watch"
+            ],
+            "mistakes": 1,
+            "support": [
+              42,
+              42
+            ]
+          },
+          {
+            "labels": [
+              "stop",
+              "tasks"
+            ],
+            "mistakes": 1,
+            "support": [
+              47,
+              42
+            ]
+          },
+          {
+            "labels": [
+              "stop",
+              "watch"
+            ],
+            "mistakes": 1,
+            "support": [
+              47,
+              42
+            ]
+          },
+          {
+            "labels": [
+              "tasks",
+              "watch"
+            ],
+            "mistakes": 1,
+            "support": [
+              42,
+              42
+            ]
+          }
+        ]
+      },
+      {
+        "training": 1416,
+        "source": 1176,
+        "pairs": 7,
+        "digest": "876c6a470273ddc75c40b71ba9cd7ed3f9c37807076e72f30952dadf13181896",
+        "experts": [
+          {
+            "labels": [
+              "curves",
+              "log"
+            ],
+            "mistakes": 5,
+            "support": [
+              62,
+              56
+            ]
+          },
+          {
+            "labels": [
+              "ask",
+              "tokens"
+            ],
+            "mistakes": 3,
+            "support": [
+              56,
+              62
+            ]
+          },
+          {
+            "labels": [
+              "limit",
+              "stop"
+            ],
+            "mistakes": 3,
+            "support": [
+              62,
+              62
+            ]
+          },
+          {
+            "labels": [
+              "models",
+              "tasks"
+            ],
+            "mistakes": 3,
+            "support": [
+              62,
+              56
+            ]
+          },
+          {
+            "labels": [
+              "new",
+              "run"
+            ],
+            "mistakes": 3,
+            "support": [
+              56,
+              62
+            ]
+          },
+          {
+            "labels": [
+              "pack",
+              "tools"
+            ],
+            "mistakes": 3,
+            "support": [
+              56,
+              56
+            ]
+          },
+          {
+            "labels": [
+              "ask",
+              "merge"
+            ],
+            "mistakes": 2,
+            "support": [
+              56,
+              62
+            ]
+          },
+          {
+            "labels": [
+              "ask",
+              "models"
+            ],
+            "mistakes": 2,
+            "support": [
+              56,
+              62
+            ]
+          },
+          {
+            "labels": [
+              "ask",
+              "serve"
+            ],
+            "mistakes": 2,
+            "support": [
+              56,
+              56
+            ]
+          },
+          {
+            "labels": [
+              "check",
+              "split"
+            ],
+            "mistakes": 2,
+            "support": [
+              62,
+              62
+            ]
+          },
+          {
+            "labels": [
+              "merge",
+              "pack"
+            ],
+            "mistakes": 2,
+            "support": [
+              62,
+              56
+            ]
+          },
+          {
+            "labels": [
+              "stop",
+              "tasks"
+            ],
+            "mistakes": 2,
+            "support": [
+              62,
+              56
+            ]
+          },
+          {
+            "labels": [
+              "ask",
+              "new"
+            ],
+            "mistakes": 1,
+            "support": [
+              56,
+              56
+            ]
+          },
+          {
+            "labels": [
+              "ask",
+              "tasks"
+            ],
+            "mistakes": 1,
+            "support": [
+              56,
+              56
+            ]
+          },
+          {
+            "labels": [
+              "ask",
+              "watch"
+            ],
+            "mistakes": 1,
+            "support": [
+              56,
+              56
+            ]
+          },
+          {
+            "labels": [
+              "carry-on",
+              "watch"
+            ],
+            "mistakes": 1,
+            "support": [
+              56,
+              56
+            ]
+          },
+          {
+            "labels": [
+              "check",
+              "run"
+            ],
+            "mistakes": 1,
+            "support": [
+              62,
+              62
+            ]
+          },
+          {
+            "labels": [
+              "compare",
+              "tokens"
+            ],
+            "mistakes": 1,
+            "support": [
+              56,
+              62
+            ]
+          },
+          {
+            "labels": [
+              "limit",
+              "watch"
+            ],
+            "mistakes": 1,
+            "support": [
+              62,
+              56
+            ]
+          },
+          {
+            "labels": [
+              "merge",
+              "models"
+            ],
+            "mistakes": 1,
+            "support": [
+              62,
+              62
+            ]
+          },
+          {
+            "labels": [
+              "models",
+              "tools"
+            ],
+            "mistakes": 1,
+            "support": [
+              62,
+              56
+            ]
+          },
+          {
+            "labels": [
+              "new",
+              "split"
+            ],
+            "mistakes": 1,
+            "support": [
+              56,
+              62
+            ]
+          },
+          {
+            "labels": [
+              "open",
+              "serve"
+            ],
+            "mistakes": 1,
+            "support": [
+              62,
+              56
+            ]
+          },
+          {
+            "labels": [
+              "run",
+              "set-test"
+            ],
+            "mistakes": 1,
+            "support": [
+              62,
+              56
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "sha256": "a798df0818b4cb2b2ce1fcecf22b1513b65a87b2e38bb5fa2f706ecb277f2aa7",
+  "refitSha256": "3579fdbdd7e1136218d19933f1571cdddcd305a66621dbd20ff66b6a4d875ac2"
+}

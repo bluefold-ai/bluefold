@@ -9,6 +9,7 @@ from itertools import combinations
 from bluefold.engine import Problem
 
 from . import classifier_architecture as architecture
+from . import pair_experts
 
 # Short method notes written for this project. These aren't author abstracts.
 SOURCES = (
@@ -102,8 +103,19 @@ def _check(ops):
                 "class_vectors",
                 "lsa",
                 *architecture.REVIEWS,
+                *pair_experts.METHODS,
             )
             for op in ops
+        )
+        or (
+            set(ops).intersection(pair_experts.METHODS)
+            and (
+                len(ops) < 2
+                or len(set(ops).intersection(pair_experts.METHODS)) != 1
+                or set(ops).intersection(
+                    (*architecture.REVIEWS, "lsa", "class_vectors")
+                )
+            )
         )
         or ("ridge" in ops and "averaged_perceptron" in ops)
         or ("class_vectors" in ops and set(ops) != set(architecture.VECTORS))
@@ -121,12 +133,36 @@ def _check(ops):
         raise Problem("Unknown research program.")
 
 
-def fit(pairs, ops):
+def discover_experts(rows, group, primary_ops, *, seed=()):
+    """Group-disjoint predictions from training data only. Omit derived examples here."""
+
+    def build(training):
+        model = fit([*seed, *training], primary_ops)
+        return model["labels"], _packed(model, True)
+
+    return pair_experts.discover(rows, group, build)
+
+
+def fit(pairs, ops, *, expert_plan=None):
     """Adapt the paper ideas to a multiclass linear update, not a paper reproduction."""
     _check(ops)
     labels = sorted({y for _, y in pairs})
     if not 1 <= len(labels) <= 128:
         raise Problem("Use 1–128 distinct classifier labels.")
+    expert = set(ops).intersection(pair_experts.METHODS)
+    if expert:
+        method = expert.pop()
+        primary = fit(pairs, tuple(t for t in ops if t != method))
+        return dict(
+            schema="research-1",
+            ops=list(ops),
+            labels=labels,
+            extra=0,
+            primary=primary,
+            experts=pair_experts.train(pairs, labels, expert_plan, method),
+        )
+    if expert_plan is not None:
+        raise Problem("An expert plan requires an expert classifier.")
     if set(ops).intersection(architecture.REVIEWS):
         first, second = architecture.stages(ops)
         return dict(
@@ -294,6 +330,21 @@ def compile_model(model, *, on_review=None):
         raise Problem("Unknown classifier schema.")
     ops = tuple(model["ops"])
     _check(ops)
+    expert = set(ops).intersection(pair_experts.METHODS)
+    if expert:
+        method = expert.pop()
+        primary = model.get("primary", {})
+        if primary.get("labels") != model["labels"] or tuple(
+            primary.get("ops", ())
+        ) != tuple(t for t in ops if t != method):
+            raise Problem("Pair expert primary classifier changed.")
+        return pair_experts.compile_experts(
+            model["labels"],
+            _packed(primary, True),
+            model.get("experts"),
+            method,
+            on_review,
+        )
     if set(ops).intersection(architecture.REVIEWS):
         primary, reviewer = architecture.checked_stages(model, ops)
         return architecture.cascade(
@@ -374,11 +425,15 @@ def _packed(model, scores_only):
 def emit(ops):
     """Materialize a Python training module using only names from the finite grammar."""
     _check(ops)
+    parameters = (
+        ", *, expert_plan" if set(ops).intersection(pair_experts.METHODS) else ""
+    )
+    keyword = ", expert_plan=expert_plan" if parameters else ""
     return (
         '"""Generated Yoomi classifier. Supply training pairs, never reserved examples."""\n'
         "from yoomi.research_program import compile_model, fit\n\n"
         f"OPERATORS = {tuple(ops)!r}\n\n"
-        "def train(pairs):\n    return fit(pairs, OPERATORS)\n\n"
+        f"def train(pairs{parameters}):\n    return fit(pairs, OPERATORS{keyword})\n\n"
         "def classifier(model):\n    return compile_model(model)\n"
     )
 
