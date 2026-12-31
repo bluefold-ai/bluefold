@@ -2,7 +2,23 @@
 
 Pick one thing to improve and state what must stay true. Yoomi tests each candidate on the same development cases, protects every passing case and checks the selected change once on separate data. You provide the experiments and the checks. Yoomi returns a decision for review and leaves deployment to you.
 
-## Replay three experiments
+## Run the cross-workload check
+
+Three different workloads used the [same search engine](../../yoomi/improvement.py) unchanged. Each supplies its own actions, measurements and limits. Run the following from the repository root with Python 3.11 or later. It executes the local order workflow and rescores the recorded training and inference evidence. Add `--json` for full reports.
+
+```sh
+python -m examples.improvement
+```
+
+| Workload | What the search tried | Evidence and decision |
+| --- | --- | --- |
+| [Multi-step order agent](workflow/) | Four recovery policies for a local shop with simulated timeouts | Checking receipts after uncertain writes raised held-out completions from **2/9 to 7/9**, with no duplicate writes. Calls rose from 26 to 40, within six per order. **Review.** |
+| [Model post-training](finetune/) | Six real SmolLM2 adapter fits across two label encodings | With intent names, 24 steps raised development hits from **39/80 to 64/80** but lost 3 passes and used 32 more tokens. Short codes equalized token counts but still lost passes. **Keep the baseline.** Neither search consumed the reserved split. |
+| [Inference](serving/) | Two lengths of cached prefix on SmolLM2, Apple M4 Pro | Held-out median warm time to first token fell from **40.331 to 12.1235 ms**. All 24 token sequences matched. Setup took 36.971 ms separately. **Review.** |
+
+A review decision leaves the current system unchanged. These checks show that the same selection rules can work across different tasks. Each policy, training recipe and cache still needs evidence on its intended workload.
+
+## Replay three earlier experiments
 
 Run from the repository root with Python 3.11 or later. The replays read saved answers and timings offline.
 
@@ -32,6 +48,7 @@ This small example uses synthetic timings. Replace each callback with a benchmar
 ```python
 from yoomi.improvement import Goal, Measurement, optimize
 
+
 def check_winner(name):
     assert name == "batch-2"
     return (
@@ -39,13 +56,16 @@ def check_winner(name):
         Measurement({"new-1": True, "new-2": True}, {"p95Ms": 75}),
     )
 
+
 report = optimize(
     Measurement({"a": True, "b": True}, {"p95Ms": 100}),
     {
         "batch-4": lambda: Measurement({"a": True, "b": False}, {"p95Ms": 50}),
         "batch-2": lambda: Measurement({"a": True, "b": True}, {"p95Ms": 80}),
     },
-    goal=Goal(metric="p95Ms", direction="minimize", target=80, minimums={"accuracy": 100}),
+    goal=Goal(
+        metric="p95Ms", direction="minimize", target=80, minimums={"accuracy": 100}
+    ),
     budget=2,
     validate=check_winner,
 )

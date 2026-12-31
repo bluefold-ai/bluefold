@@ -1,0 +1,9 @@
+# Catalog variant extraction · plan before scoring
+
+Frozen 2026-12-31 UTC, after smoke checks on separate product names and IDs in the 9000s. No development or validation results were used. The recording includes this file's SHA-256.
+
+- Run local HuggingFaceTB/SmolLM2-135M-Instruct revision `12fd25f77366fa6b3b4b768ec3050bf629380bac` on Metal, serial batch size one. Use a plain text completion with 32 fixed demonstrations. Each request gives a product name, item number, size and color. Generate exactly three greedy tokens. Require the exact string `" <color> <size>\n"` and identical token IDs to the uncached run. Fail the run if repeated IDs vary within any arm.
+- Each product spans all combinations of red, green, blue and white with small, medium and large. Use shirts and jackets for development (1000–1023), pants and sweaters for validation (2000–2023). Exclude these names and IDs from demonstrations and warmups.
+- Compare fresh prefill against caching through demonstration 16, then through demonstration 32, without changing any prompt. Warm up all modes on three separate items. Measure cache builds once, separately, after warmup. Reuse the selected prefix on validation. Trim each layer back to the prefix after every request.
+- Take three rounds per split. At each request rotate the list of modes left by (zero-based row + round) modulo its length. Synchronize before timing and at the first greedy token on the CPU. Include fresh cache creation and uncached prefill. Exclude model load, tokenization, prefix build, remaining generation and reset.
+- Minimize median warm time to first token over the 72 timings per mode. Require 100% accuracy, 100% token parity and no increase in nearest-rank p95 over the original baseline on each split. Use two development trials, no early target. Only the selected winner gets one validation comparison with fresh prefill. Stop on a failed validation. Do not retune on these items.
