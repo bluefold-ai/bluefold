@@ -90,6 +90,18 @@ Open **Training label pairs** to inspect the final fit's limits, restored pairs 
 
 See the [CLI Assistant routing study](../examples/inference/docs-assistant/routing-loop/) for a separate evaluation.
 
+### Distinguish what to keep
+
+Enable **Distinguish what to keep** under **Learn routing limits** for requests that name both a change and something to leave alone. For example, “Cancel the hotel and leave the flight alone” and “Leave the hotel alone and cancel the flight” use the same words but call for different actions. This option is off by default and applies only to initial training.
+
+Within each training split, Yoomi builds up to twelve additional pairs per expert that swap what to change and what to leave alone. It checks generated prompts against recorded inputs and both clauses against held-out inputs. A small classifier learns English phrases that mark exclusions, such as “leave” or “do not”. During review, the expert sets those clauses aside before scoring the request. Unfamiliar wording can still lead to mistakes.
+
+The three strategies are the text refit, scope experts and cautious scope experts. Both expert strategies use the learned routing limits. An expert strategy needs both matched requests and at least one additional scope pair in the final fit to qualify. The text refit can still qualify on its own.
+
+The report shows the additional pair count for the final fit and, under **Training label pairs**, for each expert. These counts are separate from the matched pairs. Generated prompts and extracted clauses stay out of the report. Model weights can still contain training terms.
+
+See the [CLI Assistant scope study](../examples/inference/docs-assistant/scope-loop/) for comparisons with and without the extra training.
+
 ## Bottleneck analysis
 
 When initial training is blocked or no strategy qualifies, open **Compare training data and features**. Yoomi runs four additional diagnostic fits per development fold. It splits each training fold into complementary halves by label, then compares a word classifier on each half and the full fold. A fourth fit adds character trigrams and word pairs to the full fold. All four predict the same held-out cases. Independent validation prompts and labels stay outside these probes.

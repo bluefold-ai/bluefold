@@ -19,7 +19,13 @@ from .generalization import contrasts, cross_validate
 from .research_planner import plan
 
 
-def _expert_strategies(gaps, intent, routing):
+def _expert_strategies(gaps, intent, routing, scope):
+    if scope:
+        return {
+            arch.TEXT: arch.DESKTOP[arch.TEXT],
+            "Scope experts": (*arch.DESKTOP[arch.TEXT], "scope"),
+            "Cautious scope experts": (*arch.DESKTOP[arch.TEXT], "scope_strict"),
+        }
     if routing:
         return {
             arch.TEXT: arch.DESKTOP[arch.TEXT],
@@ -202,7 +208,7 @@ def _changes(review, reasons):
     )
 
 
-def _gap_summary(pair, routing):
+def _gap_summary(pair, routing, scope):
     # Never export generated prompts, source records or individual replay events.
     entry = dict(
         labels=pair["labels"],
@@ -217,11 +223,13 @@ def _gap_summary(pair, routing):
             remembered=pair["remembered"],
             evidence={k: pair["evidence"][k] for k in ("fixes", "losses", "reviews")},
         )
+    if scope:
+        entry["scopePairs"] = len(pair["scopeExamples"]) // 2
     return entry
 
 
 def _expert_summary(
-    names, correct, routes, rows, pairs, chosen, gaps, decisions, routing
+    names, correct, routes, rows, pairs, chosen, gaps, decisions, routing, scope
 ):
     comparisons = []
     for name in names:
@@ -245,12 +253,14 @@ def _expert_summary(
         selected=chosen if chosen in routes else None,
     )
     if gaps:
-        summary["pairs"] = [_gap_summary(p, routing) for p in pairs]
+        summary["pairs"] = [_gap_summary(p, routing, scope) for p in pairs]
         summary["generated"] = sum(p["generated"] for p in summary["pairs"])
         if decisions:
             summary["matchedPairs"] = summary["generated"] // 2
         if routing:
             summary["rememberedPairs"] = sum(p["remembered"] for p in pairs)
+        if scope:
+            summary["scopePairs"] = sum(p["scopePairs"] for p in summary["pairs"])
     return summary
 
 
@@ -289,6 +299,7 @@ def train(
     gaps=False,
     intent=False,
     routing=False,
+    scope=False,
 ):
     if (
         type(research) is not bool
@@ -302,6 +313,8 @@ def train(
         raise Problem(
             "Choose 1–8 strategies, a positive accuracy up to 100% and a latency limit up to 60,000 ms."
         )
+    if type(scope) is not bool or (scope and routing is not True):
+        raise Problem("Enable routing limits for experts to distinguish what to keep.")
     if type(routing) is not bool or (routing and intent is not True):
         raise Problem("Enable current-request experts to learn routing limits.")
     if type(intent) is not bool or (intent and gaps is not True):
@@ -311,7 +324,9 @@ def train(
     if type(gaps) is not bool or (gaps and experts is not True):
         raise Problem("Enable pair experts to fill expert gaps.")
     methods = (
-        _expert_strategies(gaps, intent, routing) if experts is True else arch.DESKTOP
+        _expert_strategies(gaps, intent, routing, scope)
+        if experts is True
+        else arch.DESKTOP
     )
     if type(experts) is not bool or (
         experts
@@ -380,8 +395,13 @@ def train(
             discover = programs.discover_intents
             home_stream.progress("Matching requests that share the same background")
         if routing:
-            discover = partial(programs.discover_routes, project=project)
+            discover = partial(
+                programs.discover_scopes if scope else programs.discover_routes,
+                project=project,
+            )
             home_stream.progress("Learning routing limits from earlier training groups")
+        if scope:
+            home_stream.progress("Pairing requests that swap what to change and keep")
         if gaps:
             reserved = {key(q) for q in by_prompt} | {
                 key(r["prompt"]) for r in fresh.values()
@@ -395,7 +415,7 @@ def train(
                 if gaps and any(
                     key(item["prompt"]) in reserved
                     for p in plan
-                    for item in p["examples"]
+                    for item in (*p["examples"], *p.get("scopeExamples", ()))
                 ):
                     raise Problem("Generated expert examples overlap recorded inputs.")
                 if intent:
@@ -409,6 +429,15 @@ def train(
                     ):
                         raise Problem(
                             "Generated intent clauses overlap held-out inputs."
+                        )
+                    if scope and any(
+                        key(item[field]) in held
+                        for p in plan
+                        for item in p["scopeExamples"]
+                        for field in ("target", "protected")
+                    ):
+                        raise Problem(
+                            "Generated scope clauses overlap held-out inputs."
                         )
                 plans[split] = plan
             return plans[split]
@@ -533,6 +562,7 @@ def train(
             and (name not in routes or bool(routes[name]))
             and (not experts or name not in controls or bool(candidate["experts"]))
             and (not intent or name not in controls or candidate["extra"] > 0)
+            and (not scope or name not in controls or candidate["scopeExtra"] > 0)
             and not score["regressed"]
             and score["fixed"]
             and max(score["meanMs"], score["p95Ms"]) <= max_ms
@@ -549,6 +579,7 @@ def train(
             gaps,
             decisions,
             routing,
+            scope,
         )
     if architectures:
         details["architectureStudy"] = dict(

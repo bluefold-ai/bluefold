@@ -1,0 +1,335 @@
+{
+  "experts": [
+    {
+      "labels": [
+        "curves",
+        "log"
+      ],
+      "mistakes": 5,
+      "support": [
+        100,
+        94
+      ],
+      "cues": 256
+    },
+    {
+      "labels": [
+        "pack",
+        "tools"
+      ],
+      "mistakes": 3,
+      "support": [
+        112,
+        94
+      ],
+      "cues": 256
+    },
+    {
+      "labels": [
+        "stop",
+        "tasks"
+      ],
+      "mistakes": 7,
+      "support": [
+        100,
+        112
+      ],
+      "cues": 256
+    },
+    {
+      "labels": [
+        "ask",
+        "tokens"
+      ],
+      "mistakes": 2,
+      "support": [
+        94,
+        100
+      ],
+      "cues": 256
+    },
+    {
+      "labels": [
+        "models",
+        "tasks"
+      ],
+      "mistakes": 5,
+      "support": [
+        118,
+        112
+      ],
+      "cues": 256
+    },
+    {
+      "labels": [
+        "set-test",
+        "watch"
+      ],
+      "mistakes": 2,
+      "support": [
+        94,
+        94
+      ],
+      "cues": 256
+    },
+    {
+      "labels": [
+        "check",
+        "new"
+      ],
+      "mistakes": 1,
+      "support": [
+        100,
+        76
+      ],
+      "cues": 256
+    },
+    {
+      "labels": [
+        "merge",
+        "pack"
+      ],
+      "mistakes": 1,
+      "support": [
+        100,
+        112
+      ],
+      "cues": 256
+    },
+    {
+      "labels": [
+        "tasks",
+        "watch"
+      ],
+      "mistakes": 1,
+      "support": [
+        112,
+        94
+      ],
+      "cues": 256
+    },
+    {
+      "labels": [
+        "check",
+        "split"
+      ],
+      "mistakes": 4,
+      "support": [
+        100,
+        100
+      ],
+      "cues": 256
+    },
+    {
+      "labels": [
+        "limit",
+        "stop"
+      ],
+      "mistakes": 3,
+      "support": [
+        82,
+        100
+      ],
+      "cues": 256
+    },
+    {
+      "labels": [
+        "run",
+        "watch"
+      ],
+      "mistakes": 3,
+      "support": [
+        82,
+        94
+      ],
+      "cues": 256
+    },
+    {
+      "labels": [
+        "models",
+        "sample"
+      ],
+      "mistakes": 2,
+      "support": [
+        118,
+        94
+      ],
+      "cues": 256
+    },
+    {
+      "labels": [
+        "new",
+        "run"
+      ],
+      "mistakes": 3,
+      "support": [
+        76,
+        82
+      ],
+      "cues": 256
+    },
+    {
+      "labels": [
+        "ask",
+        "models"
+      ],
+      "mistakes": 2,
+      "support": [
+        94,
+        118
+      ],
+      "cues": 256
+    },
+    {
+      "labels": [
+        "merge",
+        "serve"
+      ],
+      "mistakes": 2,
+      "support": [
+        100,
+        76
+      ],
+      "cues": 256
+    },
+    {
+      "labels": [
+        "stop",
+        "watch"
+      ],
+      "mistakes": 2,
+      "support": [
+        100,
+        94
+      ],
+      "cues": 256
+    }
+  ],
+  "expertBytes": 72857,
+  "review": {
+    "routed": [
+      "SCOPE-023",
+      "SCOPE-039"
+    ],
+    "changed": [],
+    "fixed": [],
+    "regressed": []
+  },
+  "samePrimary": true,
+  "cases": [
+    {
+      "id": "SCOPE-004",
+      "expected": "ask",
+      "first": "models",
+      "second": "ask",
+      "gap": 0.37945,
+      "hasExpert": true,
+      "routed": false,
+      "answer": "models"
+    },
+    {
+      "id": "SCOPE-023",
+      "expected": "stop",
+      "first": "stop",
+      "second": "watch",
+      "gap": 0.12731,
+      "hasExpert": true,
+      "routed": true,
+      "answer": "stop"
+    },
+    {
+      "id": "SCOPE-027",
+      "expected": "watch",
+      "first": "tasks",
+      "second": "run",
+      "gap": 0.09903,
+      "hasExpert": false,
+      "routed": false,
+      "answer": "tasks"
+    },
+    {
+      "id": "SCOPE-035",
+      "expected": "tasks",
+      "first": "stop",
+      "second": "tasks",
+      "gap": 0.35605,
+      "hasExpert": true,
+      "routed": false,
+      "answer": "stop"
+    },
+    {
+      "id": "SCOPE-039",
+      "expected": "tasks",
+      "first": "tasks",
+      "second": "models",
+      "gap": 0.57695,
+      "hasExpert": true,
+      "routed": true,
+      "answer": "tasks"
+    },
+    {
+      "id": "SCOPE-072",
+      "expected": "limit",
+      "first": "tools",
+      "second": "limit",
+      "gap": 0.25347,
+      "hasExpert": false,
+      "routed": false,
+      "answer": "tools"
+    },
+    {
+      "id": "SCOPE-075",
+      "expected": "new",
+      "first": "set-test",
+      "second": "new",
+      "gap": 0.09366,
+      "hasExpert": false,
+      "routed": false,
+      "answer": "set-test"
+    },
+    {
+      "id": "SCOPE-104",
+      "expected": "open",
+      "first": "tools",
+      "second": "open",
+      "gap": 0.14166,
+      "hasExpert": false,
+      "routed": false,
+      "answer": "tools"
+    }
+  ],
+  "routedTiming": {
+    "before": {
+      "meanMs": 0.0058,
+      "p95Ms": 0.0075,
+      "totalsMs": [
+        0.013,
+        0.012,
+        0.012,
+        0.011,
+        0.011,
+        0.011,
+        0.011,
+        0.011,
+        0.011,
+        0.011
+      ]
+    },
+    "after": {
+      "meanMs": 0.0121,
+      "p95Ms": 0.0152,
+      "totalsMs": [
+        0.041,
+        0.025,
+        0.022,
+        0.022,
+        0.022,
+        0.022,
+        0.022,
+        0.022,
+        0.022,
+        0.022
+      ]
+    }
+  }
+}

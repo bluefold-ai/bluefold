@@ -1,0 +1,541 @@
+{
+  "sha256": "746c42d002bbc0315e17ce797766d25216ac73139b6ba9669d196e7c3ce5c0f3",
+  "general": {
+    "additional": [
+      {
+        "id": "SCOPE-004",
+        "first": "models",
+        "second": "ask",
+        "reason": "override",
+        "answer": "ask"
+      },
+      {
+        "id": "SCOPE-010",
+        "first": "log",
+        "second": "curves",
+        "reason": "weak_vote",
+        "answer": "log"
+      },
+      {
+        "id": "SCOPE-015",
+        "first": "curves",
+        "second": "log",
+        "reason": "agree",
+        "answer": "curves"
+      },
+      {
+        "id": "SCOPE-018",
+        "first": "run",
+        "second": "watch",
+        "reason": "agree",
+        "answer": "run"
+      },
+      {
+        "id": "SCOPE-022",
+        "first": "watch",
+        "second": "tasks",
+        "reason": "weak_vote",
+        "answer": "watch"
+      },
+      {
+        "id": "SCOPE-028",
+        "first": "split",
+        "second": "check",
+        "reason": "agree",
+        "answer": "split"
+      },
+      {
+        "id": "SCOPE-035",
+        "first": "stop",
+        "second": "tasks",
+        "reason": "insufficient_cues",
+        "answer": "stop"
+      },
+      {
+        "id": "SCOPE-042",
+        "first": "run",
+        "second": "new",
+        "reason": "agree",
+        "answer": "run"
+      },
+      {
+        "id": "SCOPE-052",
+        "first": "new",
+        "second": "check",
+        "reason": "agree",
+        "answer": "new"
+      },
+      {
+        "id": "SCOPE-053",
+        "first": "pack",
+        "second": "tools",
+        "reason": "agree",
+        "answer": "pack"
+      },
+      {
+        "id": "SCOPE-061",
+        "first": "curves",
+        "second": "log",
+        "reason": "agree",
+        "answer": "curves"
+      },
+      {
+        "id": "SCOPE-071",
+        "first": "tasks",
+        "second": "watch",
+        "reason": "weak_vote",
+        "answer": "tasks"
+      },
+      {
+        "id": "SCOPE-074",
+        "first": "tokens",
+        "second": "ask",
+        "reason": "agree",
+        "answer": "tokens"
+      },
+      {
+        "id": "SCOPE-076",
+        "first": "ask",
+        "second": "models",
+        "reason": "agree",
+        "answer": "ask"
+      },
+      {
+        "id": "SCOPE-077",
+        "first": "merge",
+        "second": "serve",
+        "reason": "agree",
+        "answer": "merge"
+      },
+      {
+        "id": "SCOPE-078",
+        "first": "check",
+        "second": "new",
+        "reason": "agree",
+        "answer": "check"
+      },
+      {
+        "id": "SCOPE-080",
+        "first": "pack",
+        "second": "tools",
+        "reason": "agree",
+        "answer": "pack"
+      },
+      {
+        "id": "SCOPE-087",
+        "first": "models",
+        "second": "tasks",
+        "reason": "agree",
+        "answer": "models"
+      },
+      {
+        "id": "SCOPE-088",
+        "first": "stop",
+        "second": "watch",
+        "reason": "unclear_request",
+        "answer": "stop"
+      },
+      {
+        "id": "SCOPE-105",
+        "first": "stop",
+        "second": "tasks",
+        "reason": "agree",
+        "answer": "stop"
+      },
+      {
+        "id": "SCOPE-119",
+        "first": "split",
+        "second": "check",
+        "reason": "agree",
+        "answer": "split"
+      }
+    ],
+    "correctRunnerUp": [
+      "SCOPE-004",
+      "SCOPE-035"
+    ],
+    "fixed": [
+      "SCOPE-004"
+    ],
+    "regressed": []
+  },
+  "challenge": {
+    "additional": [
+      {
+        "id": "OBJECT-009",
+        "first": "ask",
+        "second": "tokens",
+        "reason": "agree",
+        "answer": "ask"
+      },
+      {
+        "id": "OBJECT-014",
+        "first": "split",
+        "second": "check",
+        "reason": "agree",
+        "answer": "split"
+      },
+      {
+        "id": "OBJECT-015",
+        "first": "split",
+        "second": "check",
+        "reason": "agree",
+        "answer": "split"
+      },
+      {
+        "id": "OBJECT-016",
+        "first": "check",
+        "second": "split",
+        "reason": "agree",
+        "answer": "check"
+      },
+      {
+        "id": "OBJECT-017",
+        "first": "check",
+        "second": "split",
+        "reason": "agree",
+        "answer": "check"
+      },
+      {
+        "id": "OBJECT-019",
+        "first": "split",
+        "second": "check",
+        "reason": "agree",
+        "answer": "split"
+      },
+      {
+        "id": "OBJECT-022",
+        "first": "split",
+        "second": "check",
+        "reason": "agree",
+        "answer": "split"
+      },
+      {
+        "id": "OBJECT-026",
+        "first": "sample",
+        "second": "models",
+        "reason": "weak_vote",
+        "answer": "sample"
+      },
+      {
+        "id": "OBJECT-027",
+        "first": "models",
+        "second": "sample",
+        "reason": "override",
+        "answer": "sample"
+      },
+      {
+        "id": "OBJECT-028",
+        "first": "models",
+        "second": "sample",
+        "reason": "agree",
+        "answer": "models"
+      },
+      {
+        "id": "OBJECT-029",
+        "first": "sample",
+        "second": "models",
+        "reason": "override",
+        "answer": "models"
+      },
+      {
+        "id": "OBJECT-032",
+        "first": "models",
+        "second": "sample",
+        "reason": "agree",
+        "answer": "models"
+      },
+      {
+        "id": "OBJECT-033",
+        "first": "models",
+        "second": "sample",
+        "reason": "agree",
+        "answer": "models"
+      },
+      {
+        "id": "OBJECT-036",
+        "first": "models",
+        "second": "sample",
+        "reason": "weak_vote",
+        "answer": "models"
+      },
+      {
+        "id": "OBJECT-042",
+        "first": "tasks",
+        "second": "watch",
+        "reason": "insufficient_cues",
+        "answer": "tasks"
+      },
+      {
+        "id": "OBJECT-053",
+        "first": "log",
+        "second": "curves",
+        "reason": "override",
+        "answer": "curves"
+      },
+      {
+        "id": "OBJECT-054",
+        "first": "log",
+        "second": "curves",
+        "reason": "agree",
+        "answer": "log"
+      },
+      {
+        "id": "OBJECT-058",
+        "first": "log",
+        "second": "curves",
+        "reason": "weak_vote",
+        "answer": "log"
+      },
+      {
+        "id": "OBJECT-060",
+        "first": "curves",
+        "second": "log",
+        "reason": "weak_vote",
+        "answer": "curves"
+      },
+      {
+        "id": "OBJECT-062",
+        "first": "pack",
+        "second": "tools",
+        "reason": "override",
+        "answer": "tools"
+      },
+      {
+        "id": "OBJECT-063",
+        "first": "tools",
+        "second": "pack",
+        "reason": "agree",
+        "answer": "tools"
+      },
+      {
+        "id": "OBJECT-065",
+        "first": "pack",
+        "second": "tools",
+        "reason": "agree",
+        "answer": "pack"
+      },
+      {
+        "id": "OBJECT-066",
+        "first": "pack",
+        "second": "tools",
+        "reason": "agree",
+        "answer": "pack"
+      },
+      {
+        "id": "OBJECT-067",
+        "first": "tools",
+        "second": "pack",
+        "reason": "agree",
+        "answer": "tools"
+      },
+      {
+        "id": "OBJECT-068",
+        "first": "pack",
+        "second": "tools",
+        "reason": "agree",
+        "answer": "pack"
+      },
+      {
+        "id": "OBJECT-069",
+        "first": "pack",
+        "second": "tools",
+        "reason": "agree",
+        "answer": "pack"
+      },
+      {
+        "id": "OBJECT-070",
+        "first": "pack",
+        "second": "tools",
+        "reason": "override",
+        "answer": "tools"
+      },
+      {
+        "id": "OBJECT-071",
+        "first": "pack",
+        "second": "tools",
+        "reason": "weak_vote",
+        "answer": "pack"
+      },
+      {
+        "id": "OBJECT-072",
+        "first": "pack",
+        "second": "tools",
+        "reason": "weak_vote",
+        "answer": "pack"
+      },
+      {
+        "id": "OBJECT-073",
+        "first": "merge",
+        "second": "pack",
+        "reason": "agree",
+        "answer": "merge"
+      },
+      {
+        "id": "OBJECT-074",
+        "first": "pack",
+        "second": "merge",
+        "reason": "weak_vote",
+        "answer": "pack"
+      },
+      {
+        "id": "OBJECT-075",
+        "first": "pack",
+        "second": "merge",
+        "reason": "agree",
+        "answer": "pack"
+      },
+      {
+        "id": "OBJECT-076",
+        "first": "merge",
+        "second": "pack",
+        "reason": "agree",
+        "answer": "merge"
+      },
+      {
+        "id": "OBJECT-077",
+        "first": "pack",
+        "second": "merge",
+        "reason": "override",
+        "answer": "merge"
+      },
+      {
+        "id": "OBJECT-078",
+        "first": "pack",
+        "second": "merge",
+        "reason": "agree",
+        "answer": "pack"
+      },
+      {
+        "id": "OBJECT-079",
+        "first": "pack",
+        "second": "merge",
+        "reason": "agree",
+        "answer": "pack"
+      },
+      {
+        "id": "OBJECT-080",
+        "first": "merge",
+        "second": "pack",
+        "reason": "agree",
+        "answer": "merge"
+      },
+      {
+        "id": "OBJECT-081",
+        "first": "merge",
+        "second": "pack",
+        "reason": "agree",
+        "answer": "merge"
+      },
+      {
+        "id": "OBJECT-083",
+        "first": "pack",
+        "second": "merge",
+        "reason": "agree",
+        "answer": "pack"
+      },
+      {
+        "id": "OBJECT-085",
+        "first": "set-test",
+        "second": "watch",
+        "reason": "agree",
+        "answer": "set-test"
+      },
+      {
+        "id": "OBJECT-086",
+        "first": "watch",
+        "second": "set-test",
+        "reason": "agree",
+        "answer": "watch"
+      },
+      {
+        "id": "OBJECT-088",
+        "first": "set-test",
+        "second": "watch",
+        "reason": "agree",
+        "answer": "set-test"
+      },
+      {
+        "id": "OBJECT-089",
+        "first": "set-test",
+        "second": "watch",
+        "reason": "agree",
+        "answer": "set-test"
+      },
+      {
+        "id": "OBJECT-097",
+        "first": "stop",
+        "second": "tasks",
+        "reason": "agree",
+        "answer": "stop"
+      },
+      {
+        "id": "OBJECT-098",
+        "first": "stop",
+        "second": "tasks",
+        "reason": "agree",
+        "answer": "stop"
+      },
+      {
+        "id": "OBJECT-099",
+        "first": "stop",
+        "second": "tasks",
+        "reason": "override",
+        "answer": "tasks"
+      },
+      {
+        "id": "OBJECT-100",
+        "first": "stop",
+        "second": "tasks",
+        "reason": "agree",
+        "answer": "stop"
+      },
+      {
+        "id": "OBJECT-102",
+        "first": "stop",
+        "second": "tasks",
+        "reason": "agree",
+        "answer": "stop"
+      },
+      {
+        "id": "OBJECT-107",
+        "first": "tasks",
+        "second": "stop",
+        "reason": "agree",
+        "answer": "tasks"
+      },
+      {
+        "id": "OBJECT-108",
+        "first": "tasks",
+        "second": "stop",
+        "reason": "override",
+        "answer": "stop"
+      }
+    ],
+    "correctRunnerUp": [
+      "OBJECT-027",
+      "OBJECT-029",
+      "OBJECT-053",
+      "OBJECT-062",
+      "OBJECT-066",
+      "OBJECT-070",
+      "OBJECT-071",
+      "OBJECT-077",
+      "OBJECT-098",
+      "OBJECT-099",
+      "OBJECT-102",
+      "OBJECT-108"
+    ],
+    "fixed": [
+      "OBJECT-027",
+      "OBJECT-029",
+      "OBJECT-053",
+      "OBJECT-062",
+      "OBJECT-070",
+      "OBJECT-077",
+      "OBJECT-099",
+      "OBJECT-108"
+    ],
+    "regressed": []
+  }
+}

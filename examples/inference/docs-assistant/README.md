@@ -16,6 +16,8 @@
 
 [Learning when each expert should step in](routing-loop/) restored two specialists and tested a different score gap for each command pair. The model matched fixed routing at 117/120 general and 98/108 targeted requests. It corrected one more answer and lost one, so Yoomi blocked the change.
 
+[Learning what to leave alone](scope-loop/) recovered three more targeted answers than the same experts without the new training. It scored 81/108 on requests about competing actions and 114/120 on general requests. Both sets met the 25 µs prediction budget. Lost passes against the previous reference blocked adoption.
+
 A developer asks how to export metrics to TensorBoard. Yoomi's command for this is `curves`. Our small language model suggested `log` in both trials. The cached version returned its first token sooner, and the same mistake survived.
 
 We used [Qwen2.5-0.5B-Instruct 4-bit](https://huggingface.co/mlx-community/Qwen2.5-0.5B-Instruct-4bit/tree/a5339a4131f135d0fdc6a5c8b5bbed2753bbe0f3) on one Apple M4 Pro to answer [12 questions](questions.json) about the [actual Yoomi CLI](help.txt). The model chose a single subcommand. The benchmark never executed a generated command.

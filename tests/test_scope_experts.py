@@ -153,3 +153,56 @@ def test_compile_rejects_corrupt_scope_roles(training, bad):
     assert "leave" in model["roles"]
     with pytest.raises(Problem):
         programs.compile_model(dict(model, roles=bad))
+
+
+@pytest.mark.parametrize(
+    "text,requested,excluded",
+    [
+        (
+            "Leave the receipt and invoice alone and cancel my order.",
+            "cancel my order",
+            "leave the receipt and invoice alone",
+        ),
+        (
+            "Please cancel my order but do not print my receipt.",
+            "please cancel my order",
+            "do not print my receipt",
+        ),
+        (
+            "Don’t print my receipt. Please cancel my order.",
+            "please cancel my order",
+            "don't print my receipt",
+        ),
+        (
+            "How can I cancel my order without printing a receipt?",
+            "how can i cancel my order",
+            "without printing a receipt",
+        ),
+        (
+            "Keep the receipt unchanged, then cancel my order.",
+            "cancel my order",
+            "keep the receipt unchanged",
+        ),
+    ],
+)
+def test_protected_clause_stays_together(training, text, requested, excluded):
+    from yoomi import scope_experts
+
+    pairs, plan = training
+    model = programs.fit(pairs, (*BASE, "scope"), expert_plan=plan)
+    separate = scope_experts.compile_roles(model)
+    assert separate(text.casefold()) == (requested, [excluded])
+
+
+def test_protected_only_request_abstains_and_unmarked_text_round_trips(training):
+    from yoomi import scope_experts
+
+    pairs, plan = training
+    model = programs.fit(pairs, (*BASE, "scope"), expert_plan=plan)
+    separate = scope_experts.compile_roles(model)
+    assert separate("don't cancel my order") == ("", ["don't cancel my order"])
+    for text in (
+        "please print my receipt",
+        "print not only the receipt but also the invoice",
+    ):
+        assert separate(text) == (text, ())
