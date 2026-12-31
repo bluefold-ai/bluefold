@@ -80,17 +80,17 @@ Yoomi changes one setting at a time. Use the local planner, Codex or Claude Code
 
 ## Download the desktop app
 
-In Yoomi 0.2.12, open [Regression → Auto improve](docs/desktop-classifier.md) to test corrections or train a classifier for short-label answers. Or open [Ask Yoomi](docs/desktop.md#ask-yoomi) on [Home](site/assets/dark/workbench.png) to explore a training run or benchmark. Offline examples need no GPU or account.
+In Yoomi 0.2.13, open [Regression → Auto improve](docs/desktop-classifier.md) to test corrections or train a classifier for short-label answers. Or open [Ask Yoomi](docs/desktop.md#ask-yoomi) on [Home](site/assets/dark/workbench.png) to explore a training run or benchmark. Offline examples need no GPU or account.
 
 **Moving from Yoomi 0.2.5 or Bluefold?** Install the full app manually once. Earlier builds check the old repository for updates. Keep your existing projects and settings. [Upgrade instructions](docs/desktop.md#updating-yoomi)
 
 | Platform | Installer |
 | --- | --- |
-| macOS | [Apple silicon](https://github.com/yoomi-labs/yoomi/releases/download/v0.2.12/Yoomi-0.2.12-mac-arm64.dmg) · [Intel](https://github.com/yoomi-labs/yoomi/releases/download/v0.2.12/Yoomi-0.2.12-mac-x64.dmg) |
-| Windows x64 | [Installer](https://github.com/yoomi-labs/yoomi/releases/download/v0.2.12/Yoomi-0.2.12-win-x64.exe) |
-| Linux x64 | [AppImage](https://github.com/yoomi-labs/yoomi/releases/download/v0.2.12/Yoomi-0.2.12-linux-x64.AppImage) · [Debian / Ubuntu](https://github.com/yoomi-labs/yoomi/releases/download/v0.2.12/Yoomi-0.2.12-linux-x64.deb) |
+| macOS | [Apple silicon](https://github.com/yoomi-labs/yoomi/releases/download/v0.2.13/Yoomi-0.2.13-mac-arm64.dmg) · [Intel](https://github.com/yoomi-labs/yoomi/releases/download/v0.2.13/Yoomi-0.2.13-mac-x64.dmg) |
+| Windows x64 | [Installer](https://github.com/yoomi-labs/yoomi/releases/download/v0.2.13/Yoomi-0.2.13-win-x64.exe) |
+| Linux x64 | [AppImage](https://github.com/yoomi-labs/yoomi/releases/download/v0.2.13/Yoomi-0.2.13-linux-x64.AppImage) · [Debian / Ubuntu](https://github.com/yoomi-labs/yoomi/releases/download/v0.2.13/Yoomi-0.2.13-linux-x64.deb) |
 
-[Desktop setup](docs/desktop.md) · [In-app updates](docs/desktop.md#updating-yoomi) · [Python wheel](https://github.com/yoomi-labs/yoomi/releases/download/v0.2.12/yoomi-0.2.12-py3-none-any.whl) · [Installer checksums](https://github.com/yoomi-labs/yoomi/releases/download/v0.2.12/SHA256SUMS) · [Release notes](https://github.com/yoomi-labs/yoomi/releases/tag/v0.2.12)
+[Desktop setup](docs/desktop.md) · [In-app updates](docs/desktop.md#updating-yoomi) · [Python wheel](https://github.com/yoomi-labs/yoomi/releases/download/v0.2.13/yoomi-0.2.13-py3-none-any.whl) · [Installer checksums](https://github.com/yoomi-labs/yoomi/releases/download/v0.2.13/SHA256SUMS) · [Release notes](https://github.com/yoomi-labs/yoomi/releases/tag/v0.2.13)
 
 The macOS app has an ad hoc signature and lacks notarization. The Windows installer is unsigned. See [installation and update instructions](docs/desktop.md#updating-yoomi) or use the [CLI](#command-line).
 
@@ -255,7 +255,7 @@ uv run yoomi
 To install the released CLI separately, use the [migration instructions](docs/desktop.md#command-line) if you have an older CLI installed.
 
 ```sh
-uv tool install https://github.com/yoomi-labs/yoomi/releases/download/v0.2.12/yoomi-0.2.12-py3-none-any.whl
+uv tool install https://github.com/yoomi-labs/yoomi/releases/download/v0.2.13/yoomi-0.2.13-py3-none-any.whl
 yoomi
 ```
 

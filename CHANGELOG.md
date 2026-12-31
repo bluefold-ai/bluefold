@@ -1,5 +1,17 @@
 # Changes
 
+## 0.2.13
+
+**Hear about new versions within the hour.** Automatic checks used to wait a full day after every check, even one you started yourself or one that failed offline. New releases could go unnoticed.
+
+- **Catch up sooner.** With automatic checks on, Yoomi looks for a new version shortly after each launch, about every hour while open and after your computer wakes. If GitHub can’t be reached, it tries again after two minutes.
+- **See when Yoomi last checked.** **Settings → Updates** shows the last successful check and tells you when GitHub is out of reach.
+- **Have updates ready to install.** Turn on **Download app updates automatically** to fetch [application updates](docs/desktop.md#automatic-checks) of a few megabytes in the background. This is off by default. You still choose when to restart.
+
+**This release needs the full desktop installer once.** On Yoomi 0.2.6 or later, save your work, stop local training and open **Settings → Updates**. Choose **Download**, open the installer and finish the steps in your operating system. On 0.2.5 or Bluefold, quit the app and [install Yoomi manually once](docs/desktop.md#updating-yoomi). Keep your project folders.
+
+The macOS app is ad hoc signed and has no Apple notarization. The Windows installer is unsigned.
+
 ## 0.2.12
 
 **Check whether a change meets your goal on fresh cases before you adopt it.** See which answers improved, which regressed and whether the change stayed within your limits.
