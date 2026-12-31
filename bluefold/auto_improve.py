@@ -198,7 +198,16 @@ def score(rows, policy):
     )
 
 
-def optimize(project, baseline, *, goal=100, trials=8, validation=None, stamp=None):
+def optimize(
+    project,
+    baseline,
+    *,
+    goal=100,
+    trials=8,
+    validation=None,
+    stamp=None,
+    prepare_only=False,
+):
     if (
         type(goal) not in (int, float)
         or not 0 < goal <= 100
@@ -227,6 +236,14 @@ def optimize(project, baseline, *, goal=100, trials=8, validation=None, stamp=No
                 reason=str(exc),
             )
         policy = dict(schema=1, rules=[])
+        if prepare_only:
+            return dict(
+                baseline=baseline,
+                stamp=traces.suite_stamp(rows),
+                diagnosis=groups,
+                decision="prepared",
+                policy=policy,
+            )
         start = current = score(rows, policy)
         history = []
 

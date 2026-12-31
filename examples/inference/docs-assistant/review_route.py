@@ -201,14 +201,14 @@ def fit(spec, folder=None):
     return params
 
 
-def respond(spec, params, runtime):
+def respond(spec, params, runtime, *, threshold=0.4, style="task"):
     lex = prior.lookup(params)
 
     def predict(q):
         lexical_scores = lex(q)
-        if old.gap(lexical_scores[None, :])[0] >= 0.4:
+        if old.gap(lexical_scores[None, :])[0] >= threshold:
             return h.LABELS[lexical_scores.argmax()], 0
-        x = h.features(runtime, "task", [q])
+        x = h.features(runtime, style, [q])
 
         def vote(k):
             return old.evaluate(

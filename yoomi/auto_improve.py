@@ -5,13 +5,13 @@ from statistics import fmean
 from time import perf_counter_ns
 
 from bluefold import regression_gate, traces
-from bluefold.auto_improve import LABEL, key
+from bluefold.auto_improve import LABEL, key, optimize
 from bluefold.auto_improve import compiler as compile_policy
 from bluefold.engine import Problem
 from yoomi import api
 
 
-def _measure(predict, policy, rows, rounds):
+def _measure(predict, policy, rows, rounds, candidate=None, selected=None):
     replies = {}
     elapsed = {"before": [], "after": []}
     # Prime both paths. No expected answer, ID or history enters predict().
@@ -20,8 +20,9 @@ def _measure(predict, policy, rows, rounds):
             q = row["prompt"]
             for arm in reversed(elapsed) if (i + j) % 2 else elapsed:
                 start = perf_counter_ns()
-                raw = predict(q)
-                answer = policy(q, raw) if arm == "after" else raw
+                independent = arm == "after" and candidate is not None
+                raw = candidate(q) if independent else predict(q)
+                answer = policy(q, raw) if arm == "after" and not independent else raw
                 ms = (perf_counter_ns() - start) / 1e6
                 if (
                     not isinstance(raw, str)
@@ -37,9 +38,12 @@ def _measure(predict, policy, rows, rounds):
                     raise Problem(
                         "A response changed across repeats. Check repeatability first."
                     )
-                if raw != replies.setdefault(("raw", j), raw) or raw.strip() != row.get(
-                    "response", raw.strip()
-                ):
+                if independent:
+                    if selected is not None and raw.strip() != selected[row["id"]]:
+                        raise Problem("Selected strategy changed during verification.")
+                elif raw != replies.setdefault(
+                    ("raw", j), raw
+                ) or raw.strip() != row.get("response", raw.strip()):
                     raise Problem(
                         "Baseline changed. Record the current agent before optimizing."
                     )
@@ -94,10 +98,15 @@ def run(
     rounds=5,
     prefix="auto",
     max_slowdown_pct=5,
+    strategies=None,
+    first_pass=None,
 ):
     """Optimize a recorded version and verify a frozen policy on disjoint inputs.
 
-    Calls predict(prompt) twice per pass plus warmup. Use only for a local,
+    Optional strategies map families to named local builders. Each builder gets
+    passing (prompt, label) pairs and returns a predictor. first_pass supplies
+    an optional early-stage label. Selection calls each trial on all development
+    prompts. Verification calls both arms once per pass plus warmup. Use only for a local,
     repeatable agent without external effects. All four output versions are new.
     """
     if (
@@ -110,8 +119,12 @@ def run(
             "Choose 1–10 timing passes and a 0–100 percent slowdown allowance."
         )
     prefix = traces.field(prefix, 24, "a short experiment name")
-    plan = api.auto_improve_agent(project, baseline, goal, trials)
-    if plan["decision"] != "validate":
+    plan = optimize(
+        project, baseline, goal=goal, trials=trials, prepare_only=strategies is not None
+    )
+    if plan["decision"] == "unsupported" or (
+        strategies is None and plan["decision"] != "validate"
+    ):
         return plan
     process = compile_policy(plan["policy"])
     with traces.store(project) as db:
@@ -151,9 +164,26 @@ def run(
         seen.add(normalized)
         ids.add(item["id"])
         fresh.append(item)
+    candidate = selected = None
+    if strategies is not None:
+        from .strategies import select
+
+        report, candidate, selected = select(dev, strategies, first_pass, goal, trials)
+        plan = dict(
+            baseline=baseline,
+            stamp=plan["stamp"],
+            diagnosis=plan["diagnosis"],
+            goal=goal,
+            budget=trials,
+            **report,
+        )
+        if candidate is None:
+            return dict(**plan, decision="keep_baseline")
     live = {}
     for split, rows, n in (("dev", dev, 1), ("fresh", fresh, rounds)):
-        answers, timing = _measure(predict, process, rows, n)
+        answers, timing = _measure(
+            predict, process, rows, n, candidate, selected if split == "dev" else None
+        )
         if api.regression_suite(project, baseline)["stamp"] != plan["stamp"]:
             raise Problem("Baseline changed during live evaluation.")
         comparison = _compare(project, prefix + "-" + split, rows, answers, goal)

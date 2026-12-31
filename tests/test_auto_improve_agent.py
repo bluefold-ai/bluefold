@@ -167,3 +167,106 @@ def test_cli_study_without_mlx(place, monkeypatch):
     assert result["decision"] == recorded["decision"] == "blocked"
     assert result["validation"]["failed"] == recorded["live"]["fresh"]["remaining"]
     assert result["validation"]["correct"] == 69
+
+
+def test_strategy_priority_and_fresh_regression(place, tickets):
+    built = []
+
+    def builder(pairs):
+        built.append(pairs)
+        return lambda q: "schedule" if q == "Confirm departure" else "claims"
+
+    report = run(
+        place,
+        "main",
+        lambda q: next(
+            (t["response"] for t in tickets if t["prompt"] == q), "schedule"
+        ),
+        [dict(id="v", prompt="New flight", expected="schedule")],
+        strategies={
+            "prompt": {"unused": lambda _: pytest.fail("goal reached")},
+            "route": {"early": builder},
+        },
+        first_pass=lambda _: "claims",
+        rounds=1,
+    )
+    assert built == [tuple((t["prompt"], t["expected"]) for t in tickets[:-1])]
+    assert report["strategy"] == {"kind": "route", "name": "early"}
+    assert report["firstPassCorrectOnFailures"] == ["d"]
+    assert report["live"]["fresh"]["regressed"] == ["v"]
+    assert report["decision"] == "blocked"
+
+
+def test_strategy_budget_and_no_regressions(place, tickets):
+    report = run(
+        place,
+        "main",
+        lambda _: pytest.fail("no winner"),
+        [dict(id="v", prompt="New flight", expected="schedule")],
+        strategies={
+            "prompt": {"blind": lambda _: lambda q: "claims"},
+            "refit": {"later": lambda _: pytest.fail("over budget")},
+        },
+        trials=1,
+    )
+    assert report["stop"] == "budget" and report["decision"] == "keep_baseline"
+    assert report["history"][0]["lost"] == ["c"]
+
+
+def test_strategy_prefers_augmentation_when_sparse():
+    from yoomi.strategies import select
+
+    rows = [case("1", "Board train", "rail", "bus")]
+    strategies = {
+        "prompt": {"later": lambda _: pytest.fail("wrong order")},
+        "augment": {"more": lambda _: lambda q: "rail"},
+    }
+    report, _, _ = select(rows, strategies, None, 100, 1)
+    assert report["strategy"]["kind"] == "augment"
+    with pytest.raises(Problem, match="named"):
+        select(rows, {"route": {"broken": False}}, None, 100, 1)
+
+
+def test_strategy_detects_drift(place, tickets):
+    calls = []
+
+    def changing(q):
+        calls.append(q)
+        return "schedule" if len(calls) > 4 or q == "Confirm departure" else "claims"
+
+    with pytest.raises(Problem, match="Selected strategy changed"):
+        run(
+            place,
+            "main",
+            lambda q: next(t["response"] for t in tickets if t["prompt"] == q),
+            [dict(id="v", prompt="New flight", expected="schedule")],
+            strategies={"refit": {"unstable": lambda _: changing}},
+        )
+
+
+def test_cli_strategy_recording(monkeypatch):
+    monkeypatch.syspath_prepend(str(ROOT))
+    import strategy_run as study
+
+    from bluefold.auto_improve import key
+
+    rows, fresh, _ = study.inputs()
+    report = json.loads((study.DATA / "report.json").read_text())
+    answers = json.loads((study.DATA / "answers.json").read_text())
+    train, _ = study.review.dataset()
+    used = {key(q) for q, _ in train + study.review.contrast()}
+    used.update(key(r["prompt"]) for r in rows)
+    reserved = {key(r["prompt"]) for r in fresh}
+    assert len(rows) == 600 and len(reserved) == 72 and not used & reserved
+    assert (
+        sorted(r["id"] for r in rows if r["response"] != r["expected"])
+        == report["live"]["dev"]["fixed"]
+    )
+    assert report["strategy"]["name"] == "lexical-0"
+    assert report["decision"] == "blocked"
+    before, after = [
+        {r["id"] for r in fresh if answers[arm][r["id"]] != r["expected"]}
+        for arm in ("fresh-before", "fresh-after")
+    ]
+    assert sorted(before - after) == report["live"]["fresh"]["fixed"]
+    assert sorted(after - before) == report["live"]["fresh"]["regressed"]
