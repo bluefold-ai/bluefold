@@ -209,7 +209,7 @@ jobs:
           - area: evaluation
             suites: >-
               eval cycle efficiency harness optimization agent-run verification
-              reproduction automatic-diagnosis connect connect-app understand
+              reproduction automatic-diagnosis connect connect-app project-overview understand
           - area: workspaces
             suites: >-
               improve settings workspaces training-start training-workspace training-inputs post-training training-agent code team

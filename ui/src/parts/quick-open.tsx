@@ -33,6 +33,8 @@ function pages({ project, workspace, subject }: Context, windows: boolean) {
   add("Post-training home", Layers, "Fine-tune models and inspect training logs", "home", "training")
   add("Inference", Gauge, "Benchmark servers and compare results", "inference")
   add("Experiments", FlaskConical, "All workspaces", "experiments")
+  add("Import project", Upload, "Local folder, GitHub, SSH or running service", "overview", "import")
+  add("Project overview", Workflow, "Architecture and analysis", "overview")
   add("Explore an SFT example", Activity, "Post-training · Offline", "watch", "example", "sft")
   add("Explore an inference example", Gauge, "Inference · Offline", "benchmark", "example")
   add("Runs", Rows3, "Post-training", "runs")

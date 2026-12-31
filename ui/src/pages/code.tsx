@@ -152,9 +152,14 @@ function Workspace({ workspace, task, project, tabs, update, start, close }: {
   useEffect(() => {
     if (data && !folder) {
       if (task.setting && data.root === task.source && data.files.includes(task.setting.path)) select([task.setting.path])
+      if (task.previewFile && data.root === task.source && data.files.includes(task.previewFile)) {
+        // Inspect a single evidence file locally. Attaching it to an agent request remains a separate choice.
+        setSource(task.previewFile)
+        setPane("source")
+      }
       update({ folder: data })
     }
-  }, [data, folder, task.source, task.setting])
+  }, [data, folder, task.source, task.setting, task.previewFile])
   function reveal(next: typeof pane) { setPane(next); show(true) }
   function view(path: string) { setSource(path); reveal("source") }
   function toggle(path: string) {
@@ -359,7 +364,7 @@ export default function CodePage({ project, workspace, intent, session }: { proj
     if (session === last.current) return
     last.current = session
     const existing = [task, ...tasks].find(t => intent.plan ? t.plan?.id === intent.plan.id && t.plan.instruction === intent.plan.instruction :
-      !t.plan && intent.source && (t.folder?.root === intent.source || t.source === intent.source))
+      !t.plan && (!intent.previewFile || t.previewFile === intent.previewFile) && intent.source && (t.folder?.root === intent.source || t.source === intent.source))
     if (existing && !intent.setting) setCurrent(existing.id)
     else start({ source: task.folder?.root, ...intent })
   }, [session, intent, task, tasks])

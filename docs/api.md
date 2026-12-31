@@ -274,6 +274,11 @@ Projects and windows sharing one Yoomi home share a local inbox. Entries contain
 | --- | --- |
 | `platform()` | Operating system of the backend. Returns `macos`, `windows` or `linux` (including WSL 2) |
 | `projects()` | `[{name, folder, openedAt}]`, the last opened first. A folder that is gone is left out |
+| `project_import_preview(source)` | Normalized source, destination, operation and stamp. No network reads |
+| `import_project(source, stamp=None, approved=False)` | Analyze a local `{kind:"local", path}`, public `{kind:"github", repo}`, saved `{kind:"ssh", computer, path}` or running `{kind:"service", target, gpu}`. All external reads require the matching stamp and approval. A separate results folder becomes current |
+| `project_overview(project)` | Last local snapshot with source, languages, components, relationships, evidence and suggested checks, or null. Reopening never contacts a source |
+| `project_review_preview(project, component=None)` | Exact summary and stamp for optional agent review. Pass a map node ID to include its anonymized call structure and setting values |
+| `review_project(project, stamp, preview, agent, model=None, effort=None, approved=False, component=None)` | With approval, request one observation, experiment and verification criterion for the reviewed snapshot |
 | `open_project(folder=None)` | `{name, folder}`, remembered for the window. Without a folder: this one if it holds runs, otherwise the last one, or null |
 | `make_project(name)` | A new empty project in `~/Yoomi` |
 | `forget_project(folder)` | Only the list forgets it. The folder stays |

@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from "react"
 import {
   Activity, BookOpen, Bot, ChartNoAxesCombined, ChevronsUpDown, ClipboardCheck, CodeXml, Database, FileText,
-  FlaskConical, Gauge, GitCompareArrows, Workflow, HardDrive, House, Layers, Package, Radio, Route, Rows3, Server, Upload, UsersRound,
+  FlaskConical, FolderTree, Gauge, GitCompareArrows, Workflow, HardDrive, House, Layers, Package, Radio, Route, Rows3, Server, Upload, UsersRound,
 } from "lucide-react"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuLabel, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { SidebarGroup, SidebarItem, SidebarNav, useSidebar } from "@/components/ui/sidebar"
@@ -84,6 +84,7 @@ export function WorkspaceNav({ workspace, page, detail, focus, runs }: Props) {
     <Switcher workspace={workspace} />
     <SidebarGroup>
       <SidebarItem label="Home" href={at("home", workspace)} active={page === "home" || page === "inference" && detail !== "live" && detail !== "flow"} icon={<House />} />
+      {item("overview", "Project overview", <FolderTree />)}
       {item("experiments", "Experiments", <FlaskConical />)}
       {workspace === "agent" && item("eval", "Monitor", <ChartNoAxesCombined />)}
     </SidebarGroup>

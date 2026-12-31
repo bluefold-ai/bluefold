@@ -191,7 +191,7 @@ function Sessions({ project, workspace, intent }: { project: string; workspace: 
     </DialogContent></Dialog>}
     <ProblemNote problem={list.problem}><Button variant="link" onClick={list.reload}>Retry</Button></ProblemNote>
     {selected ? <Board project={project} id={selected} key={selected} menu={menu} changed={list.reload} close={() => { select(""); list.reload() }} />
-      : selected !== undefined && list.data ? <NewTeam project={project} initial={teams[0]?.root ?? ""} initialArea={draft?.area ?? workspace} intent={draft}
+      : selected !== undefined && list.data ? <NewTeam project={project} initial={draft?.root ?? teams[0]?.root ?? ""} initialArea={draft?.area ?? workspace} intent={draft}
         onStart={team => { select(team.id); list.reload() }} />
         : !list.problem && <p role="status" className="p-6 text-muted-foreground">Loading goals…</p>}
   </div>

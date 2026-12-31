@@ -4,7 +4,7 @@ import { useState } from "react"
 import { SegmentedControl, SegmentedControlItem } from "@/components/ui/segmented-control"
 import { Assistant, type ResearchAction } from "@/parts/assistance"
 import {
-  Activity, ArrowRight, BookOpen, Bot, ChartNoAxesCombined, ChevronDown, ChevronRight, CodeXml, Cpu, Database, FileChartColumn, History,
+  Activity, ArrowRight, BookOpen, Bot, ChartNoAxesCombined, ChevronDown, ChevronRight, CodeXml, Cpu, Database, FileChartColumn, FolderInput, History,
   Gauge, Layers, ListChecks, Network, Plug, Radio, Route, Search, ShieldCheck, SlidersHorizontal, Timer, Upload, Workflow, type LucideIcon,
 } from "lucide-react"
 import { call, useAction, useCall, type Project, type Run } from "@/api"
@@ -271,11 +271,14 @@ export function HomePage({ project, workspace, runs, research, visitedResearch, 
       </header> : <HomeChat workspace={workspace} project={project} runs={runs} research={research}
         panel={panel} visitedResearch={visitedResearch} />}
       <Modules workspace={workspace} panel={panel} />
-      {recent && <button data-home-extras type="button" aria-expanded={historyOpen} aria-controls={historyOpen ? "home-panel" : undefined}
-        className="inline-flex min-h-8 items-center gap-2 justify-self-center rounded-md px-2 text-xm text-muted-foreground focus-ring hover:text-foreground aria-expanded:text-action-ink"
-        onClick={() => historyOpen ? go("home", workspace) : go("home", workspace, "recent")}>
-        <History className="size-4" aria-hidden />Recent experiments
-      </button>}
+      <div data-home-extras className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1">
+        <Button asChild variant="outline" size="sm"><a href={at("overview", "import")}><FolderInput />Import project</a></Button>
+        {recent && <button type="button" aria-expanded={historyOpen} aria-controls={historyOpen ? "home-panel" : undefined}
+          className="inline-flex min-h-8 items-center gap-2 justify-self-center rounded-md px-2 text-xm text-muted-foreground focus-ring hover:text-foreground aria-expanded:text-action-ink"
+          onClick={() => historyOpen ? go("home", workspace) : go("home", workspace, "recent")}>
+          <History className="size-4" aria-hidden />Recent experiments
+        </button>}
+      </div>
     </div>
     {expanded && <div data-home-extras id="home-panel" className={cn("mx-auto grid w-full min-w-0 grid-cols-1 gap-5 border-t pt-5",
       workspace !== "agent" && !historyOpen && "max-w-[44rem]")}>

@@ -1,5 +1,5 @@
 import { Activity as RetainedView, lazy, Suspense, useEffect, useState } from "react"
-import { Check, ChevronDown, ChevronRight, Gauge, Settings, FolderOpen, FolderPlus } from "lucide-react"
+import { Check, ChevronDown, ChevronRight, Gauge, Settings, FolderInput, FolderOpen, FolderPlus } from "lucide-react"
 import { over, going, useAction, useCall, call, type Project, type Run, type Task, ended } from "@/api"
 import { Popover } from "radix-ui"
 import { Button } from "@/components/ui/button"
@@ -23,6 +23,7 @@ import { codeRoute, useWorkspace, workspaceId, WorkspaceNav, type Workspace } fr
 import type { ResearchAction, ResearchLaunch } from "@/parts/assistance"
 import { TeamLaunch, type TeamIntent } from "@/parts/team-launch"
 import { CodeLaunch, type CodeIntent } from "@/parts/code-launch"
+import type { ProjectInspection } from "@/lib/project-overview"
 import type { Handoff } from "@/pages/examples"
 import { HomePage } from "@/pages/home"
 import { ComparePage, CompareStart } from "@/pages/compare"
@@ -43,6 +44,7 @@ import { SettingsDialog } from "@/parts/settings"
 import { NotificationCenter } from "@/parts/notification-center"
 import { at, go, useRoute } from "@/route"
 
+const ProjectOverviewPage = lazy(() => import("@/pages/project-overview"))
 const ConnectPage = lazy(() => import("@/pages/connect").then(module => ({ default: module.ConnectPage })))
 const WatchPage = lazy(() => import("@/pages/watch").then(module => ({ default: module.WatchPage })))
 const CyclePage = lazy(() => import("@/pages/cycle").then(module => ({ default: module.CyclePage })))
@@ -148,6 +150,7 @@ function ProjectMenu({ projects, onChange, onProject, next }: { projects: Projec
             </DropdownMenuItem>
           ))}
           {projects.length > 0 && <DropdownMenuSeparator />}
+          <DropdownMenuItem onSelect={() => go("overview", "import")}><FolderInput />Import project</DropdownMenuItem>
           <DropdownMenuItem onSelect={() => onProject("new")}><FolderPlus aria-hidden="true" />New project</DropdownMenuItem>
           <DropdownMenuItem onSelect={() => onProject("open")}><FolderOpen aria-hidden="true" />Open a folder</DropdownMenuItem>
         </DropdownMenuContent>
@@ -193,7 +196,7 @@ function UsageButton({ project }: { project: string | null }) {
 }
 
 const evalPages = ["connect", "eval", "baseline", "live", "import", "regression", "examples"]
-const pages: Record<string, string> = { home: "Home", team: "Agent team", code: "Code", experiments: "Experiments", inference: "Inference", benchmark: "Inference benchmark", baseline: "Import agent results", connect: "Connect an agent", research: "Research", eval: "Monitor", live: "Live trace", import: "Import trace", regression: "Regression", examples: "Training examples", runs: "Runs", "training-compare": "Compare runs", "training-review": "Training review", prepare: "Prepare data", new: "New run", improve: "Plan runs", cycle: "Improvement", compare: "Compare", watch: "Watch", tools: "Tools", models: "Models", agents: "Agents", computers: "Computers" }
+const pages: Record<string, string> = { home: "Home", overview: "Project overview", team: "Agent team", code: "Code", experiments: "Experiments", inference: "Inference", benchmark: "Inference benchmark", baseline: "Import agent results", connect: "Connect an agent", research: "Research", eval: "Monitor", live: "Live trace", import: "Import trace", regression: "Regression", examples: "Training examples", runs: "Runs", "training-compare": "Compare runs", "training-review": "Training review", prepare: "Prepare data", new: "New run", improve: "Plan runs", cycle: "Improvement", compare: "Compare", watch: "Watch", tools: "Tools", models: "Models", agents: "Agents", computers: "Computers" }
 
 export function App() {
   const route = useRoute()
@@ -216,15 +219,29 @@ export function App() {
   const [firstRunProject, setFirstRunProject] = useState<string>()
   const [pending, setPending] = useState<{ folder: string; id?: string; from: string } | null>(null)
   const requested = route[0] === "usage" ? "home" : route[0] ?? startPage
-  const page = windows && ![...evalPages, "cycle", "home", "experiments", "inference", "benchmark", "research", "runs", "watch", "compare", "training-compare", "training-review", "tools", "prepare"].includes(requested) ? "runs" : requested
+  const page = windows && ![...evalPages, "cycle", "home", "overview", "experiments", "inference", "benchmark", "research", "runs", "watch", "compare", "training-compare", "training-review", "tools", "prepare"].includes(requested) ? "runs" : requested
   const detail = page === requested ? route[1] : undefined
   const workspace = useWorkspace(page, route)
   const homePanel = page === "home" && ["shortcuts", "research", "recent"].includes(route[2]) ? route[2] : undefined
   const nextPage = page === "cycle" ? "home" : evalPages.includes(page) ? "eval"
-    : ["home", "team", "code", "research", "compare", "prepare", "new", "improve", "experiments", "inference", "benchmark", "training-compare", "training-review"].includes(page) ? page : "runs"
+    : ["home", "overview", "team", "code", "research", "compare", "prepare", "new", "improve", "experiments", "inference", "benchmark", "training-compare", "training-review"].includes(page) ? page : "runs"
   const next = page === "home" ? ["home", workspace] : page === "code" ? codeRoute(workspace) : page === "benchmark" && detail === "optimize" ? [nextPage, detail] : [nextPage]
   const { data: projects, problem, reload } = useCall<Project[]>("projects")
   const project = projects?.[0]?.folder ?? null
+  const [imported, setImported] = useState<string>()
+  const [discovery, setDiscovery] = useState<{ project: string | null; visit: ProjectInspection }>()
+  const visit = discovery?.project === project && discovery.visit.page === page ? discovery.visit : undefined
+  useEffect(() => {
+    if (page !== "overview") setImported(undefined)
+    else if (imported && project === imported) {
+      setImported(undefined)
+      go("overview")
+    }
+  }, [imported, page, project])
+  useEffect(() => {
+    setDiscovery(previous => previous?.project === project && previous.visit.page === page &&
+      (page === "inference" ? detail === "live" : !detail) ? previous : undefined)
+  }, [project, page, detail])
   useEffect(() => { setLaunch(current => current?.project === project ? current : undefined) }, [project])
   // Keep each project's in-memory tasks and undo handles private to its own workspace.
   function editCode(intent: CodeIntent) {
@@ -270,6 +287,7 @@ export function App() {
     reload()
   }
   const breadcrumb = page === "tools" ? reports.find(r => r.id === detail)?.title
+    : page === "overview" ? detail === "import" ? "Import project" : undefined
     : page === "code" ? { agent: undefined, training: "Post-training", inference: "Inference" }[workspace]
     : page === "home" || page === "experiments" || page === "baseline" || page === "training-review" || page === "benchmark" ? undefined : page === "inference" && detail ? (detail === "live" ? "Live monitor" : detail === "flow" ? "Inference flow" : "Saved comparison") : page === "cycle" ? (detail === "workflow" ? "Workflow verification" : detail === "test" ? "Test prompt" : detail === "experiment" ? "Prompt experiment" : detail === "results" ? "Experiment results" : stageFor(detail).title) : page === "regression" && detail?.startsWith("case-") ? "Verify change" : page === "eval" && detail ? "Trace" : fromEval ? "From Eval" : page === "improve" && detail === "from" ? route[2] : detail
   useEffect(() => { document.title = `${breadcrumb ?? pages[page] ?? "Yoomi"} · Yoomi` }, [page, route])
@@ -326,7 +344,7 @@ export function App() {
           </Sidebar>
           <div className="workspace-pane min-w-0 flex-1 bg-background">
             {/* Only the visible workspace can request the full pane. */}
-            <main className={cn("mx-auto w-full max-w-5xl px-4 py-5 sm:px-7", page !== "code" && page !== "team" && page !== "research" && "sm:pt-6.5", (page === "experiments" || page === "inference" && detail === "flow") && "max-w-7xl", (page === "code" || page === "team") && "max-w-none p-0 sm:px-0", page === "research" && "has-data-[pane=full]:max-w-none has-data-[pane=full]:p-0")}>
+            <main className={cn("mx-auto w-full max-w-5xl px-4 py-5 sm:px-7", page !== "code" && page !== "team" && page !== "research" && "sm:pt-6.5", (page === "overview" || page === "experiments" || page === "inference" && detail === "flow") && "max-w-7xl", (page === "code" || page === "team") && "max-w-none p-0 sm:px-0", page === "research" && "has-data-[pane=full]:max-w-none has-data-[pane=full]:p-0")}>
               <OpenReadingSource.Provider value={page === "research" ? null : excerpt => {
                 setPassage({ project, excerpt })
                 go("research")
@@ -349,20 +367,26 @@ export function App() {
                     research={research} visitedResearch={visitedResearch} panel={homePanel} onSample={openTraces} />
                 </RetainedView>}
                 {page === "research" || page === "code" || page === "team" || page === "home" ? null
+                  : page === "overview" ? <ProjectOverviewPage key={JSON.stringify([project, detail])} project={project} importing={detail === "import"}
+                    onImported={folder => { setImported(folder); reload() }} onInspect={value => {
+                      setDiscovery({ project, visit: value })
+                      if (value.page === "inference") go("inference", "live")
+                      else go(value.page)
+                    }} />
                   : page === "cycle" ? <CyclePage key={JSON.stringify([project, detail, route[2], route[3]])} stage={detail === "workflow" || detail === "test" || detail === "experiment" || detail === "results" ? detail : stageFor(detail).id} focus={route[2]} project={project} runs={runs ?? []} research={research} />
                   : page === "experiments" ? <ExperimentsPage key={project} project={project} scope={workspaceId(detail) ?? "all"} focus={route[2]} />
                   : page === "training-compare" || page === "training-review" ? <TrainingComparisonPage key={JSON.stringify([project, page, detail, route[2]])} project={project} runs={runs ?? []} candidate={page === "training-compare" ? detail : undefined} baseline={route[2]} reviewId={page === "training-review" ? detail : undefined} />
                   : page === "benchmark" ? <BenchmarkPage key={JSON.stringify([project, detail, route[2]])} project={project}
                     optimize={detail === "optimize"} id={detail === "copy" || detail === "optimize" ? undefined : detail} copyId={detail === "copy" ? route[2] : undefined} onProject={setDialog} />
                   : page === "inference" && detail === "flow" ? <InferenceFlow key={JSON.stringify([project, route[2]])} project={project} source={route[2]} />
-                  : page === "inference" ? <InferencePage key={JSON.stringify([project, detail])} project={project} id={detail} />
-                  : page === "connect" ? <ConnectPage project={projects[0]} onSaved={openTraces} onCreated={reload} />
+                  : page === "inference" ? <InferencePage key={JSON.stringify([project, detail])} project={project} id={detail} initialService={visit?.page === "inference" ? visit.service : undefined} />
+                  : page === "connect" ? <ConnectPage key={visit?.page === "connect" ? "import" : "default"} initialSource={visit?.page === "connect" ? visit.path : undefined} project={projects[0]} onSaved={openTraces} onCreated={reload} />
                   : evalPages.includes(page) ? <EvalPage research={research} key={project} project={project} page={page} detail={detail} runs={runs ?? []} refresh={reload} handoff={data => { setHandoff(data); go(windows ? "prepare" : "new", "eval") }} />
                   : page === "tools" ? <ToolsPage detail={detail} workspace={workspace} project={project} />
                   : page === "models" ? <ModelsPage />
                   : page === "agents" ? <AgentsPage />
                   : page === "computers" ? <ComputersPage />
-                  : page === "watch" ? <WatchPage project={project} path={detail} rollouts={detail === "inspect" && route[2] === "rollouts"} example={detail === "example" && route[2] === "sft"} />
+                  : page === "watch" ? <WatchPage project={project} path={detail ?? (visit?.page === "watch" ? visit.path : undefined)} rollouts={detail === "inspect" && route[2] === "rollouts"} example={detail === "example" && route[2] === "sft"} />
                   : (page === "new" || windows && page === "prepare") && shared ? <NewRunPage key={project + (fromEval?.name ?? "")} {...shared} fromEval={fromEval} fromFiles={fromFiles} onChange={reloadRuns} />
                   : page === "compare" ? shared ? <ComparePage key={project} project={shared.project} training={workspace === "training" && runs?.some(r => r.state === "finished" && r.origin === "made here")} /> : <CompareStart onProject={setDialog} />
                   : page === "improve" ? <ImprovePage key={project} project={project} runs={runs ?? []} open={detail === "from" ? undefined : detail} from={detail === "from" ? route[2] : undefined} onChange={reloadRuns} />

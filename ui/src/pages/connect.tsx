@@ -196,7 +196,7 @@ function Sessions({ project, provider, data, onSaved, action }: Props & {
   </>
 }
 
-export function ConnectPage(props: Props & { onCreated: () => void }) {
+export function ConnectPage(props: Props & { onCreated: () => void; initialSource?: string }) {
   const [provider, setProvider] = useState<Provider>("codex")
   const [data, setData] = useState<Discovery>()
   const action = useAction()
