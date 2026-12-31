@@ -47,7 +47,7 @@ export function fileNode(file: ProjectModule): ProjectNode {
   }
 }
 
-export function inspectNode(report: ProjectOverview, node: ProjectNode) {
+export function nodeEvidence(report: ProjectOverview, node: ProjectNode) {
   const root = node.id === "source"
   const files = (report.modules ?? []).filter(file => node.kind === "source"
     ? root || node.files.includes(file.path)
@@ -65,11 +65,16 @@ export function inspectNode(report: ProjectOverview, node: ProjectNode) {
   const flows = evidence.filter(e => e.kind === "flow" && transition(e))
   const calls = events.filter(e => (e.kind === "call" || e.kind === "tool") && transition(e))
   const settings = evidence.filter(e => e.kind === "setting")
+  return { files, evidence, events, flows, calls, settings, related }
+}
+
+export function inspectNode(report: ProjectOverview, node: ProjectNode) {
+  const { files, evidence, events, flows, calls, settings, related } = nodeEvidence(report, node)
   const views: Partial<Record<Mode, InnerGraph>> = {}
   if (flows.length) views.flow = inside(flows, events, "flow")
   if (calls.length) views.call = inside(calls, events, "call")
   if (settings.length) views.setting = inside(settings, events, "setting")
-  const links = report.edges.filter(e => (e.target === node.id || e.source === node.id) && (root || e.label !== "contains"))
+  const links = report.edges.filter(e => (e.target === node.id || e.source === node.id) && (node.id === "source" || e.label !== "contains"))
   const details = describe(report, node, files, evidence, flows, calls, settings)
   return { ...details, files, events, views, links, related, flows, settings, calls }
 }
@@ -96,7 +101,7 @@ function inside(records: Evidence[], context: Evidence[], mode: Exclude<Mode, "o
     const source = path + "/" + (setting ? "file" : from)
     const target = path + "/" + (setting ? line + "/" + label + "/" + value : to)
     const relation = setting ? "sets" : mode === "call" ? "calls" : /branch|condition|route/i.test(record.detail) ? "may route to" : "routes to"
-    const key = JSON.stringify([source, target, relation])
+    const key = JSON.stringify([source, target, relation, record.condition])
     if (nodes.length + Number(!evidence.has(source)) + Number(!evidence.has(target)) > 22 || edges.length >= 36) {
       limited = true
       continue
@@ -104,7 +109,7 @@ function inside(records: Evidence[], context: Evidence[], mode: Exclude<Mode, "o
     const type = mode === "flow" ? "Workflow step" : "Symbol"
     add(source, from, path, setting ? "Configuration" : type, mode === "flow" ? "agent" : "source", record)
     add(target, to, path, setting ? value ?? "Setting" : type, mode === "flow" ? "agent" : "source", record)
-    if (!seen.has(key)) edges.push({ source, target, label: relation })
+    if (!seen.has(key)) edges.push({ source, target, label: relation, condition: record.condition })
     seen.add(key)
   }
   for (const n of nodes) {

@@ -79,6 +79,61 @@ def _destinations(node):
     return [node]
 
 
+def _binary_route(function, values):
+    """Recognize two terminal returns. Never turn arbitrary source into a label."""
+    if function.decorator_list or len(values) != 2:
+        return None
+    body = function.body
+    last = body[-1]
+    if isinstance(last, ast.Return) and isinstance(last.value, ast.IfExp):
+        test = last.value.test
+        choices = [last.value.body, last.value.orelse]
+    else:
+        if isinstance(last, ast.If):
+            branch, other = last, last.orelse
+        elif len(body) >= 2 and isinstance(body[-2], ast.If) and not body[-2].orelse:
+            branch, other = body[-2], [last]
+        else:
+            return None
+        if not (len(branch.body) == len(other) == 1 and isinstance(branch.body[0], ast.Return)
+                and isinstance(other[0], ast.Return)):
+            return None
+        test = branch.test
+        choices = [branch.body[0].value, other[0].value]
+    # Match AST identities, including order. An unrelated return, a nested
+    # condition or another definition of the same name makes this ambiguous.
+    if choices != values:
+        return None
+    negative = isinstance(test, ast.UnaryOp) and isinstance(test.op, ast.Not)
+    predicate = test.operand if negative else test
+    if isinstance(predicate, ast.Attribute) and not (isinstance(predicate.value, ast.Name) and _safe(predicate.value.id)):
+        return None
+    key = _name(predicate)
+    if key in {"tool_calls", "has_tool_calls"} or isinstance(predicate, ast.Attribute) and predicate.attr == "tool_calls":
+        labels = ("Has tool calls", "No tool calls")
+    elif key in {"state", "done", "retry", "should_continue", "state.done", "state.is_last_step"}:
+        labels = ("if " + key, "if not " + key)
+    else:
+        return None
+    return test.lineno, labels[::-1] if negative else labels
+
+
+def _route_conditions(binary, values, mapping, destinations):
+    if not binary or len(values) != 2 or len(destinations) != 2 or not all(destinations) or destinations[0] == destinations[1]:
+        return {}
+    line, labels = binary
+    if mapping is not None:
+        # The order of a path map can differ from that of the returns.
+        if not isinstance(mapping, ast.Dict):
+            return {}
+        keys = [_literal(key) for key in mapping.keys]
+        choices = [_literal(value) for value in values]
+        if None in choices or len(set(choices)) != 2 or set(keys) != set(choices):
+            return {}
+        labels = [labels[choices.index(key)] for key in keys]
+    return {target: (label, line) for target, label in zip(destinations, labels, strict=True)}
+
+
 class _Graph:
     """Translate literal step keys to known Python symbols, never to arbitrary user strings."""
 
@@ -125,6 +180,7 @@ class _Evidence(ast.NodeVisitor):
         self.graphs = {}
         self.scope = "Module"
         self.returns = defaultdict(list)
+        self.conditions = {}
         self.definitions = {}
         self.methods = {}
 
@@ -141,7 +197,7 @@ class _Evidence(ast.NodeVisitor):
             self.emit(node, "flow", "Script entry", "Runs this block when the file is launched directly.", priority=1)
         self.generic_visit(node)
 
-    def emit(self, node, kind, label, detail, component=None, source=None, target=None, *, priority=2):
+    def emit(self, node, kind, label, detail, component=None, source=None, target=None, *, priority=2, condition=None):
         if not label or len(self.events[priority]) >= _LIMIT:
             return
         # A multiline fluent call starts at the builder, but its method name
@@ -152,6 +208,8 @@ class _Evidence(ast.NodeVisitor):
             event["component"] = component
         if source and target:
             event.update(fromName=source, toName=target)
+        if condition:
+            event["condition"], event["conditionLine"] = condition
         self.events[priority].append(event)
 
     def visit_Import(self, node):
@@ -164,6 +222,7 @@ class _Evidence(ast.NodeVisitor):
             local = isinstance(node, ast.ImportFrom) and node.level
             component = None if local else _framework(path, self.packages)
             symbol = alias.name.rpartition(".")[2]
+            self.conditions.pop(name, None)
             self.imports[name] = symbol, component
             if component:
                 self.emit(node, "import", symbol, f"Imports {symbol} from {component}.", component, priority=4)
@@ -190,8 +249,9 @@ class _Evidence(ast.NodeVisitor):
                 attr, component = self.imports.get(key, ("", None))
                 if attr in ("tool", "function_tool") and component:
                     self.emit(deco, "tool", name, f"Exposes {name} as a tool.", component, priority=1)
-        old = self.scope, self.imports, self.instances, self.graphs, self.methods
+        old = self.scope, self.imports, self.instances, self.graphs, self.methods, self.conditions
         self.scope = name
+        self.conditions = self.conditions.copy()
         self.imports, self.instances, self.graphs = self.imports.copy(), self.instances.copy(), self.graphs.copy()
         if is_class:
             self.methods = {n.name: f"{name}.{n.name}" for n in node.body if name and isinstance(n, _FUNCTIONS) and _safe(n.name)}
@@ -200,7 +260,9 @@ class _Evidence(ast.NodeVisitor):
                 self.forget(arg.arg)
         for statement in node.body:
             self.visit(statement)
-        self.scope, self.imports, self.instances, self.graphs, self.methods = old
+        self.scope, self.imports, self.instances, self.graphs, self.methods, self.conditions = old
+        if name and not is_class and len(self.conditions) < _LIMIT and (labels := _binary_route(node, self.returns.get(name, ()))):
+            self.conditions[name] = labels
 
     visit_AsyncFunctionDef = visit_ClassDef = visit_FunctionDef
 
@@ -210,6 +272,7 @@ class _Evidence(ast.NodeVisitor):
         self.generic_visit(node)
 
     def forget(self, name):
+        self.conditions.pop(name, None)
         self.instances.pop(name, None)
         self.graphs.pop(name, None)
         self.imports.pop(name, None)
@@ -242,8 +305,10 @@ class _Evidence(ast.NodeVisitor):
         return None, None
 
     def transition(self, graph, call, method):
+        conditions = {}
+
         def record(label, detail, source=None, target=None, kind="flow"):
-            self.emit(call, kind, label, detail, "LangGraph", source, target, priority=0)
+            self.emit(call, kind, label, detail, "LangGraph", source, target, priority=0, condition=conditions.get(target))
 
         if method == "add_node":
             name, tool = graph.register(call, self.imports)
@@ -265,10 +330,14 @@ class _Evidence(ast.NodeVisitor):
         elif method == "add_edge":
             destinations = [graph.step(_arg(call, 1, "end_key"), self.imports)]
         elif branch:
-            route = _name(_arg(call, 1, "path"))
+            router = _arg(call, 1, "path")
+            route = _name(router)
             mapping = _arg(call, 2, "path_map")
-            values = _destinations(mapping) if mapping else self.returns.get(route, ())
+            returned = self.returns.get(route, ())
+            values = _destinations(mapping) if mapping else returned
             destinations = [graph.step(value, self.imports) for value in values]
+            if isinstance(router, ast.Name):
+                conditions = _route_conditions(self.conditions.get(route), returned, mapping, destinations)
         else:
             return
         linked = False

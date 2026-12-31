@@ -17,6 +17,8 @@ For an external source, choose **Review import** and check the destination befor
 
 ## Read the map
 
+**Details** is on by default. Nodes show the functions a file defines, the paths a workflow can take, configuration values or measurements from a service sample. Use the chevron on a node to reveal more evidence. Follow **Workflow**, **Calls** or **Settings** on a node to open its internal map. Select **Expand map** for more room, then press **Esc** to return. Turn off **Details** for a compact view.
+
 Select a component to open **Analysis**. It explains the detected behavior and suggests what to verify. **Links** shows direct incoming and outgoing relationships. **Files** lists the matching files, including files outside the overview diagram. Select one to inspect its definitions and calls. You can search longer lists by symbol, setting or path.
 
 The controls above the diagram depend on the available evidence.
@@ -28,7 +30,7 @@ The controls above the diagram depend on the available evidence.
 | Calls | Calls from a function or method to another symbol. Select a symbol to see its callers and targets within the file |
 | Settings | Values declared in a recipe, constructor or launch command, with per-file explanations and source locations |
 
-For example, import `langchain-ai/react-agent` and select **LangGraph → Workflow**. In the sample revision, the **call_model** step can finish or pass control to **tools**, which returns to **call_model**. Select **Calls** to see the model invocation and tool binding. A runtime trace is needed to establish which branch ran and how often it repeated.
+For example, import `langchain-ai/react-agent` and select **LangGraph → Workflow**. In the sample revision, **call_model** binds tools and invokes the model. Follow **Has tool calls** to **tools** and back to **call_model**, or **No tool calls** to **END**. Dashed arrows mark possible branches. The scan labels supported Python conditions when both outcomes are clear. For an older report, choose **Rescan** to collect this evidence. Select **Calls** to see the model invocation and tool binding. A runtime trace is needed to establish which branch ran and how often it repeated.
 
 Hover over an arrow or cycle through links below the map. Drag the background to pan. Zoom with **+** and **−** or use **Fit to view**. Select a line citation to preview the current local file, or open the corresponding line on GitHub when an exact commit is available. SSH reports keep locations without retaining the raw files or reconnecting.
 
