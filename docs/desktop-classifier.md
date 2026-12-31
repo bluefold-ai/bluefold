@@ -68,6 +68,16 @@ The report shows the number of generated examples for the final fit and for each
 
 The [CLI Assistant study](../examples/inference/docs-assistant/gap-loop/) also compares each specialist with the same specialist trained without new examples, then checks the selected model on a separate set of confusing requests.
 
+### Focus on current request
+
+Under **Train pair experts → Fill expert gaps**, enable **Focus on current request**. Use English short-label tasks with background details that can distract from the requested action. For example, a user might mention a completed installation before asking to watch a training run.
+
+Yoomi generates up to eight matched pairs per selected expert from supported actions in each training split. Two requests share the same background but ask for different actions. Some put the action first. A small linear model learns which clause is the request using leading words, question forms and time cues. Each expert scores the chosen clause using words and their likely roles as actions and objects. These are English language heuristics and can miss implicit requests.
+
+The three strategies are a text refit, intent experts and cautious experts. Both expert variants review only close calls within 25% of the top score. Changing the answer takes two distinct supporting content words and a net vote for the runner-up worth at least 25% of the total absolute evidence, or 50% for the cautious variant. A weak vote, too few cues or ambiguous clauses cause an abstention. The report separates these cases from agreements with the text classifier. Matching prompts and extracted clauses stay out of the report, though model weights still contain terms from training data.
+
+The [CLI Assistant study](../examples/inference/docs-assistant/intent-loop/) also uses documented actions, a ridge classifier, wider routing and separate evaluations for general requests and changes of intent. Its results apply to that configuration.
+
 ## Bottleneck analysis
 
 When initial training is blocked or no strategy qualifies, open **Compare training data and features**. Yoomi runs four additional diagnostic fits per development fold. It splits each training fold into complementary halves by label, then compares a word classifier on each half and the full fold. A fourth fit adds character trigrams and word pairs to the full fold. All four predict the same held-out cases. Independent validation prompts and labels stay outside these probes.

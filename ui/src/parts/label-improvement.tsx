@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { Fragment, useState } from "react"
 import { ExternalLink } from "lucide-react"
 import { call, useAction, useCall } from "@/api"
 import { Button } from "@/components/ui/button"
@@ -62,13 +62,15 @@ type ArchitectureStudy = {
     review?: { primaryMisses: string[]; correctable: string[] }
   }
 }
+type ReviewChanges = { changed?: number; unchanged?: number; abstained?: number }
 type ExpertStudy = {
   control: string
-  comparisons: { name: string; correct: number; routed: number | null; fixed: number; lost: number; experts: number }[]
+  comparisons: (ReviewChanges & { name: string; correct: number; routed: number | null; fixed: number; lost: number; experts: number })[]
   pairs: { labels: string[]; mistakes: number; support: number[]; generated?: number; directions?: number[] }[]
   generated?: number
+  matchedPairs?: number
   selected: string | null
-  validation?: { plain: number; candidate: number; total: number; regressed: string[]; routed: number; fixed: number }
+  validation?: ReviewChanges & { plain: number; candidate: number; total: number; regressed: string[]; routed: number; fixed: number }
 }
 type Training = {
   decision: "review" | "blocked" | "keep_baseline"; chosen: string | null; reasons: string[]; grouped: boolean
@@ -229,10 +231,12 @@ function ArchitectureSummary({ study, total }: { study: ArchitectureStudy; total
 }
 
 function ExpertSummary({ study, total }: { study: ExpertStudy; total: number }) {
-  const { control, comparisons, pairs, selected, validation, generated } = study
+  const { control, comparisons, pairs, selected, validation, generated, matchedPairs } = study
   return <div className="grid min-w-0 gap-1 rounded-md bg-muted p-2 text-xs tabular-nums">
     <h4 className="font-medium">Pair experts</h4>
-    {generated !== undefined && <p>Fill expert gaps · {generated} generated examples in the final fit</p>}
+    {matchedPairs !== undefined
+      ? <p>Focus on current request · {matchedPairs} matched {matchedPairs === 1 ? "pair" : "pairs"} in the final fit</p>
+      : generated !== undefined && <p>Fill expert gaps · {generated} generated examples in the final fit</p>}
     <p className="text-muted-foreground">{total} held-out cases across four folds. Fixes and lost passes are relative to the text refit.</p>
     <table className="w-full">
       <caption className="sr-only">Cross-validation scores with pair experts</caption>
@@ -241,22 +245,31 @@ function ExpertSummary({ study, total }: { study: ExpertStudy; total: number }) 
         {["Correct", "Reviewed", "Fixed", "Lost"].map(title =>
           <th scope="col" key={title} className="pl-1 text-right font-medium whitespace-nowrap sm:pl-2">{title}</th>)}
       </tr></thead>
-      <tbody>{comparisons.map(row => <tr key={row.name} className="align-top">
-        <th scope="row" className="py-1 text-left font-normal">
-          <span className={row.name === selected ? "font-medium" : undefined}>{row.name}</span>
-          {row.name === control && <span className="block text-muted-foreground">Control</span>}
-        </th>
-        <td className="pt-1 text-right">{row.correct}</td>
-        <td className="pt-1 text-right">{row.routed ?? "—"}</td>
-        <td className="pt-1 text-right">{row.name === control ? "—" : row.fixed}</td>
-        <td className="pt-1 text-right">{row.name === control ? "—" : row.lost}</td>
-      </tr>)}</tbody>
+      <tbody>{comparisons.map(row => <Fragment key={row.name}>
+        <tr className="align-top">
+          <th scope="row" className="pt-1 text-left font-normal">
+            <span className={row.name === selected ? "font-medium" : undefined}>{row.name}</span>
+            {row.name === control && <span className="block text-muted-foreground">Control</span>}
+          </th>
+          <td className="pt-1 text-right">{row.correct}</td>
+          <td className="pt-1 text-right">{row.routed ?? "—"}</td>
+          <td className="pt-1 text-right">{row.name === control ? "—" : row.fixed}</td>
+          <td className="pt-1 text-right">{row.name === control ? "—" : row.lost}</td>
+        </tr>
+        {row.changed !== undefined && row.abstained !== undefined && <tr>
+          <td className="pb-1 text-muted-foreground" colSpan={5}>
+            {row.changed} changed · {(row.unchanged ?? 0) - row.abstained} agreed · {row.abstained} abstained
+          </td>
+        </tr>}
+      </Fragment>)}</tbody>
     </table>
     {validation && <>
       <p>Validation · <span className="whitespace-nowrap">Text refit {validation.plain}/{validation.total}</span> · <span className="whitespace-nowrap">Candidate {validation.candidate}/{validation.total}</span></p>
       <p>{validation.routed} reviewed · {validation.fixed} fixed · {validation.regressed.length} lost</p>
+      {validation.changed !== undefined && validation.abstained !== undefined && <p>{validation.changed} changed · {(validation.unchanged ?? 0) - validation.abstained} agreed · {validation.abstained} abstained</p>}
       {validation.regressed.length > 0 && <p className="text-warning">Lost control passes · {validation.regressed.join(", ")}</p>}
     </>}
+    {matchedPairs !== undefined && <p className="text-muted-foreground">Experts kept the first answer when they agreed or abstained. They abstained when the request or evidence was unclear.</p>}
     {pairs.length > 0 ? <details>
       <summary className="w-fit cursor-pointer rounded-sm focus-ring">Training label pairs · {pairs.length} in final fit</summary>
       <ul className="mt-1 max-h-44 divide-y divide-border overflow-auto">
@@ -264,7 +277,7 @@ function ExpertSummary({ study, total }: { study: ExpertStudy; total: number }) 
           <span>{labels.map((label, i) => <span key={label}>{i > 0 && " ↔ "}<code>{label}</code> ({support[i]})</span>)}</span>
           <span className="text-muted-foreground">
             {mistakes} {mistakes === 1 ? "mistake" : "mistakes"}{directions?.every(n => n > 0) && " in both directions"}
-            {generated !== undefined && <> · {generated} generated</>}
+            {generated !== undefined && <> · {generated} generated {generated === 1 ? "example" : "examples"}</>}
           </span>
         </li>)}
       </ul>
@@ -327,9 +340,10 @@ export function LabelImprovement({ project, initial, versions, close }: {
   const [trials, setTrials] = useState("8")
   const [result, setResult] = useState<Result>()
   const [training, setTraining] = useState<Training>()
-  const [variant, setVariant] = useState<"plain" | "gaps" | typeof trainingVariants[number]["id"]>("plain")
+  const [variant, setVariant] = useState<"plain" | "gaps" | "intent" | typeof trainingVariants[number]["id"]>("plain")
   const paired = variant === "paired"
-  const gaps = variant === "gaps"
+  const intent = variant === "intent"
+  const gaps = variant === "gaps" || intent
   const experts = variant === "experts" || gaps
   const fixedBudget = variant === "architectures" || experts
   const [shareMemory, setShareMemory] = useState(false)
@@ -352,6 +366,7 @@ export function LabelImprovement({ project, initial, versions, close }: {
       ...(!prior && variant === "architectures" && { architectures: true }),
       ...(!prior && experts && { experts: true }),
       ...(!prior && gaps && { gaps: true }),
+      ...(!prior && intent && { intent: true }),
     }
     let previous
     if (prior) {
@@ -421,6 +436,16 @@ export function LabelImprovement({ project, initial, versions, close }: {
           <FieldContent>
             <FieldLabel htmlFor="auto-gaps">Fill expert gaps</FieldLabel>
             <FieldDescription id="auto-gaps-hint">Focus on repeated mistakes. Generate balanced examples from each training fold for the affected experts only.</FieldDescription>
+          </FieldContent>
+        </Field>}
+        {gaps && <Field orientation="horizontal" className="pl-12">
+          <Switch id="auto-intent" size="sm" aria-describedby="auto-intent-hint" checked={intent} disabled={act.going} onCheckedChange={enabled => {
+            reset()
+            setVariant(enabled ? "intent" : "gaps")
+          }} />
+          <FieldContent>
+            <FieldLabel htmlFor="auto-intent">Focus on current request</FieldLabel>
+            <FieldDescription id="auto-intent-hint">Train on pairs that share a background but ask for different actions. Keep the original answer when evidence is weak.</FieldDescription>
           </FieldContent>
         </Field>}
       </div>}

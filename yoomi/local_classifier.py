@@ -18,7 +18,13 @@ from .generalization import contrasts, cross_validate
 from .research_planner import plan
 
 
-def _expert_strategies(gaps):
+def _expert_strategies(gaps, intent):
+    if intent:
+        return {
+            arch.TEXT: arch.DESKTOP[arch.TEXT],
+            "Intent experts": (*arch.DESKTOP[arch.TEXT], "intent"),
+            "Cautious experts": (*arch.DESKTOP[arch.TEXT], "intent_strict"),
+        }
     prefix = "gap" if gaps else "expert"
     return {
         arch.TEXT: arch.DESKTOP[arch.TEXT],
@@ -150,7 +156,46 @@ def _research(previous, max_ms):
     )
 
 
-def _expert_summary(names, correct, routes, rows, pairs, chosen, gaps):
+def _reviewer(model, events, reasons):
+    if reasons is None:
+        return programs.track_reviews(model, events)
+
+    def count(record):
+        # Only the decision is counted. The current clause stays in memory.
+        reasons[record["reason"]] += 1
+
+    return programs.track_reviews(model, events, audit=count)
+
+
+def _changes(review, reasons):
+    if reasons is None:
+        return {}
+    decisions = {
+        kind: reasons[kind]
+        for kind in (
+            "override",
+            "agree",
+            "unclear_request",
+            "weak_vote",
+            "insufficient_cues",
+        )
+    }
+    changed = len(review["changed"])
+    if (
+        sum(decisions.values()) != len(review["routed"])
+        or changed != decisions["override"]
+    ):
+        raise Problem("Intent review counts disagree with predictions.")
+    unchanged = len(review["routed"]) - changed
+    return dict(
+        changed=changed,
+        unchanged=unchanged,
+        abstained=unchanged - decisions["agree"],
+        reviewReasons=decisions,
+    )
+
+
+def _expert_summary(names, correct, routes, rows, pairs, chosen, gaps, decisions):
     comparisons = []
     for name in names:
         events = routes.get(name, {})
@@ -163,6 +208,7 @@ def _expert_summary(names, correct, routes, rows, pairs, chosen, gaps):
                 fixed=len(review["fixed"]),
                 lost=len(review["regressed"]),
                 experts=len(pairs) if name in routes else 0,
+                **_changes(review, decisions.get(name)),
             )
         )
     summary = dict(
@@ -184,13 +230,16 @@ def _expert_summary(names, correct, routes, rows, pairs, chosen, gaps):
             for p in pairs
         ]
         summary["generated"] = sum(p["generated"] for p in summary["pairs"])
+        if decisions:
+            summary["matchedPairs"] = summary["generated"] // 2
     return summary
 
 
-def _expert_validation(model, fresh, check):
+def _expert_validation(model, fresh, check, intent):
     """Collect review counts outside the timed passes."""
     events = {}
-    predict = programs.track_reviews(model, events)
+    votes = Counter() if intent else None
+    predict = _reviewer(model, events, votes)
     failed = {n for n, r in fresh.items() if predict(r["prompt"]) != r["expected"]}
     if failed != set(check["failed"]):
         raise Problem("Expert predictions changed when checking review counts.")
@@ -198,7 +247,9 @@ def _expert_validation(model, fresh, check):
         dict(id=n, prompt=r["prompt"], expected=r["expected"]) for n, r in fresh.items()
     ]
     review = arch.review_summary(events, rows)
-    return dict(routed=len(events), fixed=len(review["fixed"]))
+    return dict(
+        routed=len(events), fixed=len(review["fixed"]), **_changes(review, votes)
+    )
 
 
 def train(
@@ -217,6 +268,7 @@ def train(
     architectures=False,
     experts=False,
     gaps=False,
+    intent=False,
 ):
     if (
         type(research) is not bool
@@ -230,9 +282,13 @@ def train(
         raise Problem(
             "Choose 1–8 strategies, a positive accuracy up to 100% and a latency limit up to 60,000 ms."
         )
+    if type(intent) is not bool or (intent and gaps is not True):
+        raise Problem(
+            "Enable gap training with pair experts to focus on the current request."
+        )
     if type(gaps) is not bool or (gaps and experts is not True):
         raise Problem("Enable pair experts to fill expert gaps.")
-    methods = _expert_strategies(gaps) if experts is True else arch.DESKTOP
+    methods = _expert_strategies(gaps, intent) if experts is True else arch.DESKTOP
     if type(experts) is not bool or (
         experts
         and (
@@ -285,11 +341,15 @@ def train(
     if architectures or experts:
         controls = {name: arch.TEXT for name in methods if name != arch.TEXT}
         routes = {name: {} for name in controls if experts or name == arch.CASCADE}
+    decisions = {name: Counter() for name in routes} if intent else {}
     if experts:
         home_stream.progress("Finding label pairs from training folds")
         by_prompt = {r["prompt"]: r for r in rows}
         plans = {}
         discover = programs.discover_gaps if gaps else programs.discover_experts
+        if intent:
+            discover = programs.discover_intents
+            home_stream.progress("Matching requests that share the same background")
         if gaps:
             reserved = {key(q) for q in by_prompt} | {
                 key(r["prompt"]) for r in fresh.values()
@@ -306,6 +366,18 @@ def train(
                     for item in p["examples"]
                 ):
                     raise Problem("Generated expert examples overlap recorded inputs.")
+                if intent:
+                    # Both clauses also become standalone training inputs.
+                    held = reserved.difference(key(q) for q, _ in split)
+                    if any(
+                        key(item[field]) in held
+                        for p in plan
+                        for item in p["examples"]
+                        for field in ("request", "background")
+                    ):
+                        raise Problem(
+                            "Generated intent clauses overlap held-out inputs."
+                        )
                 plans[split] = plan
             return plans[split]
 
@@ -385,7 +457,7 @@ def train(
         def build(data):
             model = fit(data, name)
             if name in routes:
-                return programs.track_reviews(model, routes[name])
+                return _reviewer(model, routes[name], decisions.get(name))
             return _classifier(model)
 
         return build
@@ -428,6 +500,7 @@ def train(
             and (name not in controls or correct[name] > correct[controls[name]])
             and (name not in routes or bool(routes[name]))
             and (not experts or name not in controls or bool(candidate["experts"]))
+            and (not intent or name not in controls or candidate["extra"] > 0)
             and not score["regressed"]
             and score["fixed"]
             and max(score["meanMs"], score["p95Ms"]) <= max_ms
@@ -435,7 +508,7 @@ def train(
             chosen, model, development = name, candidate, score
     if experts:
         details["expertStudy"] = _expert_summary(
-            names, correct, routes, rows, expert_plan(pairs), chosen, gaps
+            names, correct, routes, rows, expert_plan(pairs), chosen, gaps, decisions
         )
     if architectures:
         details["architectureStudy"] = dict(
@@ -480,7 +553,7 @@ def train(
             scores["paired" if paired else "candidate"] = check["correct"]
             if experts:
                 study, subject = details["expertStudy"], "Pair experts"
-                scores.update(_expert_validation(model, fresh, check))
+                scores.update(_expert_validation(model, fresh, check, intent))
             elif architectures:
                 study, subject = details["architectureStudy"], "The new architecture"
             else:

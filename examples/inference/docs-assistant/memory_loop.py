@@ -251,6 +251,16 @@ def verify(
     fresh["refitCorrect"] = sum(
         a == r["expected"] for a, r in zip(answers["refit"], test, strict=True)
     )
+    reasons = gate_reasons(dev, fresh)
+    return dict(
+        decision="blocked" if reasons else "review",
+        reasons=reasons,
+        live=dict(dev=dev, fresh=fresh),
+        answers=answers,
+    )
+
+
+def gate_reasons(dev, fresh):
     reasons = []
     if fresh["after"] <= fresh["before"]:
         reasons.append("no_gain")
@@ -263,12 +273,7 @@ def verify(
         for t in (dev, fresh)
     ):
         reasons.append("latency")
-    return dict(
-        decision="blocked" if reasons else "review",
-        reasons=reasons,
-        live=dict(dev=dev, fresh=fresh),
-        answers=answers,
-    )
+    return reasons
 
 
 def run(folder):

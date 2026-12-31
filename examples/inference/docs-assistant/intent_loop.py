@@ -87,11 +87,15 @@ def _audit(model, questions, answers, prefix):
     return dict(reasons=dict(reasons), events=records)
 
 
-def _challenge(selection, seed, rows, all_pairs, extra, regular):
+def _challenge(seed, rows, all_pairs, extra, regular):
     questions = checked(DATA / "challenge.json", CHALLENGE)
     known = {key(r["prompt"]) for r in rows}
-    for batch in (seed, extra, all_pairs, regular, p9.p6.p5.g.prior.review.contrast()):
+    for batch in (seed, extra, all_pairs, p9.p6.p5.g.prior.review.contrast()):
         known.update(key(q) for q, _ in batch)
+    general = {key(q) for q, _ in regular}
+    if len(general) != len(regular) or not general.isdisjoint(known):
+        raise ValueError("Repeated general evaluation question.")
+    known.update(general)
     prior = p9.frozen(p11.DATA, study=p11.STUDY)
     gap_challenge.check_questions(
         questions, prior["memory"]["splits"][-1]["experts"], known
@@ -148,6 +152,63 @@ def _gate(scores, comparisons, times):
     return reasons
 
 
+def verify_decision(report, selection, regular, rows, dev_answers, challenge_reasons):
+    """Recreate gate inputs from predictions. Retain the original measured times."""
+    answers = report["answers"]
+    for name, ids, targets, before, after in (
+        (
+            "dev",
+            [r["id"] for r in rows],
+            [r["expected"] for r in rows],
+            [r["response"] for r in rows],
+            dev_answers,
+        ),
+        (
+            "fresh",
+            [f"INTENT-{i:03}" for i in range(1, len(regular) + 1)],
+            [y for _, y in regular],
+            answers["before"],
+            answers["after"],
+        ),
+    ):
+        score = report["live"][name]
+        hits = [
+            {n for n, y, a in zip(ids, targets, predictions, strict=True) if y == a}
+            for predictions in (before, after)
+        ]
+        old, new = hits
+        expected = dict(
+            before=len(old),
+            after=len(new),
+            total=len(ids),
+            status="passed" if len(new) == len(ids) else "failed",
+            fixed=sorted(new - old),
+            regressed=sorted(old - new),
+            remaining=sorted(set(ids) - new),
+        )
+        if name == "fresh":
+            expected["refitCorrect"] = sum(
+                y == a for y, a in zip(targets, answers["refit"], strict=True)
+            )
+        if any(score.get(k) != v for k, v in expected.items()):
+            raise ValueError("Stored intent evaluation scores changed.")
+    refit = p9.p8.compare_control(
+        selection, report, regular, control=CONTROL, prefix="INTENT"
+    )
+    reasons = p9.p6.gate_reasons(**report["live"]) + refit["reasons"]
+    if report["vsUnaugmented"]["regressed"]:
+        reasons.append("regression_vs_unaugmented")
+    reasons.extend(challenge_reasons)
+    if (
+        report["vsRefit"] != refit
+        or reasons != report["reasons"]
+        or report["decision"] != ("blocked" if reasons else "review")
+        or report["goal"] != 100
+        or report["maxMs"] != p9.p7.LIMIT
+    ):
+        raise ValueError("Recorded intent acceptance decision changed.")
+
+
 def additional(
     report,
     selection,
@@ -176,7 +237,7 @@ def additional(
         if splits != selection["memory"]["splits"]:
             raise ValueError("Intent training folds changed.")
         all_pairs = p9.exclusion_examples(batches, splits, STUDY)
-    questions = _challenge(selection, seed, rows, all_pairs, extra, regular)
+    questions = _challenge(seed, rows, all_pairs, extra, regular)
     _, control = p9.unaugmented(STUDY, selection, seed, rows, ops, pairs)
     if p9.model_sha(control) != selection["withoutExamples"]["sha256"]:
         raise ValueError("Intent control weights changed.")
@@ -218,14 +279,17 @@ def additional(
         reasons=reasons,
     )
     if replay:
-        if (
-            regular_audit != report["intent"]
-            or result != report["challenge"]
-            or any(reason not in report["reasons"] for reason in reasons)
-            or (reasons and report["decision"] != "blocked")
-        ):
+        verify_decision(
+            report,
+            selection,
+            regular,
+            rows,
+            [models["after"](r["prompt"]) for r in rows],
+            reasons,
+        )
+        if regular_audit != report["intent"] or result != report["challenge"]:
             raise ValueError("Intent review or challenge predictions changed.")
-        return
+        return p9.expert_audit(model, questions, result, "FOCUS")
     report.update(challenge=result, intent=regular_audit)
     if reasons:
         report["decision"] = "blocked"

@@ -1,0 +1,328 @@
+{
+  "experts": [
+    {
+      "labels": [
+        "new",
+        "run"
+      ],
+      "mistakes": 5,
+      "support": [
+        66,
+        72
+      ],
+      "cues": 256
+    },
+    {
+      "labels": [
+        "ask",
+        "tokens"
+      ],
+      "mistakes": 4,
+      "support": [
+        72,
+        78
+      ],
+      "cues": 256
+    },
+    {
+      "labels": [
+        "pack",
+        "tools"
+      ],
+      "mistakes": 3,
+      "support": [
+        78,
+        72
+      ],
+      "cues": 256
+    },
+    {
+      "labels": [
+        "run",
+        "watch"
+      ],
+      "mistakes": 3,
+      "support": [
+        72,
+        72
+      ],
+      "cues": 256
+    },
+    {
+      "labels": [
+        "tasks",
+        "watch"
+      ],
+      "mistakes": 2,
+      "support": [
+        78,
+        72
+      ],
+      "cues": 256
+    },
+    {
+      "labels": [
+        "curves",
+        "log"
+      ],
+      "mistakes": 8,
+      "support": [
+        78,
+        72
+      ],
+      "cues": 256
+    },
+    {
+      "labels": [
+        "ask",
+        "serve"
+      ],
+      "mistakes": 2,
+      "support": [
+        72,
+        66
+      ],
+      "cues": 256
+    },
+    {
+      "labels": [
+        "check",
+        "new"
+      ],
+      "mistakes": 2,
+      "support": [
+        78,
+        66
+      ],
+      "cues": 256
+    },
+    {
+      "labels": [
+        "set-test",
+        "split"
+      ],
+      "mistakes": 2,
+      "support": [
+        72,
+        78
+      ],
+      "cues": 256
+    },
+    {
+      "labels": [
+        "set-test",
+        "watch"
+      ],
+      "mistakes": 2,
+      "support": [
+        72,
+        72
+      ],
+      "cues": 256
+    }
+  ],
+  "expertBytes": 42915,
+  "review": {
+    "routed": [
+      "FOCUS-049",
+      "FOCUS-062",
+      "FOCUS-071",
+      "FOCUS-091",
+      "FOCUS-104"
+    ],
+    "changed": [
+      "FOCUS-049"
+    ],
+    "fixed": [
+      "FOCUS-049"
+    ],
+    "regressed": []
+  },
+  "samePrimary": true,
+  "cases": [
+    {
+      "id": "FOCUS-005",
+      "expected": "ask",
+      "first": "sample",
+      "second": "ask",
+      "gap": 0.22659,
+      "hasExpert": false,
+      "routed": false,
+      "answer": "sample"
+    },
+    {
+      "id": "FOCUS-021",
+      "expected": "split",
+      "first": "check",
+      "second": "split",
+      "gap": 0.24898,
+      "hasExpert": false,
+      "routed": false,
+      "answer": "check"
+    },
+    {
+      "id": "FOCUS-032",
+      "expected": "models",
+      "first": "sample",
+      "second": "models",
+      "gap": 0.11248,
+      "hasExpert": false,
+      "routed": false,
+      "answer": "sample"
+    },
+    {
+      "id": "FOCUS-040",
+      "expected": "models",
+      "first": "tasks",
+      "second": "models",
+      "gap": 0.14819,
+      "hasExpert": false,
+      "routed": false,
+      "answer": "tasks"
+    },
+    {
+      "id": "FOCUS-049",
+      "expected": "log",
+      "first": "curves",
+      "second": "log",
+      "gap": 0.10685,
+      "hasExpert": true,
+      "routed": true,
+      "answer": "log"
+    },
+    {
+      "id": "FOCUS-053",
+      "expected": "log",
+      "first": "curves",
+      "second": "log",
+      "gap": 0.37682,
+      "hasExpert": true,
+      "routed": false,
+      "answer": "curves"
+    },
+    {
+      "id": "FOCUS-062",
+      "expected": "tools",
+      "first": "tools",
+      "second": "pack",
+      "gap": 0.01031,
+      "hasExpert": true,
+      "routed": true,
+      "answer": "tools"
+    },
+    {
+      "id": "FOCUS-063",
+      "expected": "tools",
+      "first": "pack",
+      "second": "tools",
+      "gap": 0.36553,
+      "hasExpert": true,
+      "routed": false,
+      "answer": "pack"
+    },
+    {
+      "id": "FOCUS-071",
+      "expected": "pack",
+      "first": "pack",
+      "second": "tools",
+      "gap": 0.0961,
+      "hasExpert": true,
+      "routed": true,
+      "answer": "pack"
+    },
+    {
+      "id": "FOCUS-082",
+      "expected": "merge",
+      "first": "pack",
+      "second": "merge",
+      "gap": 0.00332,
+      "hasExpert": false,
+      "routed": false,
+      "answer": "pack"
+    },
+    {
+      "id": "FOCUS-087",
+      "expected": "set-test",
+      "first": "watch",
+      "second": "set-test",
+      "gap": 0.37094,
+      "hasExpert": true,
+      "routed": false,
+      "answer": "watch"
+    },
+    {
+      "id": "FOCUS-091",
+      "expected": "watch",
+      "first": "watch",
+      "second": "set-test",
+      "gap": 0.1259,
+      "hasExpert": true,
+      "routed": true,
+      "answer": "watch"
+    },
+    {
+      "id": "FOCUS-099",
+      "expected": "tasks",
+      "first": "stop",
+      "second": "tasks",
+      "gap": 0.18696,
+      "hasExpert": false,
+      "routed": false,
+      "answer": "stop"
+    },
+    {
+      "id": "FOCUS-104",
+      "expected": "tasks",
+      "first": "tasks",
+      "second": "watch",
+      "gap": 0.03036,
+      "hasExpert": true,
+      "routed": true,
+      "answer": "tasks"
+    },
+    {
+      "id": "FOCUS-106",
+      "expected": "stop",
+      "first": "tasks",
+      "second": "stop",
+      "gap": 0.40796,
+      "hasExpert": false,
+      "routed": false,
+      "answer": "tasks"
+    }
+  ],
+  "routedTiming": {
+    "before": {
+      "meanMs": 0.0096,
+      "p95Ms": 0.0135,
+      "totalsMs": [
+        0.056,
+        0.044,
+        0.048,
+        0.051,
+        0.047,
+        0.045,
+        0.049,
+        0.049,
+        0.047,
+        0.045
+      ]
+    },
+    "after": {
+      "meanMs": 0.016,
+      "p95Ms": 0.0206,
+      "totalsMs": [
+        0.096,
+        0.075,
+        0.08,
+        0.084,
+        0.079,
+        0.073,
+        0.08,
+        0.08,
+        0.076,
+        0.076
+      ]
+    }
+  }
+}

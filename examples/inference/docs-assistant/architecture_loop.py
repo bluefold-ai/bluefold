@@ -569,7 +569,7 @@ def replay(folder, *, study=DEFAULT):
     ) != report.get("vsUnaugmented"):
         raise ValueError("Unaugmented expert predictions changed.")
     if study.additional:
-        study.additional(
+        challenge_review = study.additional(
             report,
             selection,
             seed,
@@ -582,6 +582,7 @@ def replay(folder, *, study=DEFAULT):
             extra,
             replay=True,
         )
+        write_json(folder / "challenge-review.json", challenge_review)
     if "review" in report and not study.experts:
         audit = review_capacity(
             candidate,
