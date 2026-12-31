@@ -1,0 +1,938 @@
+{
+  "cv": {
+    "groups": {
+      "ARCH": 0,
+      "DIAGNOSIS": 1,
+      "EXPERT": 2,
+      "GAP": 3,
+      "INTENT": 0,
+      "MEMORY": 1,
+      "PAIR": 2,
+      "RESERVED": 3,
+      "FOCUS": 0,
+      "HARD": 1,
+      "GEN": 2,
+      "MODEL": 3,
+      "AUTO": 2,
+      "CONF": 3,
+      "COST": 0,
+      "REVIEW": 1,
+      "STRATEGY": 2,
+      "VALID": 3,
+      "BLIND": 0,
+      "CONFIRM": 1,
+      "TEST": 0,
+      "FRESH": 1,
+      "NEW": 2,
+      "CLI": 3
+    },
+    "sizes": [
+      504,
+      492,
+      504,
+      492
+    ],
+    "rounds": [
+      {
+        "name": "Text refit",
+        "correct": 1912,
+        "folds": [
+          480,
+          464,
+          488,
+          480
+        ],
+        "worst": 0.943089430894309
+      },
+      {
+        "name": "Adaptive",
+        "correct": 1921,
+        "folds": [
+          483,
+          468,
+          490,
+          480
+        ],
+        "worst": 0.9512195121951219,
+        "review": {
+          "routed": [
+            "VALID-28",
+            "VALID-65",
+            "MODEL-53",
+            "REVIEW-12",
+            "REVIEW-15",
+            "AUTO-41",
+            "CONFIRM-06",
+            "CONFIRM-13",
+            "CONFIRM-22",
+            "CONFIRM-26",
+            "CONFIRM-40",
+            "RESERVED-039",
+            "RESERVED-098",
+            "RESERVED-099",
+            "MEMORY-055",
+            "MEMORY-099",
+            "MEMORY-114",
+            "DIAGNOSIS-039",
+            "DIAGNOSIS-049",
+            "DIAGNOSIS-114",
+            "PAIR-019",
+            "PAIR-023",
+            "PAIR-079",
+            "PAIR-113",
+            "PAIR-120",
+            "ARCH-015",
+            "ARCH-023",
+            "ARCH-100",
+            "EXPERT-021",
+            "EXPERT-022",
+            "EXPERT-059",
+            "EXPERT-062",
+            "EXPERT-080",
+            "EXPERT-114",
+            "HARD-013",
+            "HARD-015",
+            "HARD-021",
+            "HARD-042",
+            "HARD-054",
+            "HARD-056",
+            "HARD-060",
+            "HARD-061",
+            "HARD-062",
+            "HARD-065",
+            "HARD-069",
+            "HARD-078",
+            "HARD-089",
+            "HARD-097",
+            "HARD-108",
+            "INTENT-018",
+            "INTENT-032",
+            "FOCUS-049",
+            "FOCUS-062",
+            "FOCUS-082"
+          ],
+          "changed": [
+            "AUTO-41",
+            "DIAGNOSIS-114",
+            "PAIR-023",
+            "ARCH-015",
+            "HARD-060",
+            "HARD-061",
+            "HARD-078",
+            "INTENT-018",
+            "FOCUS-049",
+            "FOCUS-062"
+          ],
+          "fixed": [
+            "AUTO-41",
+            "DIAGNOSIS-114",
+            "PAIR-023",
+            "HARD-060",
+            "HARD-061",
+            "HARD-078",
+            "INTENT-018",
+            "FOCUS-049",
+            "FOCUS-062"
+          ],
+          "regressed": []
+        }
+      },
+      {
+        "name": "Adaptive without contrasts",
+        "correct": 1916,
+        "folds": [
+          481,
+          466,
+          489,
+          480
+        ],
+        "worst": 0.9471544715447154,
+        "review": {
+          "routed": [
+            "VALID-28",
+            "VALID-65",
+            "MODEL-53",
+            "REVIEW-12",
+            "REVIEW-15",
+            "AUTO-41",
+            "CONFIRM-06",
+            "CONFIRM-13",
+            "CONFIRM-22",
+            "CONFIRM-26",
+            "CONFIRM-40",
+            "RESERVED-039",
+            "RESERVED-098",
+            "RESERVED-099",
+            "MEMORY-055",
+            "MEMORY-099",
+            "MEMORY-114",
+            "DIAGNOSIS-039",
+            "DIAGNOSIS-049",
+            "DIAGNOSIS-114",
+            "PAIR-019",
+            "PAIR-023",
+            "PAIR-079",
+            "PAIR-113",
+            "PAIR-120",
+            "ARCH-015",
+            "ARCH-023",
+            "ARCH-100",
+            "EXPERT-021",
+            "EXPERT-022",
+            "EXPERT-059",
+            "EXPERT-062",
+            "EXPERT-080",
+            "EXPERT-114",
+            "HARD-013",
+            "HARD-015",
+            "HARD-021",
+            "HARD-042",
+            "HARD-054",
+            "HARD-056",
+            "HARD-060",
+            "HARD-061",
+            "HARD-062",
+            "HARD-065",
+            "HARD-069",
+            "HARD-078",
+            "HARD-089",
+            "HARD-097",
+            "HARD-108",
+            "INTENT-018",
+            "INTENT-032",
+            "FOCUS-049",
+            "FOCUS-062",
+            "FOCUS-082"
+          ],
+          "changed": [
+            "AUTO-41",
+            "MEMORY-055",
+            "DIAGNOSIS-114",
+            "PAIR-019",
+            "PAIR-023",
+            "HARD-013",
+            "HARD-089",
+            "FOCUS-049"
+          ],
+          "fixed": [
+            "AUTO-41",
+            "DIAGNOSIS-114",
+            "PAIR-023",
+            "HARD-013",
+            "HARD-089",
+            "FOCUS-049"
+          ],
+          "regressed": [
+            "MEMORY-055",
+            "PAIR-019"
+          ]
+        }
+      },
+      {
+        "name": "Cautious adaptive",
+        "correct": 1917,
+        "folds": [
+          483,
+          465,
+          489,
+          480
+        ],
+        "worst": 0.9451219512195121,
+        "review": {
+          "routed": [
+            "VALID-28",
+            "VALID-65",
+            "MODEL-53",
+            "REVIEW-12",
+            "REVIEW-15",
+            "AUTO-41",
+            "CONFIRM-06",
+            "CONFIRM-13",
+            "CONFIRM-22",
+            "CONFIRM-26",
+            "CONFIRM-40",
+            "RESERVED-039",
+            "RESERVED-098",
+            "RESERVED-099",
+            "MEMORY-055",
+            "MEMORY-099",
+            "MEMORY-114",
+            "DIAGNOSIS-039",
+            "DIAGNOSIS-049",
+            "DIAGNOSIS-114",
+            "PAIR-019",
+            "PAIR-023",
+            "PAIR-079",
+            "PAIR-113",
+            "PAIR-120",
+            "ARCH-015",
+            "ARCH-023",
+            "ARCH-100",
+            "EXPERT-021",
+            "EXPERT-022",
+            "EXPERT-059",
+            "EXPERT-062",
+            "EXPERT-080",
+            "EXPERT-114",
+            "HARD-013",
+            "HARD-015",
+            "HARD-021",
+            "HARD-042",
+            "HARD-054",
+            "HARD-056",
+            "HARD-060",
+            "HARD-061",
+            "HARD-062",
+            "HARD-065",
+            "HARD-069",
+            "HARD-078",
+            "HARD-089",
+            "HARD-097",
+            "HARD-108",
+            "INTENT-018",
+            "INTENT-032",
+            "FOCUS-049",
+            "FOCUS-062",
+            "FOCUS-082"
+          ],
+          "changed": [
+            "AUTO-41",
+            "ARCH-015",
+            "HARD-078",
+            "INTENT-018",
+            "FOCUS-049",
+            "FOCUS-062"
+          ],
+          "fixed": [
+            "AUTO-41",
+            "HARD-078",
+            "INTENT-018",
+            "FOCUS-049",
+            "FOCUS-062"
+          ],
+          "regressed": []
+        }
+      },
+      {
+        "name": "Cautious adaptive without contrasts",
+        "correct": 1912,
+        "folds": [
+          481,
+          463,
+          488,
+          480
+        ],
+        "worst": 0.9410569105691057,
+        "review": {
+          "routed": [
+            "VALID-28",
+            "VALID-65",
+            "MODEL-53",
+            "REVIEW-12",
+            "REVIEW-15",
+            "AUTO-41",
+            "CONFIRM-06",
+            "CONFIRM-13",
+            "CONFIRM-22",
+            "CONFIRM-26",
+            "CONFIRM-40",
+            "RESERVED-039",
+            "RESERVED-098",
+            "RESERVED-099",
+            "MEMORY-055",
+            "MEMORY-099",
+            "MEMORY-114",
+            "DIAGNOSIS-039",
+            "DIAGNOSIS-049",
+            "DIAGNOSIS-114",
+            "PAIR-019",
+            "PAIR-023",
+            "PAIR-079",
+            "PAIR-113",
+            "PAIR-120",
+            "ARCH-015",
+            "ARCH-023",
+            "ARCH-100",
+            "EXPERT-021",
+            "EXPERT-022",
+            "EXPERT-059",
+            "EXPERT-062",
+            "EXPERT-080",
+            "EXPERT-114",
+            "HARD-013",
+            "HARD-015",
+            "HARD-021",
+            "HARD-042",
+            "HARD-054",
+            "HARD-056",
+            "HARD-060",
+            "HARD-061",
+            "HARD-062",
+            "HARD-065",
+            "HARD-069",
+            "HARD-078",
+            "HARD-089",
+            "HARD-097",
+            "HARD-108",
+            "INTENT-018",
+            "INTENT-032",
+            "FOCUS-049",
+            "FOCUS-062",
+            "FOCUS-082"
+          ],
+          "changed": [
+            "MEMORY-055",
+            "FOCUS-049"
+          ],
+          "fixed": [
+            "FOCUS-049"
+          ],
+          "regressed": [
+            "MEMORY-055"
+          ]
+        }
+      }
+    ],
+    "ranking": [
+      "Adaptive",
+      "Cautious adaptive",
+      "Adaptive without contrasts",
+      "Text refit",
+      "Cautious adaptive without contrasts"
+    ]
+  },
+  "history": [
+    {
+      "name": "Adaptive",
+      "ops": [
+        "ridge",
+        "char_ngrams",
+        "word_ngrams",
+        "multiscale",
+        "route"
+      ],
+      "timing": {
+        "meanMs": 0.0111,
+        "p95Ms": 0.018,
+        "totalsMs": [
+          22.051,
+          21.271,
+          22.839
+        ]
+      },
+      "fixed": [
+        "HARD-050",
+        "INTENT-007",
+        "INTENT-009",
+        "INTENT-018",
+        "INTENT-066",
+        "FOCUS-005",
+        "FOCUS-021",
+        "FOCUS-032",
+        "FOCUS-040",
+        "FOCUS-049",
+        "FOCUS-053",
+        "FOCUS-063",
+        "FOCUS-082",
+        "FOCUS-087",
+        "FOCUS-099",
+        "FOCUS-106"
+      ],
+      "lost": [
+        "HARD-054",
+        "HARD-071"
+      ],
+      "eligible": false
+    },
+    {
+      "name": "Cautious adaptive",
+      "ops": [
+        "ridge",
+        "char_ngrams",
+        "word_ngrams",
+        "multiscale",
+        "route_strict"
+      ],
+      "timing": {
+        "meanMs": 0.0092,
+        "p95Ms": 0.014,
+        "totalsMs": [
+          18.563,
+          18.133,
+          18.281
+        ]
+      },
+      "fixed": [
+        "HARD-050",
+        "INTENT-007",
+        "INTENT-009",
+        "INTENT-018",
+        "INTENT-066",
+        "FOCUS-005",
+        "FOCUS-021",
+        "FOCUS-032",
+        "FOCUS-040",
+        "FOCUS-049",
+        "FOCUS-053",
+        "FOCUS-063",
+        "FOCUS-082",
+        "FOCUS-087",
+        "FOCUS-099",
+        "FOCUS-106"
+      ],
+      "lost": [
+        "HARD-071"
+      ],
+      "eligible": false
+    },
+    {
+      "name": "Adaptive without contrasts",
+      "ops": [
+        "ridge",
+        "char_ngrams",
+        "word_ngrams",
+        "multiscale",
+        "route_plain"
+      ],
+      "timing": {
+        "meanMs": 0.0115,
+        "p95Ms": 0.0179,
+        "totalsMs": [
+          22.577,
+          22.861,
+          23.196
+        ]
+      },
+      "fixed": [
+        "INTENT-007",
+        "INTENT-009",
+        "INTENT-018",
+        "INTENT-066",
+        "FOCUS-005",
+        "FOCUS-021",
+        "FOCUS-032",
+        "FOCUS-049",
+        "FOCUS-053",
+        "FOCUS-082",
+        "FOCUS-087",
+        "FOCUS-099",
+        "FOCUS-106"
+      ],
+      "lost": [
+        "HARD-042",
+        "HARD-071"
+      ],
+      "eligible": false
+    },
+    {
+      "name": "Text refit",
+      "ops": [
+        "ridge",
+        "char_ngrams",
+        "word_ngrams",
+        "multiscale"
+      ],
+      "timing": {
+        "meanMs": 0.0086,
+        "p95Ms": 0.0137,
+        "totalsMs": [
+          17.03,
+          17.859,
+          16.421
+        ]
+      },
+      "fixed": [
+        "HARD-050",
+        "INTENT-007",
+        "INTENT-009",
+        "INTENT-018",
+        "INTENT-066",
+        "FOCUS-005",
+        "FOCUS-021",
+        "FOCUS-032",
+        "FOCUS-040",
+        "FOCUS-049",
+        "FOCUS-053",
+        "FOCUS-063",
+        "FOCUS-082",
+        "FOCUS-087",
+        "FOCUS-099",
+        "FOCUS-106"
+      ],
+      "lost": [],
+      "eligible": false
+    },
+    {
+      "name": "Cautious adaptive without contrasts",
+      "ops": [
+        "ridge",
+        "char_ngrams",
+        "word_ngrams",
+        "multiscale",
+        "route_strict_plain"
+      ],
+      "timing": {
+        "meanMs": 0.0113,
+        "p95Ms": 0.0187,
+        "totalsMs": [
+          22.965,
+          22.846,
+          21.53
+        ]
+      },
+      "fixed": [
+        "INTENT-007",
+        "INTENT-009",
+        "INTENT-018",
+        "INTENT-066",
+        "FOCUS-005",
+        "FOCUS-021",
+        "FOCUS-032",
+        "FOCUS-040",
+        "FOCUS-049",
+        "FOCUS-053",
+        "FOCUS-082",
+        "FOCUS-087",
+        "FOCUS-099",
+        "FOCUS-106"
+      ],
+      "lost": [],
+      "eligible": false
+    }
+  ],
+  "chosen": null,
+  "refitSha256": "4336fe78bb3e564caef3e16938cbf7110d4287afaf0e8cc49057cd919e7b96c4",
+  "routes": [
+    {
+      "labels": [
+        "curves",
+        "log"
+      ],
+      "directions": [
+        7,
+        0
+      ],
+      "mistakes": 7,
+      "support": [
+        89,
+        83
+      ],
+      "gapPct": 40,
+      "evidence": {
+        "fixes": 4,
+        "losses": 0,
+        "reviews": 7
+      },
+      "remembered": false
+    },
+    {
+      "labels": [
+        "pack",
+        "tools"
+      ],
+      "directions": [
+        4,
+        0
+      ],
+      "mistakes": 4,
+      "support": [
+        95,
+        83
+      ],
+      "gapPct": 50,
+      "evidence": {
+        "fixes": 3,
+        "losses": 0,
+        "reviews": 14
+      },
+      "remembered": false
+    },
+    {
+      "labels": [
+        "models",
+        "tasks"
+      ],
+      "directions": [
+        1,
+        4
+      ],
+      "mistakes": 5,
+      "support": [
+        101,
+        95
+      ],
+      "gapPct": 75,
+      "evidence": {
+        "fixes": 1,
+        "losses": 0,
+        "reviews": 9
+      },
+      "remembered": false
+    },
+    {
+      "labels": [
+        "stop",
+        "tasks"
+      ],
+      "directions": [
+        4,
+        1
+      ],
+      "mistakes": 5,
+      "support": [
+        89,
+        95
+      ],
+      "gapPct": 40,
+      "evidence": {
+        "fixes": 1,
+        "losses": 0,
+        "reviews": 7
+      },
+      "remembered": false
+    },
+    {
+      "labels": [
+        "ask",
+        "tokens"
+      ],
+      "directions": [
+        1,
+        2
+      ],
+      "mistakes": 3,
+      "support": [
+        83,
+        89
+      ],
+      "gapPct": 50,
+      "evidence": {
+        "fixes": 1,
+        "losses": 0,
+        "reviews": 8
+      },
+      "remembered": false
+    },
+    {
+      "labels": [
+        "tasks",
+        "watch"
+      ],
+      "directions": [
+        1,
+        1
+      ],
+      "mistakes": 2,
+      "support": [
+        95,
+        83
+      ],
+      "gapPct": 25,
+      "evidence": {
+        "fixes": 1,
+        "losses": 0,
+        "reviews": 1
+      },
+      "remembered": false
+    },
+    {
+      "labels": [
+        "check",
+        "new"
+      ],
+      "directions": [
+        1,
+        0
+      ],
+      "mistakes": 1,
+      "support": [
+        89,
+        71
+      ],
+      "gapPct": 25,
+      "evidence": {
+        "fixes": 1,
+        "losses": 0,
+        "reviews": 1
+      },
+      "remembered": true
+    },
+    {
+      "labels": [
+        "merge",
+        "pack"
+      ],
+      "directions": [
+        1,
+        0
+      ],
+      "mistakes": 1,
+      "support": [
+        89,
+        95
+      ],
+      "gapPct": 25,
+      "evidence": {
+        "fixes": 1,
+        "losses": 0,
+        "reviews": 2
+      },
+      "remembered": true
+    },
+    {
+      "labels": [
+        "set-test",
+        "watch"
+      ],
+      "directions": [
+        4,
+        1
+      ],
+      "mistakes": 5,
+      "support": [
+        83,
+        83
+      ],
+      "gapPct": 25,
+      "evidence": {
+        "fixes": 0,
+        "losses": 0,
+        "reviews": 2
+      },
+      "remembered": false
+    },
+    {
+      "labels": [
+        "check",
+        "split"
+      ],
+      "directions": [
+        2,
+        2
+      ],
+      "mistakes": 4,
+      "support": [
+        89,
+        89
+      ],
+      "gapPct": 25,
+      "evidence": {
+        "fixes": 0,
+        "losses": 0,
+        "reviews": 2
+      },
+      "remembered": false
+    },
+    {
+      "labels": [
+        "new",
+        "run"
+      ],
+      "directions": [
+        1,
+        1
+      ],
+      "mistakes": 2,
+      "support": [
+        71,
+        77
+      ],
+      "gapPct": 25,
+      "evidence": {
+        "fixes": 0,
+        "losses": 0,
+        "reviews": 2
+      },
+      "remembered": false
+    },
+    {
+      "labels": [
+        "run",
+        "watch"
+      ],
+      "directions": [
+        1,
+        1
+      ],
+      "mistakes": 2,
+      "support": [
+        77,
+        83
+      ],
+      "gapPct": 25,
+      "evidence": {
+        "fixes": 0,
+        "losses": 0,
+        "reviews": 1
+      },
+      "remembered": false
+    },
+    {
+      "labels": [
+        "ask",
+        "sample"
+      ],
+      "directions": [
+        0,
+        2
+      ],
+      "mistakes": 2,
+      "support": [
+        83,
+        83
+      ],
+      "gapPct": 25,
+      "evidence": {
+        "fixes": 0,
+        "losses": 0,
+        "reviews": 0
+      },
+      "remembered": false
+    },
+    {
+      "labels": [
+        "run",
+        "tasks"
+      ],
+      "directions": [
+        0,
+        2
+      ],
+      "mistakes": 2,
+      "support": [
+        77,
+        95
+      ],
+      "gapPct": 25,
+      "evidence": {
+        "fixes": 0,
+        "losses": 0,
+        "reviews": 0
+      },
+      "remembered": false
+    },
+    {
+      "labels": [
+        "set-test",
+        "split"
+      ],
+      "directions": [
+        0,
+        2
+      ],
+      "mistakes": 2,
+      "support": [
+        83,
+        89
+      ],
+      "gapPct": 25,
+      "evidence": {
+        "fixes": 0,
+        "losses": 0,
+        "reviews": 0
+      },
+      "remembered": false
+    }
+  ],
+  "selectionFreeze": "dde67042e21f0b728cd371d47a514c6362efdf9cc6206b95d1cc2ccc35a8468e"
+}

@@ -19,3 +19,9 @@ Require a strict cross-validation gain over the text refit, 100% accuracy, impro
 General SHA-256 `23914333d31b3397ae77af22f0cefb090c455b2b51561ee6ebd72f4aa8fd1adf`
 
 Targeted SHA-256 `1cc60978b08dc516d33e79f0a28569bc0fb962c8eee745834d9ca7110f110372`
+
+## Development amendment before either evaluation
+
+The [initial development run](initial.json) found no eligible candidate. The standard vote lost HARD-054 and HARD-071 when refitting on the full development set. The cautious vote still lost HARD-071. No evaluation was run.
+
+Add a training-only safety check to the same search. For each outer training portion and the final fit, check the refitted specialists against correct answers of their own text primary. A harmful override rules out its gap and wider ones for that pair. Recalculate the best remaining limit using historical scores, removing a pair if no safe limit remains or a revived pair loses all support for its revival. Repeat if removing a pair changes the selector. This check can only restrict an intervention. Keep all original selection and evaluation criteria. Freeze the amended model before either evaluation. Report the first failed attempt alongside the second, since the development results informed this amendment.
