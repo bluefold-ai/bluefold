@@ -244,7 +244,9 @@ def train(training, config):
 def export_model(predictor):
     """The artifact contains class names and hashed feature weights. Keep it private."""
     if not isinstance(predictor, (_Predictor, _Reviewed)):
-        raise Problem("Export a fitted text model.")
+        from . import research_text
+
+        return research_text.export_model(predictor)
     return deepcopy(predictor.model)
 
 
@@ -281,6 +283,10 @@ def _check_weights(table, labels):
 
 def load_model(model):
     """Load a JSON artifact without evaluating Python or re-reading training cases."""
+    if isinstance(model, dict) and "format" in model:
+        from . import research_text
+
+        return research_text.load_model(model)
     if isinstance(model, dict) and model.get("schema") == _REVIEW:
         if set(model) != {"schema", "baseline", "challenger", "evidence"}:
             raise Problem("Provide an exported Yoomi review model.")

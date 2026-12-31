@@ -131,6 +131,59 @@ To actually refit the CLI Assistant’s lexical classifier on CPU, install the d
 python -m pytest -q tests/test_improvement_assistant.py -k refit
 ```
 
+## Research a plateau
+
+`yoomi.auto_research.diagnose(report)` looks at development results only. It counts consecutive rejections, checks binding limits and separates remaining failures another trial solved from those every trial missed. If most misses were solved somewhere, test whether a router or a different workflow can recover them. For persistent misses, consider representations, training or the base model. A resource constraint suggests measuring the inference path before profiling kernels.
+
+`auto_research.plan(report)` lists the hypothesis, test, risk and supporting references for each method after three consecutive rejections or exhaustion of ordinary candidates. You can also pass `Search.feedback()` and set `exhausted=True` when the proposer runs out. Set `library=True` to match the local Research library or `public=True` to search the paper index with fixed topic phrases. Search never sends the case data or the report. The sources provide context for a fixed set of experiments. A match says nothing about whether an approach works on your cases.
+
+For a new round, register just the local builders you trust. Use the current development winner as the new reference. The [CLI Assistant study](cli_research.py) uses this pattern.
+
+```python
+from yoomi import auto_research
+
+report = auto_research.run(
+    current_predictor,
+    {"selective": build_disagreement_router, "rerank": build_reranker},
+    previous=previous_report,
+    development=development_cases,
+    validation=load_fresh_cases,
+    budget=2,
+)
+```
+
+The allowed method names are `tfidf`, `ridge`, `selective`, `rerank`, `catalog`, `encoder` and `profile`. The runner intersects the plan with your builders, skips previously attempted research methods and respects the mapping order and budget. For structured outputs supply the same `check` and `metrics` as before. The new round uses the same goal settings, with relative limits measured against the new reference. The independent check opens at most once, after selection. A passing decision still needs human review.
+
+Keep the grading protocol and development set fixed. New experiment reports contain a development fingerprint and hashed validation IDs and inputs. Research checks these against the supplied report and carries previous exclusions forward. Treat the report as private. For non-JSON references the fingerprint omits the expected values. Older reports and native feedback without fingerprints only support comparing case counts and failures. Start a new study if an older report already used validation without recording its split. Independent runs cannot detect overlap with reports you omit. Never reuse a published test set as fresh evidence.
+
+### Run the CLI Assistant study
+
+From the repository root, run the CPU control or the full local study. The CPU path fits TF-IDF centroids and adds ridge when NumPy is available.
+
+```sh
+python -m examples.improvement.cli_research --output dist/cli-controls.json
+python -m examples.improvement.cli_research --reranker "$RERANKER_PATH" --public --validate --output dist/cli-study.json
+```
+
+For the second command use an Apple silicon Mac with NumPy, MLX, mlx-lm and tokenizers. Set `RERANKER_PATH` to a trusted local [Qwen3-Reranker-0.6B snapshot](https://huggingface.co/Qwen/Qwen3-Reranker-0.6B/tree/6e9e69830b95c52b5fd889b7690dda3329508de3). Omit `--public` to work offline. Add `--library` to look for related saved excerpts. Without `--validate` the runner leaves the [reserved requests](cli-unseen.json) closed.
+
+The study fits on 228 requests and reconstructs eight ordinary trials on 216 development requests. The research round protects every pass of the selected classifier. For each prompt the shortlist contains its prediction plus the two highest-ranked different ridge labels. A local reranker compares each candidate's six training examples with the request. Selective routing only reranks disagreements. The catalog variant also considers one extra label from the live [CLI help retriever](../inference/docs-assistant/assistant.py). No generated command runs. The script ignores archived predictions.
+
+**Result on one Apple M4 Pro.** Five rejections followed the last ordinary gain. Other trials had passed 32 of the remaining 51 errors. The study tried five methods using the same development set. The two CPU controls lost previous passes and were rejected. Every accepted method preserved all previous gains.
+
+| Method | Correct / 216 | Fixed | Regressed | Reranker calls | Mean ms | p95 ms |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Repaired classifier | 165 | — | — | 0 | 0.015 | 0.019 |
+| TF-IDF centroids | 199 | 41 | 7 | 0 | 0.43 | 0.60 |
+| Ridge | 200 | 41 | 6 | 0 | 0.47 | 0.63 |
+| Rerank disagreements | 207 | 42 | 0 | 52 | 21.90 | 90.94 |
+| Rerank every shortlist | 210 | 45 | 0 | 216 | 89.65 | 98.03 |
+| Add live catalog lookup | 213 | 48 | 0 | 216 | 95.41 | 119.26 |
+
+Only the catalog variant reached the final check. On 76 separately authored synthetic requests, two per command, it improved from 66 to 73 correct. It fixed nine, lost `u028` (offline installation) and `u042` (remote server management), and still missed `u010` (training logs). **Yoomi blocked the change** under the zero-regression rule. Keep the repaired classifier. These questions are now public and should be treated as regression cases.
+
+Timing covers warm single-request prediction including retrieval and scoring, with MLX 0.33.0, mlx-lm 0.32.2 and a 128 MiB cache for unused MLX buffers. An earlier uncapped run was stopped during development under memory pressure. The table reports the complete capped run. Latency was measured, with no speed threshold in this study. The winner's validation p95 rose from 0.019 to 118.64 ms.
+
 ## Use your own evaluator
 
 This small example uses synthetic timings. Replace each callback with a benchmark, a training job or an agent run that returns a `Measurement`. The objective can be any measured number. The engine computes `correct`, `total` and `accuracy` (percent) from boolean case results.

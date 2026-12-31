@@ -36,6 +36,13 @@ def replay(name, development, validation, readings, goal, metrics):
 
 
 def assert_same_report(actual, original):
+    # Check the new split metadata separately from the original scoring record.
+    splits = actual.pop("splits")
+    assert len(splits["development"]) == 64
+    assert (
+        len(set(splits["validation"])) == 2 * original["validation"]["metrics"]["total"]
+    )
+    assert all(len(key) == 64 for key in splits["validation"])
     # The predictor API also summarizes progress and counts required failures.
     assert actual.pop("progress")["metric"] == original["goal"]["metric"]
     for section in (
@@ -57,6 +64,9 @@ def test_desktop_replay_reproduces_the_entire_cli_decision():
         goal={"target": 100, "maxIncreasePct": {"calls": 0}},
         budget=1,
     )
+    research = report.pop("research")
+    assert research["diagnosis"]["status"] == "stop"
+    assert not research["enabled"] and not research["proposals"]
     assert_same_report(report, assistant.assistant())
 
 

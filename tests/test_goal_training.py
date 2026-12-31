@@ -441,3 +441,124 @@ def test_export_failure_leaves_a_completed_report_and_no_model(place):
     assert "private data" not in json.dumps(report)
     with pytest.raises(Problem):
         api.goal_training_model(task["id"], args["project"])
+
+
+def test_research_and_library_are_separate_opt_ins_bound_to_the_preview():
+    args = setup()
+    default = api.preview_goal_training(**args)
+    assert not default["autoResearch"] and not default["library"]
+    enabled = dict(args, autoResearch=True)
+    bundled = api.preview_goal_training(**enabled)
+    assert bundled["autoResearch"] and not bundled["library"]
+    with pytest.raises(Problem, match="changed"):
+        api.start_goal_training(**enabled, stamp=default["stamp"])
+    with pytest.raises(Problem, match="changed"):
+        api.start_goal_training(**enabled, library=True, stamp=bundled["stamp"])
+    assert not api.goal_training_runs()
+
+
+@pytest.mark.parametrize(
+    "options",
+    [
+        dict(autoResearch=1),
+        dict(library=True),
+        dict(autoResearch=True, library=1),
+        dict(autoResearch=True, dynamic=False),
+        dict(autoResearch=True, trainer="trainer.py"),
+    ],
+)
+def test_research_rejects_invalid_training_options(options):
+    with pytest.raises(Problem, match="automatic research"):
+        api.preview_goal_training(**(setup() | options))
+
+
+def _plateau(*, partial=False):
+    candidates = [dict(name=f"words-{n}", config=dict(ngram=n)) for n in (2, 3, 4)]
+    development = [
+        dict(id="d1", input="invoices", expected="billing"),
+        dict(id="d2", input="parcels", expected="shipping"),
+    ]
+    if partial:
+        candidates.insert(0, dict(name="fragments", config=dict(unit="char", ngram=3)))
+        development.append(dict(id="d3", input="xx", expected="shipping"))
+    return setup(
+        training=[
+            dict(id="t1", input="invoice", expected="billing"),
+            dict(id="t2", input="parcel", expected="shipping"),
+        ],
+        candidates=candidates,
+        development=development,
+        validation=[]
+        if partial
+        else [
+            dict(id="v1", input="invoicing", expected="billing"),
+            dict(id="v2", input="parceled", expected="shipping"),
+        ],
+    )
+
+
+def test_research_validates_exports_and_reloads_the_tfidf_winner():
+    task, report = complete(dict(_plateau(), autoResearch=True, budget=8))
+    assert report["decision"] == "review" and report["selected"] == "research-tfidf"
+    assert report["stop"] == "goal" and len(report["history"]) == 4
+    assert report["validation"]["fixed"] == ["v2"]
+    plan = report["research"]
+    assert plan["diagnosis"]["unresolved"] == 1  # Before the winning trial.
+    assert not report["progress"]["development"]["failed"]
+    assert not plan["librarySearch"] and not plan["publicSearch"]
+    assert [p["trial"] for p in plan["proposals"] if "trial" in p] == ["research-tfidf"]
+    model = api.goal_training_model(task["id"])
+    assert model["method"] == "tfidf"
+    loaded = text_trainer.load_model(model)
+    assert loaded("parceling")["response"] == "shipping"
+    assert loaded("invoiced")["response"] == "billing"
+    assert "parceled" not in json.dumps([model, plan])
+
+
+def test_research_preserves_partial_gains_and_stays_within_the_trial_budget():
+    args = dict(_plateau(partial=True), budget=8)
+    _, ordinary = complete(args)
+    disabled = ordinary["research"]
+    assert not disabled["enabled"] and disabled["diagnosis"]["status"] == "research"
+    assert not disabled["proposals"] and not disabled["queries"]
+    assert not disabled["librarySearch"] and not disabled["publicSearch"]
+    assert len(ordinary["history"]) == 8
+    assert all(
+        "research" not in row["config"] for row in ordinary["training"]["trials"]
+    )
+
+    for budget in (4, 5, 8):
+        _, report = complete(dict(args, budget=budget, autoResearch=True, library=True))
+        plan = report["research"]
+        assert report["history"][:4] == ordinary["history"][:4]
+        assert report["selected"] == ordinary["selected"] == "fragments"
+        assert plan["diagnosis"]["staleTrials"] == 3
+        assert plan["diagnosis"]["uncovered"] == 1
+        assert plan["enabled"] and not plan["publicSearch"]
+        assert bool(plan["librarySearch"]) == (budget > 4)
+        trials = [row["name"] for row in report["history"][4:]]
+        assert trials == [p["trial"] for p in plan["proposals"] if "trial" in p]
+        assert len(trials) <= min(2, budget - 4)
+        if budget == 4:
+            assert not plan["queries"] and plan["warnings"]
+        else:
+            assert trials[0] == "research-tfidf"
+
+
+def test_research_does_not_preempt_a_pending_regression_repair():
+    args = setup(
+        candidates=[
+            dict(name="pairs", config=dict(ngram=2)),
+            dict(name="triples", config=dict(ngram=3)),
+            dict(name="fragments", config=dict(unit="char", ngram=3)),
+        ],
+        development=[
+            dict(id=f"d{i}", input=text, expected="shipping")
+            for i, text in enumerate(("parcels", "delivered", "invoices status"))
+        ],
+        validation=[],
+    )
+    _, report = complete(dict(args, autoResearch=True, library=True))
+    assert not any(row["accepted"] for row in report["history"][:3])
+    assert report["history"][3]["repair"]["recovered"] == ["d2"]
+    assert report["stop"] == "goal" and not report["research"]["librarySearch"]

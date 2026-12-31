@@ -246,6 +246,12 @@ Choose **Experiments → New experiment → Goal-based experiment → Train mode
 
 Expand **Repair case IDs** in a trial to see what changed. A repair must recover every lost baseline pass, retain every fix from the rejected trial, avoid new regressions and satisfy the ordinary checks. A high total alone cannot replace lost passes. Only the selected model receives an independent validation check. See the [CLI Assistant example](../examples/improvement/#train-a-new-cli-classifier-on-desktop).
 
+**When progress stalls.** The development diagnosis counts consecutive rejections and shows how many remaining mistakes another trial or the original baseline got right. These are possible opportunities for routing. A router still needs to identify the right answer without seeing the label. If most trials miss the same cases, start with features, training or a different model. When timing or cost limits block progress, measure each stage first. Replay and custom training also show this diagnosis.
+
+For the built-in classifier, enable **Generate candidates → Auto research** to try a different approach after three consecutive rejections or when ordinary proposals run out. Pending regression repairs get priority. Within the remaining budget, Yoomi can train word and character TF-IDF centroids and, if NumPy is installed, a ridge classifier. Leave room in your feature limit for these larger vocabularies. **Search local Research library** adds related sources from your saved reading. Both switches start off. Desktop research runs locally.
+
+Expand an alternative to see the hypothesis, test, risk and sources. **Proposed only** means no trial ran. Each executed alternative links to a named development trial and has to pass the same checks. For other workloads, [connect local builders and run the CLI Assistant study](../examples/improvement/#research-a-plateau).
+
 Training requests are stored locally while a task runs and removed on normal completion, failure or cancellation. An abrupt process exit can leave the request behind. Reports and exported models stay under `tasks/<task-id>` in the Yoomi data folder. Reports include case IDs, metrics, settings and proposal reasons. Models can contain labels or other information learned from training. Keep both private. The list shows the 12 most recent tasks for the current project or the workspace without a project.
 
 ### Project Python trainers

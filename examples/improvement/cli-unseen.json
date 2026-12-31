@@ -1,0 +1,382 @@
+[
+  {
+    "id": "u001",
+    "input": "Start training and show live progress.",
+    "expected": "run"
+  },
+  {
+    "id": "u002",
+    "input": "We’ve finished tuning. How well does the model perform on the held-out exam?",
+    "expected": "verdict"
+  },
+  {
+    "id": "u003",
+    "input": "Start an OpenAI-compatible API endpoint.",
+    "expected": "serve"
+  },
+  {
+    "id": "u004",
+    "input": "I just installed Yoomi and have no data yet. Can I try a demo job?",
+    "expected": "sample"
+  },
+  {
+    "id": "u005",
+    "input": "My installer seems stuck. Where can I see which installations and requests are still active?",
+    "expected": "tasks"
+  },
+  {
+    "id": "u006",
+    "input": "The test questions are already unlocked. Save the model’s replies for the whole set without scoring them.",
+    "expected": "answer"
+  },
+  {
+    "id": "u007",
+    "input": "Follow the progress of an active training job.",
+    "expected": "watch"
+  },
+  {
+    "id": "u008",
+    "input": "The lab has no internet access. Prepare the installer here so I can take it over on a USB stick.",
+    "expected": "pack"
+  },
+  {
+    "id": "u009",
+    "input": "Export training metrics to TensorBoard.",
+    "expected": "curves"
+  },
+  {
+    "id": "u010",
+    "input": "The third-party training utility crashed. Where can I read its error messages?",
+    "expected": "log"
+  },
+  {
+    "id": "u011",
+    "input": "Divide this dataset into training, practice and test files.",
+    "expected": "split"
+  },
+  {
+    "id": "u012",
+    "input": "Show me the base weights already on disk.",
+    "expected": "models"
+  },
+  {
+    "id": "u013",
+    "input": "List previous score comparisons.",
+    "expected": "comparisons"
+  },
+  {
+    "id": "u014",
+    "input": "I forgot the ID of yesterday’s training session. Show me my training history.",
+    "expected": "runs"
+  },
+  {
+    "id": "u015",
+    "input": "I edited the training, practice and test files by hand. Look for malformed rows before I use them.",
+    "expected": "check"
+  },
+  {
+    "id": "u016",
+    "input": "Which planners are available?",
+    "expected": "agents"
+  },
+  {
+    "id": "u017",
+    "input": "Which training dependencies are installed?",
+    "expected": "tools"
+  },
+  {
+    "id": "u018",
+    "input": "Send a message to my local Yoomi inbox.",
+    "expected": "notify"
+  },
+  {
+    "id": "u019",
+    "input": "List previous training jobs.",
+    "expected": "runs"
+  },
+  {
+    "id": "u020",
+    "input": "Give the active job another 45 minutes.",
+    "expected": "limit"
+  },
+  {
+    "id": "u021",
+    "input": "The evaluator left a JSON file behind. Can you show me the scores it contains?",
+    "expected": "results"
+  },
+  {
+    "id": "u022",
+    "input": "A colleague sent me a completed training session. How do I add it to my local history?",
+    "expected": "import"
+  },
+  {
+    "id": "u023",
+    "input": "Send a single question to the model.",
+    "expected": "ask"
+  },
+  {
+    "id": "u024",
+    "input": "Show the difference between the old and new scores.",
+    "expected": "compare"
+  },
+  {
+    "id": "u025",
+    "input": "My client uses the OpenAI protocol. How do I expose this model at a local URL it can call?",
+    "expected": "serve"
+  },
+  {
+    "id": "u026",
+    "input": "Plan and train a fresh batch of trials.",
+    "expected": "improve"
+  },
+  {
+    "id": "u027",
+    "input": "Count the tokens in these questions.",
+    "expected": "tokens"
+  },
+  {
+    "id": "u028",
+    "input": "The bundle is already on the air-gapped machine. How do I set up Yoomi from it?",
+    "expected": "unpack"
+  },
+  {
+    "id": "u029",
+    "input": "Launch the Yoomi desktop app.",
+    "expected": "open"
+  },
+  {
+    "id": "u030",
+    "input": "We’ve agreed on the final exam questions. How do I assign them to the job?",
+    "expected": "set-test"
+  },
+  {
+    "id": "u031",
+    "input": "I downloaded the weights myself. How do I point Yoomi at that folder so it recognizes them?",
+    "expected": "models"
+  },
+  {
+    "id": "u032",
+    "input": "Generate some example training data.",
+    "expected": "sample"
+  },
+  {
+    "id": "u033",
+    "input": "I wrote my prompt in a text file. How can I get the model to respond to it?",
+    "expected": "ask"
+  },
+  {
+    "id": "u034",
+    "input": "Install Yoomi from this offline archive.",
+    "expected": "unpack"
+  },
+  {
+    "id": "u035",
+    "input": "List past optimization plans.",
+    "expected": "improvements"
+  },
+  {
+    "id": "u036",
+    "input": "Inspect this evaluation output file.",
+    "expected": "results"
+  },
+  {
+    "id": "u037",
+    "input": "I want to deploy the finished job in Ollama. Can you turn it into a single standalone model?",
+    "expected": "merge"
+  },
+  {
+    "id": "u038",
+    "input": "Show the configuration options for this job.",
+    "expected": "settings"
+  },
+  {
+    "id": "u039",
+    "input": "Fuse the trained LoRA adapter into the base weights.",
+    "expected": "merge"
+  },
+  {
+    "id": "u040",
+    "input": "Generate responses for the practice set.",
+    "expected": "answer"
+  },
+  {
+    "id": "u041",
+    "input": "List my remote GPU servers.",
+    "expected": "servers"
+  },
+  {
+    "id": "u042",
+    "input": "We retired a cloud GPU server yesterday. Remove it from Yoomi’s remote server list.",
+    "expected": "servers"
+  },
+  {
+    "id": "u043",
+    "input": "The job is ready to go. Kick it off and keep me updated in this terminal.",
+    "expected": "run"
+  },
+  {
+    "id": "u044",
+    "input": "Will my prompts fit the context window? Estimate their lengths in tokens.",
+    "expected": "tokens"
+  },
+  {
+    "id": "u045",
+    "input": "I lost my terminal connection but training is still going. How do I get the live view back?",
+    "expected": "watch"
+  },
+  {
+    "id": "u046",
+    "input": "I’m working in a terminal. How do I bring up the local dashboard in my browser?",
+    "expected": "open"
+  },
+  {
+    "id": "u047",
+    "input": "I need this GPU back sooner. Can I shorten the training deadline while the job is in progress?",
+    "expected": "limit"
+  },
+  {
+    "id": "u048",
+    "input": "Validate all three data files without creating a job.",
+    "expected": "check"
+  },
+  {
+    "id": "u049",
+    "input": "I no longer use one of the training backends. How can I uninstall it?",
+    "expected": "tools"
+  },
+  {
+    "id": "u050",
+    "input": "This is our first optimization attempt. Have the planner pick experiments and train them.",
+    "expected": "improve"
+  },
+  {
+    "id": "u051",
+    "input": "Build an offline installation bundle.",
+    "expected": "pack"
+  },
+  {
+    "id": "u052",
+    "input": "The held-out questions are sealed. I’m ready to use my one chance to access them.",
+    "expected": "release"
+  },
+  {
+    "id": "u053",
+    "input": "Fail CI if the candidate agent breaks a previously passing case.",
+    "expected": "regression"
+  },
+  {
+    "id": "u054",
+    "input": "Show the logs from the external trainer.",
+    "expected": "log"
+  },
+  {
+    "id": "u055",
+    "input": "My experiment search was interrupted halfway through. Pick up the remaining trials where we left off.",
+    "expected": "carry-on"
+  },
+  {
+    "id": "u056",
+    "input": "All the projects on this laptop need to see the same maintenance notice. Can I broadcast it once?",
+    "expected": "notify"
+  },
+  {
+    "id": "u057",
+    "input": "I want to plot loss by training step. Can you write a TensorBoard event file for me?",
+    "expected": "curves"
+  },
+  {
+    "id": "u058",
+    "input": "Before picking another experiment, I’d like to review what the planner proposed last time.",
+    "expected": "improvements"
+  },
+  {
+    "id": "u059",
+    "input": "Unlock the test data once.",
+    "expected": "release"
+  },
+  {
+    "id": "u060",
+    "input": "Create a training job directory.",
+    "expected": "new"
+  },
+  {
+    "id": "u061",
+    "input": "Before merging this pull request, test both agent versions locally and flag any cases only the older version passes.",
+    "expected": "regression"
+  },
+  {
+    "id": "u062",
+    "input": "I’m choosing a planner. Can I see which model each one uses and its usage stats?",
+    "expected": "agents"
+  },
+  {
+    "id": "u063",
+    "input": "I paired up several evaluations last week. Where can I see the history of those side-by-side reviews?",
+    "expected": "comparisons"
+  },
+  {
+    "id": "u064",
+    "input": "All my examples are in one CSV. Can you partition them three ways for fitting, validation and evaluation?",
+    "expected": "split"
+  },
+  {
+    "id": "u065",
+    "input": "List the downloads in progress.",
+    "expected": "tasks"
+  },
+  {
+    "id": "u066",
+    "input": "Add a GPU host over SSH.",
+    "expected": "computers"
+  },
+  {
+    "id": "u067",
+    "input": "I picked the wrong dataset and training is underway. Shut it down now.",
+    "expected": "stop"
+  },
+  {
+    "id": "u068",
+    "input": "Resume the paused optimization.",
+    "expected": "carry-on"
+  },
+  {
+    "id": "u069",
+    "input": "Before I pick a learning rate, I’d like to see everything I can tune for this job.",
+    "expected": "settings"
+  },
+  {
+    "id": "u070",
+    "input": "Score the trained model on the final test set.",
+    "expected": "verdict"
+  },
+  {
+    "id": "u071",
+    "input": "Replace the test questions with this file.",
+    "expected": "set-test"
+  },
+  {
+    "id": "u072",
+    "input": "Cancel the current training job.",
+    "expected": "stop"
+  },
+  {
+    "id": "u073",
+    "input": "Training starts tomorrow. For now, just set up the folder for the job.",
+    "expected": "new"
+  },
+  {
+    "id": "u074",
+    "input": "Bring in a training run from another machine.",
+    "expected": "import"
+  },
+  {
+    "id": "u075",
+    "input": "Both evaluations are done. Did the score go up or down? No need to train again.",
+    "expected": "compare"
+  },
+  {
+    "id": "u076",
+    "input": "I retired a workstation. How can I remove it from the list of GPU machines I connect to via SSH?",
+    "expected": "computers"
+  }
+]

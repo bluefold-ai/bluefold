@@ -7,7 +7,7 @@ from pathlib import Path
 from statistics import fmean
 from tempfile import TemporaryDirectory
 
-from yoomi import experiment
+from yoomi import auto_research, experiment
 from yoomi.improvement import Goal
 
 from . import projects
@@ -268,4 +268,6 @@ def preview_goal_experiment(data, goal, budget, project=None, history=False, pol
 @call
 def run_goal_experiment(data, goal, budget, project=None, history=False, policy=None):
     """Replay predictions locally. Only the selected method receives an independent check."""
-    return _experiment(data, goal, budget, project, history, policy, preview=False)
+    report = _experiment(data, goal, budget, project, history, policy, preview=False)
+    report["research"] = auto_research.plan(report, enabled=False)
+    return report
