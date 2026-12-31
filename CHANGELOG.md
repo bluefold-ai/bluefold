@@ -1,5 +1,18 @@
 # Changes
 
+## 0.2.11
+
+**Work on multiple questions in Ask Yoomi and track which fixes survive the next experiment.**
+
+- **Keep chats running side by side.** Preview attached logs and images before sending, branch from a saved reply and save a draft for later. Saved drafts stay on this device without encryption.
+- **Retest old failures first.** The [regression memory API](docs/experiment-memory.md) builds a queue of unresolved cases, previous fixes and passing controls.
+- **Replay the CLI assistant study.** The [source example](https://github.com/yoomi-labs/yoomi/tree/v0.2.11/examples/inference/docs-assistant/model-study) improved from 61 to 84 correct on 96 new questions. One regression blocked adoption. The classifier remains experimental.
+- **Check the strength of a training result.** Yoomi flags when too few practice answers are wrong to show a clear gain.
+
+On Yoomi 0.2.6 or later, open **Settings → Updates**. On 0.2.5 or Bluefold, quit the app and [install Yoomi manually once](docs/desktop.md#updating-yoomi). Keep your project folders.
+
+The macOS app is ad hoc signed and has no Apple notarization. The Windows installer is unsigned.
+
 ## 0.2.10
 
 **Read answers as they arrive and pick up a conversation where you left off.** Open Ask Yoomi on Home to try it with a training run or an inference benchmark.
