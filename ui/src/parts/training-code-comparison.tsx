@@ -124,7 +124,7 @@ export function TrainingCodeComparison({ baseline, record, signal }: {
     {baseline.ambiguous > 0 && <p className="text-warning">Ambiguous baseline metrics excluded · {baseline.ambiguous}</p>}
     {baseline.issue && <p role="alert" className="text-warning">Baseline · {baseline.issue}. Check the last successful step.</p>}
     <p className="text-muted-foreground">Local only. Compares the latest reading for each metric at matching steps.</p>
-    {record && signal && <p className="text-muted-foreground">Three matching steps for {signal} will be saved to local observation history. Choose the metric below.</p>}
+    {record && signal && <p className="text-muted-foreground">The same metric and gain target apply to both comparisons. Three matching steps for {signal} will be saved locally.</p>}
     <div className="flex min-w-0 flex-wrap gap-2">
       <Input size="sm" className="flex-1 basis-48 text-xs md:text-xs" aria-label="Candidate log file or folder"
         placeholder="Candidate log file or folder" value={path} autoComplete="off" spellCheck={false} disabled={action.going}

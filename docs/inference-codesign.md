@@ -28,9 +28,17 @@ Open **Inference → Inference flow → Co-design** for an offline example. Sele
 
 In **Experiment**, select one eligible local file and choose **Preview patch request**. Review the file, measurements, proposed control and recent observations before sharing them with an agent. The response includes an experiment summary and a diff when the agent proposes edits. Python and JSON syntax checks run automatically. Applying a patch requires a separate click. Undo is available until the review closes. Changes stay on the local disk and do not deploy a new endpoint.
 
-Pin three complete baseline polls before a change. After the candidate is serving, choose a metric under **Verify** and select **Start verification**. Keep the inspector open. Yoomi compares the baseline median to three new polls, even while another tab is active. Missing samples, a reset or a long gap invalidate the window. Missing or inactive request rates and median rate shifts over 20% make the trend inconclusive. Check increases in preemptions and request failures before judging a speedup.
+In **Verify**, pin a snapshot with three complete baseline polls and choose a metric and minimum gain. A 10% target on first-token latency requires a drop from 100 ms to 90 ms or lower. Throughput uses the opposite direction.
 
-The last 40 comparisons stay local to the workload and device. A directional trend cannot prove the change caused an improvement. Run a controlled benchmark using the same cases, warm-up and scoring rules. **Verify** on a saved benchmark shows the recorded verdict, hardware check and prior trials when available.
+- Choose **Start verification** if the candidate is already serving.
+- Choose **Save baseline** to return after deployment. On the same workload, open the saved check and choose **Start candidate**.
+- To detect a deployment automatically, expand **Wait for a deployment setting**. Choose a reported numeric parameter and target, such as **Max sequences** changing from 128 to 64. Select **Watch for change**. The first poll showing 64 may cover both deployments, so Yoomi discards it and compares the next three polls. It checks that the target holds throughout the window.
+
+Close the inspector to keep watching from the monitor. Leaving the page stops polling. Return to the same connection and GPU to pick up the saved check. A new monitoring connection still requires approval. Restart an interrupted window with fresh readings. A different automatically identified model or replica has a separate history. When the server exports no model labels, confirm the deployment identity separately.
+
+Open **Readings and checks** to inspect all six readings. A shift over 20% in median request rate or observed token mix is flagged. Input and output mix are estimated from token and request rates. Inactive traffic, missing request rates, lost counters, increased preemptions and failures also affect the verdict. When available, peak failed requests per second expose short spikes that a median can hide.
+
+The last 40 comparisons stay local to the workload and device. **Experiment** groups repeated changes by stage, metric, setting, before and after values, target and comparison type. Previous regressions and conflicting results appear in the reviewed patch request. A directional trend cannot prove the change caused an improvement. Run a controlled benchmark using the same cases, warm-up and scoring rules. **Verify** on a saved benchmark shows the recorded verdict, hardware check and prior trials when available.
 
 ### Explore a trace
 

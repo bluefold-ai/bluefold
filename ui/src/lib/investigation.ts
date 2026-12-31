@@ -27,7 +27,7 @@ export function sources(modules: ProjectModule[] | undefined, domain: "training"
     }).sort((a, b) => b.rank - a.rank || a.path.localeCompare(b.path))
 }
 
-const servingMeasures = {
+export const servingMeasures = {
   ttftP95Ms: "P95 first token (ms)", tpotP95Ms: "P95 time per token (ms)", itlP95Ms: "P95 token gap (ms)",
   queueP95Ms: "P95 queue (ms)", prefillP95Ms: "P95 prefill (ms)", decodeP95Ms: "P95 decode (ms)",
   outputTokensPerSecond: "Output tokens/s", requestMeanMs: "Mean request (ms)", inferencesPerSecond: "Inferences/s",
@@ -39,11 +39,24 @@ export const measures = {
   trainThroughput: "Training tokens/s", stepTime: "Step time (s)", peakMemory: "Peak memory (GiB)",
 }
 export type Measure = keyof typeof measures
-export type Point = { at: number; value?: number | null; load?: number | null; preemptions?: number | null; failed?: boolean }
+export const knobs: Record<string, string> = {
+  maxSequences: "Max sequences", maxBatchedTokens: "Batched tokens", maxPrefillTokens: "Prefill tokens",
+  maxModelLen: "Context length", gpuMemoryUtilization: "GPU memory fraction", blockSize: "Block size",
+  tensorParallel: "Tensor parallel", pipelineParallel: "Pipeline parallel",
+}
+export type Point = {
+  at: number; value?: number | null; load?: number | null; preemptions?: number | null; failures?: number | null; failed?: boolean
+  inputSize?: number; outputSize?: number; settings?: Record<string, number>
+}
 export type Stream = { key: Measure; points: Point[]; source?: string }
 export type Change = { setting: string; before: number; after: number }
 export type WindowCheck = {
-  metric: Measure; source?: string; action: string; baseline: Point[]; start: number; startValue?: number | null; change?: Change; scope?: string | null
+  metric: Measure; source?: string; action: string; baseline: Point[]; start: number; startValue?: number | null; change?: Change
+  mode?: "saved" | "now" | "setting"; settings?: Record<string, number>
+}
+
+export type VerificationPlan = WindowCheck & {
+  id: string; at: string; goal: number; interval?: number; mode: "saved" | "now" | "setting"
 }
 
 const finite = (x: number | null | undefined): x is number => x != null && Number.isFinite(x)
@@ -53,16 +66,26 @@ export function singleChange(a: FlowSnapshot["config"], b: FlowSnapshot["config"
   const setting = changed[0]
   const before = a[setting], after = b[setting]
   if (changed.length === 1 && typeof before === "number" && typeof after === "number" &&
-    (Object.hasOwn(trainingLabels, setting) || ["maxSequences", "maxBatchedTokens", "tensorParallel", "maxPrefillTokens",
-      "blockSize", "maxModelLen", "pipelineParallel", "gpuMemoryUtilization"].includes(setting))) return { setting, before, after }
+    (Object.hasOwn(trainingLabels, setting) || Object.hasOwn(knobs, setting))) return { setting, before, after }
 }
 export function inferenceStreams(history: { at?: number; s: FlowSnapshot }[], stage: string): Stream[] {
   const prefer: Record<string, Measure> = { queue: "queueP95Ms", prefill: "ttftP95Ms", decode: "tpotP95Ms",
     links: "outputTokensPerSecond", kv: "usedMemoryMiB", power: "powerWatts" }
-  return inferenceKeys.map(key => ({ key, points: history.flatMap(({ at, s }) => at == null ? [] : [{
-    at, load: s.metrics?.requestsPerSecond, preemptions: s.metrics?.preemptionsPerSecond, failed: (s.metrics?.failedPerSecond ?? 0) > 0,
-    value: key === "powerWatts" || key === "usedMemoryMiB" ? s.gpu?.[key] : s.metrics?.[key],
-  }]) })).filter(stream => stream.points.some(p => finite(p.value)))
+  const samples = history.flatMap(({ at, s }) => {
+    if (at == null) return []
+    const load = s.metrics?.requestsPerSecond
+    // Counter rates are workload proxies, never individual request lengths.
+    const size = (rate?: number | null) => finite(load) && load > 0 && finite(rate) ? rate / load : undefined
+    const settings = Object.fromEntries(Object.entries(s.config ?? {}).filter(([k, v]) =>
+      Object.hasOwn(knobs, k) && typeof v === "number")) as Record<string, number>
+    const point = { at, load, settings, preemptions: s.metrics?.preemptionsPerSecond,
+      failures: s.metrics?.failedPerSecond, failed: (s.metrics?.failedPerSecond ?? 0) > 0,
+      inputSize: size(s.metrics?.inputTokensPerSecond), outputSize: size(s.metrics?.outputTokensPerSecond) }
+    return [{ point, s }]
+  })
+  return inferenceKeys.map(key => ({ key, points: samples.map(({ point, s }) => ({
+    ...point, value: key === "powerWatts" || key === "usedMemoryMiB" ? s.gpu?.[key] : s.metrics?.[key],
+  })) })).filter(stream => stream.points.some(p => finite(p.value)))
     .sort((a, b) => Number(b.key === prefer[stage]) - Number(a.key === prefer[stage]))
 }
 
@@ -86,25 +109,41 @@ export function complete(points: Point[], interval?: number) {
   return points.length === 3 && points.every(({ at, value }, i) => finite(value) && finite(at) && (!i ||
     at > points[i - 1].at && (!interval || at - points[i - 1].at <= interval * 3000)))
 }
+export function stableSettings(points: Point[], settings = points[0]?.settings) {
+  return !settings || points.every(p => p.settings && Object.keys(settings).length === Object.keys(p.settings).length &&
+    Object.entries(settings).every(([key, value]) => p.settings?.[key] === value))
+}
+
 export function compareWindow(check: WindowCheck, streams: Stream[], interval?: number) {
-  const stream = streams.find(s => s.key === check.metric && s.source === check.source)
-  const points = stream?.points ?? []
-  const active = points.findIndex(p => p.at === check.start)
+  const points = streams.find(s => s.key === check.metric && s.source === check.source)?.points ?? []
+  const change = check.change
+  const target = change ? { ...check.settings, [change.setting]: change.after } : check.settings
+  if (check.mode === "saved") return { saved: true }
+  if (!complete(check.baseline, interval) || check.baseline[2].at > check.start) return { invalid: true }
+  let active = points.findIndex(p => p.at === check.start)
+  if (check.mode === "setting" && change) {
+    // Drop the transition poll. Its rate interval may include the previous deployment.
+    active = points.findIndex(p => p.at > check.start && p.settings?.[change.setting] === change.after)
+    if (active < 0) return { waiting: true }
+    if (!stableSettings([points[active]], target)) return { invalid: true, drift: true }
+  } else if (active < 0 || points[active].value !== check.startValue) return { invalid: true }
   const after = points.slice(active + 1, active + 4)
-  const last = check.baseline.at(-1)!
-  if (active < 0 || points[active].value !== check.startValue || last.at > check.start || !complete(check.baseline, interval) ||
-    (interval && after.length && after[0].at - check.start > interval * 3000) ||
-    after.some(p => !finite(p.value)) || (after.length === 3 && !complete(after, interval))) return { invalid: true }
+  if (after.some((p, i) => !finite(p.value) || p.at <= points[active + i].at ||
+    (interval && p.at - points[active + i].at > interval * 3000))) return { invalid: true }
+  if (change && after.some(p => p.settings?.[change.setting] !== change.after)) return { invalid: true, drift: true }
   if (after.length < 3) return { count: after.length }
   const all = [...check.baseline, ...after]
-  const load = all.map(p => p.load)
-  const preemptions = all.map(p => p.preemptions)
-  const change = check.change
+  const counter = (key: "load" | "preemptions" | "inputSize" | "outputSize" | "failures") => {
+    const values = all.map(p => p[key])
+    return values.every(finite) ? values : undefined
+  }
   return { record: {
     metric: check.metric, action: check.action, times: all.map(p => p.at),
     before: check.baseline.map(p => p.value), after: after.map(p => p.value),
-    failed: after.some(p => p.failed), preemptions: preemptions.every(finite) ? preemptions : undefined,
-    load: load.every(finite) ? load : undefined, setting: change?.setting, values: change && [change.before, change.after],
+    failed: after.some(p => p.failed), failures: counter("failures"), mismatch: !stableSettings(after, target),
+    inputSize: counter("inputSize"), outputSize: counter("outputSize"), preemptions: counter("preemptions"), load: counter("load"),
+    observed: change && after.map(p => p.settings?.[change.setting]),
+    setting: change?.setting, values: change && [change.before, change.after],
   } }
 }
 

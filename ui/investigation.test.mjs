@@ -1,5 +1,6 @@
 import assert from "node:assert/strict"
 import test from "node:test"
+import { repeatedChanges } from "./src/lib/observation-memory.ts"
 import { compareWindow, complete, inferenceStreams, pairedTraining, singleChange, sources, trainingStreams } from "./src/lib/investigation.ts"
 
 const point = (at, value) => ({ at, value })
@@ -32,6 +33,7 @@ test("keep missing inference samples and quality guards in their original scope"
   assert.ok(result("tpotP95Ms").invalid)
   assert.deepEqual(result("ttftP95Ms").record.load, Array(6).fill(5))
   assert.ok(result("ttftP95Ms").record.failed)
+  assert.deepEqual(result("ttftP95Ms").record.failures, [0, 0, 0, 0, 0, 1])
 })
 
 test("pair only matching sources and steps, independent of chart sampling", () => {
@@ -60,4 +62,43 @@ test("keep data out of the reader and prefer nearby recipes and matching launch 
   assert.equal(ranked[0].path, "server.py")
   assert.equal(ranked[0].line, 21)
   assert.equal(sources(files, "training", [], null, ["train.yaml"])[0].path, "train.yaml")
+})
+
+test("restore deployment checks on a fresh timeline and skip the first matching counter interval", () => {
+  const deploy = { ...check, metric: "ttftP95Ms", action: "prefill", mode: "setting",
+    change: { setting: "maxSequences", before: 128, after: 64 }, settings: { maxSequences: 128, tensorParallel: 1 } }
+  const observed = (at, n = 64, tp = 1) => ({ at, value: at, settings: { maxSequences: n, tensorParallel: tp } })
+  const measure = points => compareWindow(deploy, [{ key: deploy.metric, points }], 2)
+  assert.ok(compareWindow({ ...check, mode: "saved" }, []).saved)
+  assert.ok(measure([observed(8000, 128)]).waiting)
+  const feed = [observed(8000), observed(9000), observed(10000)]
+  assert.equal(measure(feed).count, 2)
+  const result = measure([...feed, observed(11000)]).record
+  assert.deepEqual(result.times, [1, 2, 3, 9000, 10000, 11000])
+  assert.deepEqual(result.observed, [64, 64, 64])
+  assert.ok(measure([observed(8000, 64, 2)]).drift)
+  assert.ok(measure([...feed, observed(11000, 128)]).drift)
+  assert.ok(measure([...feed, observed(11000, 64, 2)]).record.mismatch)
+  assert.ok(measure([...feed, observed(20000)]).invalid)
+})
+
+test("token mix estimates require active requests and leave missing counters absent", () => {
+  const samples = [0, 2, null].map((requestsPerSecond, at) => ({
+    at, s: { metrics: { requestsPerSecond, inputTokensPerSecond: 60, outputTokensPerSecond: 20, queueP95Ms: 1 } },
+  }))
+  const { points } = inferenceStreams(samples, "queue")[0]
+  assert.deepEqual(points.map(p => p.inputSize), [undefined, 30, undefined])
+  assert.deepEqual(points.map(p => p.outputSize), [undefined, 10, undefined])
+})
+
+test("memory separates different targets, directions, stages and paired evidence, retaining older regressions", () => {
+  const row = { action: "train", metric: "loss", setting: "batch", values: [4, 8], goal: 5, outcome: "improved" }
+  const groups = repeatedChanges([row, { ...row, outcome: "quality" }, { ...row, outcome: "mismatch" },
+    { ...row, action: "verify" }, { ...row, goal: 10 }, { ...row, values: [8, 4] },
+    { ...row, metric: "evalLoss" }, { ...row, paired: true }, { ...row, setting: undefined }], "train")
+  assert.equal(groups.length, 5)
+  const { improved, setbacks, other, count, warning, suggestion } = groups[0]
+  assert.deepEqual([improved, setbacks, other, count], [1, 1, 1, 3])
+  assert.equal(warning, "Validation loss rose")
+  assert.match(suggestion, /Mixed results/)
 })

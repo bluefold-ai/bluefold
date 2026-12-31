@@ -15,7 +15,8 @@ import { FlowAgent } from "./inference-flow-agent"
 import { InvestigationTabs, SourceList, SourceProject, useSourceProject, type View } from "./investigation"
 import { InvestigationPatch } from "./investigation-patch"
 import { LinesChart, short } from "./lines"
-import { ObservationCheck, PastResult, observationBrief, useObservations } from "./observation-check"
+import { ObservationCheck, PastResult, observationBrief, VerificationStatus, VerificationTarget } from "./observation-check"
+import { useObservations, type Observations } from "./observation-session"
 import { ProjectReader, useProjectReader, type Location, type SourceReport } from "./project-reader"
 import { ProblemNote } from "./state"
 import { trainingBaseline, TrainingCodeComparison } from "./training-code-comparison"
@@ -82,20 +83,31 @@ function TrainingSources({ report, snapshot, open }: {
 
 export function TrainingInvestigation(props: Props) {
   const [open, show] = useState(false)
+  const [verify, review] = useState(false)
+  const { source: { project, path, run }, job, report, example } = props
+  const identity = example ? null : JSON.stringify(["training", project, path, run, job?.model, job?.device,
+    job?.revision, report.recipe.framework, report.recipe.method])
+  const observations = useObservations(identity, open, () => trainingStreams(report.metricSeries ?? []), undefined,
+    report.state === "failed" || report.findings.some(f => f.level === "critical"))
+  function inspect(check: boolean) { review(check); show(true) }
   return <>
-    <Button size="sm" variant="secondary" onClick={() => show(true)}><ScanSearch/>Inspect training</Button>
-    {open && <Inspector {...props} close={() => show(false)}/>}
+    <Button size="sm" variant="secondary" onClick={() => inspect(false)}><ScanSearch/>Inspect training</Button>
+    {!open && <VerificationStatus observations={observations} show={() => inspect(true)}/>}
+    {open && <Inspector {...props} observations={observations} verify={verify} close={() => show(false)}/>}
   </>
 }
 
-function Inspector({ report: latest, active, example, source, job, trial, paused, close }: Props & { close: () => void }) {
+function Inspector({ report: latest, active, example, source, job, trial, paused, close, observations, verify }: Props & {
+  close: () => void; observations: Observations; verify: boolean
+}) {
   const reader = useProjectReader()
   const frame = useRef<HTMLDivElement>(null)
   const panel = useRef<HTMLElement>(null)
-  const [view, switchTo] = useState<View>("Diagnosis")
+  const [view, switchTo] = useState<View>(verify ? "Verify" : "Diagnosis")
   const [pin, freeze] = useState<TrainingReport | null>(latest)
   const [width, resize] = useState(46)
-  const [initialStage] = useState(active)
+  const [initialStage] = useState(() =>
+    (verify && issues(latest).find(f => f.stage === (observations.check ?? observations.latest)?.action)?.stage) || active)
   const [selected, select] = useState<string>()
   const [measurement, choose] = useState<string>()
   const { project, path, run } = source
@@ -131,11 +143,9 @@ function Inspector({ report: latest, active, example, source, job, trial, paused
     issue?.title, issue?.observation, issue?.hypothesis,
     ...baseline.metrics.slice(0, 12).map(m => m.label + " at step " + m.step + " · " + number(m.value) + " " + m.unit),
     change, ...(proposal ? Object.entries(proposal.fixed).map(([k, v]) => "Keep " + k + " = " + v) : []),
-    "Keep model, data splits and seed fixed. Preserve original runs and checkpoints.", check].filter(Boolean).join("\n")
-  const [identity] = useState(() => example ? null : JSON.stringify(["training", project, path, run,
-    job?.model, job?.device, job?.revision, latest.recipe.framework, latest.recipe.method]))
-  const observations = useObservations(identity, trainingStreams(latest.metricSeries ?? []))
-  const primary = observations.target(stage, baselineStreams)?.key
+    "Keep model, data splits and seed fixed. Preserve original runs and checkpoints.", check, observationBrief(observations, stage)].filter(Boolean).join("\n")
+  const { stream, goal } = observations.target(stage, baselineStreams)
+  const primary = stream?.key
   function visit(next: View) {
     if (next !== "Diagnosis") freeze(snapshot)
     if (reader.visible) reader.hide()
@@ -167,8 +177,8 @@ function Inspector({ report: latest, active, example, source, job, trial, paused
             snapshot={() => trainingEvidence(snapshot, stage, example)}
             locate={row => { if (row.stage) select(items.find(f => f.stage === row.stage)?.code); visit("Diagnosis") }}
             handoff={(_, goal) => <>
-              <InvestigationPatch report={report} files={files} instruction={goal}/>
-              <EditExperiment label="Draft code change" experiment={{ workspace: "training", name: "Post-training experiment", instruction: goal, baseline: example ? undefined : baseline }}/>
+              <InvestigationPatch report={report} files={files} instruction={[goal, observationBrief(observations, stage)].filter(Boolean).join("\n")}/>
+              <EditExperiment label="Draft code change" experiment={{ workspace: "training", name: "Post-training experiment", instruction: [goal, observationBrief(observations, stage)].filter(Boolean).join("\n"), baseline: example ? undefined : baseline }}/>
             </>}/>
         </div>
       </div>
@@ -242,7 +252,7 @@ function Inspector({ report: latest, active, example, source, job, trial, paused
               <h4>Hold constant</h4><p>Base model, splits, seed and all other settings.</p>
               <h4>Verification</h4><p>{check}</p>
               <PastResult observations={observations} stage={stage}/>
-              <InvestigationPatch instruction={[instruction, observationBrief(observations, stage)].filter(Boolean).join("\n")} report={report} files={files}/>
+              <InvestigationPatch instruction={instruction} report={report} files={files}/>
               <div className="cd-controls">{trial(snapshot)}
                 <Button variant="outline" onClick={() => visit("Verify")}>Review verification <ArrowRight/></Button>
               </div>
@@ -254,11 +264,13 @@ function Inspector({ report: latest, active, example, source, job, trial, paused
                 <p>{comparison.scores.map(s => s.rows ? (s.matches ?? 0) + " / " + s.rows + " correct" : "Awaiting score").join(" → ")}</p>
                 <Button size="sm" variant="outline" asChild><a href={at("training-compare", run, comparison.run)}>Check paired answers</a></Button>
               </div>}
+              {!example && <VerificationTarget observations={observations} action={stage} baseline={baselineStreams}/>}
               {!example && baseline.metrics.length > 0 && <TrainingCodeComparison key={JSON.stringify([snapshot.step, stage, primary])} baseline={baseline} signal={primary && measures[primary]}
                 record={async candidate => {
                   const record = pairedTraining(snapshot, candidate, stage, primary)
                   if (!record) return "No three matching steps for the selected signal. Comparison was not saved."
-                  await observations.append(record)
+                  if (goal == null) return "Choose a valid gain target and compare again to save the result."
+                  await observations.append({ ...record, goal })
                   return "Saved paired observation · " + measures[record.metric] + ". Confirm the same model, splits and hardware."
                 }}/>}
               <TrainingMemory project={project} run={comparison?.run ?? run} proposed={proposal}/>

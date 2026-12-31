@@ -19,6 +19,7 @@ export type Scope = {
   keyEnv: string | null; gpuQuery: string | null; topologyQuery?: string; dcgmPort: number | null
 }
 type Engine = {
+  workload?: string | null
   framework: string | null; version: string | null; evidence: string[]; notes: string[]
   settings: Record<string, number | string | boolean | null>
   metrics: Record<string, number | null>
@@ -242,8 +243,9 @@ export function LiveDashboard({ project, samples, scope, interval, analysis, ses
           onClick={() => setCursor(samples[index + 1].at)}><ChevronRight /></Button>
         {cursor != null && <Button size="xs" variant="outline" onClick={() => setCursor(undefined)}>Latest</Button>}
         <CoDesign triggerRef={snapshot} key={JSON.stringify([track, project])} project={project} point={capture(sample)} monitor={() => ({
-          history: samples.map(capture), interval, stopped,
-          identity: JSON.stringify(["inference", project, scope.stamp, track, last.engine?.framework, last.engine?.version]),
+          history: () => samples.map(capture), interval, stopped,
+          identity: JSON.stringify(["inference", project, scope.stamp, track, last.engine?.framework, last.engine?.version,
+            ...(!scope.model && last.engine?.workload ? [last.engine.workload] : [])]),
           environment: scope.host ? "SSH" : scope.address ? "Server" : "Local GPU",
           placement: tp && compareTP ? { text: placement(tp), plan: () => compareTP(tp) } : undefined,
           plan: canReplay ? (s, path, finding) => {

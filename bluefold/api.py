@@ -139,6 +139,7 @@ from .investigation import (
     inference_sources_for_capture,
     observation_history,
     training_sources_for_log,
+    verification_plan,
 )
 from .metric_advisor import review_metric_diagnosis
 from .notification_center import (
@@ -340,7 +341,7 @@ __all__ = [
     "training_sweep", "recommend_training_trial", "draft_training_sweep",
     "training_source", "training_fetch", "training_hub_files",
     "review_training_data", "training_data_audit", "training_comparison", "training_comparison_case", "training_comparison_example", "record_training_review", "training_review",
-    "inference_sources_for_capture", "training_sources_for_log", "observation_history",
+    "inference_sources_for_capture", "training_sources_for_log", "observation_history", "verification_plan",
     "training_log", "training_rollouts", "training_workflow", "review_training", "draft_training_trial", "training_optimization", "draft_training_optimization",
     "agent_check_options", "agent_check_preview", "run_agent_check", "stop_agent_check",
     "inspect_agent_project", "setup_preview", "suggest_setup", "capture_preview", "run_agent_capture", "agent_capture", "stop_agent_capture", "receive_agent_traces",

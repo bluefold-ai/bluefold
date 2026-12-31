@@ -214,6 +214,7 @@ def test_changed_model_or_process_drops_interval_even_with_increasing_unlabeled_
     result = inspect_metrics(scrape(model, start, 100), previous=previous["state"], seconds=1,
                              metadata={"/v1/models": {"data": [{"id": "other", "max_model_len": 2048}]}})
     assert result["metrics"]["inputTokensPerSecond"] is None and not result["settings"]
+    assert (previous["state"]["workload"] == result["state"]["workload"]) == (model == "m1")
 
 
 def test_aggregate_plus_partition_does_not_double_count():

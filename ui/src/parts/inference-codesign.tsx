@@ -32,7 +32,8 @@ import { ProjectReader, useProjectReader, type Location } from "./project-reader
 import { sources, inferenceStreams, singleChange } from "@/lib/investigation"
 import { InvestigationTabs, SourceList, SourceProject, useSourceProject, type Links, type View } from "./investigation"
 import { InvestigationPatch } from "./investigation-patch"
-import { ObservationCheck, PastResult, observationBrief, useObservations } from "./observation-check"
+import { ObservationCheck, PastResult, observationBrief, VerificationStatus } from "./observation-check"
+import { useObservations, type Observations } from "./observation-session"
 import type { Optimization, Verification } from "./optimization-results"
 import { at as route } from "@/route"
 import { ProblemNote } from "./state"
@@ -105,7 +106,8 @@ function Experiment({ path, s, bench, tp, report, file, kernel, trial, finding, 
   const check = trial?.check ?? finding?.verification ?? path.check
   const instruction = [s.source === "example" ? "Simulated inference example." :
     s.source === "live" ? "Service interval and device-wide counters. Placement unverified." : "Single inference request.",
-    path.question, evidence, ...(finding ? [finding.title, finding.observation, finding.alternative] : []), "Propose one reversible change.", change, "Verification", check].filter(Boolean).join("\n")
+    path.question, evidence, ...(finding ? [finding.title, finding.observation, finding.alternative] : []), "Propose one reversible change.", change, "Verification", check,
+    observationBrief(observations, path.id)].filter(Boolean).join("\n")
   return <section className="cd-body">
     <div className="cd-row"><h3>Test one change</h3><CopyButton label="Copy experiment" value={instruction}/></div>
     <p>{change}</p>
@@ -115,7 +117,7 @@ function Experiment({ path, s, bench, tp, report, file, kernel, trial, finding, 
     <p className="cd-muted">Keep a baseline. Match model revision, prompt set and warm-up. Reject an apparent speedup if the candidate loses previously correct cases.</p>
     {!!readings && <details><summary>Readings and settings in this draft</summary><p className="whitespace-pre-wrap">{readings}</p></details>}
     <PastResult observations={observations} stage={path.id}/>
-    <InvestigationPatch report={report} instruction={[instruction, observationBrief(observations, path.id)].filter(Boolean).join("\n")} files={files} preferred={file}/>
+    <InvestigationPatch report={report} instruction={instruction} files={files} preferred={file}/>
     <Button size="sm" variant="outline" onClick={verify}>Review verification <ArrowRight/></Button>
     {!trial && path.id === "links" && tp && <><p>{tp.text}</p><Button onClick={tp.plan}>Review TP comparison <ArrowRight/></Button></>}
     {!trial && (path.id === "queue" || finding?.test === "concurrency") && bench && <Button onClick={() => bench(s, path, finding)}>Review concurrency sweep <ArrowRight/></Button>}
@@ -147,7 +149,9 @@ function BenchmarkCheck({ project, id }: { project: string; id: string }) {
   </>
 }
 
-function Lab({ point, project, monitor, profile, reader }: Props & { reader: ReturnType<typeof useProjectReader> }) {
+type Investigation = Props & { observations: Observations; verify: boolean }
+
+function Lab({ point, project, monitor, profile, reader, observations, verify }: Investigation & { reader: ReturnType<typeof useProjectReader> }) {
   // A patch review can outlast the monitor's rolling history.
   const tail = (p: Capture) => monitor?.history.filter(row => p.at != null && row.at != null && row.at <= p.at).slice(-3) ?? []
   const [pin, setPin] = useState<Capture | null>(monitor ? point : null)
@@ -164,12 +168,15 @@ function Lab({ point, project, monitor, profile, reader }: Props & { reader: Ret
   const [uploaded, setKernel] = useState<Kernel | null>(null)
   const kernel = uploaded ?? profile
   const routes = useMemo(() => stagePaths(current, !!kernel), [current, kernel])
-  const [chosen, select] = useState<PathId>(() => findingPath(finding) ?? nodePath(inspectFlow(s).id))
+  const [chosen, select] = useState<PathId>(() => {
+    const restored = verify ? routes.find(p => p.id === (observations.check ?? observations.latest)?.action) : null
+    return restored?.id ?? findingPath(finding) ?? nodePath(inspectFlow(s).id)
+  })
   const path = routes.find(p => p.id === chosen)!
   const screen = findingPath(finding) === chosen ? finding : undefined
   const previous = reference && pathsFor(reference).find(p => p.id === chosen)
   const [trial, setTrial] = useState<CapacityTrial>()
-  const [tab, changeTab] = useState<Tab>("Evidence")
+  const [tab, changeTab] = useState<Tab>(verify ? "Verify" : "Evidence")
   const [width, resize] = useState(46)
   const example = !kernel && s.source === "example" ? exampleKernel(path) : null
   const launch = kernel ?? example
@@ -186,7 +193,6 @@ function Lab({ point, project, monitor, profile, reader }: Props & { reader: Ret
   const matching = path.settings.map(k => settings.find(row => row.key === k)).filter((r): r is Setting => !!r)
   const files = useMemo(() => sources(report?.modules, "inference", path.settings.map(k => parameters[k]), s.framework),
     [report, path.settings, s.framework])
-  const observations = useObservations(monitor?.identity ?? null, inferenceStreams(monitor?.history ?? [], chosen), monitor?.interval)
   const view = tab === "Source" || tab === "Experiment" || tab === "Verify" ? tab : "Diagnosis"
   const locations = [...new Set(matching.flatMap(r => r.declarations.map(d => d.path)))]
   const file = locations.length === 1 ? locations[0] : undefined
@@ -235,8 +241,8 @@ function Lab({ point, project, monitor, profile, reader }: Props & { reader: Ret
         </>}
         <FlowAgent origin={agentOrigin} sourceId={s.benchmarkId} pause={() => { if (monitor) freeze(current) }}
           handoff={report?.source.kind === "local" && files.length ? (_, goal) => <>
-            <InvestigationPatch report={report} files={files} preferred={file} instruction={goal}/>
-            <EditExperiment label="Draft code change" experiment={{ workspace: "inference", name: "Inference experiment", instruction: goal }}/>
+            <InvestigationPatch report={report} files={files} preferred={file} instruction={[goal, observationBrief(observations, path.id)].filter(Boolean).join("\n")}/>
+            <EditExperiment label="Draft code change" experiment={{ workspace: "inference", name: "Inference experiment", instruction: [goal, observationBrief(observations, path.id)].filter(Boolean).join("\n") }}/>
           </> : undefined}
           snapshot={() => designEvidence(current, reference, path.node, cursor ? cursor.token + 1 : chosen === "prefill" ? 1 : s.outputTokens ?? 0, kernel, cursor?.layer)}
           locate={row => { if (row.node) inspect(row.node === "layers" && row.token === 1 ? "prefill" : nodePath(row.node), row.token) }} />
@@ -349,17 +355,25 @@ function Lab({ point, project, monitor, profile, reader }: Props & { reader: Ret
   </>
 }
 
-export function CoDesign({ triggerRef, ...props }: Omit<Props, "monitor"> & { monitor?: () => Window; triggerRef?: Ref<HTMLButtonElement> }) {
+export function CoDesign({ triggerRef, ...props }: Omit<Props, "monitor"> & { monitor?: () => Omit<Window, "history"> & { history: () => Capture[] }; triggerRef?: Ref<HTMLButtonElement> }) {
   const [open, show] = useState(false)
   const [initial, start] = useState<Capture>()
+  const [verify, review] = useState(false)
+  const session = props.monitor?.()
+  const monitor = open && session ? { ...session, history: session.history() } : undefined
+  const observations = useObservations(session?.identity ?? null, open,
+    () => inferenceStreams(monitor?.history ?? session?.history() ?? [], ""), session?.interval)
+  function inspect(check: boolean) { start(props.point); review(check); show(true) }
   return <>
-    <Button ref={triggerRef} variant="secondary" size="sm" onClick={() => { start(props.point); show(true) }}>
+    <Button ref={triggerRef} variant="secondary" size="sm" onClick={() => inspect(false)}>
       <CircuitBoard/>Co-design</Button>
-    {open && initial && <OpenedDesign {...props} point={initial} monitor={props.monitor?.()} close={() => show(false)}/>}
+    {!open && <VerificationStatus observations={observations} show={() => inspect(true)}/>}
+    {open && initial && <OpenedDesign {...props} point={initial} monitor={monitor} verify={verify}
+      observations={observations} close={() => show(false)}/>}
   </>
 }
 
-function OpenedDesign({ close, ...props }: Props & { close: () => void }) {
+function OpenedDesign({ close, ...props }: Investigation & { close: () => void }) {
   const reader = useProjectReader()
   return <Dialog open onOpenChange={close}>
     <DialogContent className="cd-dialog flex flex-col gap-0 overflow-hidden p-0 sm:max-w-[min(92rem,calc(100%-2rem))]"

@@ -424,7 +424,8 @@ def inspect_samples(samples, model=None, *, previous=None, seconds=None, metadat
         metrics[key] = _total(series, key)
 
     source = _fingerprint([framework, model, replicas, sorted(starts)])
-    result["state"] = dict(source=source, series=series)
+    # Workload continuity survives a worker restart. Counter continuity must not.
+    result["state"] = dict(source=source, series=series, workload=_fingerprint([framework, model, replicas]))
     if previous and previous.get("source") == source and seconds and 0 < seconds < math.inf:
         delta = _deltas(series, previous["series"], notes)
         if delta is None:

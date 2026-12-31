@@ -67,6 +67,7 @@ function fixture(source, routes) {
     res.writeHead(200, { "Content-Type": "application/json" }).end(JSON.stringify(value))
   })
 }
+let maxSequences = 128
 const engine = fixture("engine", {
   "/version": () => ({ version: "0.11.1", secret: "PRIVATE_version" }),
   "/v1/models": () => ({ data: [{ id: "tiny", max_model_len: 8192, root: "PRIVATE_path" }] }),
@@ -75,7 +76,7 @@ const engine = fixture("engine", {
       model_config: { dtype: "bfloat16", max_model_len: 8192, hf_config: {
         num_hidden_layers: 32, num_attention_heads: 32, num_key_value_heads: 8, hidden_size: 4096, path: "PRIVATE_model",
       } },
-      scheduler_config: { max_num_seqs: 128, max_num_batched_tokens: 4096 },
+      scheduler_config: { max_num_seqs: maxSequences, max_num_batched_tokens: 4096 },
       parallel_config: { tensor_parallel_size: single ? 1 : 2, pipeline_parallel_size: 1 },
       cache_config: { enable_prefix_caching: true, block_size: 16 },
     },
@@ -145,7 +146,7 @@ server.serve(None, 0, False)
   })
   const allowed = new Set(["platform", "version", "projects", "tasks", "agent_preference", "notification_inbox",
     "client_preferences", "set_client_preferences", "gpu_architectures", "inference_live_options", "inference_live_preview",
-    "start_inference_live", "inference_live_sample", "stop_inference_live", "observation_history", "inference_sources_for_capture"])
+    "start_inference_live", "inference_live_sample", "stop_inference_live", "verification_plan", "observation_history", "inference_sources_for_capture"])
   browser = await chromium.launch()
   page = await browser.newPage({ viewport: { width: 1250, height: 850 } })
   page.setDefaultTimeout(13000)
@@ -292,24 +293,43 @@ server.serve(None, 0, False)
   await button("Start verification").click()
   const savedWindow = page.waitForResponse(r => r.url().endsWith("/api/observation_history") && !!r.request().postDataJSON()?.record)
   await role("radio", "Diagnosis").click()
+  await page.keyboard.press("Escape")
+  await lab.waitFor({ state: "hidden" })
   const history = await (await savedWindow).json()
   assert.equal(history[0].action, "queue")
   assert.equal(history[0].metric, "ttftP95Ms")
   assert.doesNotMatch(JSON.stringify(history), /GPU-34319582|PRIVATE_|127\.0\.0\.1/)
-  await role("radio", "Verify").click()
+  await page.getByRole("button", { name: /^Verify ·/ }).click()
   await lab.getByText(/Observation history · 1/).waitFor()
+  await lab.getByText("Readings and checks").click()
+  await lab.getByText("Input tokens/request").waitFor()
   await page.keyboard.press("Escape")
   await lab.waitFor({ state: "hidden" })
   await button("Previous sample").click()
   await button("Latest").click()
   await button("GPU 0 · NVIDIA H100").click()
   await role("heading", "GPU 0 · Hardware").waitFor()
+  await button("Co-design").click()
+  await lab.getByRole("button", { name: /^Prefill/ }).click()
+  await role("radio", "Verify").click()
+  await lab.getByText("Wait for a deployment setting").click()
+  await role("combobox", "Deployment setting").click()
+  await role("option", "Max sequences · 128").click()
+  await role("spinbutton", "Target setting value").fill("64")
+  await role("spinbutton", "Minimum improvement (%)").fill("10")
+  await button("Watch for change").click()
+  await lab.getByText("Waiting for deployment", { exact: true }).waitFor()
+  if (screens) await page.screenshot({ path: join(screens, "live-deployment.png"), animations: "disabled" })
+  await page.keyboard.press("Escape")
+  await lab.waitFor({ state: "hidden" })
+  await button("Verify · Waiting for deployment").waitFor()
   await shot("live-narrow", 390)
   unavailable = true
   await main.getByText(/HTTP 503/).first().waitFor()
   await main.getByText(/NVIDIA H100/).first().waitFor()
   assert.doesNotMatch(await main.textContent(), /PRIVATE_/)
   await shot("live-unavailable")
+  maxSequences = 64
   unavailable = false
   const recovery = await (await response("inference_live_sample")).json()
   assert.equal(recovery.engine.metrics.inputTokensPerSecond, null)
@@ -318,6 +338,15 @@ server.serve(None, 0, False)
   await main.getByText(/Charts restarted/).waitFor()
   await relationship.waitFor({ state: "detached" })
   await main.getByText(/HTTP 503/).waitFor({ state: "detached" })
+  assert.equal(recovery.engine.settings.maxSequences, 64)
+  const deployed = await page.waitForResponse(r => r.url().endsWith("/api/observation_history") && !!r.request().postDataJSON()?.record,
+    { timeout: 19000 })
+  const [change] = await deployed.json()
+  assert.equal(change.setting, "maxSequences")
+  assert.equal(change.goal, 10)
+  assert.deepEqual(change.values, [128, 64])
+  assert.ok(change.times[3] > recovery.at)
+  maxSequences = 128
   const stopped = response("stop_inference_live")
   await button("Stop monitoring").click()
   assert.ok((await stopped).ok())
