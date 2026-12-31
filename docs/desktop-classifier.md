@@ -78,6 +78,18 @@ The three strategies are a text refit, intent experts and cautious experts. Both
 
 The [CLI Assistant study](../examples/inference/docs-assistant/intent-loop/) also uses documented actions, a ridge classifier, wider routing and separate evaluations for general requests and changes of intent. Its results apply to that configuration.
 
+### Learn routing limits
+
+Enable **Learn routing limits** under **Focus on current request** to vary the maximum score gap by label pair. The option is off by default and applies only to initial training. The three strategies are the text refit, routed experts and cautious routed experts. The two expert strategies use the same limits and keep their respective 25% and 50% vote requirements.
+
+Within each training split, Yoomi takes development groups in order of first appearance in the imported data. It starts with four groups, tests the experts on the next groups and then adds those groups to the training set. This replay measures how often a review fixed a mistake or lost a correct answer.
+
+The maximum gap can be 10%, 25%, 40%, 50% or 75% of the leading score. A loss rules out that limit and any wider one. Yoomi favors the narrowest remaining limit with the most fixes. Without earlier evidence, the limit stays at 25%. Earlier wins can bring back a label pair missing from the current shortlist. If the refitted experts overturn a correct text prediction on their own training data, Yoomi tightens the limit or removes the expert. Only earlier group evaluations can earn a wider limit.
+
+Open **Training label pairs** to inspect the final fit's limits, restored pairs and earlier counts of reviews, fixes and losses. The four-fold scores and independent validation results are separate. Yoomi caches matching replay outcomes, including label pairs, in this project's `eval/expert-routes.json`. Prompts and independent validation cases stay out of the cache. The cache stays local to the project, even if you later share research scores.
+
+See the [CLI Assistant routing study](../examples/inference/docs-assistant/routing-loop/) for a separate evaluation.
+
 ## Bottleneck analysis
 
 When initial training is blocked or no strategy qualifies, open **Compare training data and features**. Yoomi runs four additional diagnostic fits per development fold. It splits each training fold into complementary halves by label, then compares a word classifier on each half and the full fold. A fourth fit adds character trigrams and word pairs to the full fold. All four predict the same held-out cases. Independent validation prompts and labels stay outside these probes.

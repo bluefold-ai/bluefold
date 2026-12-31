@@ -245,3 +245,14 @@ def test_training_guard_only_tightens_and_rechecks_after_dropping_a_pair(monkeyp
     assert item["gapPct"] == 25 and item["unsafeFromPct"] == 40
     assert not item["evidence"]["fixes"]
     assert checked == [2, 1]
+
+
+def test_completed_history_windows_survive_appending_more_groups():
+    first = list(expert_memory._windows(24))
+    assert first == [(n, n + 2) for n in range(4, 24, 2)]
+    assert list(expert_memory._windows(25)) == first + [(24, 25)]
+    windows = list(expert_memory._windows(5000))
+    assert windows[: len(first)] == first and len(windows) <= 18
+    assert [i for start, end in windows for i in range(start, end)] == list(
+        range(4, 5000)
+    )

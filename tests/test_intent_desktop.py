@@ -14,7 +14,9 @@ from .test_contrast_pairs import case
 from .test_expert_desktop import reservations, run
 
 
-def _matched_cases(place, monkeypatch):
+def _matched_cases(
+    place, monkeypatch, *, cities=("Tokyo", "London", "Paris", "Berlin")
+):
     rows = [
         case(
             f"{i}-{label}{item}",
@@ -22,7 +24,7 @@ def _matched_cases(place, monkeypatch):
             label,
             "refund" if label == "book" else "book",
         )
-        for i, city in enumerate(("Tokyo", "London", "Paris", "Berlin"))
+        for i, city in enumerate(cities)
         for label, kind in (("book", "outbound"), ("refund", "cancelled"))
         for item in ("seat", "ticket")
     ]
@@ -144,12 +146,13 @@ def test_experts_need_contrasts_in_final_fit_even_if_they_win_in_folds(
 
 @pytest.mark.parametrize("collision", ["fold", "validation"])
 @pytest.mark.parametrize("field", ["prompt", "request", "background"])
+@pytest.mark.parametrize("routing", [False, True])
 def test_expert_context_does_not_bypass_separation(
-    place, monkeypatch, collision, field
+    place, monkeypatch, collision, field, routing
 ):
     rows, held = reservations(place)
 
-    def overlap(training, group, ops):
+    def overlap(training, group, ops, *, project=None):
         training_ids = {r["id"] for r in training}
         q = (
             held[0]
@@ -164,9 +167,10 @@ def test_expert_context_does_not_bypass_separation(
         example[field] = q.upper() + "!"
         return [dict(examples=[example])]
 
-    monkeypatch.setattr(programs, "discover_intents", overlap)
+    method = "discover_routes" if routing else "discover_intents"
+    monkeypatch.setattr(programs, method, overlap)
     with pytest.raises(Problem, match="overlap"):
-        run(place, gaps=True, intent=True)
+        run(place, gaps=True, intent=True, routing=routing)
 
 
 @pytest.mark.parametrize(

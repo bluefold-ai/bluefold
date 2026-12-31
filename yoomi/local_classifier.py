@@ -2,6 +2,7 @@
 
 import re
 from collections import Counter, defaultdict
+from functools import partial
 from math import ceil
 from statistics import fmean
 from time import perf_counter_ns
@@ -18,7 +19,13 @@ from .generalization import contrasts, cross_validate
 from .research_planner import plan
 
 
-def _expert_strategies(gaps, intent):
+def _expert_strategies(gaps, intent, routing):
+    if routing:
+        return {
+            arch.TEXT: arch.DESKTOP[arch.TEXT],
+            "Routed experts": (*arch.DESKTOP[arch.TEXT], "route"),
+            "Cautious routed experts": (*arch.DESKTOP[arch.TEXT], "route_strict"),
+        }
     if intent:
         return {
             arch.TEXT: arch.DESKTOP[arch.TEXT],
@@ -195,7 +202,27 @@ def _changes(review, reasons):
     )
 
 
-def _expert_summary(names, correct, routes, rows, pairs, chosen, gaps, decisions):
+def _gap_summary(pair, routing):
+    # Never export generated prompts, source records or individual replay events.
+    entry = dict(
+        labels=pair["labels"],
+        mistakes=pair["mistakes"],
+        support=pair["support"],
+        directions=pair["directions"],
+        generated=len(pair["examples"]),
+    )
+    if routing:
+        entry.update(
+            gapPct=pair["gapPct"],
+            remembered=pair["remembered"],
+            evidence={k: pair["evidence"][k] for k in ("fixes", "losses", "reviews")},
+        )
+    return entry
+
+
+def _expert_summary(
+    names, correct, routes, rows, pairs, chosen, gaps, decisions, routing
+):
     comparisons = []
     for name in names:
         events = routes.get(name, {})
@@ -218,20 +245,12 @@ def _expert_summary(names, correct, routes, rows, pairs, chosen, gaps, decisions
         selected=chosen if chosen in routes else None,
     )
     if gaps:
-        # Keep generated prompts and their source records out of exported reports.
-        summary["pairs"] = [
-            dict(
-                labels=p["labels"],
-                mistakes=p["mistakes"],
-                support=p["support"],
-                directions=p["directions"],
-                generated=len(p["examples"]),
-            )
-            for p in pairs
-        ]
+        summary["pairs"] = [_gap_summary(p, routing) for p in pairs]
         summary["generated"] = sum(p["generated"] for p in summary["pairs"])
         if decisions:
             summary["matchedPairs"] = summary["generated"] // 2
+        if routing:
+            summary["rememberedPairs"] = sum(p["remembered"] for p in pairs)
     return summary
 
 
@@ -269,6 +288,7 @@ def train(
     experts=False,
     gaps=False,
     intent=False,
+    routing=False,
 ):
     if (
         type(research) is not bool
@@ -282,13 +302,17 @@ def train(
         raise Problem(
             "Choose 1–8 strategies, a positive accuracy up to 100% and a latency limit up to 60,000 ms."
         )
+    if type(routing) is not bool or (routing and intent is not True):
+        raise Problem("Enable current-request experts to learn routing limits.")
     if type(intent) is not bool or (intent and gaps is not True):
         raise Problem(
             "Enable gap training with pair experts to focus on the current request."
         )
     if type(gaps) is not bool or (gaps and experts is not True):
         raise Problem("Enable pair experts to fill expert gaps.")
-    methods = _expert_strategies(gaps, intent) if experts is True else arch.DESKTOP
+    methods = (
+        _expert_strategies(gaps, intent, routing) if experts is True else arch.DESKTOP
+    )
     if type(experts) is not bool or (
         experts
         and (
@@ -326,6 +350,11 @@ def train(
         )
         for n in sorted(dev)
     ]
+    if routing:
+        # Group chronology uses insertion order. Preserve the existing primary fit order.
+        arrivals = {name: i for i, name in enumerate(dev)}
+        for row in rows:
+            row["sourceOrder"] = arrivals[row["id"]]
     pairs = tuple((r["prompt"], r["expected"]) for r in rows)
     groups = {n: n.rsplit("-", 1)[0] for n in dev}
     grouped = len(set(groups.values())) >= 4 and len(set(groups.values())) < len(dev)
@@ -350,6 +379,9 @@ def train(
         if intent:
             discover = programs.discover_intents
             home_stream.progress("Matching requests that share the same background")
+        if routing:
+            discover = partial(programs.discover_routes, project=project)
+            home_stream.progress("Learning routing limits from earlier training groups")
         if gaps:
             reserved = {key(q) for q in by_prompt} | {
                 key(r["prompt"]) for r in fresh.values()
@@ -508,7 +540,15 @@ def train(
             chosen, model, development = name, candidate, score
     if experts:
         details["expertStudy"] = _expert_summary(
-            names, correct, routes, rows, expert_plan(pairs), chosen, gaps, decisions
+            names,
+            correct,
+            routes,
+            rows,
+            expert_plan(pairs),
+            chosen,
+            gaps,
+            decisions,
+            routing,
         )
     if architectures:
         details["architectureStudy"] = dict(

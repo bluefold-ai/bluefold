@@ -14,6 +14,8 @@
 
 [Learning the current request](intent-loop/) improved on a matched text refit by one answer in each of two independent evaluations. It scored 117/120 on general questions and 98/108 on matched changes of intent, with no lost passes. Both scores fell short of the 100% target.
 
+[Learning when each expert should step in](routing-loop/) restored two specialists and tested a different score gap for each command pair. The model matched fixed routing at 117/120 general and 98/108 targeted requests. It corrected one more answer and lost one, so Yoomi blocked the change.
+
 A developer asks how to export metrics to TensorBoard. Yoomi's command for this is `curves`. Our small language model suggested `log` in both trials. The cached version returned its first token sooner, and the same mistake survived.
 
 We used [Qwen2.5-0.5B-Instruct 4-bit](https://huggingface.co/mlx-community/Qwen2.5-0.5B-Instruct-4bit/tree/a5339a4131f135d0fdc6a5c8b5bbed2753bbe0f3) on one Apple M4 Pro to answer [12 questions](questions.json) about the [actual Yoomi CLI](help.txt). The model chose a single subcommand. The benchmark never executed a generated command.

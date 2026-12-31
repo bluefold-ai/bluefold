@@ -104,14 +104,22 @@ def _cached_events(record, stamp, training, held):
     return events
 
 
+def _windows(count):
+    # Keep completed windows stable as groups arrive. Double large prefixes to
+    # bound the number of replay fits even for 5,000 individually grouped rows.
+    start = 4
+    while start < count:
+        end = start + 2 if start < 24 else 2 * start
+        yield start, min(count, end)
+        start = end
+
+
 def _history(rows, group, ops, seed, actions, project):
     groups = defaultdict(list)
     for row in rows:
         groups[group(row["id"])].append(row)
     if len(groups) <= 4:
         return {}
-    # Bound the number of probes even for a desktop import with one group per ID.
-    width = max(2, (len(groups) + 5) // 10)
     names = list(groups)
     prior, new = _cache(project), {}
     evidence = defaultdict(list)
@@ -121,9 +129,9 @@ def _history(rows, group, ops, seed, actions, project):
         for g in names
     ]
     training = [r for g in names[:4] for r in groups[g]]
-    for start in range(4, len(names), width):
-        held = [r for g in names[start : start + width] for r in groups[g]]
-        stamp = digest([recipe, stamps[:start], stamps[start : start + width]])
+    for start, end in _windows(len(names)):
+        held = [r for g in names[start:end] for r in groups[g]]
+        stamp = digest([recipe, stamps[:start], stamps[start:end]])
         if stamp in prior:
             events = _cached_events(prior[stamp], stamp, training, held)
         else:

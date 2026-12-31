@@ -1,0 +1,308 @@
+{
+  "experts": [
+    {
+      "labels": [
+        "curves",
+        "log"
+      ],
+      "mistakes": 7,
+      "support": [
+        89,
+        83
+      ],
+      "cues": 256
+    },
+    {
+      "labels": [
+        "pack",
+        "tools"
+      ],
+      "mistakes": 4,
+      "support": [
+        95,
+        83
+      ],
+      "cues": 256
+    },
+    {
+      "labels": [
+        "models",
+        "tasks"
+      ],
+      "mistakes": 5,
+      "support": [
+        101,
+        95
+      ],
+      "cues": 256
+    },
+    {
+      "labels": [
+        "stop",
+        "tasks"
+      ],
+      "mistakes": 5,
+      "support": [
+        89,
+        95
+      ],
+      "cues": 256
+    },
+    {
+      "labels": [
+        "ask",
+        "tokens"
+      ],
+      "mistakes": 3,
+      "support": [
+        83,
+        89
+      ],
+      "cues": 256
+    },
+    {
+      "labels": [
+        "tasks",
+        "watch"
+      ],
+      "mistakes": 2,
+      "support": [
+        95,
+        83
+      ],
+      "cues": 256
+    },
+    {
+      "labels": [
+        "check",
+        "new"
+      ],
+      "mistakes": 1,
+      "support": [
+        89,
+        71
+      ],
+      "cues": 256
+    },
+    {
+      "labels": [
+        "merge",
+        "pack"
+      ],
+      "mistakes": 1,
+      "support": [
+        89,
+        95
+      ],
+      "cues": 256
+    },
+    {
+      "labels": [
+        "set-test",
+        "watch"
+      ],
+      "mistakes": 5,
+      "support": [
+        83,
+        83
+      ],
+      "cues": 256
+    },
+    {
+      "labels": [
+        "check",
+        "split"
+      ],
+      "mistakes": 4,
+      "support": [
+        89,
+        89
+      ],
+      "cues": 256
+    },
+    {
+      "labels": [
+        "new",
+        "run"
+      ],
+      "mistakes": 2,
+      "support": [
+        71,
+        77
+      ],
+      "cues": 256
+    },
+    {
+      "labels": [
+        "run",
+        "watch"
+      ],
+      "mistakes": 2,
+      "support": [
+        77,
+        83
+      ],
+      "cues": 256
+    },
+    {
+      "labels": [
+        "ask",
+        "sample"
+      ],
+      "mistakes": 2,
+      "support": [
+        83,
+        83
+      ],
+      "cues": 256
+    },
+    {
+      "labels": [
+        "run",
+        "tasks"
+      ],
+      "mistakes": 2,
+      "support": [
+        77,
+        95
+      ],
+      "cues": 256
+    },
+    {
+      "labels": [
+        "set-test",
+        "split"
+      ],
+      "mistakes": 2,
+      "support": [
+        83,
+        89
+      ],
+      "cues": 256
+    }
+  ],
+  "expertBytes": 64558,
+  "review": {
+    "routed": [
+      "ROUTE-020",
+      "ROUTE-024",
+      "ROUTE-028",
+      "ROUTE-093",
+      "ROUTE-113"
+    ],
+    "changed": [
+      "ROUTE-113"
+    ],
+    "fixed": [
+      "ROUTE-113"
+    ],
+    "regressed": []
+  },
+  "samePrimary": true,
+  "cases": [
+    {
+      "id": "ROUTE-020",
+      "expected": "run",
+      "first": "run",
+      "second": "new",
+      "gap": 0.21679,
+      "hasExpert": true,
+      "routed": true,
+      "answer": "run"
+    },
+    {
+      "id": "ROUTE-024",
+      "expected": "ask",
+      "first": "ask",
+      "second": "tokens",
+      "gap": 0.28944,
+      "hasExpert": true,
+      "routed": true,
+      "answer": "ask"
+    },
+    {
+      "id": "ROUTE-028",
+      "expected": "tasks",
+      "first": "tasks",
+      "second": "stop",
+      "gap": 0.29206,
+      "hasExpert": true,
+      "routed": true,
+      "answer": "tasks"
+    },
+    {
+      "id": "ROUTE-093",
+      "expected": "tasks",
+      "first": "watch",
+      "second": "tasks",
+      "gap": 0.02461,
+      "hasExpert": true,
+      "routed": true,
+      "answer": "watch"
+    },
+    {
+      "id": "ROUTE-101",
+      "expected": "stop",
+      "first": "watch",
+      "second": "stop",
+      "gap": 0.12298,
+      "hasExpert": false,
+      "routed": false,
+      "answer": "watch"
+    },
+    {
+      "id": "ROUTE-113",
+      "expected": "stop",
+      "first": "tasks",
+      "second": "stop",
+      "gap": 0.16589,
+      "hasExpert": true,
+      "routed": true,
+      "answer": "stop"
+    },
+    {
+      "id": "ROUTE-114",
+      "expected": "watch",
+      "first": "run",
+      "second": "watch",
+      "gap": 0.28141,
+      "hasExpert": true,
+      "routed": false,
+      "answer": "run"
+    }
+  ],
+  "routedTiming": {
+    "before": {
+      "meanMs": 0.0091,
+      "p95Ms": 0.0107,
+      "totalsMs": [
+        0.047,
+        0.043,
+        0.045,
+        0.043,
+        0.043,
+        0.061,
+        0.043,
+        0.043,
+        0.043,
+        0.044
+      ]
+    },
+    "after": {
+      "meanMs": 0.0161,
+      "p95Ms": 0.02,
+      "totalsMs": [
+        0.087,
+        0.081,
+        0.078,
+        0.078,
+        0.076,
+        0.076,
+        0.076,
+        0.088,
+        0.089,
+        0.076
+      ]
+    }
+  }
+}

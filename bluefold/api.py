@@ -1059,10 +1059,12 @@ def import_agent_run(project, version, answers):
 
 
 @call
-def train_agent_classifier(project, baseline, validation, goal=100, trials=8, max_ms=1, stamp=None, research=False, previous=None, share_memory=False, paired=False, architectures=False, experts=False, gaps=False, intent=False):
+def train_agent_classifier(project, baseline, validation, goal=100, trials=8, max_ms=1, stamp=None, research=False, previous=None, share_memory=False, paired=False, architectures=False, experts=False, gaps=False, intent=False, routing=False):
     """Train and benchmark local label classifiers on independent recorded inputs."""
     from yoomi.local_classifier import train
 
+    if type(routing) is not bool or (routing and intent is not True):
+        raise Problem("Enable current-request experts to learn routing limits.")
     if type(intent) is not bool or (intent and gaps is not True):
         raise Problem("Enable gap training with pair experts to focus on the current request.")
     if type(gaps) is not bool or (gaps and experts is not True):
@@ -1080,7 +1082,7 @@ def train_agent_classifier(project, baseline, validation, goal=100, trials=8, ma
 
         with session(project):
             return train(project, baseline, validation, goal, trials, max_ms, stamp, research=True, previous=previous, share_memory=share_memory)
-    return train(project, baseline, validation, goal, trials, max_ms, stamp, research=research, previous=previous, paired=paired, architectures=architectures, experts=experts, gaps=gaps, intent=intent)
+    return train(project, baseline, validation, goal, trials, max_ms, stamp, research=research, previous=previous, paired=paired, architectures=architectures, experts=experts, gaps=gaps, intent=intent, routing=routing)
 
 
 @call
