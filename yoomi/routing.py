@@ -18,11 +18,13 @@ from threading import Lock
 from bluefold.engine import Problem
 
 from . import routing_gain
+from . import routing_verification as verification
 from .improvement import _finite
+from .routing_verification import Reranked as Reranked
 
 _SCHEMA = "yoomi-rerank-gate-v1"
 _FIELDS = {"id", "input", "fast", "reranked", "expected", "signals"}
-_RESERVED = _FIELDS | {"cost", "required", "validation"}
+_RESERVED = _FIELDS | {"cost", "required", "validation", "advantage"}
 
 
 def _text(s):
@@ -70,7 +72,9 @@ class _Splits:
         for row in rows:
             if (
                 not isinstance(row, dict)
-                or not _FIELDS <= row.keys() <= _FIELDS | {"cost", "required"}
+                or not _FIELDS
+                <= row.keys()
+                <= _FIELDS | {"cost", "required", "advantage"}
                 or not all(
                     _text(row[k]) for k in ("id", "fast", "reranked", "expected")
                 )
@@ -83,6 +87,7 @@ class _Splits:
                 )
             names = _names(row["signals"])
             _cost(row.get("cost", 1))
+            verification.validate(row.get("advantage"))
             if self.names is not None and names != self.names:
                 raise Problem("Use the same signal names on every case and split.")
             self.names = names
@@ -172,7 +177,8 @@ def estimate(policy, quick):
     """Estimate benefit, risk and the decision without calling either model."""
     if not isinstance(quick, Fast) or not _text(quick.response):
         raise Problem("Supply a fast prediction with a text label.")
-    return _gain_scorer(policy)(quick.signals, _cost(quick.cost))
+    route, _ = verification.unpack(policy)
+    return _gain_scorer(route)(quick.signals, _cost(quick.cost))
 
 
 def _uses_gain(policy):
@@ -185,6 +191,7 @@ def bind(policy, fast, rerank, *, max_calls=None, max_cost=None):
     Reserve each call before dispatch. A failed dispatch may have incurred cost,
     so it still consumes the reservation. Bypasses never evaluate the reranker.
     """
+    policy, threshold = verification.unpack(policy)
     gain = _gain_scorer(policy) if _uses_gain(policy) else None
     decide = None if gain else _gate(policy)
     if not callable(fast) or not callable(rerank):
@@ -220,10 +227,24 @@ def bind(policy, fast, rerank, *, max_calls=None, max_cost=None):
         call = gain(result.signals, cost)["call"] if gain else decide(result.signals)
         if call and not reserve(cost):
             return dict(response=result.response, called=False, cost=0, limited=True)
-        answer = rerank(value, result) if call else result.response
-        if not _text(answer):
+        if not call:
+            return dict(response=result.response, called=False, cost=0)
+        answer = rerank(value, result)
+        proposal = answer if isinstance(answer, Reranked) else Reranked(answer)
+        if not _text(proposal.response):
             raise Problem("Return a text label from the reranker.")
-        return dict(response=answer, called=call, cost=cost if call else 0)
+        verification.validate(proposal.advantage)
+        if threshold is None:
+            return dict(response=proposal.response, called=True, cost=cost)
+        state = verification.decision(
+            result.response, proposal.response, proposal.advantage, threshold
+        )
+        return dict(
+            response=proposal.response if state == "accepted" else result.response,
+            called=True,
+            cost=cost,
+            verification=state,
+        )
 
     return predict
 
@@ -389,7 +410,8 @@ def _fit(rows, names, cap, allows=None):
     return selected, frontier, len(seen)
 
 
-def _stage(rows, policy):
+def _stage(rows, policy, *, verify=False, threshold=None):
+    audit = verification.summary() if verify else None
     gain = _gain_scorer(policy) if _uses_gain(policy) else None
     gate = _gate(policy) if policy and not gain else lambda _: False
     predictions = []
@@ -411,7 +433,10 @@ def _stage(rows, policy):
             use = gate(row["signals"])
         if use:
             calls.append(row.get("cost", 1))
-        passed = slow if use else fast
+        if verify:
+            passed = verification.record(audit, row, use, threshold) == row["expected"]
+        else:
+            passed = slow if use else fast
         before += fast
         after += passed
         full += slow
@@ -444,6 +469,8 @@ def _stage(rows, policy):
             skippedFixes=skipped,
             avoidedLosses=avoided,
         )
+    if verify:
+        stage["verification"] = audit
     return stage
 
 
@@ -473,6 +500,7 @@ def run(
     loss_weight=2,
     cost_weight=0,
     evidence=None,
+    verify=False,
 ):
     """Fit once, optionally check known regressions, then open fresh validation once.
 
@@ -487,6 +515,8 @@ def run(
         for fn in (regression, validation, on_selected)
     ):
         raise Problem("Use callable loaders and a selection callback.")
+    if type(verify) is not bool:
+        raise Problem("Choose whether to verify reranked answers.")
     if strategy not in ("rules", "gain"):
         raise Problem("Choose rules or gain for reranking.")
     routing_gain.weights(loss_weight, cost_weight)
@@ -496,23 +526,35 @@ def run(
     rows = splits.read(development)
     rates = splits.read(evidence) if evidence is not None else ()
 
+    threshold = verification.learn(rows) if verify else None
+
+    def evaluate(records, policy):
+        return _stage(records, policy, verify=verify, threshold=threshold)
+
+    def outcomes(records):
+        return list(verification.checked(records, threshold)) if verify else records
+
+    fit_rows = outcomes(rows)
+    fit_rates = outcomes(rates)
+
     def select(known=()):
+        known = outcomes(known)
         if strategy == "gain":
             return routing_gain.fit(
-                rows,
+                fit_rows,
                 splits.names,
                 max_call_pct,
                 loss_weight,
                 cost_weight,
-                rates,
+                fit_rates,
                 known,
                 _cost_sum([r.get("cost", 1) for r in rows]),
             )
         allows = _protections(known, max_call_pct) if known else None
-        return _fit(rows, splits.names, max_call_pct, allows)
+        return _fit(fit_rows, splits.names, max_call_pct, allows)
 
     choice, frontier, count = select()
-    stage = _stage(rows, choice)
+    stage = evaluate(rows, choice)
     reasons = _reasons(stage, max_call_pct)
     if choice is None:
         reasons.insert(
@@ -538,16 +580,22 @@ def run(
             evidenceCases=len(rates) or len(rows),
             source="evidence" if rates else "development",
         )
+    if verify:
+        report["verification"] = dict(threshold=threshold)
+        if threshold is None:
+            reasons.insert(0, "No development fix has positive reranking evidence")
     if reasons:
         return report
     if regression is not None:
         known = splits.read(regression())
-        checked = _stage(known, choice)
+        checked = evaluate(known, choice)
         report["regression"] = checked
         reasons = _reasons(checked, max_call_pct, gain=False)
         if reasons:
             alternative, safe, _ = select(known)
-            if alternative is None or _reasons(_stage(rows, alternative), max_call_pct):
+            if alternative is None or _reasons(
+                evaluate(rows, alternative), max_call_pct
+            ):
                 return dict(report, decision="blocked", reasons=reasons)
             report["vetoed"] = dict(
                 rules=report["rules"],
@@ -559,17 +607,22 @@ def run(
             if strategy == "gain":
                 report["gain"]["threshold"] = choice["threshold"]
             report.update(
-                development=_stage(rows, choice),
-                regression=_stage(known, choice),
+                development=evaluate(rows, choice),
+                regression=evaluate(known, choice),
                 rules=_explain(choice),
                 frontier=safe,
             )
+    export = (
+        dict(schema=verification.SCHEMA, route=choice, threshold=threshold)
+        if verify
+        else choice
+    )
     if on_selected is not None:
-        on_selected(deepcopy(choice))
+        on_selected(deepcopy(export))
     if validation is None:
         return dict(report, decision="needs_validation")
-    report["validation"] = _stage(splits.read(validation()), choice)
+    report["validation"] = evaluate(splits.read(validation()), choice)
     reasons = _reasons(report["validation"], max_call_pct)
     if reasons:
         return dict(report, decision="blocked", reasons=reasons)
-    return dict(report, policy=choice, decision="review")
+    return dict(report, policy=export, decision="review")

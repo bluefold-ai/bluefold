@@ -188,3 +188,100 @@ def test_gain_evidence_is_optional_and_separate_from_scored_cases():
 def test_gain_evidence_must_be_an_array(evidence):
     with pytest.raises(api.Problem):
         api.run_routing(json.dumps(_sample() | {"evidence": evidence}), strategy="gain")
+
+
+@pytest.mark.parametrize("strategy", ["rules", "gain"])
+def test_verification_can_preserve_a_fast_answer_without_refunding_the_call(strategy):
+    payload = _sample()
+    case = payload["validation"][2]
+    case.update(expected=case["fast"], advantage=0.01)
+    data = json.dumps(payload)
+    unverified = api.run_routing(data, strategy=strategy)
+    assert unverified["decision"] == "blocked"
+    assert unverified["validation"]["regressed"] == ["v3"]
+    report = api.run_routing(data, strategy=strategy, verify=True)
+    assert report["decision"] == "review"
+    assert report["verification"]["threshold"] > case["advantage"]
+    stage = report["validation"]
+    assert stage["correct"] == 4 and stage["fixed"] == ["v1"]
+    assert stage["calls"] == 2 and stage["cost"] == pytest.approx(0.04)
+    check = stage["verification"]
+    assert check["beforeCorrect"] == unverified["validation"]["correct"] == 3
+    assert check["accepted"] == ["v1"]
+    assert check["rejected"] == check["protected"] == ["v3"]
+    assert check["missed"] == check["missing"] == []
+    assert case["input"] not in json.dumps(report)
+
+    def predict(row):
+        return routing.Fast(row["fast"], row["signals"], cost=row["cost"])
+
+    def rerank(row, quick):
+        return routing.Reranked(row["reranked"], row["advantage"])
+
+    bound = routing.bind(json.loads(json.dumps(report["policy"])), predict, rerank)
+    assert [bound(r)["response"] for r in payload["validation"]] == [
+        r["expected"] for r in payload["validation"]
+    ]
+
+
+@pytest.mark.parametrize("explicit_null", [False, True])
+def test_missing_post_call_evidence_blocks_a_required_correction(explicit_null):
+    payload = _sample()
+    if explicit_null:
+        payload["validation"][0]["advantage"] = None
+    else:
+        del payload["validation"][0]["advantage"]
+    assert api.run_routing(json.dumps(payload))["decision"] == "review"
+    report = api.run_routing(json.dumps(payload), verify=True)
+    assert report["decision"] == "blocked" and report["policy"] is None
+    stage = report["validation"]
+    assert stage["requiredFailed"] == ["v1"]
+    assert stage["verification"]["missed"] == stage["verification"]["missing"] == ["v1"]
+
+
+@pytest.mark.parametrize("flag", [None, 0, 1, "false"])
+def test_verification_requires_a_boolean(flag):
+    with pytest.raises(api.Problem):
+        api.run_routing(**api.route_example(), verify=flag)
+
+
+@pytest.mark.parametrize("value", [True, "0.9", []])
+def test_verification_rejects_malformed_advantage(value):
+    payload = _sample()
+    payload["development"][0]["advantage"] = value
+    with pytest.raises(api.Problem):
+        api.run_routing(json.dumps(payload), verify=True)
+
+
+def test_post_call_evidence_does_not_change_default_routing():
+    data = _sample()
+    baseline = api.run_routing(json.dumps(data))
+    for split in ["development", "validation"]:
+        for row in data[split]:
+            del row["advantage"]
+    assert api.run_routing(json.dumps(data), verify=False) == baseline
+
+
+def test_post_call_advantage_is_reserved_in_pre_call_signals():
+    data = _sample()
+    for split in ["development", "validation"]:
+        for row in data[split]:
+            row["signals"]["Advantage"] = row.pop("advantage")
+    with pytest.raises(api.Problem):
+        api.run_routing(json.dumps(data))
+
+
+def test_gain_learns_from_verified_outcomes_in_separate_evidence():
+    payload = _sample()
+    payload["evidence"] = [
+        dict(row, id="e-" + row["id"], input="Alternative " + row["input"])
+        for row in payload["development"]
+    ]
+    assert api.run_routing(json.dumps(payload), strategy="gain", verify=True)["decision"] == "review"
+    for row in payload["evidence"]:
+        del row["advantage"]
+    data = json.dumps(payload)
+    assert api.run_routing(data, strategy="gain")["decision"] == "review"
+    verified = api.run_routing(data, strategy="gain", verify=True)
+    assert verified["decision"] == "keep_baseline"
+    assert verified["policy"] is verified["validation"] is None

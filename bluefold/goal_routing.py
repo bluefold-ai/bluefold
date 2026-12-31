@@ -11,37 +11,37 @@ from .goal_experiments import _load
 
 @call
 def route_example():
-    """Synthetic support requests with a recorded score margin for each fast prediction."""
+    """Synthetic support requests with pre-call margins and post-call score differences."""
 
-    def row(id, message, expected, fast, reranked, margin):
+    def row(id, message, expected, fast, reranked, margin, advantage):
         return dict(id=id, input=message, expected=expected, fast=fast, reranked=reranked,
-                    signals={"margin": margin}, cost=0.02, required=id in {"d4", "v1"})
+                    signals={"margin": margin}, advantage=advantage, cost=0.02, required=id in {"d4", "v1"})
 
     data = dict(
         example=True,
         development=[
-            row("d1", "I paid for this twice", "billing", "orders", "billing", 0.2),
-            row("d2", "Track my order", "orders", "orders", "billing", 0.8),
-            row("d3", "My login code expired", "access", "orders", "access", 0.2),
-            row("d4", "Email my receipt", "billing", "billing", "billing", 0.8),
-            row("d5", "Change the delivery date", "orders", "billing", "orders", 0.2),
-            row("d6", "Reset my password", "access", "access", "orders", 0.8),
-            row("d7", "Why did my renewal cost more?", "billing", "billing", "billing", 0.2),
-            row("d8", "Where is my parcel?", "orders", "orders", "orders", 0.8),
+            row("d1", "I paid for this twice", "billing", "orders", "billing", 0.2, 1),
+            row("d2", "Track my order", "orders", "orders", "billing", 0.8, 0.1),
+            row("d3", "My login code expired", "access", "orders", "access", 0.2, 1),
+            row("d4", "Email my receipt", "billing", "billing", "billing", 0.8, 0),
+            row("d5", "Change the delivery date", "orders", "billing", "orders", 0.2, 1),
+            row("d6", "Reset my password", "access", "access", "orders", 0.8, 0.1),
+            row("d7", "Why did my renewal cost more?", "billing", "billing", "billing", 0.2, 0),
+            row("d8", "Where is my parcel?", "orders", "orders", "orders", 0.8, 0),
         ],
         validation=[
-            row("v1", "My account is locked", "access", "billing", "access", 0.2),
-            row("v2", "Cancel my order", "orders", "orders", "billing", 0.8),
-            row("v3", "I need a copy of the invoice", "billing", "orders", "billing", 0.2),
-            row("v4", "I forgot my PIN", "access", "access", "access", 0.8),
+            row("v1", "My account is locked", "access", "billing", "access", 0.2, 1),
+            row("v2", "Cancel my order", "orders", "orders", "billing", 0.8, 0.1),
+            row("v3", "I need a copy of the invoice", "billing", "orders", "billing", 0.2, 1),
+            row("v4", "I forgot my PIN", "access", "access", "access", 0.8, 0),
         ],
     )
     return dict(data=json.dumps(data, indent=2), maxCallPct=50)
 
 
 @call
-def run_routing(data, maxCallPct=50, strategy="rules", lossWeight=2, costWeight=0):
-    """Select signal rules or an expected gain policy and check independent cases once."""
+def run_routing(data, maxCallPct=50, strategy="rules", lossWeight=2, costWeight=0, verify=False):
+    """Replay routing with optional verification, then check independent cases once."""
     payload = _load(data)
     if not isinstance(payload, dict) or payload.keys() - {"development", "regression", "validation", "evidence", "example"}:
         raise Problem("Use one routing object with the fields shown in the example.")
@@ -66,5 +66,6 @@ def run_routing(data, maxCallPct=50, strategy="rules", lossWeight=2, costWeight=
         loss_weight=lossWeight,
         cost_weight=costWeight,
         evidence=payload.get("evidence"),
+        verify=verify,
     )
     return {**report, "example": example}

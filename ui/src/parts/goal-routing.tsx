@@ -16,6 +16,7 @@ type Stage = Point & {
   total: number; fastCorrect: number; rerankCorrect: number; fullCost: number
   fixed: string[]; regressed: string[]; requiredFailed: string[]
   gain?: { expectedFixes: number; expectedLosses: number; net: number; observedNet: number; skippedFixes: number; avoidedLosses: number }
+  verification?: { beforeCorrect: number; accepted: string[]; rejected: string[]; protected: string[]; missed: string[]; missing: string[] }
 }
 const titles = { review: "Ready for review", blocked: "Change blocked", needs_validation: "Needs validation", keep_baseline: "Keep the baseline" }
 type Report = {
@@ -24,11 +25,16 @@ type Report = {
   vetoed?: { rules: string[]; reasons: string[]; regression: Stage }
   frontier: Point[]; patterns: number; rules: string[]
   gain?: { lossWeight: number; costWeight: number; threshold: number | null }
+  verification?: { threshold: number | null }
 }
 
 function Comparison({ title, stage }: { title: string; stage: Stage }) {
-  const { total, calls, fastCorrect, rerankCorrect, correct, cost, fullCost, fixed, regressed, requiredFailed, gain } = stage
-  const groups = [["Fixed", fixed], ["Regressed", regressed], ["Required failures", requiredFailed]] as const
+  const { total, calls, fastCorrect, rerankCorrect, correct, cost, fullCost, fixed, regressed, requiredFailed, gain, verification } = stage
+  const groups: [string, string[]][] = [["Fixed", fixed], ["Regressed", regressed], ["Required failures", requiredFailed]]
+  if (verification) groups.push(
+    ["Accepted changes", verification.accepted], ["Rejected changes", verification.rejected],
+    ["Protected answers", verification.protected], ["Missed fixes", verification.missed], ["Missing advantage", verification.missing],
+  )
   return <section className="min-w-0 space-y-2">
     <SectionHeader title={title} />
     <p className="tabular-nums"><strong className="text-lg font-semibold">{correct}/{total} correct</strong> · {count(total - calls, "call")} saved vs. reranking all</p>
@@ -38,12 +44,18 @@ function Comparison({ title, stage }: { title: string; stage: Stage }) {
       </tr></thead>
       <tbody className="divide-y border-b [&_th]:py-2 [&_th]:text-left [&_th]:font-normal">
         <tr><th scope="row">Fast only</th><td>{fastCorrect}</td><td>0</td><td>0</td></tr>
-        <tr className="bg-muted/40 font-medium"><th scope="row">Routed</th><td>{correct}</td><td>{calls}</td><td>{number(cost)}</td></tr>
+        {verification && <tr><th scope="row">Before check</th><td>{verification.beforeCorrect}</td><td>{calls}</td><td>{number(cost)}</td></tr>}
+        <tr className="bg-muted/40 font-medium"><th scope="row">{verification ? "After check" : "Routed"}</th><td>{correct}</td><td>{calls}</td><td>{number(cost)}</td></tr>
         <tr><th scope="row">Rerank all</th><td>{rerankCorrect}</td><td>{total}</td><td>{number(fullCost)}</td></tr>
       </tbody>
     </table>
     <p className="text-xs">{fixed.length} fixed · <span className={regressed.length ? "text-warning" : undefined}>{regressed.length} regressed</span> ·
       {" "}<span className={requiredFailed.length ? "text-warning" : undefined}>{count(requiredFailed.length, "required failure")}</span></p>
+    {verification && <div className="space-y-1 text-xs tabular-nums">
+      <p><strong className="font-medium">Proposed changes</strong> · {verification.accepted.length} accepted · {verification.rejected.length} rejected</p>
+      <p className="text-muted-foreground">Keeping the fast answer protected {count(verification.protected.length, "answer")} and missed {count(verification.missed.length, "fix", "fixes")}.</p>
+      {verification.missing.length > 0 && <p className="text-warning">{count(verification.missing.length, "change")} rejected for missing evidence.</p>}
+    </div>}
     {gain && <div className="space-y-1 text-xs tabular-nums">
       <p><strong className="font-medium">Estimated for {count(calls, "call")}</strong> · {number(gain.expectedFixes)} fixes · {number(gain.expectedLosses)} losses · {number(gain.net)} net points</p>
       <p className="text-muted-foreground">Recorded net gain {number(gain.observedNet)} points. Skipping reranks in replay avoided {count(gain.avoidedLosses, "loss", "losses")} and missed {count(gain.skippedFixes, "fix", "fixes")}.</p>
@@ -58,7 +70,7 @@ function Comparison({ title, stage }: { title: string; stage: Stage }) {
 }
 
 function Results({ report, edit }: { report: Report; edit: () => void }) {
-  const { decision, example, reasons, validation, development, regression, rules, frontier, gain } = report
+  const { decision, example, reasons, validation, development, regression, rules, frontier, gain, verification } = report
   const policy = decision === "review" ? report.policy : null
   const prefix = example ? "yoomi-example-routing-" : "yoomi-routing-"
   return <>
@@ -75,6 +87,12 @@ function Results({ report, edit }: { report: Report; edit: () => void }) {
       <SectionHeader title="Expected gain per request" />
       <p className="tabular-nums">Estimated fixes − {number(gain.lossWeight)} × estimated losses − {number(gain.costWeight)} × extra cost</p>
       <p className="text-xs text-muted-foreground">Rerank only when the score is positive and exceeds {number(gain.threshold)}. Each split shows the estimated totals for calls alongside the recorded outcomes.</p>
+    </section>}
+    {verification && <section className="space-y-1">
+      <SectionHeader title="Answer verification" />
+      <p>{verification.threshold == null ? "No acceptance threshold qualified." :
+        <>Accept a different answer only when its score advantage is positive and at least <strong>{verification.threshold}</strong>.</>}</p>
+      <p className="text-xs text-muted-foreground">Missing evidence keeps the fast answer. The before and after counts cover the same calls, including rejected changes.</p>
     </section>}
     <div className="grid min-w-0 gap-5 border-y py-4 @2xl:grid-cols-2 @4xl:gap-10">
       <Comparison title="Development" stage={development} />
@@ -127,6 +145,7 @@ function Editor({ example }: { example: Setup }) {
   const [data, setData] = useState(example.data)
   const [limit, setLimit] = useState(String(example.maxCallPct))
   const [gain, setGain] = useState(false)
+  const [verify, setVerify] = useState(false)
   const [lossWeight, setLossWeight] = useState("2")
   const [costWeight, setCostWeight] = useState("0")
   const [report, setReport] = useState<Report>()
@@ -149,7 +168,7 @@ function Editor({ example }: { example: Setup }) {
       event.preventDefault()
       if (!action.going) void action.run(async () => {
         const options = gain ? { strategy: "gain", lossWeight: Number(lossWeight), costWeight: Number(costWeight) } : {}
-        setReport(await call<Report>("run_routing", { data, maxCallPct, ...options }))
+        setReport(await call<Report>("run_routing", { data, maxCallPct, verify, ...options }))
         window.scrollTo(0, 0)
       })
     }}>
@@ -161,7 +180,7 @@ function Editor({ example }: { example: Setup }) {
             <Button type="button" variant="secondary" onClick={() => upload.current?.click()}><Upload />Open JSON</Button>
             <Button type="button" variant="ghost" onClick={() => {
               action.clear(); setData(example.data); setLimit(String(example.maxCallPct))
-              setGain(false); setLossWeight("2"); setCostWeight("0")
+              setGain(false); setVerify(false); setLossWeight("2"); setCostWeight("0")
             }}>Load example</Button>
           </>} />
           <Textarea aria-label="Routing JSON" required spellCheck={false} value={data} onChange={event => { action.clear(); setData(event.target.value) }}
@@ -199,6 +218,14 @@ function Editor({ example }: { example: Setup }) {
               </div>
               <p className="text-xs text-muted-foreground">Use optional <code>evidence</code> records to estimate rates separately from development. One fix earns one point. Set the points to subtract for each lost answer (1–100) and each unit of extra cost (0–100). Only positive scores above the learned threshold qualify.</p>
             </>}
+          </div>
+          <div className="grid min-w-0 gap-2 border-t pt-3">
+            <label className="flex items-center justify-between gap-2 font-medium">
+              Verify reranked answers
+              <Switch checked={verify} onCheckedChange={checked => { action.clear(); setVerify(checked) }} />
+            </label>
+            <p className="text-xs text-muted-foreground">Keep the fast answer unless the new answer scores high enough to replace it.</p>
+            {verify && <p className="text-xs text-muted-foreground">Add <code>advantage</code> to each case outside <code>signals</code>. Subtract the reranker’s score for the fast answer from its score for the proposed answer. Missing scores keep the fast answer. Rejected changes still count toward cost.</p>}
           </div>
           <div className="space-y-2 border-t pt-3">
             <p>Development cases set the thresholds. Routing must improve accuracy there and on separate validation cases.</p>

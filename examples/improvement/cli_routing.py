@@ -8,7 +8,7 @@ import re
 from pathlib import Path
 from time import perf_counter_ns
 
-from yoomi import research_text, routing, text_trainer
+from yoomi import research_text, routing, routing_verification, text_trainer
 
 from . import cli_gain
 from . import cli_research as cli
@@ -22,7 +22,11 @@ _GAIN_CHECK = Path(__file__).with_name("cli-gain-check.json")
 _GAIN_DIGEST = "789c1587b158a252f7857a7ee06a6aa52c66d116ec3f07a00eda2e2e81aa05f3"
 
 
-def predictors(training, base, scorer, *, gain=False):
+_VERIFY_CHECK = Path(__file__).with_name("cli-acceptance-check.json")
+_VERIFY_DIGEST = "7da5a309106e79c02307b81a424423bb00d27cd3a2162ee090bdc72f783cc7e9"
+
+
+def predictors(training, base, scorer, *, gain=False, verify=False):
     """Expose the same shortlist to the always-on control and the learned route."""
     docs = cli._documents(training)
     ridge = research_text.train(training, "ridge")
@@ -48,14 +52,19 @@ def predictors(training, base, scorer, *, gain=False):
         return routing.Fast(current, signals, context=choices, cost=len(choices))
 
     def slow(text, result):
+        if verify:
+            return routing.Reranked(*cli._winner(text, result.context, docs, scorer))
         return cli._pick(text, result.context, docs, scorer)
 
     return fast, slow
 
 
-def _fresh(used, *, gain=False):
-    raw = (_GAIN_CHECK if gain else _CHECK).read_bytes()
-    if hashlib.sha256(raw).hexdigest() != (_GAIN_DIGEST if gain else _DIGEST):
+def _fresh(used, *, gain=False, verify=False):
+    path, digest = (_GAIN_CHECK, _GAIN_DIGEST) if gain else (_CHECK, _DIGEST)
+    if verify:
+        path, digest = _VERIFY_CHECK, _VERIFY_DIGEST
+    raw = path.read_bytes()
+    if hashlib.sha256(raw).hexdigest() != digest:
         raise ValueError("The reserved CLI questions changed.")
     rows = json.loads(raw)
     normalized = [
@@ -66,7 +75,7 @@ def _fresh(used, *, gain=False):
     return rows
 
 
-def _measure(rows, predict, reference=None, *, decisions=None):
+def _measure(rows, predict, reference=None, *, decisions=None, threshold=None):
     samples = []
     paired = []
     for row in rows:
@@ -76,6 +85,10 @@ def _measure(rows, predict, reference=None, *, decisions=None):
         elapsed = (perf_counter_ns() - start) / 1e6
         if reference is None:
             quick, answer = result
+            extra = {}
+            if isinstance(answer, routing.Reranked):
+                extra["advantage"] = answer.advantage
+                answer = answer.response
             # Preserve all correct answers from the previous full reranker
             # as well as all correct fast answers, even when the two differ.
             paired.append(
@@ -88,6 +101,7 @@ def _measure(rows, predict, reference=None, *, decisions=None):
                     signals=quick.signals,
                     cost=quick.cost,
                     required=answer == row["expected"],
+                    **extra,
                 )
             )
             pairs = quick.cost
@@ -99,6 +113,14 @@ def _measure(rows, predict, reference=None, *, decisions=None):
             ):
                 raise ValueError("Live call differs from the recorded signals.")
             expected = known["reranked"] if result["called"] else known["fast"]
+            if threshold is not None and result["called"]:
+                state = routing_verification.decision(
+                    known["fast"], known["reranked"], known.get("advantage"), threshold
+                )
+                if result.get("verification") != state:
+                    raise ValueError("Live verification differs from the recording.")
+                if state != "accepted":
+                    expected = known["fast"]
             pairs = known["cost"] if result["called"] else 0
             if result["response"] != expected or result["cost"] != pairs:
                 raise ValueError(
@@ -108,11 +130,11 @@ def _measure(rows, predict, reference=None, *, decisions=None):
     return cli._metrics(samples), paired
 
 
-def _evidence(training, config, scorer):
+def _evidence(training, config, scorer, *, verify=False):
     paired = []
     for train, held in cli_gain.folds(training):
         base = text_trainer.train(train, config)
-        fast, slow = predictors(train, base, scorer, gain=True)
+        fast, slow = predictors(train, base, scorer, gain=True, verify=verify)
 
         def predict(text, first=fast, second=slow):
             quick = first(text)
@@ -130,19 +152,22 @@ def study(
     max_call_pct=50,
     log=None,
     gain=False,
+    verify=False,
     loss_weight=2,
     cost_weight=0,
 ):
     data = training_cases(include_validation=False)
     base, previous = cli._ordinary(data)
-    fast, slow = predictors(data["training"], base, scorer, gain=gain)
+    fast, slow = predictors(data["training"], base, scorer, gain=gain, verify=verify)
     readings = {}
     recordings = {}
     routed = policy = None
     estimates = {}
     if gain:
         config = previous["configs"][previous["selected"]]
-        recordings["evidence"] = _evidence(data["training"], config, scorer)
+        recordings["evidence"] = _evidence(
+            data["training"], config, scorer, verify=verify
+        )
         if log:
             log("Out-of-fold recordings", len(recordings["evidence"]))
 
@@ -164,6 +189,7 @@ def study(
             routed,
             {row["id"]: row for row in rows},
             decisions=estimates.get(split),
+            threshold=policy["threshold"] if verify else None,
         )
         readings[split]["routed"] = timing
         if log:
@@ -183,7 +209,9 @@ def study(
         policy = choice
         routed = routing.bind(choice, fast, slow)
         if log:
-            log("Frozen policy", choice["tests"])
+            if verify:
+                log("Frozen verification floor", choice["threshold"])
+            log("Frozen policy", choice.get("route", choice)["tests"])
         for split in readings:
             timed_route(split)
 
@@ -192,8 +220,12 @@ def study(
             dict(id=c.id, input=c.input, expected=c.expected)
             for c in cli._validate(data)
         ]
-        if gain:
+        if gain or verify:
             former.extend(_fresh(data["training"] + data["development"] + former))
+        if verify:
+            former.extend(
+                _fresh(data["training"] + data["development"] + former, gain=True)
+            )
         return record("regression", former)
 
     def check():
@@ -202,6 +234,7 @@ def study(
             _fresh(
                 data["training"] + data["development"] + recordings["regression"],
                 gain=gain,
+                verify=verify,
             ),
         )
 
@@ -212,6 +245,7 @@ def study(
         validation=check if validate else None,
         on_selected=freeze,
         strategy="gain" if gain else "rules",
+        verify=verify,
         evidence=recordings.get("evidence"),
         loss_weight=loss_weight,
         cost_weight=cost_weight,
@@ -222,14 +256,13 @@ def study(
             or reading["routed"]["pairs"] != report[split]["cost"]
         ):
             raise ValueError("Live call counts differ from replay.")
+    digest = _VERIFY_DIGEST if verify else _GAIN_DIGEST if gain else _DIGEST
     return dict(
         base=previous["selected"],
         training=len(data["training"]),
         report=report,
         timing=readings,
-        validationSha256=(_GAIN_DIGEST if gain else _DIGEST)
-        if report["validation"]
-        else None,
+        validationSha256=digest if report["validation"] else None,
         **({"estimates": estimates} if gain else {}),
     ), recordings
 
@@ -254,6 +287,11 @@ def main():
         "--gain",
         action="store_true",
         help="Estimate fixes and losses from six training folds",
+    )
+    parser.add_argument(
+        "--verify",
+        action="store_true",
+        help="Require score support for a changed answer after reranking",
     )
     parser.add_argument("--loss-weight", type=float, default=2)
     parser.add_argument(
@@ -289,6 +327,7 @@ def main():
         max_call_pct=args.max_call_pct,
         log=print,
         gain=args.gain,
+        verify=args.verify,
         loss_weight=args.loss_weight,
         cost_weight=args.cost_weight,
     )

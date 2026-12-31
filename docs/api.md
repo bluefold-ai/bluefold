@@ -331,7 +331,7 @@ When history is enabled, pass the same optional `policy` to preview and run. Def
 
 ### Selective reranking
 
-`route_example()` returns synthetic support requests as JSON text in `data` and a 50% call limit in `maxCallPct`. Pass both fields to `run_routing(data, maxCallPct=50, strategy="rules", lossWeight=2, costWeight=0)`. This replays recorded predictions locally without calling a model, writing to a project or deploying a policy. The default strategy learns rules directly from signal thresholds. Choose `strategy="gain"` to [estimate the benefit of a call](#expected-gain) instead.
+`route_example()` returns synthetic support requests as JSON text in `data` and a 50% call limit in `maxCallPct`. Pass both fields to `run_routing(data, maxCallPct=50, strategy="rules", lossWeight=2, costWeight=0, verify=False)`. This replays recorded predictions locally without calling a model, writing to a project or deploying a policy. The default strategy learns rules directly from signal thresholds. Choose `strategy="gain"` to [estimate the benefit of a call](#expected-gain). Both strategies support [verification after reranking](#verify-reranked-answers).
 
 Supply up to 4 MiB of UTF-8 JSON with a nonempty `development` array, optional `regression` and `validation` arrays and an optional boolean `example` flag. The gain strategy also accepts an optional `evidence` array. Use at most 5,000 cases across all arrays. Each case records the fast prediction, the prediction obtained by reranking and the expected label.
 
@@ -339,7 +339,7 @@ Supply up to 4 MiB of UTF-8 JSON with a nonempty `development` array, optional `
 {
   "development": [{
     "id": "d1", "input": "I paid for this twice", "expected": "billing",
-    "fast": "orders", "reranked": "billing", "signals": {"margin": 0.2},
+    "fast": "orders", "reranked": "billing", "signals": {"margin": 0.2}, "advantage": 1,
     "cost": 0.02, "required": false
   }]
 }
@@ -347,13 +347,34 @@ Supply up to 4 MiB of UTF-8 JSON with a nonempty `development` array, optional `
 
 Use distinct text IDs and distinct non-null JSON inputs within and across splits. IDs and labels must be nonblank strings of up to 4,096 characters. Optional `cost` is the extra cost of reranking this case in consistent units, from 0 to 10¹² (default 1). Set `required` to true for any case that must pass.
 
-Include the same 1–12 finite numeric `signals` on every case. Use only values available **before** reranking, such as the gap between the top two fast scores. Never use the expected label, the reranked result or a value derived from either. Signal names start with an ASCII letter and contain up to 40 ASCII letters, digits or underscores. The reserved names are `id`, `input`, `expected`, `fast`, `reranked`, `signals`, `cost`, `required` and `validation`, regardless of case.
+Include the same 1–12 finite numeric `signals` on every case. Use only values available **before** reranking, such as the gap between the top two fast scores. Never use the expected label, the reranked result or a value derived from either. Signal names start with an ASCII letter and contain up to 40 ASCII letters, digits or underscores. The reserved names are `id`, `input`, `expected`, `fast`, `reranked`, `signals`, `advantage`, `cost`, `required` and `validation`, regardless of case.
 
 `maxCallPct` is a whole percentage from 0 to 100. On each split the policy must keep the share of requests reranked within this limit, preserve every correct fast prediction and pass all required cases. Development and validation must each improve the number correct. The default strategy selects the most correct development answers, breaking ties by lower cost and then fewer calls. Gain routing ranks by observed net gain, then accuracy, cost and calls. It checks known regressions before opening validation. If no rule survives, validation stays closed. Use fresh cases for another independent check. Future requests may exceed the replay limit.
 
 The report gives the learned `rules`, the development `frontier` of call counts, correct counts and costs, and a `decision` with `reasons`. When a known regression rules out the development leader, Yoomi can select another rule from the same search. The `vetoed` entry records the original rule and the failed checks. Fresh validation cannot trigger another selection. `keep_baseline` means no policy qualified, `needs_validation` means no independent cases were supplied, `blocked` means a check prevented approval and `review` means the policy passed. Only `review` includes a non-null `policy` for use with [`yoomi.routing.bind`](../examples/improvement/#learn-when-to-rerank).
 
 Each evaluated split reports `total`, `fastCorrect`, `rerankCorrect`, routed `correct`, `calls`, `cost`, `fullCost` for reranking every case and the IDs in `fixed`, `regressed` and `requiredFailed`. In the example the rule `margin <= 0.5` reranks two of four validation requests and gets all four answers right.
+
+#### Verify reranked answers
+
+Set `verify=True` to check a proposed replacement after a call. Record `advantage` separately from `signals`. Use a finite number where higher values give stronger support for the new answer, such as its reranker score minus the fast answer’s score from the same call. Keep the scoring scale consistent across recordings and live requests. Never derive this value from the expected answer.
+
+Yoomi learns the smallest positive advantage among successful development corrections. If no development fix has positive support, Yoomi keeps the baseline. A different answer must have a positive advantage at least as large as the learned minimum. A missing, null or insufficient advantage keeps the fast answer. A rejected replacement still counts toward calls and cost. Verification is off by default.
+
+When combining gain routing and verification, record `advantage` on the optional `evidence` rows too. The gain model learns from outcomes after applying the development threshold. A proposal without a score counts as keeping the fast answer. The `gain.threshold` governs whether to call the reranker. The separate `verification.threshold` governs whether to use its answer.
+
+```python
+from yoomi import api
+
+report = api.run_routing(**api.route_example(), verify=True)
+if report["decision"] == "review":
+    print(report["verification"]["threshold"])
+    print(report["validation"]["verification"])
+```
+
+For a verified policy passed to `routing.bind`, have the reranker return `routing.Reranked(response, advantage)`. A plain string supplies no evidence for replacing the fast answer. Only a policy that passes fresh validation is returned for review.
+
+The report’s `verification.threshold` gives the learned minimum when available. Each split’s `verification.beforeCorrect` counts correct answers using the same calls before checking proposed changes. Compare it with the split’s final `correct`. The `accepted` and `rejected` lists contain IDs of proposed changes only. Among rejected changes, `protected` lists losses prevented, `missed` lists fixes forgone and `missing` lists proposals without an advantage.
 
 #### Expected gain
 

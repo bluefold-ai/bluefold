@@ -242,6 +242,10 @@ Enable **Estimate reranking gain** to weigh the chance of fixing a mistake again
 
 If you have separate paired predictions for estimating these rates, include them in the optional `evidence` array in your JSON file. Keep them distinct from all three scored sets. Compare predicted fixes and losses with the actual changes on fresh cases. Also check what happened when Yoomi kept the fast answer. A skipped fix means reranking would have corrected the answer. An avoided loss means reranking would have spoiled it.
 
+Enable **Verify reranked answers** to require evidence before replacing a fast answer. Include an [`advantage` score](api.md#verify-reranked-answers) beside the pre-call `signals` in each recording. For example, subtract the fast answer’s reranker score from the proposed answer’s score. Yoomi keeps the fast answer if the advantage is missing, nonpositive or below the threshold learned on development cases.
+
+Check how many proposed changes were accepted and rejected. Compare protected answers with missed fixes to see the effect on quality. The reranker has already run, so rejecting its answer still uses the call and its full cost. You can use this check with either routing strategy. When estimating gain from a separate `evidence` array, include the scores there too. A missing score counts as keeping the fast answer.
+
 ### Train models
 
 Choose **Experiments → New experiment → Goal-based experiment → Train models**. Start with **Text classifier**. No account, GPU or download is needed. The example trains a baseline on four labeled tickets. The first candidate still misses a development case. **Generate candidates** lets Yoomi use those results to suggest a model that matches three-character fragments. Choose **Start training** and inspect the configuration and reason for each trial.

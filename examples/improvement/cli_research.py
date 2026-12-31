@@ -115,11 +115,17 @@ def _shortlist(current, ordered, documents, extra=None):
     return choices
 
 
-def _pick(text, choices, documents, score):
+def _winner(text, choices, documents, score):
     margins = score(text, [documents[label] for label in choices])
     if len(margins) != len(choices) or not all(map(math.isfinite, margins)):
         raise ValueError("Expected a finite score per command.")
-    return choices[margins.index(max(margins))]
+    best = max(margins)
+    # _shortlist always puts the fast answer first. A tie keeps it.
+    return choices[margins.index(best)], best - margins[0]
+
+
+def _pick(text, choices, documents, score):
+    return _winner(text, choices, documents, score)[0]
 
 
 def _route(base, rank, documents, score, *, selective=False, lookup=None):

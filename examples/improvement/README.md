@@ -251,6 +251,48 @@ This example charges two points per lost pass and 0.01 per candidate scored. The
 
 In one Apple M4 Pro run, warm mean latency was 29.61 ms for gain routing and 99.16 ms for full reranking. P95 was 120.29 and 125.23 ms respectively. To replay the decisions without the model, import the recordings under **Route requests**, enable **Estimate reranking gain** and set **Cost weight** to 0.01. Use fresh cases for any new independent check.
 
+### Verify a proposed replacement
+
+Turn on [answer verification](../../docs/api.md#verify-reranked-answers) with `verify=True` in `routing.run` or `api.run_routing`. For each paired recording, including any separate gain evidence, supply the score of the proposed answer minus the score of the fast answer in `advantage`. Use scores from the same reranker pass. Keep this number out of the pre-call signals.
+
+Yoomi chooses the highest score floor that preserves every positive-margin correction on development. It then evaluates call policies using the outcomes after verification. At prediction time, only the cheap signals and cost can trigger a call. A different answer needs a score advantage at least as large as the learned floor. A missing score, tie or smaller advantage keeps the original answer and still uses one call.
+
+```python
+from yoomi import routing
+
+def rerank(value, quick):
+    scores = score_candidates(value, quick.context)
+    winner = max(scores, key=scores.get)
+    return routing.Reranked(winner, scores[winner] - scores[quick.response])
+
+report = routing.run(development, regression=load_known, validation=load_fresh,
+                     strategy="gain", evidence=paired_folds, verify=True,
+                     max_call_pct=50, loss_weight=2, cost_weight=0.01)
+if report["decision"] == "review":
+    # Review before using the combined policy on live requests.
+    predict = routing.bind(report["policy"], fast, rerank, max_calls=50)
+```
+
+The CLI always includes the fast answer first on the shortlist. A single scoring pass supplies the best answer and its advantage over that first entry. The runner compares the same calls before and after verification and checks the live result against each recording.
+
+```sh
+python -m examples.improvement.cli_routing --gain --verify --loss-weight 2 --cost-weight 0.01 --max-call-pct 50 --reranker "$RERANKER_PATH" --validate --output dist/p25/cli.json --replay dist/p25/recordings.json
+```
+
+To replay the recordings locally in **Route requests**, enable both **Estimate reranking gain** and **Verify reranked answers**. Use a loss weight of 2, a cost weight of 0.01 and the 50% call limit. Omit `--validate` to keep the [new synthetic cases](cli-acceptance-check.json) closed when developing a policy.
+
+The new study learned an advantage floor of 0.6875 from 216 development requests and a separate pre-call net gain threshold of 0.20. The 304 previous checks vetoed an earlier routing candidate. The table isolates the post-call check by keeping calls identical within each row.
+
+| Split | Fast correct | All reranked correct | Before check | After check | Calls | Candidate pairs scored / full |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Development (216) | 165 | 213 | 213 | 213 | 70 | 238 / 695 |
+| Known checks (304) | 255 | 285 | 293 | 294 | 91 | 316 / 1,004 |
+| Fresh check (114) | 78 | 104 | 106 | 106 | 50 | 182 / 390 |
+
+**Blocked by two missed calls.** Verification preserved `carry-on` on the previous failure `gain-check-020`. The proposed `improve` led by only 0.3125. On the fresh synthetic requests the policy fixed 28 fast errors, lost no fast passes and met the 50% call budget. All 32 proposed changes passed verification. Two requests, `accept-check-058` and `accept-check-110`, skipped reranking even though the full control answered correctly. Both were required. The policy stayed blocked. Both requests fell in the same gain group. The fast classifier had passed all eight evidence cases in that group. The two new requests had agreement between predictors but very small score margins.
+
+In one Apple M4 Pro run, the combined policy averaged 46.56 ms per fresh request with p95 of 118.90 ms. Reranking all averaged 102.67 ms with p95 of 127.68 ms. Future studies should keep these cases for regression checks and validate on new inputs.
+
 ## Use your own evaluator
 
 This small example uses synthetic timings. Replace each callback with a benchmark, a training job or an agent run that returns a `Measurement`. The objective can be any measured number. The engine computes `correct`, `total` and `accuracy` (percent) from boolean case results.

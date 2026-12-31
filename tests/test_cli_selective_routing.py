@@ -92,3 +92,38 @@ def test_live_check_matches_calls_even_when_both_labels_are_equal():
             {"x": row},
             decisions={"x": {"call": True}},
         )
+
+
+def test_cli_scores_proposed_change_against_fast_answer_in_one_call():
+    choices = ["old", "second", "winner"]
+    documents = {label: label for label in choices}
+    calls = []
+
+    def score(query, docs):
+        calls.append(docs)
+        return [1.5, 2.0, 2.125]
+
+    answer, advantage = study.cli._winner("query", choices, documents, score)
+    assert calls == [choices]
+    assert answer == "winner" and advantage == 0.625
+    assert study.cli._winner("query", choices, documents, lambda *_: [2, 2, 0]) == (
+        "old",
+        0,
+    )
+
+
+def test_live_verification_rejects_a_mismatch_even_when_call_and_cost_match():
+    row = dict(
+        id="q",
+        input="query",
+        expected="a",
+        fast="a",
+        reranked="b",
+        cost=3,
+        advantage=0.25,
+    )
+    rejected = dict(response="a", called=True, cost=3, verification="rejected")
+    reading, _ = study._measure([row], lambda _: rejected, {"q": row}, threshold=0.5)
+    assert reading["calls"] == 1 and reading["pairs"] == 3
+    with pytest.raises(ValueError, match="verification"):
+        study._measure([row], lambda _: rejected, {"q": row}, threshold=0.25)
