@@ -366,6 +366,11 @@ def run(folder, *, select_only=False, study=DEFAULT):
                 or report["reservedSha256"] != study.fresh
                 or report["selectionDigest"] != digest(selection)
                 or (
+                    study.gaps
+                    and chosen
+                    and len(report.get("vsUnaugmented", {}).get("answers", [])) != 120
+                )
+                or (
                     chosen
                     and any(
                         len(report["answers"][a]) != 120
@@ -467,6 +472,28 @@ def expert_audit(candidate, fresh, report, prefix):
     )
 
 
+def rebuild(study, selection, seed, rows, ops, extra, pairs):
+    """Reject weight drift before reading any evaluation prompts."""
+    chosen = selection["chosen"]
+    refit = p7.refit(seed, rows, (ops, pairs))
+    if study.experts:
+        plan = discover_plan(seed, rows, ops, extra, pairs, study)
+        if plan != selection["memory"]["splits"][-1]["experts"]:
+            raise ValueError("Discovered label pairs changed.")
+        training = [*seed, *pairs, *[(r["prompt"], r["expected"]) for r in rows]]
+        candidate = fit(training, study.menu(ops)[chosen], expert_plan=plan)
+        if model_sha(candidate["primary"]) != model_sha(refit):
+            raise ValueError("Expert primary differs from the text refit.")
+    else:
+        candidate = p7.refit(seed, rows, (study.menu(ops)[chosen], pairs))
+    if (
+        model_sha(refit) != selection["refitSha256"]
+        or model_sha(candidate) != selection["sha256"]
+    ):
+        raise ValueError("Reconstructed model weights changed.")
+    return refit, candidate
+
+
 def replay(folder, *, study=DEFAULT):
     source = folder if (folder / "selection.json").is_file() else study.data
     selection = frozen(source, study=study)
@@ -481,17 +508,7 @@ def replay(folder, *, study=DEFAULT):
         raise ValueError("No matching frozen architecture.")
     seed, rows, ops, extra, pairs = study.inputs()
     prev = study.reference(seed, rows, ops, pairs)
-    refit = p7.refit(seed, rows, (ops, pairs))
-    if study.experts:
-        plan = discover_plan(seed, rows, ops, extra, pairs, study)
-        if plan != selection["memory"]["splits"][-1]["experts"]:
-            raise ValueError("Discovered label pairs changed.")
-        training = [*seed, *pairs, *[(r["prompt"], r["expected"]) for r in rows]]
-        candidate = fit(training, study.menu(ops)[chosen], expert_plan=plan)
-        if model_sha(candidate["primary"]) != model_sha(refit):
-            raise ValueError("Expert primary differs from the text refit.")
-    else:
-        candidate = p7.refit(seed, rows, (study.menu(ops)[chosen], pairs))
+    refit, candidate = rebuild(study, selection, seed, rows, ops, extra, pairs)
     fresh = p6.p5.checked(study.data / "fresh.json", study.fresh)
     for name, fn in (
         ("before", prev),
