@@ -2,7 +2,7 @@
 
 [Yoomi](https://yoomi-labs.github.io/yoomi/) is your personal agent for AI engineering. Turn research into code, train models, speed up inference, and build agents with Yoomi. It works with Codex and Claude Code, learning from your experiments to decide what to try next. [See how experiment memory works](experiment-memory.md).
 
-[Download Yoomi 0.2.10](https://github.com/yoomi-labs/yoomi/releases/tag/v0.2.10) for your operating system. The app includes Python, uv and the interface. If you use Yoomi 0.2.5 or Bluefold, [install Yoomi manually once](#updating-yoomi).
+[Download Yoomi 0.2.11](https://github.com/yoomi-labs/yoomi/releases/tag/v0.2.11) for your operating system. The app includes Python, uv and the interface. If you use Yoomi 0.2.5 or Bluefold, [install Yoomi manually once](#updating-yoomi).
 
 [macOS](#macos) · [Windows](#windows) · [Linux](#linux) · [Updates](#updating-yoomi) · [Local files](#local-files)
 
@@ -73,7 +73,7 @@ Once you have results for the same case, [record your decision](eval.md#record-a
 
 ## Updating Yoomi
 
-**Moving from Yoomi 0.2.5 or Bluefold?** Install the full Yoomi 0.2.10 desktop app manually once. Earlier builds check for updates at the previous repository address and reject redirects. After switching, use **Settings → Updates** to check for new versions.
+**Moving from Yoomi 0.2.5 or Bluefold?** Install the full Yoomi 0.2.11 desktop app manually once. Earlier builds check for updates at the previous repository address and reject redirects. After switching, use **Settings → Updates** to check for new versions.
 
 ### Moving from legacy 0.2.0–0.6.0 builds
 
@@ -297,13 +297,13 @@ On macOS, use **Settings…** in the app menu or the **View** menu for navigatio
 
 ## Check your download
 
-Download [SHA256SUMS](https://github.com/yoomi-labs/yoomi/releases/download/v0.2.10/SHA256SUMS) from the same release. Run the command for your platform in the download folder, substituting the exact filename you downloaded.
+Download [SHA256SUMS](https://github.com/yoomi-labs/yoomi/releases/download/v0.2.11/SHA256SUMS) from the same release. Run the command for your platform in the download folder, substituting the exact filename you downloaded.
 
 | System | Command |
 | --- | --- |
-| macOS | `shasum -a 256 Yoomi-0.2.10-mac-arm64.dmg` |
-| Windows PowerShell | `Get-FileHash -Algorithm SHA256 .\Yoomi-0.2.10-win-x64.exe` |
-| Linux | `sha256sum Yoomi-0.2.10-linux-x64.AppImage` |
+| macOS | `shasum -a 256 Yoomi-0.2.11-mac-arm64.dmg` |
+| Windows PowerShell | `Get-FileHash -Algorithm SHA256 .\Yoomi-0.2.11-win-x64.exe` |
+| Linux | `sha256sum Yoomi-0.2.11-linux-x64.AppImage` |
 
 Compare the full hash with the line for your filename. Letter case is immaterial. If the values differ, stop and download the file again from the release page.
 
@@ -311,13 +311,13 @@ The macOS app is ad hoc signed and has no Apple notarization. The Windows instal
 
 ## macOS
 
-The app requires macOS 13 or newer. Choose the [Apple silicon DMG](https://github.com/yoomi-labs/yoomi/releases/download/v0.2.10/Yoomi-0.2.10-mac-arm64.dmg) for an M-series Mac or the [Intel DMG](https://github.com/yoomi-labs/yoomi/releases/download/v0.2.10/Yoomi-0.2.10-mac-x64.dmg) for an Intel Mac. Open the disk image, drag Yoomi to Applications and launch it from there.
+The app requires macOS 13 or newer. Choose the [Apple silicon DMG](https://github.com/yoomi-labs/yoomi/releases/download/v0.2.11/Yoomi-0.2.11-mac-arm64.dmg) for an M-series Mac or the [Intel DMG](https://github.com/yoomi-labs/yoomi/releases/download/v0.2.11/Yoomi-0.2.11-mac-x64.dmg) for an Intel Mac. Open the disk image, drag Yoomi to Applications and launch it from there.
 
 Local training requires Apple silicon. TRL requires macOS 14 or later and MLX-LM requires macOS 15 or later. On Intel, you can compare evaluation files and monitor logs. Use the Apple silicon build on an M-series Mac so the trainers see its native architecture.
 
 ## Windows
 
-Run the [Windows x64 installer](https://github.com/yoomi-labs/yoomi/releases/download/v0.2.10/Yoomi-0.2.10-win-x64.exe) and open Yoomi. It starts in native Windows mode. WSL is optional for working with existing data and results.
+Run the [Windows x64 installer](https://github.com/yoomi-labs/yoomi/releases/download/v0.2.11/Yoomi-0.2.11-win-x64.exe) and open Yoomi. It starts in native Windows mode. WSL is optional for working with existing data and results.
 
 | Task | Where to start |
 | --- | --- |
@@ -348,13 +348,13 @@ If the app cannot connect, reopen Yoomi in Windows mode. Check that your default
 
 Choose one package for x86-64 Linux.
 
-- **[AppImage](https://github.com/yoomi-labs/yoomi/releases/download/v0.2.10/Yoomi-0.2.10-linux-x64.AppImage)**. After checking the file, run `chmod +x Yoomi-0.2.10-linux-x64.AppImage`, then `./Yoomi-0.2.10-linux-x64.AppImage` from the same folder.
-- **[Debian or Ubuntu package](https://github.com/yoomi-labs/yoomi/releases/download/v0.2.10/Yoomi-0.2.10-linux-x64.deb)**. Open the file in your package manager, install it and launch Yoomi from the applications menu.
+- **[AppImage](https://github.com/yoomi-labs/yoomi/releases/download/v0.2.11/Yoomi-0.2.11-linux-x64.AppImage)**. After checking the file, run `chmod +x Yoomi-0.2.11-linux-x64.AppImage`, then `./Yoomi-0.2.11-linux-x64.AppImage` from the same folder.
+- **[Debian or Ubuntu package](https://github.com/yoomi-labs/yoomi/releases/download/v0.2.11/Yoomi-0.2.11-linux-x64.deb)**. Open the file in your package manager, install it and launch Yoomi from the applications menu.
 
-If a legacy Debian package has a higher version number, the package manager treats 0.2.10 as a downgrade. From the folder containing the [verified download](#check-your-download), run the following command and review the proposed changes before confirming.
+If a legacy Debian package has a higher version number, the package manager treats 0.2.11 as a downgrade. From the folder containing the [verified download](#check-your-download), run the following command and review the proposed changes before confirming.
 
 ```sh
-sudo apt install --allow-downgrades ./Yoomi-0.2.10-linux-x64.deb
+sudo apt install --allow-downgrades ./Yoomi-0.2.11-linux-x64.deb
 ```
 
 The AppImage keeps a copy of its Python runtime under `$XDG_DATA_HOME/bluefold` (normally `~/.local/share/bluefold`) so training environments still work after the image unmounts.
@@ -382,12 +382,12 @@ The [terminal walkthrough](reference.md#command-line) uses the `yoomi` command.
 **Install the released wheel** if you do not have a source checkout.
 
 ```sh
-uv tool install https://github.com/yoomi-labs/yoomi/releases/download/v0.2.10/yoomi-0.2.10-py3-none-any.whl
+uv tool install https://github.com/yoomi-labs/yoomi/releases/download/v0.2.11/yoomi-0.2.11-py3-none-any.whl
 yoomi --version
 yoomi
 ```
 
-Check that `yoomi --version` prints `0.2.10`. To reinstall from the matching tag, use `uv tool install --reinstall git+https://github.com/yoomi-labs/yoomi.git@v0.2.10`.
+Check that `yoomi --version` prints `0.2.11`. To reinstall from the matching tag, use `uv tool install --reinstall git+https://github.com/yoomi-labs/yoomi.git@v0.2.11`.
 
 ## Local files
 
