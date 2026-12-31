@@ -4,7 +4,6 @@ import json
 
 import command_head as head
 import continue_repair as previous
-import numpy as np
 import select_model
 
 DATA = head.DATA.parent / "cascade"
@@ -46,6 +45,8 @@ def dataset():
 
 
 def fit(raw, targets, pool, penalty):
+    import numpy as np
+
     x, center = head.design(raw[: len(targets)], pool)
     dual = np.linalg.solve(x @ x.T + np.eye(len(x)) * penalty, targets)
     return center, x.T @ dual
@@ -57,11 +58,31 @@ def evaluate(raw, pool, params):
 
 
 def gap(scores):
+    import numpy as np
+
     top = np.partition(scores, -2, axis=1)[:, -2:]
     return top[:, 1] - top[:, 0]
 
 
+def prepare(folder, model_dir):
+    """Recreate all encodings from the prior training data and 96 former holdouts."""
+    import numpy as np
+
+    folder.mkdir(parents=True)
+    head.extract(folder / "verify-features", model_dir)
+    questions = [r["prompt"] for r in dataset()[1][216:]]
+    for m in MODELS:
+        runtime = head.load(m, model_dir)
+        for style in head.PREFIX:
+            np.save(
+                folder / f"{m}-{style}-96.npy", head.features(runtime, style, questions)
+            )
+    search(folder)
+
+
 def search(folder):
+    import numpy as np
+
     train, rows = dataset()
     y = head.targets(train, rows[:216])
     best = {}
@@ -176,6 +197,8 @@ def responder(spec, params, runtimes):
 
 
 def parameters(folder, spec, refit):
+    import numpy as np
+
     train, rows = dataset()
     y = head.targets(train, rows if refit else rows[:216])
     params = {}
@@ -194,10 +217,16 @@ def parameters(folder, spec, refit):
 
 
 def old_route(archive, runtimes, model_dir):
+    import hashlib
+
+    import numpy as np
     import time_head
 
     old = time_head.incumbent(model_dir)
-    spec = json.loads((head.DATA / "selection.json").read_text())["spec"]
+    saved = json.loads((head.DATA / "selection.json").read_text())
+    if hashlib.sha256(archive.read_bytes()).hexdigest() != saved["weights_sha256"]:
+        raise ValueError("Previous weights changed")
+    spec = saved["spec"]
     with np.load(archive) as a:
         params = dict(a)
 
@@ -253,10 +282,15 @@ def screen(folder, archive, model_dir):
             spec, parameters(folder, spec, False), runtimes
         )
     results = time_routes(routes, [r["prompt"] for r in rows], 2)
-    assert results["prior"]["answers"] == [r["after"] for r in rows]
+    if (
+        results["prior"]["answers"] != [r["after"] for r in rows]
+        or sum(results["prior"]["calls"]) != 629
+    ):
+        raise ValueError("Previous model changed")
     for trial in report["finalists"]:
         r = results[trial["spec"]["first"]]
-        assert r["answers"] == trial["answers"] and sum(r["calls"]) == trial["calls"]
+        if r["answers"] != trial["answers"] or sum(r["calls"]) != trial["calls"]:
+            raise ValueError("Measured answers disagree with the search")
         trial.update(timing=r["timing"])
     report["prior"] = results["prior"]["timing"]
     previous.write(folder / "timed.json", report)
@@ -293,6 +327,8 @@ def choose(project, rows, report):
 def finalize(folder, project, model_dir):
     import hashlib
 
+    import numpy as np
+
     _, rows = dataset()
     report = json.loads((folder / "timed.json").read_text())
     project.mkdir(parents=True)
@@ -322,6 +358,8 @@ def finalize(folder, project, model_dir):
 def load_route(weights, model_dir, runtimes=None):
     import hashlib
 
+    import numpy as np
+
     selection = json.loads((DATA / "selection.json").read_text())
     if hashlib.sha256(weights.read_bytes()).hexdigest() != selection["sha256"]:
         raise ValueError("Changed cascade weights")
@@ -344,3 +382,130 @@ def fresh(project, archive, model_dir):
         cascade=load_route(project / "cascade.npz", model_dir, runtime),
     )
     return time_routes(routes, [q for q, _ in pairs], 3)
+
+
+def verify(project, *, replay=True):
+    from yoomi import api
+
+    _, rows = dataset()
+    saved = json.loads((DATA / "selection.json").read_text())
+    refit = saved["refit"]
+    if replay:
+        project.mkdir(parents=True)
+        if choose(project, rows, saved)["spec"] != saved["selected"]:
+            raise ValueError("Selection changed")
+        check = select_model.compare(
+            project, "pair-312", "refit-312", rows, refit["answers"]
+        )
+        if check != saved["comparison"]:
+            raise ValueError("Changed development results")
+    new = previous.checked(
+        DATA / "fresh.json",
+        "6625c20f7b151a2a517d91658142117ea6f6e90640cfad0cee743df7e49c9f4a",
+    )
+    trials = json.loads((DATA / "measurements.json").read_text())
+    pair, cascade = trials["pair"], trials["cascade"]
+    requests = [
+        dict(id=f"COST-{i:02d}", prompt=q, expected=y, after=a)
+        for i, ((q, y), a) in enumerate(zip(new, pair["answers"], strict=True), 1)
+    ]
+    select_model.baseline(project, "pair-new", requests)
+    result = select_model.compare(
+        project, "pair-new", "cascade-new", requests, cascade["answers"]
+    )
+    all_rows = rows + requests
+    predictions = refit["answers"] + cascade["answers"]
+    select_model.baseline(project, "pair-384", all_rows)
+    select_model.compare(project, "pair-384", "cascade-384", all_rows, predictions)
+    memory = api.regression_memory(project, "pair-384", ["cascade-384"])
+    pending = set(memory["unresolved"])
+    prior = {r["id"] for r in rows[:111]} | set(memory["priority"])
+    queue = sorted(
+        memory["inputs"],
+        key=lambda r: (
+            r["id"] not in result["regressed"],
+            r["id"] not in pending,
+            r["id"] not in prior,
+        ),
+    )
+    if len({r["id"] for r in queue}) != 384:
+        raise ValueError("Missing requests")
+    failures = {
+        r["id"]: dict(**r, candidate=p)
+        for r, p in zip(all_rows, predictions, strict=True)
+        if r["id"] in pending
+    }
+    (project / "next.jsonl").write_text("".join(json.dumps(r) + "\n" for r in queue))
+    (project / "failures.jsonl").write_text(
+        "".join(
+            json.dumps(failures[r["id"]]) + "\n" for r in queue if r["id"] in failures
+        )
+    )
+    faster = (
+        sum(cascade["calls"]) < sum(pair["calls"])
+        and cascade["timing"]["mean_ms"] < pair["timing"]["mean_ms"]
+    )
+    passed = (
+        not pending
+        and faster
+        and result["status"] == "passed"
+        and saved["comparison"]["status"] == "passed"
+    )
+    return dict(
+        fresh=result,
+        previous_calls=sum(pair["calls"]),
+        candidate_calls=sum(cascade["calls"]),
+        next_failures=[r["id"] for r in queue if r["id"] in pending],
+        decision="review" if passed else "blocked",
+    )
+
+
+def main():
+    import argparse
+    from pathlib import Path
+
+    import numpy as np
+
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("project", type=Path, help="New replay project")
+    parser.add_argument(
+        "--fit-from", type=Path, help="Training features from command_head.py"
+    )
+    parser.add_argument("--model-dir", type=Path, help="Pinned local Qwen2.5 folder")
+    args = parser.parse_args()
+    report = verify(args.project)
+    if report != json.loads((DATA / "report.json").read_text()):
+        raise ValueError("Comparison changed")
+    if args.fit_from:
+        import hashlib
+
+        train, dev = head.datasets()
+        head.verify(args.fit_from, train, dev)
+        train, rows = dataset()
+        spec = json.loads((DATA / "selection.json").read_text())
+        y = head.targets(train, rows)
+        params = {}
+        for m in (spec["selected"]["first"], spec["selected"]["second"]):
+            configuration = spec["selected"]
+            style = configuration["style"]
+            x = np.load(args.fit_from / f"{m}-{style}.npy")
+            extra = head.features(
+                head.load(m, args.model_dir),
+                style,
+                [r["prompt"] for r in rows[len(dev) :]],
+            )
+            params[m + "_center"], params[m + "_weight"] = fit(
+                np.concatenate([x, extra]),
+                y,
+                configuration["pool"],
+                configuration["penalty"],
+            )
+        weights = args.project / "cascade.npz"
+        np.savez(weights, **params)
+        if hashlib.sha256(weights.read_bytes()).hexdigest() != spec["sha256"]:
+            raise ValueError("Different fitted weights")
+    print(report)
+
+
+if __name__ == "__main__":
+    main()

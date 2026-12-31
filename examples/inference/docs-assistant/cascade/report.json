@@ -1,0 +1,28 @@
+{
+  "fresh": {
+    "before": 68,
+    "after": 66,
+    "status": "failed",
+    "fixed": [
+      "COST-50",
+      "COST-61"
+    ],
+    "regressed": [
+      "COST-08",
+      "COST-30",
+      "COST-33",
+      "COST-47"
+    ]
+  },
+  "previous_calls": 146,
+  "candidate_calls": 78,
+  "next_failures": [
+    "COST-08",
+    "COST-30",
+    "COST-33",
+    "COST-47",
+    "COST-15",
+    "COST-29"
+  ],
+  "decision": "blocked"
+}

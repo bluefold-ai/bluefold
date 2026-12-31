@@ -62,3 +62,5 @@ python "$E/time_head.py" cli-model --model-dir "$QWEN"
 ```
 
 The interactive example checks the recorded weight digest. The optional `--weights cli-model/command-head.npz --model-dir "$QWEN"` arguments on `check_model.py` verify the frozen decisions and fallback tokens again on Metal. A different fitted model needs a new independent evaluation.
+
+[Follow the cost comparison](../cascade/) for the next 12 mistakes and a new 72-question check.
