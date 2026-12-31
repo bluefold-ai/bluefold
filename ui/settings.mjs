@@ -294,6 +294,9 @@ try {
   await button("Settings").click()
   await tab("Updates").click()
   const automatic = toggle("Automatically check for updates")
+  const downloads = toggle("Download app updates automatically")
+  await panel.getByText(/Check GitHub daily/).waitFor()
+  assert.equal(await downloads.count(), 0)
   await automatic.click()
   await panel.getByRole("switch", { checked: true }).waitFor()
   await button("Check for Updates…").click()
@@ -319,6 +322,8 @@ try {
       download: async () => { window.updateActions.push("download"); window.updatePhase("downloading", { percent: 42 }) },
       cancel: async () => { window.updateActions.push("cancel"); window.updatePhase("available") },
       apply: async () => { window.updateActions.push("apply"); window.updatePhase("applying") },
+      setAutomatic: async automatic => { state.automatic = automatic; return { ...state } },
+      setAutoDownload: async autoDownload => { state.autoDownload = autoDownload; return { ...state } },
     }
   })
   await page.reload()
@@ -366,6 +371,19 @@ try {
   await button("Open sidebar").click()
   await button("Settings").click()
   await tab("Updates").click()
+  await panel.getByText(/every hour/).waitFor()
+  await page.evaluate(() => window.updatePhase("idle", { checked: Date.now() - 3.5 * 3600000, unreachable: true, autoDownload: false }))
+  await panel.getByText("Version 0.1.5 · Last checked 3 h ago · Couldn’t reach GitHub, will try again soon", { exact: true }).waitFor()
+  await page.evaluate(() => window.updatePhase("idle", { checked: Date.now(), unreachable: undefined }))
+  await panel.getByText("Version 0.1.5 · Last checked just now", { exact: true }).waitFor()
+  await downloads.click()
+  await panel.getByRole("switch", { name: "Download app updates automatically", checked: true }).waitFor()
+  await checkWidth("updates-automatic")
+  await automatic.click()
+  assert.equal(await downloads.isDisabled(), true)
+  assert.equal(await downloads.isChecked(), false)
+  await automatic.click()
+  await panel.getByRole("switch", { name: "Download app updates automatically", checked: true }).waitFor()
   await button("Check for Updates…").click()
   await page.evaluate(() => window.updatePhase("ready", { failed: undefined, kind: "restart" }))
   await checkWidth("updates-ready")

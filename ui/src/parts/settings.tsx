@@ -15,6 +15,8 @@ import { colorThemes, defaults, usePreferences, type Preferences } from "@/parts
 import { ReadingBackground } from "@/parts/reading-background"
 import { UpdateDetails, useUpdates } from "@/parts/updates"
 import { AgentSettings } from "@/parts/settings-agents"
+import { useNow } from "@/parts/agent-choice"
+import { ago } from "@/lib/words"
 
 const sections = [
   ["Appearance", Monitor], ["General", SlidersHorizontal], ["Agents", Bot],
@@ -177,21 +179,35 @@ function Privacy() {
 }
 
 function Updates({ version }: { version?: string }) {
-  const { bridge, state, error, request, setAutomatic, retryRead } = useUpdates()
+  const { bridge, state, error, request, setAutomatic, setAutoDownload, retryRead } = useUpdates()
+  const now = useNow()
   const desktop = navigator.userAgent.includes("BluefoldDesktop/")
   const dev = navigator.userAgent.includes("BluefoldSettings/") && !bridge
   const checking = state?.phase === "checking" || (!state?.phase && state?.busy)
+  const status = [
+    version && "Version " + (state?.current ?? version),
+    state?.checked && "Last checked " + ago(new Date(state.checked).toISOString(), now),
+    state?.unreachable && state.automatic && "Couldn’t reach GitHub, will try again soon",
+  ].filter(Boolean).join(" · ")
   return <>
-    <Row label={dev ? "Yoomi Dev" : "Yoomi"} description={version && "Version " + (state?.current ?? version)}>
+    <Row label={dev ? "Yoomi Dev" : "Yoomi"} description={status}>
       {bridge ? <Button variant="outline" size="sm" disabled={(!state && !error) || state?.busy}
         onClick={() => state ? void request(bridge.check) : void retryRead()}>{checking ? "Checking…" : !state && error ? "Retry" : "Check for Updates…"}</Button>
         : <Button asChild variant="outline" size="sm"><a href="https://github.com/yoomi-labs/yoomi/releases/latest" target="_blank" rel="noreferrer">View releases<ArrowUpRight aria-hidden="true" /></a></Button>}
     </Row>
     {state?.phase && state.phase !== "idle" && <div className="py-3"><UpdateDetails /></div>}
-    {bridge ? <Row label="Automatically check for updates" description="Check GitHub daily while Yoomi is open. You decide when to install.">
-      <Switch aria-label="Automatically check for updates" disabled={!state}
-        checked={state?.automatic ?? false} onCheckedChange={setAutomatic} />
-    </Row> : <p className={hint + " py-3"}>{dev ? "Automatic updates are off in development builds."
+    {bridge ? <>
+      <Row label="Automatically check for updates" description={"Check GitHub " +
+        (bridge.setAutoDownload ? "after launch and every hour" : "daily") + " while Yoomi is open. You decide when to install."}>
+        <Switch aria-label="Automatically check for updates" disabled={!state}
+          checked={state?.automatic ?? false} onCheckedChange={setAutomatic} />
+      </Row>
+      {bridge.setAutoDownload && <Row label="Download app updates automatically"
+        description="Get small updates ready in the background. Full installers wait for your click. Yoomi never restarts by itself.">
+        <Switch aria-label="Download app updates automatically" disabled={!state?.automatic}
+          checked={!!state?.automatic && !!state.autoDownload} onCheckedChange={setAutoDownload} />
+      </Row>}
+    </> : <p className={hint + " py-3"}>{dev ? "Automatic updates are off in development builds."
       : desktop ? "Use Yoomi → Check for Updates… in the application menu. Install the latest desktop app to manage updates here."
       : "Use the desktop app to check for updates and install them in Yoomi."}</p>}
     {error && <p role="alert" className="py-3 text-xs text-destructive">{error}</p>}
@@ -209,7 +225,8 @@ function settingsIndex(windows: boolean): Record<Section, string[]> {
     Workflows: ["Live trace refresh", "Training log refresh", ...windows ? [] : ["Workflow attempts"]],
     Notifications: ["Official announcements", "Background tasks", "In-app banners"],
     Privacy: ["Show recent activity on Home", "Remember log paths"],
-    Updates: ["Yoomi", ...window.bluefoldUpdates ? ["Automatically check for updates"] : []],
+    Updates: ["Yoomi", ...window.bluefoldUpdates ? ["Automatically check for updates"] : [],
+      ...window.bluefoldUpdates?.setAutoDownload ? ["Download app updates automatically"] : []],
   }
 }
 

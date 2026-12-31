@@ -30,6 +30,11 @@ function bindUpdateSettings(web, origin, updates, checkbox) {
     updates.automatic(value)
     return sync()
   })
+  handle("bluefold:set-auto-download", value => {
+    if (typeof value !== "boolean") throw Error("Expected a boolean")
+    updates.autoDownload(value)
+    return sync()
+  })
   handle("bluefold:check-updates", () => updates.check())
   handle("bluefold:download-update", () => updates.download())
   handle("bluefold:cancel-update", () => updates.cancel())

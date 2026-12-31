@@ -7,16 +7,21 @@ if (process.isMainFrame && process.argv.includes("--bluefold-origin=" + location
   if (process.argv.includes("--bluefold-folder-picker")) {
     contextBridge.exposeInMainWorld("bluefoldChooseAgentFolder", () => ipcRenderer.invoke("bluefold:choose-agent-folder"))
   }
-  // A background check or a timer must never trigger a download or a restart.
-  async function userAction(channel) {
+  // Only a click in the page can start a download or a restart, or allow background
+  // downloads. The main process follows that saved choice and never restarts by itself.
+  async function userAction(channel, ...args) {
     if (!navigator.userActivation.isActive) throw Error("Choose the update action in Yoomi.")
-    return ipcRenderer.invoke(channel)
+    return ipcRenderer.invoke(channel, ...args)
   }
   if (!process.argv.includes("--bluefold-dev")) contextBridge.exposeInMainWorld("bluefoldUpdates", {
     read: () => ipcRenderer.invoke("bluefold:read-updates"),
     async setAutomatic(value) {
       if (typeof value !== "boolean") throw Error("Expected a boolean")
       return ipcRenderer.invoke("bluefold:set-automatic", value)
+    },
+    async setAutoDownload(value) {
+      if (typeof value !== "boolean") throw Error("Expected a boolean")
+      return value ? userAction("bluefold:set-auto-download", true) : ipcRenderer.invoke("bluefold:set-auto-download", false)
     },
     check: () => ipcRenderer.invoke("bluefold:check-updates"),
     download: () => userAction("bluefold:download-update"),

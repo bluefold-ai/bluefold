@@ -94,7 +94,7 @@ The same manual steps apply if you used an early build with a higher version num
 
 After installing Yoomi, use the sidebar or the app menu to check for updates.
 
-1. Open **Settings → Updates** or choose **Check for Updates…** from the app menu. If you opt into automatic checks, a new version appears at the bottom of the sidebar without interrupting your work. In narrow windows, look in the top toolbar.
+1. Open **Settings → Updates** or choose **Check for Updates…** from the app menu. If you opt into [automatic checks](#automatic-checks), a new version appears at the bottom of the sidebar without interrupting your work. In narrow windows, look in the top toolbar.
 2. Open **Update available** to see the version, size and release notes. Choose **Download** to start. Minimize the panel to keep working, or select **Cancel** to stop the download.
 3. Choose **Update ready** when you’re ready to install. **Later** keeps the download, even if you quit Yoomi. Save your drafts and finish local training before installing.
 4. Choose **Restart to update** for an in-place update. If the full app needs replacing, choose **Open installer**, **Quit and install** on Windows or **Show AppImage** on Linux. Complete the system steps and reopen Yoomi.
@@ -105,7 +105,11 @@ A compatible patch downloads the interface and local Python service in a single 
 
 ### Automatic checks
 
-For notifications, turn on **Automatically Check for Updates** in the app menu. This is off by default. When enabled, Yoomi checks about once a day while open, including shortly after launch if a check is due. Only checks run automatically. No background service runs when Yoomi is closed.
+Turn on **Automatically check for updates** in **Settings → Updates** or the app menu. This is off by default. When enabled, Yoomi checks shortly after every launch and then about every hour while open. It also catches up after your computer wakes. If GitHub can’t be reached, it tries again after two minutes and gradually waits longer, up to an hour. **Settings → Updates** shows the last successful check.
+
+To have updates ready to install, also turn on **Download app updates automatically**. This is off by default and covers [application updates](#application-patches) of a few megabytes. Yoomi asks before downloading a full installer. It never restarts or installs an update by itself. No background service runs when Yoomi is closed.
+
+Desktop apps up to 0.2.12 check about once a day and don’t download in the background. Install the next full desktop version to get these controls.
 
 The check contacts GitHub without a login. Patch-capable desktops also check the public version index on GitHub Pages when no newer full release is available. The request includes no project content, agent credentials or device identifier. GitHub receives ordinary connection information, including your IP address. You can disable automatic checks and keep using the installed version offline.
 
@@ -276,7 +280,7 @@ Choose **Settings** at the bottom of the sidebar or press **⌘,** on macOS and 
 | Workflows | Set refresh intervals for Live trace and Watch. Set the number of attempts for new workflow verifications. Existing plans keep their approval requirements. |
 | Privacy | Hide recent activity and suggested next steps on Home. Stop remembering log paths to clear the Watch shortcuts from this browser or desktop session. The log files stay on disk. |
 | Notifications | Control public announcement checks, background task notices and in-app banners. |
-| Updates | See the running version. The new desktop installer adds manual and optional daily update checks here. Earlier installations can use the application menu after an in-app update. Development builds and browser sessions link to GitHub releases. |
+| Updates | See the running version. The desktop app adds manual checks, optional hourly checks and optional background downloads here. Earlier installations can use the application menu after an in-app update. Development builds and browser sessions link to GitHub releases. |
 
 Choose **Training method** for each run in **Post-training → New run** or in **Prepare data** on Windows. **Auto-detect** uses the examples to recommend SFT or DPO. [Choose a data source](post-training.md#check-data-before-training) to work with mounted folders, existing runs, public Hugging Face files or a saved SSH computer. You can choose the method yourself. Data sent from Eval starts with its selected method.
 

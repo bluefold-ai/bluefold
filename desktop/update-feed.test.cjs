@@ -45,10 +45,10 @@ test("compare stable versions numerically, refusing ambiguous tags", () => {
 })
 
 test("preserve release names and runtimes across the brand and repository moves", () => {
-  for (const [tag, product] of [["0.2.3", "Bluefold"], ["0.2.4", "Bluefold"], ["0.2.5", "Yoomi"], ["0.2.6", "Yoomi"], ["0.3.0", "Yoomi"]]) {
+  for (const [tag, product] of [["0.2.3", "Bluefold"], ["0.2.4", "Bluefold"], ["0.2.5", "Yoomi"], ["0.2.6", "Yoomi"], ["0.2.12", "Yoomi"], ["0.2.13", "Yoomi"], ["0.3.0", "Yoomi"]]) {
     const legacy = product === "Bluefold"
     assert.equal(manifestName(tag), product + "-update.json")
-    assert.equal(releaseRuntime(tag), legacy ? 5 : tag === "0.2.5" ? 6 : runtime)
+    assert.equal(releaseRuntime(tag), { "0.2.5": 6, "0.2.6": 7, "0.2.12": 7 }[tag] ?? (legacy ? 5 : runtime))
     assert.deepEqual(names(tag, 2), [product.toLowerCase() + "-" + tag + "-py3-none-any.whl"])
     assert.equal(names(tag)[1], product + "-" + tag + "-mac-arm64.dmg")
     const other = (legacy ? "yoomi" : "bluefold") + "-" + tag + "-py3-none-any.whl"
