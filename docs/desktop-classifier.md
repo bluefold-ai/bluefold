@@ -26,6 +26,16 @@ if report.get("model"):
     print(report["decision"], predict(report["model"], "When is the next train?"))
 ```
 
+## Generate contrast pairs
+
+In **Train classifier**, enable **Generate contrast pairs** and choose 2, 4, 6 or 8 strategies. Each configuration runs once on the original data and once with generated pairs. This option applies to initial training only and is off by default.
+
+Yoomi finds labels that the recorded agent confused. It extracts English requests from correct examples on both sides and reuses their wording in a shared question frame. Each training fold generates its own examples, up to two pairs per label combination and 48 pairs overall. Unsupported or conflicting wording and duplicate pairs are skipped. If no pairs qualify, only the plain configurations run. A collision with held-out or independent inputs stops the run.
+
+Review **Plain** and **With pairs** for the four-fold totals. A paired model must beat the matching plain fit in cross-validation. If selected, it must also beat that fit on independent validation and preserve all its correct answers. The usual accuracy, regression and speed checks still apply. **Preview generated pairs** shows the final training examples and source IDs. Saved JSON includes this local text, so review it before sharing. Generation runs locally and leaves the original records intact.
+
+The [CLI Assistant study](../examples/inference/docs-assistant/pair-loop/) also tests a command-specific action catalog and a ridge classifier.
+
 ## Bottleneck analysis
 
 When initial training is blocked or no strategy qualifies, open **Compare training data and features**. Yoomi runs four additional diagnostic fits per development fold. It splits each training fold into complementary halves by label, then compares a word classifier on each half and the full fold. A fourth fit adds character trigrams and word pairs to the full fold. All four predict the same held-out cases. Independent validation prompts and labels stay outside these probes.

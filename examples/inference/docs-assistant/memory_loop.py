@@ -98,7 +98,16 @@ def reference(seed, rows, selection, programs):
 
 
 def select(
-    folder, seed, rows, programs, incumbent, reference, summary, *, supplements=None
+    folder,
+    seed,
+    rows,
+    programs,
+    incumbent,
+    reference,
+    summary,
+    *,
+    supplements=None,
+    challenger=False,
 ):
     plan = summary["expanded"]
     names = plan["recommended"]
@@ -108,7 +117,10 @@ def select(
         )
 
     def train(pairs, name):
-        extra = supplements[name] if supplements else ()
+        if callable(supplements):
+            extra = supplements(pairs, name)
+        else:
+            extra = supplements[name] if supplements else ()
         return fit([*seed, *extra, *pairs], programs[name])
 
     def build(pairs, *, name):
@@ -140,7 +152,7 @@ def select(
             bool(fixed)
             and not lost
             and max(timing["meanMs"], timing["p95Ms"]) <= LIMIT
-            and scores[name] >= scores[incumbent]
+            and (name != incumbent if challenger else scores[name] >= scores[incumbent])
         )
         history.append(
             dict(

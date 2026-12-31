@@ -3,7 +3,7 @@ import { ExternalLink } from "lucide-react"
 import { call, useAction, useCall } from "@/api"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
-import { Field, FieldContent, FieldDescription, FieldLabel } from "@/components/ui/field"
+import { Field, FieldContent, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { SegmentedControl, SegmentedControlItem } from "@/components/ui/segmented-control"
@@ -45,6 +45,14 @@ type Bottleneck = {
   probes: { halfA: number; halfB: number; reference: number; alternative: number; dataWins: number; featureWins: number }
   cases: { id: string; expected: string; observed: string; signal: string; support: number; nearest: string | null }[]
 }
+type PairExample = { prompt: string; label: string; source?: string }
+type PairStudy = {
+  accepted: number; rejected: Record<string, number>; confusions: number
+  examples: { left: PairExample; right: PairExample }[]
+  selectedPairs: number; control: string | null; controlCorrect: number | null
+  comparisons: { name: string; plain: number; paired: number }[]
+  validation?: { plain: number; paired: number; total: number; regressed: string[] }
+}
 type Training = {
   decision: "review" | "blocked" | "keep_baseline"; chosen: string | null; reasons: string[]; grouped: boolean
   development: Evaluation | null; validation: Evaluation | null
@@ -53,6 +61,7 @@ type Training = {
   research?: Research
   memory?: ExperimentMemory
   bottleneck?: Bottleneck
+  pairStudy?: PairStudy
 }
 
 function paperLink(url: string) {
@@ -142,11 +151,42 @@ function BottleneckSummary({ finding }: { finding: Bottleneck }) {
   </div>
 }
 
+function PairSummary({ study, total }: { study: PairStudy; total: number }) {
+  const { accepted, rejected, confusions, examples, selectedPairs, comparisons, validation } = study
+  const skipped = Object.entries(rejected).filter(([, count]) => count > 0)
+  return <div className="grid min-w-0 gap-1 rounded-md bg-muted p-2 text-xs">
+    <h4 className="font-medium">Contrast pairs · {accepted} generated · {selectedPairs} selected</h4>
+    <p>{confusions} label {confusions === 1 ? "combination" : "combinations"} confused in development. Each fold generates its own training pairs.</p>
+    {comparisons.length > 0 && <table className="mt-1 w-full tabular-nums">
+      <caption className="sr-only">Cross-validation scores with and without pairs</caption>
+      <thead><tr><th className="text-left font-medium">Correct of {total}</th><th className="text-right font-medium">Plain</th><th className="text-right font-medium">With pairs</th></tr></thead>
+      <tbody>{comparisons.map(row => <tr key={row.name}>
+        <th scope="row" className="text-left font-normal">{row.name}</th>
+        <td className="text-right">{row.plain}</td><td className="text-right">{row.paired}</td>
+      </tr>)}</tbody>
+    </table>}
+    {validation && <p>Validation · {validation.plain} → {validation.paired} of {validation.total} with pairs · {validation.regressed.length} lost</p>}
+    {skipped.length > 0 && <p className="text-muted-foreground">Rejected during generation · {skipped.map(([reason, count]) => `${count} ${reason.replaceAll("_", " ")}`).join(" · ")}</p>}
+    {examples.length > 0 && <details>
+      <summary className="w-fit cursor-pointer rounded-sm focus-ring">Preview generated pairs</summary>
+      <ol className="mt-1 max-h-44 divide-y divide-border overflow-auto">
+        {examples.map(({ left, right }, i) => <li key={i} className="grid gap-1 py-2">
+          {[left, right].map(item => <p key={item.label}>
+            <code>{item.label}</code> · {item.prompt}{item.source && <span className="text-muted-foreground"> · {item.source}</span>}
+          </p>)}
+        </li>)}
+      </ol>
+    </details>}
+    {examples.length > 0 && <p className="text-muted-foreground">Saved reports include text from local examples. Review before sharing.</p>}
+  </div>
+}
+
 function TrainingReport({ report }: { report: Training }) {
   const reviewed = report.research ? "New validation needed" : "Ready for review"
   const total = report.cv.sizes.reduce((sum, n) => sum + n, 0)
   return <section role="status" className="grid gap-2 rounded-md border border-border p-3 text-sm tabular-nums [overflow-wrap:anywhere]">
     <h3 className="font-medium">{report.decision === "review" ? reviewed : decisions[report.decision]}{report.chosen && " · " + report.chosen}</h3>
+    {report.pairStudy && <PairSummary study={report.pairStudy} total={total} />}
     {report.bottleneck && <BottleneckSummary finding={report.bottleneck} />}
     {report.memory && <MemorySummary memory={report.memory} />}
     {report.research && <ResearchEvidence research={report.research} />}
@@ -186,6 +226,7 @@ export function LabelImprovement({ project, initial, versions, close }: {
   const [trials, setTrials] = useState("8")
   const [result, setResult] = useState<Result>()
   const [training, setTraining] = useState<Training>()
+  const [paired, setPaired] = useState(false)
   const [shareMemory, setShareMemory] = useState(false)
   const [mode, setMode] = useState("train")
   const [speed, setSpeed] = useState("1")
@@ -195,10 +236,11 @@ export function LabelImprovement({ project, initial, versions, close }: {
   const diagnosis = useCall<{ cases: number; groups: Group[]; stamp: string }>("agent_failure_analysis", { project, version: baseline })
   const data = diagnosis.data
   const failed = data?.groups.reduce((n, g) => n + g.cases.length, 0)
-  const valid = Number.isInteger(+trials) && +trials >= 1 && +trials <= (train ? 8 : 32) && (!train || (!!validation && +speed > 0 && +speed <= 60000)) && +goal > 0 && +goal <= 100
+  const invalidPairBudget = train && paired && ![2, 4, 6, 8].includes(+trials)
+  const valid = !invalidPairBudget && Number.isInteger(+trials) && +trials >= 1 && +trials <= (train ? 8 : 32) && (!train || (!!validation && +speed > 0 && +speed <= 60000)) && +goal > 0 && +goal <= 100
   const reset = () => { act.clear(); setResult(undefined); setTraining(undefined); setProgress(""); setShareMemory(false) }
   async function trainClassifier(prior?: Training) {
-    const args = { project, baseline, validation, goal: +goal, trials: +trials, max_ms: +speed, stamp: data?.stamp }
+    const args = { project, baseline, validation, goal: +goal, trials: +trials, max_ms: +speed, stamp: data?.stamp, ...(!prior && paired && { paired: true }) }
     let previous
     if (prior) {
       const { decision, chosen, reasons, history, development, validation } = prior
@@ -216,7 +258,7 @@ export function LabelImprovement({ project, initial, versions, close }: {
         <DialogTitle>Auto improve</DialogTitle>
         <DialogDescription>{train ? "Train a local classifier for short labels. Compare strategies on four folds, then check the selected model on separate cases. Your agent stays unchanged." : "Test rules on saved answers without running your agent. Use the Python runner to verify live responses and speed."}</DialogDescription>
       </DialogHeader>
-      <SegmentedControl aria-label="Improvement method" disabled={act.going} value={mode} onValueChange={v => { reset(); setMode(v); if (v === "train" && +trials > 8) setTrials("8") }}>
+      <SegmentedControl aria-label="Improvement method" disabled={act.going} value={mode} onValueChange={v => { reset(); setMode(v); setPaired(false); if (v === "train" && +trials > 8) setTrials("8") }}>
         <SegmentedControlItem value="train">Train classifier</SegmentedControlItem>
         <SegmentedControlItem value="rules">Replay rules</SegmentedControlItem>
       </SegmentedControl>
@@ -237,12 +279,23 @@ export function LabelImprovement({ project, initial, versions, close }: {
           </Select>
         </Field>
         <Field><FieldLabel htmlFor="auto-goal">Target accuracy (%)</FieldLabel><Input disabled={act.going} id="auto-goal" type="number" step="any" min="0" max="100" value={goal} onChange={e => { reset(); setGoal(e.target.value) }} /></Field>
-        <Field><FieldLabel htmlFor="auto-trials">{train ? "Strategies (1–8)" : "Trial budget (1–32)"}</FieldLabel><Input disabled={act.going} id="auto-trials" type="number" min="1" max={train ? 8 : 32} value={trials} onChange={e => { reset(); setTrials(e.target.value) }} /></Field>
+        <Field>
+          <FieldLabel htmlFor="auto-trials">{!train ? "Trial budget (1–32)" : paired ? "Strategies (2, 4, 6 or 8)" : "Strategies (1–8)"}</FieldLabel>
+          <Input disabled={act.going} id="auto-trials" type="number" min={paired ? 2 : 1} step={paired ? 2 : 1} max={train ? 8 : 32} value={trials} aria-invalid={invalidPairBudget} aria-describedby={invalidPairBudget ? "auto-budget-error" : undefined} onChange={e => { reset(); setTrials(e.target.value) }} />
+          {invalidPairBudget && <FieldError id="auto-budget-error">Choose 2, 4, 6 or 8 strategies to compare matched runs.</FieldError>}
+        </Field>
       </div>
       {train && <div className="grid gap-2 sm:grid-cols-2 sm:items-end">
         <Field><FieldLabel htmlFor="auto-speed">Latency limit (ms)</FieldLabel><Input id="auto-speed" type="number" disabled={act.going} value={speed} step="any" min="0" max="60000" onChange={e => { reset(); setSpeed(e.target.value) }} /></Field>
         <p className="text-xs text-muted-foreground">Applies to local classifier mean and P95 over three warm passes. Original agent latency is unknown.</p>
       </div>}
+      {train && <Field orientation="horizontal">
+        <Switch id="auto-paired" size="sm" aria-describedby="auto-paired-hint" checked={paired} disabled={act.going} onCheckedChange={v => { reset(); setPaired(v) }} />
+        <FieldContent>
+          <FieldLabel htmlFor="auto-paired">Generate contrast pairs</FieldLabel>
+          <FieldDescription id="auto-paired-hint">Half the strategies use original examples. The other half add pairs generated from each fold’s training examples.</FieldDescription>
+        </FieldContent>
+      </Field>}
       {train && !validation && !act.going && <p className="text-sm">Use distinct IDs and prompts for validation. <a className="underline" href={at("baseline", "improve")}>Import another version</a></p>}
       <ProblemNote problem={diagnosis.problem} />
       {data && <section className="grid gap-2 text-sm [overflow-wrap:anywhere]">

@@ -1059,10 +1059,12 @@ def import_agent_run(project, version, answers):
 
 
 @call
-def train_agent_classifier(project, baseline, validation, goal=100, trials=8, max_ms=1, stamp=None, research=False, previous=None, share_memory=False):
+def train_agent_classifier(project, baseline, validation, goal=100, trials=8, max_ms=1, stamp=None, research=False, previous=None, share_memory=False, paired=False):
     """Train and benchmark local label classifiers on independent recorded inputs."""
     from yoomi.local_classifier import train
 
+    if type(paired) is not bool or (paired and research is not False):
+        raise Problem("Use contrast pairs only during initial training.")
     if type(share_memory) is not bool or (share_memory and research is not True):
         raise Problem("Use local sharing only for a research run.")
     if research is True:
@@ -1070,7 +1072,7 @@ def train_agent_classifier(project, baseline, validation, goal=100, trials=8, ma
 
         with session(project):
             return train(project, baseline, validation, goal, trials, max_ms, stamp, research=True, previous=previous, share_memory=share_memory)
-    return train(project, baseline, validation, goal, trials, max_ms, stamp, research=research, previous=previous)
+    return train(project, baseline, validation, goal, trials, max_ms, stamp, research=research, previous=previous, paired=paired)
 
 
 @call

@@ -10,7 +10,7 @@ from bluefold import home_stream, traces
 from bluefold.auto_improve import diagnose, guard
 from bluefold.engine import Problem
 
-from . import classifier_diagnosis
+from . import classifier_diagnosis, contrast_pairs
 from . import classifier_memory as memory
 from . import research_program as programs
 from .generalization import contrasts, cross_validate
@@ -152,6 +152,7 @@ def train(
     research=False,
     previous=None,
     share_memory=False,
+    paired=False,
 ):
     if (
         type(research) is not bool
@@ -165,6 +166,8 @@ def train(
         raise Problem(
             "Choose 1–8 strategies, a positive accuracy up to 100% and a latency limit up to 60,000 ms."
         )
+    if type(paired) is not bool or (paired and (research or trials % 2)):
+        raise Problem("Choose 2, 4, 6 or 8 strategies for paired training.")
     home_stream.progress("Checking labels and separating validation cases")
     dev, fresh = _read(project, baseline, validation)
     stamps = [traces.suite_stamp(t) for t in (dev, fresh)]
@@ -194,6 +197,27 @@ def train(
         for kind in ("words", "characters", "phrases", "mixed")
     }
     details = {}
+    controls = {}
+    if paired:
+        home_stream.progress("Finding confused labels and checking contrast pairs")
+        by_prompt = {r["prompt"]: r for r in rows}
+        batches = {}
+
+        def batch_for(data):
+            if data not in batches:
+                batch = contrast_pairs.generate([by_prompt[q] for q, _ in data])
+                held = by_prompt.keys() - {q for q, _ in data}
+                contrast_pairs.check_separation(batch, held)
+                contrast_pairs.check_separation(
+                    batch, (t["prompt"] for t in fresh.values())
+                )
+                batches[data] = batch
+            return batches[data]
+
+        batch = batch_for(pairs)
+        kinds = list(specs)[: trials // 2]
+        controls = {k + " + pairs": k for k in kinds} if batch["accepted"] else {}
+        specs.update({n: specs[k] for n, k in controls.items()})
     if research:
         specs, evidence = _research(previous, max_ms)
         ctx = memory.context(
@@ -227,11 +251,16 @@ def train(
                 grouped=grouped,
                 **details,
             )
-    names = list(specs)[:trials]
+    names = [*kinds, *controls] if paired else list(specs)[:trials]
 
     def fit(data, name):
         if research:
             return programs.fit(data, specs[name])
+        if name in controls:
+            extra = contrast_pairs.examples(batch_for(data))
+            model = _train((*data, *extra), *specs[name])
+            model["extra"] = len(extra)
+            return model
         return _train(data, *specs[name])
 
     def trainer(name):
@@ -250,12 +279,17 @@ def train(
         progress=progress,
     )
     home_stream.progress("Comparing accuracy, regressions and local latency")
+    correct = {r["name"]: r["correct"] for r in cv["rounds"]}
     history = []
     chosen = None
+    matched = None
     model = None
     development = None
     for name in cv["ranking"]:
         candidate = fit(pairs, name)
+        # A paired candidate can only qualify ahead of its lower-scoring control.
+        if controls.get(chosen) == name:
+            matched = candidate
         score = _measure(candidate, dev)
         history.append(
             dict(
@@ -270,20 +304,52 @@ def train(
         )
         if (
             chosen is None
+            and (name not in controls or correct[name] > correct[controls[name]])
             and not score["regressed"]
             and score["fixed"]
             and max(score["meanMs"], score["p95Ms"]) <= max_ms
         ):
             chosen, model, development = name, candidate, score
+    if paired:
+        control = controls.get(chosen, chosen)
+        details["pairStudy"] = dict(
+            **batch,
+            selectedPairs=batch["accepted"] if chosen in controls else 0,
+            control=control,
+            controlCorrect=correct.get(control),
+            comparisons=[
+                dict(name=k, plain=correct[k], paired=correct[n])
+                for n, k in controls.items()
+            ],
+        )
     check = None
     reasons = []
     if model is None:
         reasons.append(
-            "No strategy improved development accuracy without regressions inside the time limit."
+            "No strategy met all development, comparison and latency checks."
+            if paired
+            else "No strategy improved development accuracy without regressions inside the time limit."
         )
     else:
         home_stream.progress("Testing the selected model on independent inputs")
         check = _measure(model, fresh)
+        if chosen in controls:
+            plain = _measure(matched, fresh)
+            lost = sorted(set(check["failed"]) - set(plain["failed"]))
+            details["pairStudy"]["validation"] = dict(
+                plain=plain["correct"],
+                paired=check["correct"],
+                total=check["total"],
+                regressed=lost,
+            )
+            if check["correct"] <= plain["correct"]:
+                reasons.append(
+                    "Generated pairs did not beat the matching refit on validation."
+                )
+            if lost:
+                reasons.append(
+                    "Generated pairs lost validation passes from the matching refit."
+                )
         if check["regressed"]:
             reasons.append("Previously correct validation answers were lost.")
         if check["correct"] <= check["before"]:
