@@ -1,0 +1,19 @@
+{
+  "fresh": {
+    "before": 68,
+    "after": 70,
+    "status": "failed",
+    "fixed": [
+      "REVIEW-11",
+      "REVIEW-28"
+    ],
+    "regressed": []
+  },
+  "calls": 47,
+  "speed_met": true,
+  "next_failures": [
+    "REVIEW-12",
+    "REVIEW-25"
+  ],
+  "decision": "blocked"
+}

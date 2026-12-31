@@ -34,6 +34,22 @@ def contrast():
     return json.loads((DATA / "contrast.json").read_text())
 
 
+def prepare(folder, model_dir):
+    """Build features for the search without opening the new check."""
+    import numpy as np
+
+    prior.prepare(folder, model_dir)
+    runtime = h.load("qwen3", None)
+    batches = {
+        "review": checked(prior.DATA / "fresh.json", prior.FRESH),
+        "contrast": contrast(),
+    }
+    for style in h.PREFIX:
+        for name, pairs in batches.items():
+            x = h.features(runtime, style, [q for q, _ in pairs])
+            np.save(folder / f"{name}-{style}.npy", x)
+
+
 def search(folder):
     import numpy as np
 
@@ -275,3 +291,99 @@ def measure(project, archive):
     pairs = checked(DATA / "fresh.json", FRESH)
     data = old.time_routes(routes, [q for q, _ in pairs], 5)
     write(DATA / "measurements.json", data)
+
+
+def verify(project, replay=True):
+    from yoomi import api
+
+    report = json.loads((DATA / "selection.json").read_text())
+    if replay:
+        project.mkdir(parents=True)
+        card, winner = compare(project, report)
+        if card != report["development"] or winner["spec"] != report["spec"]:
+            raise ValueError("Selection changed")
+    winner = next(t for t in report["trials"] if t["spec"] == report["spec"])
+    pairs = checked(DATA / "fresh.json", FRESH)
+    runs = json.loads((DATA / "measurements.json").read_text())
+    before, after = runs["prior"], runs["review"]
+    if before["calls"] != after["calls"] or len(after["calls"]) != len(pairs):
+        raise ValueError("Routing changed")
+    fresh = [
+        dict(id=f"REVIEW-{i:02d}", prompt=q, expected=y, after=a)
+        for i, ((q, y), a) in enumerate(zip(pairs, before["answers"], strict=True), 1)
+    ]
+    select_model.baseline(project, "prior-new", fresh)
+    result = select_model.compare(
+        project, "prior-new", "review-new", fresh, after["answers"]
+    )
+    _, rows = dataset()
+    combined = rows + fresh
+    predictions = winner["answers"] + after["answers"]
+    select_model.baseline(project, "prior-528", combined)
+    select_model.compare(project, "prior-528", "review-528", combined, predictions)
+    memory = api.regression_memory(project, "prior-528", ["review-528"])
+    pending = set(memory["unresolved"])
+    priority = set(memory["priority"]) | {r["id"] for r in rows[:111]}
+    for directory in (h.DATA, old.DATA, prior.DATA):
+        priority.update(
+            json.loads((directory / "report.json").read_text())["next_failures"]
+        )
+    queue = sorted(
+        memory["inputs"],
+        key=lambda r: (
+            r["id"] not in result["regressed"],
+            r["id"] not in pending,
+            r["id"] not in priority,
+        ),
+    )
+    if len({r["id"] for r in queue}) != 528:
+        raise ValueError("Unexpected coverage")
+    failures = {
+        r["id"]: dict(**r, candidate=p)
+        for r, p in zip(combined, predictions, strict=True)
+        if r["id"] in pending
+    }
+    (project / "next.jsonl").write_text("".join(json.dumps(r) + "\n" for r in queue))
+    (project / "failures.jsonl").write_text(
+        "".join(
+            json.dumps(failures[r["id"]]) + "\n" for r in queue if r["id"] in pending
+        )
+    )
+    speed = all(
+        after["timing"][k] <= before["timing"][k] for k in ("mean_ms", "p95_ms")
+    )
+    return dict(
+        fresh=result,
+        calls=sum(after["calls"]),
+        speed_met=speed,
+        next_failures=sorted(pending),
+        decision="review"
+        if not pending and speed and result["status"] == "passed"
+        else "blocked",
+    )
+
+
+def main():
+    import argparse
+    from pathlib import Path
+
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("project", type=Path)
+    parser.add_argument("--rebuild", action="store_true")
+    args = parser.parse_args()
+    report = verify(args.project)
+    if report != json.loads((DATA / "report.json").read_text()):
+        raise ValueError("Results changed")
+    print(report)
+    if args.rebuild:
+        import numpy as np
+
+        selection = json.loads((DATA / "selection.json").read_text())
+        weights = args.project / "review.npz"
+        np.savez(weights, **fit(selection["spec"]))
+        if hashlib.sha256(weights.read_bytes()).hexdigest() != selection["sha256"]:
+            raise ValueError("Weights changed")
+
+
+if __name__ == "__main__":
+    main()

@@ -28,3 +28,5 @@ python -m yoomi regression --project replay-456 --baseline cascade-new --candida
 The replay checks the [report](report.json) and creates a 456-request queue in `next.jsonl`, starting with the regression and three persistent errors. Only IDs and prompts appear in that file. Keep the labeled `failures.jsonl` separate.
 
 With the [local MLX setup](../model-study/#refit-on-apple-silicon), add `--rebuild` to the first command to recreate and verify the weights. Try the opt-in example with `python "$E/ask.py" --variant confidence-384 --weights replay-456/confidence.npz --inspect "How can I follow a running job?"`. For a new development search in a disposable checkout, use `confidence_route.prepare(folder, model_dir)` followed by `confidence_route.run(folder, project, archive, model_dir)`. Use pathlib paths for a new feature folder, a new project, the previous cascade.npz and the pinned Qwen2.5 snapshot. This rewrites the selection recording. Reserve new questions before further tuning.
+
+[Continue with the Qwen3 review experiment](../review/) for the four remaining mistakes.

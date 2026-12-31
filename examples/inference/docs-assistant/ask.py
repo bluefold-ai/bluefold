@@ -39,6 +39,7 @@ def main():
             "model-216",
             "cascade-312",
             "confidence-384",
+            "review-456",
         ),
         default="explicit",
     )
@@ -46,7 +47,7 @@ def main():
     parser.add_argument(
         "--weights",
         type=Path,
-        help="Weights for model-216, cascade-312 or confidence-384",
+        help="Weights for model-216, cascade-312, confidence-384 or review-456",
     )
     parser.add_argument(
         "--inspect",
@@ -54,10 +55,12 @@ def main():
         help="also show full vs cached answers and first-token logits",
     )
     args = parser.parse_args()
-    if args.variant in ("cascade-312", "confidence-384"):
+    if args.variant in ("cascade-312", "confidence-384", "review-456"):
         if not args.weights:
             parser.error("Supply --weights for this variant")
-        if args.variant == "confidence-384":
+        if args.variant == "review-456":
+            from review_route import load_route
+        elif args.variant == "confidence-384":
             from confidence_route import load_route
         else:
             from cost_route import load_route
