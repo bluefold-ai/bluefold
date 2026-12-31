@@ -1,0 +1,11 @@
+[
+  ["full-batch", 2, []],
+  ["two-batches", 4, []],
+  ["next-delayed", 3, ["peek"]],
+  ["next-unavailable", 2, ["peek", "peek"]],
+  ["second-deferred", 2, ["publish"]],
+  ["second-uncertain", 3, ["lost"]],
+  ["second-unavailable", 4, ["publish", "publish"]],
+  ["receipt-delayed", 2, ["publish", "receipt"]],
+  ["receipt-unavailable", 3, ["lost", "receipt", "receipt"]]
+]

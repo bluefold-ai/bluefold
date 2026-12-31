@@ -8,6 +8,7 @@ import math
 import random
 import re
 import time
+from functools import partial
 from pathlib import Path
 
 from yoomi.improvement import Goal, Measurement, Search
@@ -150,19 +151,22 @@ def collect(rows, answers, labels):
     return evidence
 
 
-def measure(rows, part, steps):
+def measure(rows, part, steps, labels=None):
+    if labels is None:
+        labels = LABELS.values()
     expected_ids = [f"{part}-{i:02}" for i in range(1, 81)]
     if [r["id"] for r in rows] != expected_ids or any(
-        sum(r["expected"] == label for r in rows) != 20 for label in LABELS.values()
+        sum(r["expected"] == label for r in rows) != 20 for label in labels
     ):
         raise ValueError("Incomplete or unbalanced evaluation.")
     outcomes = {}
     for r in rows:
         if (
-            type(r["tokens"]) is not int
+            set(r) != {"id", "expected", "label", "capped", "tokens"}
+            or type(r["tokens"]) is not int
             or not 0 < r["tokens"] <= 32
             or type(r["capped"]) is not bool
-            or (r["label"] is not None and r["label"] not in LABELS.values())
+            or (r["label"] is not None and r["label"] not in labels)
         ):
             raise ValueError("Invalid token count, cap or answer.")
         outcomes[r["id"]] = not r["capped"] and r["label"] == r["expected"]
@@ -171,16 +175,23 @@ def measure(rows, part, steps):
     )
 
 
-def search(evaluate):
-    """One evaluation order and policy for both the real run and the offline audit."""
+def scorer(evaluate, labels):
+    """Check the same 20 references per intent across all compared fits."""
     references = {}
 
     def score(part, steps):
         rows = evaluate(part, steps)
-        labels = [r["expected"] for r in rows]
-        if labels != references.setdefault(part, labels):
-            raise ValueError("Ticket references changed during comparison.")
-        return measure(rows, part, steps)
+        expected = [r["expected"] for r in rows]
+        if expected != references.setdefault(part, expected):
+            raise ValueError("References changed during comparison.")
+        return measure(rows, part, steps, labels)
+
+    return score
+
+
+def search(evaluate):
+    """One evaluation order and policy for both the real run and the offline audit."""
+    score = scorer(evaluate, LABELS.values())
 
     def validate(name):
         return score("test", 6), score("test", int(name))
@@ -216,12 +227,10 @@ def package(codes, adapters, evidence, report):
     )
 
 
-def run(folder, project, codes):
+def live_evaluator(project, train, dev, labels, prompt, held_out):
+    """Use one project, fixed training inputs and lazy independent evaluation."""
     from yoomi import api
 
-    seen = set()
-    train, dev = split(folder, "train", seen)
-    labels, prompt = encoding(codes)
     project.mkdir(parents=True)
     for name, rows in (("train", train), ("dev", dev)):
         (project / f"{name}.jsonl").write_text(
@@ -242,7 +251,7 @@ def run(folder, project, codes):
             rows = collect(dev, api.answers(project, runs[steps], "practice"), labels)
         else:
             if test is None:
-                _, test = split(folder, "test", seen)
+                test = held_out()
             prompts = [dict(id=r["id"], prompt=r["prompt"]) for r in test]
             if (
                 api.run(project, runs[steps])["adapter"]
@@ -254,16 +263,25 @@ def run(folder, project, codes):
         key = f"{part}-{steps}"
         evidence[key] = rows
         (project / f"{key}.json").write_text(json.dumps(rows))
-        print(key, dict(measure(rows, part, steps).metrics), flush=True)
+        print(key, dict(measure(rows, part, steps, labels).metrics), flush=True)
         return rows
 
+    return evaluate, adapters, evidence
+
+
+def run(folder, project, codes):
+    seen = set()
+    train, dev = split(folder, "train", seen)
+    evaluate, adapters, evidence = live_evaluator(
+        project, train, dev, *encoding(codes), lambda: split(folder, "test", seen)[1]
+    )
     report = search(evaluate)
     result = package(codes, adapters, evidence, report)
     (project / "results.json").write_text(json.dumps(result, indent=2) + "\n")
     return report
 
 
-def replay(path, codes=False):
+def replay_fits(path, search, package):
     data = json.loads(path.read_text())
     seen = set()
 
@@ -277,22 +295,25 @@ def replay(path, codes=False):
     report = search(evaluate)
     fits = data["adapters"]
     if (
-        data != package(codes, fits, data["evidence"], report)
+        data != package(fits, data["evidence"], report)
         or seen != data["evidence"].keys()
         or set(fits) != {k[4:] for k in seen if k.startswith("dev-")}
         or len({m["trainer"] for m in fits.values()}) != 1
         or len({m["adapter"] for m in fits.values()}) != len(fits)
         or any(
-            m["steps"] != int(k)
+            set(m) != {"steps", "trainer", "adapter", "practiceLoss"}
+            or m["steps"] != int(k)
             or not re.fullmatch(r"[a-f0-9]{64}", m["adapter"])
             or not math.isfinite(m["practiceLoss"])
             for k, m in fits.items()
         )
     ):
-        raise ValueError(
-            "Recorded search disagrees with the protocol or ticket evidence."
-        )
+        raise ValueError("Recorded search disagrees with the protocol or fit evidence.")
     return report
+
+
+def replay(path, codes=False):
+    return replay_fits(path, search, partial(package, codes))
 
 
 if __name__ == "__main__":

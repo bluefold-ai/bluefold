@@ -1,0 +1,197 @@
+{
+  "plan": {
+    "cold": [
+      "reads-only",
+      "retry-writes",
+      "verify-all",
+      "reconcile"
+    ],
+    "transfer": [
+      "reconcile",
+      "reads-only",
+      "retry-writes",
+      "verify-all"
+    ],
+    "evidence": {
+      "reads-only": {
+        "projects": 1,
+        "accepted": 1,
+        "selected": 0,
+        "rejected": 0
+      },
+      "retry-writes": {
+        "projects": 1,
+        "accepted": 0,
+        "selected": 0,
+        "rejected": 1
+      },
+      "verify-all": {
+        "projects": 1,
+        "accepted": 0,
+        "selected": 0,
+        "rejected": 1
+      },
+      "reconcile": {
+        "projects": 1,
+        "accepted": 1,
+        "selected": 1,
+        "rejected": 0
+      }
+    }
+  },
+  "cold": {
+    "goal": {
+      "metric": "accuracy",
+      "direction": "maximize",
+      "target": null,
+      "minimums": {},
+      "maximums": {
+        "maxCalls": 6,
+        "duplicateWrites": 0
+      },
+      "maxIncreasePct": {}
+    },
+    "budget": 1,
+    "baseline": {
+      "calls": 16,
+      "maxCalls": 4,
+      "duplicateWrites": 0,
+      "total": 8,
+      "correct": 3,
+      "accuracy": 37.5
+    },
+    "history": [
+      {
+        "name": "reads-only",
+        "metrics": {
+          "calls": 22,
+          "maxCalls": 5,
+          "duplicateWrites": 0,
+          "total": 8,
+          "correct": 4,
+          "accuracy": 50.0
+        },
+        "fixed": [
+          "slow-head"
+        ],
+        "lost": [],
+        "regressed": [],
+        "accepted": true,
+        "reasons": []
+      }
+    ],
+    "selected": "reads-only",
+    "stop": "budget",
+    "validation": {
+      "name": "reads-only",
+      "metrics": {
+        "calls": 37,
+        "maxCalls": 5,
+        "duplicateWrites": 0,
+        "total": 9,
+        "correct": 3,
+        "accuracy": 33.333333333333336
+      },
+      "fixed": [
+        "next-delayed"
+      ],
+      "lost": [],
+      "regressed": [],
+      "accepted": true,
+      "reasons": [],
+      "baseline": {
+        "calls": 34,
+        "maxCalls": 4,
+        "duplicateWrites": 0,
+        "total": 9,
+        "correct": 2,
+        "accuracy": 22.22222222222222
+      }
+    },
+    "decision": "review",
+    "reasons": []
+  },
+  "transfer": {
+    "goal": {
+      "metric": "accuracy",
+      "direction": "maximize",
+      "target": null,
+      "minimums": {},
+      "maximums": {
+        "maxCalls": 6,
+        "duplicateWrites": 0
+      },
+      "maxIncreasePct": {}
+    },
+    "budget": 1,
+    "baseline": {
+      "calls": 16,
+      "maxCalls": 4,
+      "duplicateWrites": 0,
+      "total": 8,
+      "correct": 3,
+      "accuracy": 37.5
+    },
+    "history": [
+      {
+        "name": "reconcile",
+        "metrics": {
+          "calls": 36,
+          "maxCalls": 6,
+          "duplicateWrites": 0,
+          "total": 8,
+          "correct": 8,
+          "accuracy": 100.0
+        },
+        "fixed": [
+          "deferred",
+          "slow-drain",
+          "slow-head",
+          "slow-receipt",
+          "uncertain"
+        ],
+        "lost": [],
+        "regressed": [],
+        "accepted": true,
+        "reasons": []
+      }
+    ],
+    "selected": "reconcile",
+    "stop": "budget",
+    "validation": {
+      "name": "reconcile",
+      "metrics": {
+        "calls": 47,
+        "maxCalls": 7,
+        "duplicateWrites": 0,
+        "total": 9,
+        "correct": 6,
+        "accuracy": 66.66666666666667
+      },
+      "fixed": [
+        "next-delayed",
+        "receipt-delayed",
+        "second-deferred",
+        "second-uncertain"
+      ],
+      "lost": [],
+      "regressed": [],
+      "accepted": false,
+      "reasons": [
+        "maxCalls above maximum"
+      ],
+      "baseline": {
+        "calls": 34,
+        "maxCalls": 4,
+        "duplicateWrites": 0,
+        "total": 9,
+        "correct": 2,
+        "accuracy": 22.22222222222222
+      }
+    },
+    "decision": "blocked",
+    "reasons": [
+      "maxCalls above maximum"
+    ]
+  }
+}

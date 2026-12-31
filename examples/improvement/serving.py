@@ -25,6 +25,12 @@ SPLITS = {
     "validation": (2000, ("pants", "sweater")),
 }
 ROUNDS = 3
+GOAL = Goal(
+    metric="medianTtftMs",
+    direction="minimize",
+    minimums={"accuracy": 100, "sameTokens": 24},
+    max_increase_pct={"p95TtftMs": 0},
+)
 
 
 def _item(split, i):
@@ -76,15 +82,15 @@ def _measure(rows, name, build_ms):
     )
 
 
-def evaluate(data, collect=None):
-    """Use the same scoring and winner-only validation for live runs and replay."""
+def evaluator(data, collect, make_item):
+    """Measure fresh prefill and the requested caches together, live or offline."""
     setup = data["cacheBuildMs"]
     if set(setup) != set(CANDIDATES) or not all(map(_valid_ms, setup.values())):
         raise ValueError("Missing prefix construction time.")
 
-    def run(split, *candidates):
+    def run(split, candidates):
         names = ("fresh", *candidates)
-        items = [_item(split, i) for i in range(24)]
+        items = [make_item(split, i) for i in range(24)]
         if collect:
             data[split] = collect(items, names)
         rows = data[split]
@@ -93,23 +99,26 @@ def evaluate(data, collect=None):
             for item, row in zip(items, rows, strict=True)
         ):
             raise ValueError(f"Expected the frozen {split} items and arms.")
-        return {name: _measure(rows, name, setup.get(name, 0)) for name in names}
+        return _measure(rows, "fresh", 0), {
+            name: _measure(rows, name, setup[name]) for name in candidates
+        }
 
-    development = run("development", *CANDIDATES)
+    return run
+
+
+def evaluate(data, collect=None):
+    """Use the same scoring and winner-only validation for live runs and replay."""
+    run = evaluator(data, collect, _item)
+    baseline, development = run("development", CANDIDATES)
 
     def validate(name):
-        results = run("validation", name)
-        return results["fresh"], results[name]
+        fresh, results = run("validation", (name,))
+        return fresh, results[name]
 
     return optimize(
-        development["fresh"],
+        baseline,
         {name: lambda name=name: development[name] for name in CANDIDATES},
-        goal=Goal(
-            metric="medianTtftMs",
-            direction="minimize",
-            minimums={"accuracy": 100, "sameTokens": 24},
-            max_increase_pct={"p95TtftMs": 0},
-        ),
+        goal=GOAL,
         budget=len(CANDIDATES),
         validate=validate,
     )
@@ -120,12 +129,19 @@ def _sha256(path):
         return hashlib.file_digest(f, "sha256").hexdigest()
 
 
-def _plan_hash():
-    plan = (HERE / "plan.md").read_text(encoding="utf-8")
+def plan_hash(folder=HERE):
+    plan = (folder / "plan.md").read_text(encoding="utf-8")
     return hashlib.sha256(plan.encode()).hexdigest()
 
 
-def record(root):
+def record(
+    root,
+    *,
+    make_item=_item,
+    instruction="Extract each product variant as color then size.\n",
+    folder=HERE,
+    score=evaluate,
+):
     """Run a new Metal benchmark. Require local files and never download weights."""
     os.environ["HF_HUB_OFFLINE"] = "1"
     import mlx.core as mx
@@ -138,10 +154,10 @@ def record(root):
         )
     mx.set_default_device(mx.gpu)
     model, tokenizer = load(str(root.resolve()))
-    examples = [_item("examples", i) for i in range(32)]
+    examples = [make_item("examples", i) for i in range(32)]
 
     def prefix(n):
-        return "Extract each product variant as color then size.\n" + "".join(
+        return instruction + "".join(
             item["prompt"] + item["expected"] for item in examples[:n]
         )
 
@@ -189,7 +205,7 @@ def record(root):
 
     caches = {name: build(name) for name in CANDIDATES}
     for i in range(3):
-        ids = encode(_item("warmup", i))
+        ids = encode(make_item("warmup", i))
         for name in ("fresh", *CANDIDATES):
             request(ids, name, caches)
     caches.clear()
@@ -222,7 +238,7 @@ def record(root):
         model="HuggingFaceTB/SmolLM2-135M-Instruct",
         revision=REVISION,
         weights_sha256=WEIGHTS,
-        plan_sha256=_plan_hash(),
+        plan_sha256=plan_hash(folder),
         utc=datetime.now(UTC).isoformat(timespec="seconds"),
         chip=mx.device_info()["device_name"],
         macos=platform.mac_ver()[0],
@@ -234,7 +250,7 @@ def record(root):
         prefixTokens={k: len(v) for k, v in prefixes.items()},
         cacheBuildMs=setup,
     )
-    data["report"] = evaluate(data, collect)
+    data["report"] = score(data, collect)
     return data
 
 
@@ -242,7 +258,7 @@ def replay(path):
     data = json.loads(path.read_text(encoding="utf-8"))
     report = evaluate(data)
     if (
-        data["plan_sha256"] != _plan_hash()
+        data["plan_sha256"] != plan_hash()
         or data["revision"] != REVISION
         or data["weights_sha256"] != WEIGHTS
         or ("validation" in data) != (report["validation"] is not None)
@@ -252,8 +268,8 @@ def replay(path):
     return report
 
 
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
+def main(*, description=__doc__, folder=HERE, record=record, replay=replay):
+    parser = argparse.ArgumentParser(description=description)
     parser.add_argument(
         "--model-dir", type=Path, help="Run locally instead of replaying."
     )
@@ -270,7 +286,7 @@ def main():
             f.write("\n")
         report = data["report"]
     else:
-        report = replay(HERE / "results.json")
+        report = replay(folder / "results.json")
     print(json.dumps(report, indent=2))
 
 

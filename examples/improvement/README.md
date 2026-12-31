@@ -18,6 +18,8 @@ python -m examples.improvement
 
 A review decision leaves the current system unchanged. These checks show that the same selection rules can work across different tasks. Each policy, training recipe and cache still needs evidence on its intended workload.
 
+[Compare a default first trial with a trial chosen from another project’s history](../transfer/).
+
 ## Replay three earlier experiments
 
 Run from the repository root with Python 3.11 or later. The replays read saved answers and timings offline.
