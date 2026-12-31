@@ -12,10 +12,11 @@ import research_loop as p5
 
 from bluefold.auto_improve import key
 from bluefold.engine.files import write_json
+from yoomi import classifier_architecture as architecture
 from yoomi import classifier_memory as memory
 from yoomi.auto_improve import _compare, _measure
 from yoomi.generalization import cross_validate
-from yoomi.research_program import compile_model, emit, fit
+from yoomi.research_program import compile_model, emit, fit, track_reviews
 
 DATA = p5.DATA.parent / "memory-loop"
 FRESH = "440da39b07f9a2a1d8ada37614d44333a93defda999946328d1c4097f75a765f"
@@ -123,14 +124,26 @@ def select(
             extra = supplements[name] if supplements else ()
         return fit([*seed, *extra, *pairs], programs[name])
 
+    events = {
+        n: {} for n in names if set(programs[n]).intersection(architecture.REVIEWS)
+    }
+
     def build(pairs, *, name):
-        return compile_model(train(pairs, name))
+        model = train(pairs, name)
+        return (
+            track_reviews(model, events[name])
+            if name in events
+            else compile_model(model)
+        )
 
     cv = cross_validate(
         rows,
         lambda n: n.split("-")[0],
         {n: partial(build, name=n) for n in names},
     )
+    for trial in cv["rounds"]:
+        if trial["name"] in events:
+            trial["review"] = architecture.review_summary(events[trial["name"]], rows)
     scores = {r["name"]: r["correct"] for r in cv["rounds"]}
     history = []
     chosen = None
@@ -152,6 +165,7 @@ def select(
             bool(fixed)
             and not lost
             and max(timing["meanMs"], timing["p95Ms"]) <= LIMIT
+            and (name not in events or bool(events[name]))
             and (name != incumbent if challenger else scores[name] >= scores[incumbent])
         )
         history.append(
@@ -190,6 +204,7 @@ def verify(
     data=DATA,
     reserved=FRESH,
     prefix="memory",
+    time_control=False,
 ):
     predict = compile_model(p5.checked(folder / "model.json", selection["sha256"]))
     answers, timing = _measure(reference, None, rows, 3, predict)
@@ -210,7 +225,14 @@ def verify(
     answers, timing = _measure(reference, None, test, 10, predict)
     fresh = _compare(folder, prefix + "-fresh", test, answers, 100)
     fresh["timing"] = timing
-    answers["refit"] = [control(r["prompt"]) for r in test]
+    if time_control:
+        replay, control_time = _measure(reference, None, test, 10, control)
+        if replay["before"] != answers["before"]:
+            raise ValueError("Reference changed between timing runs.")
+        answers["refit"] = replay["after"]
+        timing["refit"] = control_time["after"]
+    else:
+        answers["refit"] = [control(r["prompt"]) for r in test]
     fresh["refitCorrect"] = sum(
         a == r["expected"] for a, r in zip(answers["refit"], test, strict=True)
     )

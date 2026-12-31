@@ -8,6 +8,8 @@ from itertools import combinations
 
 from bluefold.engine import Problem
 
+from . import classifier_architecture as architecture
+
 # Short method notes written for this project. These aren't author abstracts.
 SOURCES = (
     dict(
@@ -91,10 +93,29 @@ def _check(ops):
         not ops
         or len(set(ops)) != len(ops)
         or any(
-            type(op) is not str or op not in (*METHODS, "ridge", "multiscale")
+            type(op) is not str
+            or op
+            not in (
+                *METHODS,
+                "ridge",
+                "multiscale",
+                "class_vectors",
+                "lsa",
+                *architecture.REVIEWS,
+            )
             for op in ops
         )
         or ("ridge" in ops and "averaged_perceptron" in ops)
+        or ("class_vectors" in ops and set(ops) != set(architecture.VECTORS))
+        or (("lsa" in ops or "review_lsa" in ops) and "ridge" not in ops)
+        or (
+            set(ops).intersection(architecture.REVIEWS)
+            and (
+                len(set(ops).intersection(architecture.REVIEWS)) != 1
+                or len(ops) < 2
+                or "lsa" in ops
+            )
+        )
         or ("multiscale" in ops and not {"ridge", "char_ngrams"}.issubset(ops))
     ):
         raise Problem("Unknown research program.")
@@ -106,8 +127,26 @@ def fit(pairs, ops):
     labels = sorted({y for _, y in pairs})
     if not 1 <= len(labels) <= 128:
         raise Problem("Use 1–128 distinct classifier labels.")
+    if set(ops).intersection(architecture.REVIEWS):
+        first, second = architecture.stages(ops)
+        return dict(
+            schema="research-1",
+            ops=list(ops),
+            labels=labels,
+            extra=0,
+            primary=fit(pairs, first),
+            reviewer=fit(pairs, second),
+        )
     ids = {y: i for i, y in enumerate(labels)}
     data = [(sorted(_keys(q, ops)), ids[y]) for q, y in pairs]
+    if "class_vectors" in ops:
+        return dict(
+            schema="research-1",
+            ops=list(ops),
+            labels=labels,
+            weights=architecture.class_vectors(data, labels),
+            extra=0,
+        )
     size = len(labels)
     freq = Counter(t for terms, _ in data for t in terms)
     if "ridge" in ops:
@@ -197,7 +236,35 @@ def _multiscale_vector(packed):
     return vector
 
 
-def compile_model(model):
+def track_reviews(model, events):
+    """Record held-out routes separately from timed prediction."""
+    labels = []
+    classify = compile_model(model, on_review=lambda a, b: labels.append((a, b)))
+
+    def classify_and_record(prompt):
+        answer = classify(prompt)
+        if labels:
+            events[prompt] = labels.pop()
+        return answer
+
+    return classify_and_record
+
+
+def compile_model(model, *, on_review=None):
+    """Compile a prompt-only classifier. The optional observer sees only labels."""
+    if model.get("schema") != "research-1":
+        raise Problem("Unknown classifier schema.")
+    ops = tuple(model["ops"])
+    _check(ops)
+    if set(ops).intersection(architecture.REVIEWS):
+        primary, reviewer = architecture.checked_stages(model, ops)
+        return architecture.cascade(
+            model["labels"], _packed(primary, True), _packed(reviewer, True), on_review
+        )
+    return _packed(model, False)
+
+
+def _packed(model, scores_only):
     """Pack integer class scores into non-overlapping lanes for a fast sum."""
     if model["schema"] != "research-1":
         raise Problem("Unknown classifier schema.")
@@ -259,6 +326,8 @@ def compile_model(model):
         else:
             combined = sum((packed.get(k, 0) for k in _keys(prompt, ops)), bias)
         scores = codec.unpack(combined.to_bytes(codec.size, "little"))
+        if scores_only:
+            return scores, offset
         return labels[scores.index(max(scores))]
 
     return predict
@@ -301,7 +370,10 @@ def _ridge(data, labels, freq, ops):
         scale *= 1 + np.max(np.abs(ratio), axis=0)
     x *= scale
     x /= np.maximum(np.linalg.norm(x, axis=1, keepdims=True), 1e-12)
-    w = x.T @ np.linalg.solve(x @ x.T + 0.5 * np.eye(len(data)), targets)
+    if "lsa" in ops:
+        w = architecture.latent_weights(x, targets)
+    else:
+        w = x.T @ np.linalg.solve(x @ x.T + 0.5 * np.eye(len(data)), targets)
     coefficients = np.rint(w * scale[:, None] * 2**20).astype(np.int64)
     table = {
         t: {str(j): int(v) for j, v in enumerate(row) if v}

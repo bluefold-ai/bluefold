@@ -137,7 +137,7 @@ def data_for(audit, name):
     return [] if name == CONTROL else pairs.examples(audit["trials"][name])
 
 
-def compare_control(selection, report, questions):
+def compare_control(selection, report, questions, *, control=CONTROL, prefix="PAIR"):
     """Count switches relative to retraining on the same data, not just the older model."""
     answers = report["answers"]
     fixed, lost = [], []
@@ -145,9 +145,9 @@ def compare_control(selection, report, questions):
         zip(questions, answers["refit"], answers["after"], strict=True), 1
     ):
         if (before == target) != (after == target):
-            (fixed if after == target else lost).append(f"PAIR-{i:03}")
+            (fixed if after == target else lost).append(f"{prefix}-{i:03}")
     scores = {r["name"]: r["correct"] for r in selection["cv"]["rounds"]}
-    gain = scores[selection["chosen"]] - scores[CONTROL]
+    gain = scores[selection["chosen"]] - scores[control]
     reasons = []
     if gain <= 0:
         reasons.append("no_cv_gain_over_refit")

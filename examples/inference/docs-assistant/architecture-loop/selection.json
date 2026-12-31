@@ -1,0 +1,557 @@
+{
+  "cv": {
+    "groups": {
+      "DIAGNOSIS": 0,
+      "MEMORY": 1,
+      "PAIR": 2,
+      "RESERVED": 3,
+      "GEN": 0,
+      "MODEL": 1,
+      "AUTO": 2,
+      "CONF": 3,
+      "COST": 2,
+      "REVIEW": 3,
+      "STRATEGY": 0,
+      "VALID": 1,
+      "BLIND": 2,
+      "CONFIRM": 3,
+      "TEST": 0,
+      "FRESH": 1,
+      "NEW": 1,
+      "CLI": 2
+    },
+    "sizes": [
+      324,
+      336,
+      324,
+      312
+    ],
+    "rounds": [
+      {
+        "name": "P8 refit",
+        "correct": 1252,
+        "folds": [
+          312,
+          324,
+          316,
+          300
+        ],
+        "worst": 0.9615384615384616
+      },
+      {
+        "name": "Label vectors",
+        "correct": 1201,
+        "folds": [
+          303,
+          303,
+          304,
+          291
+        ],
+        "worst": 0.9017857142857143
+      },
+      {
+        "name": "Latent semantics",
+        "correct": 1227,
+        "folds": [
+          309,
+          315,
+          310,
+          293
+        ],
+        "worst": 0.9375
+      },
+      {
+        "name": "Text then label vectors",
+        "correct": 1260,
+        "folds": [
+          313,
+          325,
+          317,
+          305
+        ],
+        "worst": 0.9660493827160493,
+        "review": {
+          "routed": [
+            "VALID-04",
+            "VALID-18",
+            "VALID-21",
+            "VALID-36",
+            "VALID-01",
+            "VALID-67",
+            "CLI-06",
+            "MODEL-12",
+            "MODEL-19",
+            "MODEL-20",
+            "MODEL-24",
+            "MODEL-27",
+            "MODEL-35",
+            "MODEL-49",
+            "MODEL-50",
+            "MODEL-53",
+            "MODEL-66",
+            "MODEL-72",
+            "MODEL-75",
+            "MODEL-84",
+            "MODEL-85",
+            "COST-13",
+            "COST-46",
+            "CONF-29",
+            "CONF-30",
+            "CONF-35",
+            "CONF-43",
+            "CONF-48",
+            "REVIEW-25",
+            "REVIEW-29",
+            "REVIEW-38",
+            "AUTO-12",
+            "AUTO-38",
+            "STRATEGY-20",
+            "STRATEGY-33",
+            "STRATEGY-35",
+            "GEN-32",
+            "GEN-59",
+            "GEN-86",
+            "GEN-96",
+            "CONFIRM-22",
+            "CONFIRM-26",
+            "CONFIRM-40",
+            "RESERVED-012",
+            "RESERVED-049",
+            "RESERVED-053",
+            "RESERVED-060",
+            "RESERVED-063",
+            "RESERVED-074",
+            "RESERVED-075",
+            "RESERVED-079",
+            "RESERVED-098",
+            "RESERVED-099",
+            "MEMORY-007",
+            "MEMORY-019",
+            "MEMORY-039",
+            "MEMORY-052",
+            "MEMORY-079",
+            "MEMORY-099",
+            "DIAGNOSIS-014",
+            "DIAGNOSIS-015",
+            "DIAGNOSIS-019",
+            "DIAGNOSIS-021",
+            "DIAGNOSIS-025",
+            "DIAGNOSIS-029",
+            "DIAGNOSIS-044",
+            "DIAGNOSIS-049",
+            "DIAGNOSIS-051",
+            "DIAGNOSIS-056",
+            "DIAGNOSIS-065",
+            "DIAGNOSIS-079",
+            "DIAGNOSIS-114",
+            "PAIR-022",
+            "PAIR-023",
+            "PAIR-039",
+            "PAIR-049",
+            "PAIR-079",
+            "PAIR-115"
+          ],
+          "changed": [
+            "VALID-18",
+            "MODEL-12",
+            "MODEL-24",
+            "MODEL-35",
+            "COST-13",
+            "CONF-35",
+            "STRATEGY-35",
+            "CONFIRM-22",
+            "RESERVED-060",
+            "RESERVED-063",
+            "RESERVED-079",
+            "MEMORY-099",
+            "DIAGNOSIS-021",
+            "DIAGNOSIS-051"
+          ],
+          "fixed": [
+            "MODEL-24",
+            "MODEL-35",
+            "COST-13",
+            "CONF-35",
+            "STRATEGY-35",
+            "CONFIRM-22",
+            "RESERVED-060",
+            "RESERVED-063",
+            "RESERVED-079",
+            "MEMORY-099",
+            "DIAGNOSIS-051"
+          ],
+          "regressed": [
+            "VALID-18",
+            "MODEL-12",
+            "DIAGNOSIS-021"
+          ]
+        }
+      },
+      {
+        "name": "Text then latent semantics",
+        "correct": 1244,
+        "folds": [
+          313,
+          320,
+          314,
+          297
+        ],
+        "worst": 0.9519230769230769,
+        "review": {
+          "routed": [
+            "VALID-04",
+            "VALID-18",
+            "VALID-21",
+            "VALID-36",
+            "VALID-01",
+            "VALID-67",
+            "CLI-06",
+            "MODEL-12",
+            "MODEL-19",
+            "MODEL-20",
+            "MODEL-24",
+            "MODEL-27",
+            "MODEL-35",
+            "MODEL-49",
+            "MODEL-50",
+            "MODEL-53",
+            "MODEL-66",
+            "MODEL-72",
+            "MODEL-75",
+            "MODEL-84",
+            "MODEL-85",
+            "COST-13",
+            "COST-46",
+            "CONF-29",
+            "CONF-30",
+            "CONF-35",
+            "CONF-43",
+            "CONF-48",
+            "REVIEW-25",
+            "REVIEW-29",
+            "REVIEW-38",
+            "AUTO-12",
+            "AUTO-38",
+            "STRATEGY-20",
+            "STRATEGY-33",
+            "STRATEGY-35",
+            "GEN-32",
+            "GEN-59",
+            "GEN-86",
+            "GEN-96",
+            "CONFIRM-22",
+            "CONFIRM-26",
+            "CONFIRM-40",
+            "RESERVED-012",
+            "RESERVED-049",
+            "RESERVED-053",
+            "RESERVED-060",
+            "RESERVED-063",
+            "RESERVED-074",
+            "RESERVED-075",
+            "RESERVED-079",
+            "RESERVED-098",
+            "RESERVED-099",
+            "MEMORY-007",
+            "MEMORY-019",
+            "MEMORY-039",
+            "MEMORY-052",
+            "MEMORY-079",
+            "MEMORY-099",
+            "DIAGNOSIS-014",
+            "DIAGNOSIS-015",
+            "DIAGNOSIS-019",
+            "DIAGNOSIS-021",
+            "DIAGNOSIS-025",
+            "DIAGNOSIS-029",
+            "DIAGNOSIS-044",
+            "DIAGNOSIS-049",
+            "DIAGNOSIS-051",
+            "DIAGNOSIS-056",
+            "DIAGNOSIS-065",
+            "DIAGNOSIS-079",
+            "DIAGNOSIS-114",
+            "PAIR-022",
+            "PAIR-023",
+            "PAIR-039",
+            "PAIR-049",
+            "PAIR-079",
+            "PAIR-115"
+          ],
+          "changed": [
+            "VALID-04",
+            "VALID-21",
+            "VALID-01",
+            "MODEL-19",
+            "MODEL-24",
+            "MODEL-49",
+            "MODEL-66",
+            "COST-13",
+            "CONF-30",
+            "CONF-43",
+            "AUTO-38",
+            "STRATEGY-35",
+            "GEN-59",
+            "RESERVED-012",
+            "RESERVED-049",
+            "RESERVED-063",
+            "RESERVED-074",
+            "RESERVED-075",
+            "RESERVED-079",
+            "RESERVED-098",
+            "MEMORY-007",
+            "DIAGNOSIS-019",
+            "DIAGNOSIS-051",
+            "DIAGNOSIS-079",
+            "PAIR-023",
+            "PAIR-039",
+            "PAIR-049",
+            "PAIR-115"
+          ],
+          "fixed": [
+            "MODEL-24",
+            "COST-13",
+            "STRATEGY-35",
+            "RESERVED-063",
+            "RESERVED-074",
+            "RESERVED-079",
+            "DIAGNOSIS-019",
+            "DIAGNOSIS-051",
+            "PAIR-023"
+          ],
+          "regressed": [
+            "VALID-01",
+            "MODEL-19",
+            "MODEL-49",
+            "MODEL-66",
+            "CONF-30",
+            "CONF-43",
+            "AUTO-38",
+            "GEN-59",
+            "RESERVED-012",
+            "RESERVED-049",
+            "RESERVED-075",
+            "RESERVED-098",
+            "MEMORY-007",
+            "DIAGNOSIS-079",
+            "PAIR-039",
+            "PAIR-049",
+            "PAIR-115"
+          ]
+        }
+      }
+    ],
+    "ranking": [
+      "Text then label vectors",
+      "P8 refit",
+      "Text then latent semantics",
+      "Latent semantics",
+      "Label vectors"
+    ]
+  },
+  "chosen": "Text then label vectors",
+  "control": "P8 refit",
+  "history": [
+    {
+      "name": "Text then label vectors",
+      "ops": [
+        "ridge",
+        "char_ngrams",
+        "word_ngrams",
+        "multiscale",
+        "review_vectors"
+      ],
+      "timing": {
+        "meanMs": 0.0087,
+        "p95Ms": 0.0135,
+        "totalsMs": [
+          11.261,
+          11.404,
+          11.256
+        ]
+      },
+      "fixed": [
+        "PAIR-023",
+        "PAIR-027",
+        "PAIR-049",
+        "PAIR-058",
+        "PAIR-079",
+        "PAIR-113"
+      ],
+      "lost": [],
+      "eligible": true
+    },
+    {
+      "name": "P8 refit",
+      "ops": [
+        "ridge",
+        "char_ngrams",
+        "word_ngrams",
+        "multiscale"
+      ],
+      "timing": {
+        "meanMs": 0.0091,
+        "p95Ms": 0.0157,
+        "totalsMs": [
+          12.184,
+          11.955,
+          11.162
+        ]
+      },
+      "fixed": [
+        "PAIR-023",
+        "PAIR-027",
+        "PAIR-049",
+        "PAIR-058",
+        "PAIR-079",
+        "PAIR-113"
+      ],
+      "lost": [],
+      "eligible": false
+    },
+    {
+      "name": "Text then latent semantics",
+      "ops": [
+        "ridge",
+        "char_ngrams",
+        "word_ngrams",
+        "multiscale",
+        "review_lsa"
+      ],
+      "timing": {
+        "meanMs": 0.0095,
+        "p95Ms": 0.0161,
+        "totalsMs": [
+          12.29,
+          12.62,
+          11.919
+        ]
+      },
+      "fixed": [
+        "PAIR-023",
+        "PAIR-027",
+        "PAIR-049",
+        "PAIR-058",
+        "PAIR-079",
+        "PAIR-113"
+      ],
+      "lost": [],
+      "eligible": true
+    },
+    {
+      "name": "Latent semantics",
+      "ops": [
+        "ridge",
+        "char_ngrams",
+        "word_ngrams",
+        "multiscale",
+        "lsa"
+      ],
+      "timing": {
+        "meanMs": 0.0085,
+        "p95Ms": 0.0138,
+        "totalsMs": [
+          10.49,
+          11.046,
+          11.601
+        ]
+      },
+      "fixed": [
+        "PAIR-023",
+        "PAIR-049",
+        "PAIR-079"
+      ],
+      "lost": [
+        "VALID-36",
+        "COST-28",
+        "REVIEW-28",
+        "AUTO-41",
+        "GEN-43",
+        "RESERVED-054",
+        "RESERVED-098",
+        "MEMORY-114",
+        "DIAGNOSIS-023",
+        "DIAGNOSIS-029",
+        "DIAGNOSIS-039",
+        "PAIR-019"
+      ],
+      "eligible": false
+    },
+    {
+      "name": "Label vectors",
+      "ops": [
+        "word_ngrams",
+        "class_vectors"
+      ],
+      "timing": {
+        "meanMs": 0.0081,
+        "p95Ms": 0.012,
+        "totalsMs": [
+          10.493,
+          10.61,
+          10.46
+        ]
+      },
+      "fixed": [
+        "PAIR-023",
+        "PAIR-027",
+        "PAIR-049",
+        "PAIR-058",
+        "PAIR-079",
+        "PAIR-113"
+      ],
+      "lost": [
+        "NEW-16",
+        "VALID-67",
+        "CONFIRM-26",
+        "DIAGNOSIS-023"
+      ],
+      "eligible": false
+    }
+  ],
+  "memory": {
+    "expanded": {
+      "recommended": [
+        "P8 refit",
+        "Label vectors",
+        "Latent semantics",
+        "Text then label vectors",
+        "Text then latent semantics"
+      ]
+    },
+    "splits": [
+      {
+        "training": 972,
+        "source": 852,
+        "pairs": 0,
+        "digest": "bb474648a4b1036b9c2301cf480c8c34bb67379dc3e22f2cf5680b1ba6d5af5c"
+      },
+      {
+        "training": 960,
+        "source": 840,
+        "pairs": 9,
+        "digest": "7ede05ab582f2960e6825225ab84efc8c0c63ff7f69edff412a2edfdb089ad50"
+      },
+      {
+        "training": 972,
+        "source": 972,
+        "pairs": 10,
+        "digest": "47c46c5f944cfdc19261203f95731876ea5577c4f2e49d9a311cec3518dfaaa7"
+      },
+      {
+        "training": 984,
+        "source": 864,
+        "pairs": 7,
+        "digest": "8b414f148a376e18658d5fbcc5db532ee4b93479b78cec4dfb91b29fda731170"
+      },
+      {
+        "training": 1296,
+        "source": 1176,
+        "pairs": 7,
+        "digest": "0aade90c43ec22f699ad72643aaee147659927c707dc8795e7b83c3d71a5e1d4"
+      }
+    ]
+  },
+  "sha256": "576bf4fbbd267e553b1989b4a134cf0bb8f4dc3eab192da6742a092ae5b4a4be",
+  "refitSha256": "8841bf00c010bc1af76339cfc4c4173e2ec802494d879fe5cff33496bada3931"
+}

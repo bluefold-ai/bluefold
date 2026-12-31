@@ -1,0 +1,296 @@
+"""Compare the frozen CLI Assistant, a matched refit and new architectures."""
+
+import argparse
+import hashlib
+import json
+from pathlib import Path
+
+import pair_loop as p8
+
+from bluefold.engine.files import digest, write_json
+from yoomi import classifier_architecture as arch
+from yoomi import classifier_memory as memory
+from yoomi.generalization import fold_assignment
+from yoomi.research_program import compile_model, track_reviews
+
+p6 = p8.p6
+p7 = p8.p7
+DATA = p8.DATA.parent / "architecture-loop"
+FRESH = "f015407daafde212eb99469350307bda009805dabe79aa85eb700f264b1d9db9"
+PREVIOUS = "d1bebd90e132a8885546d3cf5e14c601d2c14b64c1b236f0ae97200ca7d2b8bf"
+CONTROL = "P8 refit"
+
+
+def menu(ops):
+    return {
+        CONTROL: ops,
+        "Label vectors": arch.VECTORS,
+        "Latent semantics": (*ops, "lsa"),
+        "Text then label vectors": (*ops, "review_vectors"),
+        "Text then latent semantics": (*ops, "review_lsa"),
+    }
+
+
+def inputs():
+    seed, old, ops, extra = p8.inputs()
+    selection, audit = p8.frozen(p8.DATA)
+    report = p6.p5.checked(p8.DATA / "report.json", PREVIOUS)
+    if selection["chosen"] != "focused-1" or report["selected"] != selection["chosen"]:
+        raise ValueError("Expected the frozen P8 choice.")
+    rows = [dict(r, response=r["expected"]) for r in old]
+    cohort = p6.p5.checked(p8.DATA / "fresh.json", p8.FRESH)
+    rows.extend(
+        dict(id=f"PAIR-{i:03}", prompt=q, expected=y, response=a)
+        for i, ((q, y), a) in enumerate(
+            zip(cohort, report["answers"]["after"], strict=True), 1
+        )
+    )
+    return seed, rows, ops, extra, p8.data_for(audit, selection["chosen"])
+
+
+def model_sha(model):
+    return hashlib.sha256((json.dumps(model, indent=2) + "\n").encode()).hexdigest()
+
+
+def older(rows):
+    return [r for r in rows if not r["id"].startswith("PAIR-")]
+
+
+def reference(seed, rows, ops, pairs):
+    model = p7.refit(seed, older(rows), (ops, pairs))
+    if model_sha(model) != p8.frozen(p8.DATA)[0]["sha256"]:
+        raise ValueError("P8 weights changed.")
+    predict = compile_model(model)
+    if any(predict(r["prompt"]) != r["response"] for r in rows):
+        raise ValueError("P8 predictions changed.")
+    return predict
+
+
+def supplements(seed, rows, ops, extra, pairs):
+    """Recreate the same P8 intervention for every architecture in a split."""
+    actions = p6.p5.checked(p8.DATA / "actions.json", p8.ACTIONS)
+    groups, assignment, sizes = fold_assignment(rows, lambda n: n.split("-")[0])
+    batches, splits = {}, []
+    for slot in range(len(sizes) + 1):
+        train = [r for r, g in zip(rows, groups, strict=True) if assignment[g] != slot]
+        source = older(train)
+        observed, _ = p8.training_evidence(seed, source, ops)
+        batch = p8.pairs.generate(
+            observed, actions=actions, seed=[*seed, *extra], per_edge=1
+        )
+        p8.pairs.check_separation(batch, (r["prompt"] for r in rows))
+        data = tuple((r["prompt"], r["expected"]) for r in train)
+        generated = p8.pairs.examples(batch)
+        if len(train) == len(rows) and generated != pairs:
+            raise ValueError("The matched refit no longer uses the P8 training pairs.")
+        batches[data] = generated
+        splits.append(
+            dict(
+                training=len(train),
+                source=len(source),
+                pairs=batch["accepted"],
+                digest=digest([data, batch]),
+            )
+        )
+    return batches, splits
+
+
+def select(folder, seed, rows, ops, extra, pairs):
+    models = menu(ops)
+    baseline = reference(seed, rows, ops, pairs)
+    batches, splits = supplements(seed, rows, ops, extra, pairs)
+    summary = dict(expanded=dict(recommended=list(models)), splits=splits)
+    selection, _ = p6.select(
+        folder,
+        seed,
+        rows,
+        models,
+        CONTROL,
+        baseline,
+        summary,
+        supplements=lambda data, name: batches[tuple(data)],
+        challenger=True,
+    )
+    selection["refitSha256"] = model_sha(p7.refit(seed, rows, (ops, pairs)))
+    write_json(folder / "selection.json", selection)
+    write_json(folder / "freeze.json", digest([selection, FRESH, PREVIOUS]))
+    return selection
+
+
+def frozen(folder):
+    selection = p6.load(folder, "selection.json")
+    if p6.load(folder, "freeze.json") != digest([selection, FRESH, PREVIOUS]):
+        raise ValueError("The architecture selection changed.")
+    return selection
+
+
+def reviews(model, questions, answers):
+    events = {}
+    predict = track_reviews(model, events)
+    rows = [
+        dict(id=f"ARCH-{i:03}", prompt=q, expected=y)
+        for i, (q, y) in enumerate(questions, 1)
+    ]
+    if [predict(r["prompt"]) for r in rows] != answers:
+        raise ValueError("Instrumented predictions changed.")
+    return arch.review_summary(events, rows)
+
+
+def evaluate(folder, selection, seed, rows, ops, extra, pairs):
+    if not selection["chosen"]:
+        return dict(decision="keep_baseline", reasons=["no_candidate"], live={})
+    batches, splits = supplements(seed, rows, ops, extra, pairs)
+    if splits != selection["memory"]["splits"]:
+        raise ValueError("Training folds changed.")
+    previous = reference(seed, rows, ops, pairs)
+    refit = p7.refit(seed, rows, (ops, pairs))
+    if model_sha(refit) != selection["refitSha256"]:
+        raise ValueError("Control weights changed.")
+    all_pairs = [q for batch in batches.values() for q in batch]
+    report = p6.verify(
+        folder,
+        [*seed, *extra, *all_pairs],
+        rows,
+        selection,
+        previous,
+        compile_model(refit),
+        data=DATA,
+        reserved=FRESH,
+        prefix="arch",
+        time_control=True,
+    )
+    fresh = p6.p5.checked(DATA / "fresh.json", FRESH)
+    comparison = p8.compare_control(
+        selection, report, fresh, control=CONTROL, prefix="ARCH"
+    )
+    report["vsRefit"] = comparison
+    if comparison["reasons"]:
+        report["decision"] = "blocked"
+        report["reasons"].extend(comparison["reasons"])
+    model = p6.p5.checked(folder / "model.json", selection["sha256"])
+    if set(model["ops"]).intersection(arch.REVIEWS):
+        report["review"] = reviews(model, fresh, report["answers"]["after"])
+    return report
+
+
+def run(folder, *, select_only=False):
+    with memory.session(folder):
+        inputs_ = inputs()
+        seed, rows, ops, _, pairs = inputs_
+        programs = menu(ops)
+        ctx = memory.context(
+            rows,
+            "cli-architecture-4-v1",
+            100,
+            p7.LIMIT,
+            validation=FRESH,
+            seed=[*seed, *pairs],
+        )
+        tried = memory.recall(folder, ctx, programs, len(programs))["skipped"]
+        if (folder / "selection.json").exists():
+            selection = frozen(folder)
+        else:
+            if tried or any(
+                (folder / f).exists()
+                for f in ("report.json", "model.json", "candidate.py", "freeze.json")
+            ):
+                raise ValueError("Use an empty architecture study folder.")
+            selection = select(folder, *inputs_)
+        chosen = selection["chosen"]
+        if (folder / "report.json").exists():
+            report = p6.load(folder, "report.json")
+            if (
+                set(tried) != set(programs)
+                or report["saved"] != len(tried)
+                or report["selected"] != chosen
+                or report["reservedSha256"] != FRESH
+                or report["selectionDigest"] != digest(selection)
+                or (
+                    chosen
+                    and any(
+                        len(report["answers"][a]) != 120
+                        for a in ("before", "after", "refit")
+                    )
+                )
+            ):
+                raise ValueError("Saved report and architecture history disagree.")
+            return dict(decision="stopped", trained=0, alreadyTested=len(tried))
+        if tried:
+            raise ValueError("Incomplete architecture report. Restore the experiment.")
+        if select_only:
+            return dict(decision="frozen", selected=chosen)
+        report = evaluate(folder, selection, *inputs_)
+        saved = memory.remember(
+            folder,
+            ctx,
+            programs,
+            selection["cv"],
+            selection["history"],
+            chosen,
+            report["live"].get("fresh"),
+        )
+        report.update(
+            selected=chosen,
+            saved=saved,
+            reservedSha256=FRESH,
+            selectionDigest=digest(selection),
+            maxMs=p7.LIMIT,
+            goal=100,
+        )
+        write_json(folder / "report.json", report)
+        return {k: v for k, v in report.items() if k != "answers"}
+
+
+def replay(folder):
+    source = folder if (folder / "selection.json").is_file() else DATA
+    selection = frozen(source)
+    report = p6.load(source, "report.json")
+    chosen = selection["chosen"]
+    if (
+        not chosen
+        or report["selected"] != chosen
+        or report["selectionDigest"] != digest(selection)
+        or report["reservedSha256"] != FRESH
+    ):
+        raise ValueError("No matching frozen architecture.")
+    seed, rows, ops, _, pairs = inputs()
+    prev = reference(seed, rows, ops, pairs)
+    refit = p7.refit(seed, rows, (ops, pairs))
+    candidate = p7.refit(seed, rows, (menu(ops)[chosen], pairs))
+    fresh = p6.p5.checked(DATA / "fresh.json", FRESH)
+    for name, fn in (
+        ("before", prev),
+        ("refit", compile_model(refit)),
+        ("after", compile_model(candidate)),
+    ):
+        if [fn(q) for q, _ in fresh] != report["answers"][name]:
+            raise ValueError("Reserved predictions changed.")
+    if (
+        "review" in report
+        and reviews(candidate, fresh, report["answers"]["after"]) != report["review"]
+    ):
+        raise ValueError("Review routing changed.")
+    verified = dict(
+        selected=chosen,
+        samePredictions=True,
+        sameWeights=model_sha(candidate) == selection["sha256"],
+        sameRefit=model_sha(refit) == selection["refitSha256"],
+        sha256=model_sha(candidate),
+    )
+    write_json(folder / "verification.json", verified)
+    return verified
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("project", type=Path)
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--select-only", action="store_true")
+    mode.add_argument("--replay", action="store_true")
+    args = parser.parse_args()
+    result = (
+        replay(args.project)
+        if args.replay
+        else run(args.project, select_only=args.select_only)
+    )
+    print(json.dumps(result, indent=2))
