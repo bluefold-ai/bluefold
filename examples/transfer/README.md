@@ -76,6 +76,18 @@ with TemporaryDirectory() as directory:
 
 ## What gets remembered
 
+### With project context
+
+For new experiments, supply a `context` mapping to [`History`](../improvement/#when-to-reuse-experience) or to `transfer.optimize`, `transfer.plan` and `transfer.compare_one`. Give every project its own values for the same 1–32 named text attributes, such as task family, input length band or language. Keep information essential to compatibility in the protocol. Only use features available before selection. When importing a trusted report via `transfer.summarize`, include its `context` and pass the original UTC `datetime.date` as `recorded_on` for older experiments. The default date is today.
+
+Version 3 records include the date and hashed context. [Similarity, agreement and recency](../../docs/experiment-memory.md#goal-based-experiments) determine which methods can move forward in the local order. Among qualifying methods, each positive vote adds the source similarity and each rejection subtracts it. Divide this balance by the number of attempts plus two to temper small samples. Ties favor more frequent selection with the same adjustment, then local order. Unqualified methods retain their relative order.
+
+Compare `plan["applicability"]` with the actual `history` of a run. When a recommendation fails or misses its target on development, remaining local alternatives go first. In `experiment.run`, a planner can then propose new methods before the other recommendations resume. The paired runner still uses one prebooked challenger per arm. No validation outcome can change the order.
+
+### Without project context
+
+The original studies and code above use version 2 summaries. Contextual searches ignore undated records. Searches without context ignore version 3 records so they cannot bypass the extra checks. Both modes share the same storage limit and replace a project's previous summary for the same profile. Use a separate file if older installations need to keep reading version 2.
+
 - **Preview.** `plan` reads the same `memory` and `sources` as `optimize` without starting jobs or creating files. The paired experiment `compare_one` also treats memory as read-only. Omit `memory` for no file access. To import one trusted report, pass `sources=[summarize(report, project=..., protocol=...)]`.
 - **Match.** Only other projects with the same protocol and full goal contribute. That includes `min_gain`, `max_regressions` and `satisfy`. Each nonempty search replaces its project's previous record for that profile.
 - **Vote.** A method earns a positive vote if it qualifies against the original development baseline and meets any target. It can qualify even if a stronger method ran first. An otherwise eligible improvement that misses the target is neutral. A method that fails baseline checks, including hard limits or explicit blockers, earns a negative vote. The selected development winner gets tie-breaking credit only if it qualifies.

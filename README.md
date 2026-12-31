@@ -40,6 +40,8 @@ With six comparisons allowed per request, the smaller index wins at **4/6** corr
 
 **[Python quickstart](examples/improvement/#start-with-a-predictor)** · Give `yoomi.experiment.run` your predictor, candidate builders, cases and goal. **[Desktop Auto improve](docs/desktop-classifier.md)** uses built-in strategies to test corrections or train classifiers on recorded short-label answers.
 
+In a source build, open [**Experiments → New experiment → Goal-based experiment**](docs/desktop.md#goal-based-experiments). Replay saved predictions or [train models](docs/desktop.md#train-models) with the CPU classifier or your own Python trainer. Yoomi can propose new candidates from development failures and [set aside past advice](examples/improvement/#when-to-reuse-experience) when it breaks your limits.
+
 <a name="our-cli-assistant-scored-9696-why-didnt-we-ship-it"></a>
 
 <details>

@@ -50,6 +50,7 @@ const WatchPage = lazy(() => import("@/pages/watch").then(module => ({ default: 
 const CyclePage = lazy(() => import("@/pages/cycle").then(module => ({ default: module.CyclePage })))
 const EvalPage = lazy(() => import("@/pages/eval").then(module => ({ default: module.EvalPage })))
 const ExperimentsPage = lazy(() => import("@/pages/experiments"))
+const GoalExperimentPage = lazy(() => import("@/pages/goal-experiment"))
 const TrainingComparisonPage = lazy(() => import("@/pages/training-comparison"))
 const BenchmarkPage = lazy(() => import("@/pages/benchmark"))
 const InferenceFlow = lazy(() => import("@/pages/inference-flow"))
@@ -225,7 +226,8 @@ export function App() {
   const homePanel = page === "home" && ["shortcuts", "research", "recent"].includes(route[2]) ? route[2] : undefined
   const nextPage = page === "cycle" ? "home" : evalPages.includes(page) ? "eval"
     : ["home", "overview", "team", "code", "research", "compare", "prepare", "new", "improve", "experiments", "inference", "benchmark", "training-compare", "training-review"].includes(page) ? page : "runs"
-  const next = page === "home" ? ["home", workspace] : page === "code" ? codeRoute(workspace) : page === "benchmark" && detail === "optimize" ? [nextPage, detail] : [nextPage]
+  const goalExperiment = page === "experiments" && detail === "goal"
+  const next = page === "home" ? ["home", workspace] : page === "code" ? codeRoute(workspace) : goalExperiment || page === "benchmark" && detail === "optimize" ? [nextPage, detail] : [nextPage]
   const { data: projects, problem, reload } = useCall<Project[]>("projects")
   const project = projects?.[0]?.folder ?? null
   const [imported, setImported] = useState<string>()
@@ -288,6 +290,7 @@ export function App() {
   }
   const breadcrumb = page === "tools" ? reports.find(r => r.id === detail)?.title
     : page === "overview" ? detail === "import" ? "Import project" : undefined
+    : goalExperiment ? "Goal-based experiment"
     : page === "code" ? { agent: undefined, training: "Post-training", inference: "Inference" }[workspace]
     : page === "home" || page === "experiments" || page === "baseline" || page === "training-review" || page === "benchmark" ? undefined : page === "inference" && detail ? (detail === "live" ? "Live monitor" : detail === "flow" ? "Inference flow" : "Saved comparison") : page === "cycle" ? (detail === "workflow" ? "Workflow verification" : detail === "test" ? "Test prompt" : detail === "experiment" ? "Prompt experiment" : detail === "results" ? "Experiment results" : stageFor(detail).title) : page === "regression" && detail?.startsWith("case-") ? "Verify change" : page === "eval" && detail ? "Trace" : fromEval ? "From Eval" : page === "improve" && detail === "from" ? route[2] : detail
   useEffect(() => { document.title = `${breadcrumb ?? pages[page] ?? "Yoomi"} · Yoomi` }, [page, route])
@@ -374,6 +377,7 @@ export function App() {
                       else go(value.page)
                     }} />
                   : page === "cycle" ? <CyclePage key={JSON.stringify([project, detail, route[2], route[3]])} stage={detail === "workflow" || detail === "test" || detail === "experiment" || detail === "results" ? detail : stageFor(detail).id} focus={route[2]} project={project} runs={runs ?? []} research={research} />
+                  : goalExperiment ? <GoalExperimentPage key={project} project={project} />
                   : page === "experiments" ? <ExperimentsPage key={project} project={project} scope={workspaceId(detail) ?? "all"} focus={route[2]} />
                   : page === "training-compare" || page === "training-review" ? <TrainingComparisonPage key={JSON.stringify([project, page, detail, route[2]])} project={project} runs={runs ?? []} candidate={page === "training-compare" ? detail : undefined} baseline={route[2]} reviewId={page === "training-review" ? detail : undefined} />
                   : page === "benchmark" ? <BenchmarkPage key={JSON.stringify([project, detail, route[2]])} project={project}

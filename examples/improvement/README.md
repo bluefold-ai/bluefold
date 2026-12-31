@@ -39,11 +39,38 @@ For a fitted model, run `python -m examples.improvement.custom`. The [request ro
 
 - **Inputs.** Use a unique text ID and JSON-compatible input for every `Case`. Predictors get an input copy. Only the check gets the expected answer. Repeated IDs and identical JSON inputs are rejected within or across splits. Keep equivalent requests, training examples and related groups separate yourself.
 - **Scoring.** The default check uses Python equality. For structured responses, provide a boolean `check(prediction, expected)` and `metrics(predictions)` returning named numbers such as peak calls or p95 latency. The latter receives a tuple in case order. Report each metric on both arms. [Batch jobs](#use-your-own-evaluator) may supply their own measurements directly.
-- **Search.** Each named builder runs at most once. After the initial candidates, an optional `propose(state)` can return a fresh `(name, builder)` pair or `None` to stop. Omit the candidate mapping to plan directly from the baseline. The planner gets a copy of the goal, remaining budget, baseline, current metrics, selected name, failing development IDs and trial history. It never receives validation results. [See an adaptive message delivery example](../../tests/test_experiment.py).
-- **History.** For optional cross-project ordering, pass `history=History("project", "protocol-v1", path, min_projects=2)` from `yoomi.experiment`. Use `history.plan(builders, goal=goal)` to preview the order. Use a new protocol for changes to grading, critical-case policy or method meaning. [How matching works](../transfer/#what-gets-remembered).
+- **Search.** Each named builder runs at most once. After the initial candidates, an optional `propose(state)` can return a fresh `(name, builder)` pair or `None` to end proposals. If a historical recommendation fails, other recommendations wait until local alternatives and proposals run out. Omit the candidate mapping to plan directly from the baseline. The planner gets a copy of the goal, remaining budget, baseline, current metrics, selected name, failing development IDs and trial history. It never receives validation results. [See an adaptive message delivery example](../../tests/test_experiment.py).
+- **History.** For optional cross-project ordering, pass [a project history](#when-to-reuse-experience) to `run`. Use `history.plan(builders, goal=goal)` to preview the order. Use a new protocol for changes to grading, critical-case policy or method meaning. [How matching works](../transfer/#what-gets-remembered).
 - **Validation.** Supply a zero-argument loader for fresh cases. It runs only after a winner qualifies. The same fitted predictor is reused. Without a loader a qualified winner stays at `needs_validation`. See `progress` for remaining failures, missed limits, the gap to the primary target and counts of development rejection reasons. Always check `decision`, even if the gap is zero.
 
 Use trusted, synchronous callbacks with no external side effects. They run in your process. Build independent predictors. Yoomi rejects direct reuse of a callable model instance or its bound methods. Separate closures can still share mutable state or overwrite a checkpoint. Retain any artifacts you need and set time and cost limits in your runner. The trial budget counts candidate evaluations on development. Baseline and validation work are additional.
+
+## When to reuse experience
+
+Run `python -m examples.improvement.applicability` to try [three date parsers](applicability.py) on synthetic imports. The example runs on CPU with a temporary history file.
+
+- **First import.** Two US invoice projects favored a month-first parser. A booking project disagreed but shared only one of three attributes, so it contributed no votes. Yoomi tried the month-first parser first and reached 3/3 on fresh invoices with one development trial.
+- **Changed conditions.** UK invoices still matched two of three attributes. The recommended parser failed to improve locally. Yoomi skipped the second month-first variant and spent the last trial on the untried day-first parser. The final check compared that winner with the baseline on independent cases and found 3/3 correct, up from 1/3.
+
+For your own workload, describe each project with a few comparable text attributes known before evaluation. Use the same private file for participating projects.
+
+```python
+from yoomi.experiment import History
+
+history = History(
+    "ink", "iso-date-v1", "date-history.json",
+    context={"field": "invoice date", "format": "csv", "region": "US"},
+)
+# Pass history=history to run() on both source and target projects.
+```
+
+With `context`, the defaults ask three questions before Yoomi reorders a trial.
+
+- **Are the projects comparable?** The protocol and full goal must match. Similarity counts matching attributes divided by all distinct attribute names across both projects. The default minimum is 60% (`min_similarity`). Records expire after 90 days (`max_age_days`).
+- **Is the track record convincing?** Each method needs decisive development outcomes from at least two other projects (`min_projects`). At least 75% of all matching trials of that method must qualify (`min_agreement`). An improvement short of the target counts toward the denominator but supplies no decisive vote.
+- **Has this already failed here?** A recent failure in the same project and context vetoes a recommendation. If a recommended method fails development or misses the target during the run, `report["fallback"]` records what happened and the new order. Validation stays closed until selection ends.
+
+Compare `report["plan"]["applicability"]` and `report["plan"]["evidence"]` with the actual trials in `report["history"]`. Similarity and agreement describe past observations. They cannot guarantee a gain on new data. Put essential compatibility requirements in the protocol, and keep validation results out of the context. Omitting `context` retains the earlier [protocol and goal matching](../transfer/#what-gets-remembered).
 
 ## Run the cross-workload check
 
@@ -79,6 +106,24 @@ python -m examples.improvement.recordings
 | [Qwen2.5 prefix cache](../inference/prefix-cache/) | Minimize warm time to first token with exact token parity and 100% accuracy | On an Apple M4 Pro, the median fell from 142.135 to 13.008 ms over 72 timings per mode. All 24 replies matched. Cache setup cost 141.918 ms separately. **Needs independent validation.** |
 
 The [training and cache adapters](recordings.py) derive the scores from the recorded cases. The [CLI study](../../docs/cli-assistant-study.md) replays one previously selected search change. These recordings cannot establish a gain on a new workload.
+
+To inspect the same 144 questions in a [desktop source build](../../docs/desktop.md#goal-based-experiments), run `python -m examples.improvement.assistant --desktop > cli-cases.json`. Import the file, leave project history off, set the accuracy target to 100, trial budget to 1 and **Max rise %** for `calls` to 0. The two regressions on validation block the revision even though it solved all 96 development questions.
+
+### Train a new CLI classifier on desktop
+
+Run `python -m examples.improvement.assistant --training > cli-training.json`. In [**Train models**](../../docs/desktop.md#train-models), import the file, leave **Generate candidates** on and choose **Start training** with the import defaults. This fits a new CPU classifier on the [archived study splits](../inference/docs-assistant/model-study/plan.md). It uses 228 training examples, 216 development questions and 96 reserved questions. The baseline is a word classifier trained on the same 228 examples. The original assistant and its stored predictions do not participate.
+
+In this retrospective exercise, raising the vocabulary limit from 512 to 1,024 improved the development total from 155/216 to 159/216. It fixed ten answers but lost six previous passes. A two-trial budget stops here and keeps the baseline. With the default eight trials, Yoomi proposes a repair on trial three.
+
+| Model | Development | Fixes kept | Baseline passes lost | Reserved |
+| --- | ---: | ---: | ---: | ---: |
+| Baseline | 155/216 | — | — | 54/96 |
+| Wider vocabulary | 159/216 | 10 | 6 | Skipped |
+| Disagreement review | 165/216 | 10 | 0 | 58/96 |
+
+On disagreements the reviewer compares the two labels using how often each term appears in training rows for each label, weighted by inverse document frequency. It switches only when the new label has stronger support. This keeps the ten fixes and recovers all six passes. The model stores 512 baseline features, 743 challenger features and 743 evidence entries. Its prediction function uses no case IDs or development answers. On the reserved split the selected model fixed four answers with zero regressions. These results describe this small classifier on archived data. Use new cases for a fresh evaluation.
+
+For your own predictors, return `yoomi.experiment.Repair(name, build, source)` from the proposal callback, where `source` names a rejected trial with fixes and regressions. If you measure models yourself, call `search.consider(name, measurement, repair_of=source)`. The [same per-case requirements](../../docs/api.md#train-models) apply to both. Your builder decides how to repair the model.
 
 To actually refit the CLI Assistant’s lexical classifier on CPU, install the development dependencies and NumPy, then run the following check. It uses saved baseline replies. The candidate fixes all three development misses but trades three old passes for three new ones on 72 reserved questions.
 

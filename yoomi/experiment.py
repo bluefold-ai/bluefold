@@ -2,17 +2,17 @@
 
 import json
 from collections import Counter
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from copy import deepcopy
 from dataclasses import dataclass, replace
 from inspect import isroutine
 from operator import eq
 from pathlib import Path
-from types import ModuleType
+from types import MappingProxyType, ModuleType
 
 from bluefold.engine import Problem
 
-from . import transfer
+from . import applicability, transfer
 from .improvement import Goal, Measurement, Search
 
 _DEFAULT = Goal()
@@ -38,13 +38,35 @@ class Case:
 
 
 @dataclass(frozen=True)
+class Repair:
+    """Build a fresh model to recover regressions and keep a rejected trial's fixes."""
+
+    name: str
+    build: Callable[[], Callable]
+    source: str
+
+
+@dataclass(frozen=True)
 class History:
-    """Opt into local method ordering within a versioned evaluation protocol."""
+    """Opt into development history for a versioned evaluation protocol.
+
+    Pass comparable context labels on every project for similarity, support,
+    age and conflict checks. Without labels, only legacy v2 ordering is used.
+    """
 
     project: str
     protocol: str
     memory: str | Path
-    min_projects: int = 1
+    min_projects: int | None = None
+    context: Mapping[str, str] | None = None
+    min_similarity: float = applicability.MIN_SIMILARITY
+    min_agreement: float = applicability.MIN_AGREEMENT
+    max_age_days: int = applicability.MAX_AGE_DAYS
+
+    def __post_init__(self):
+        if self.context is not None:
+            applicability.attributes(self.context)
+            object.__setattr__(self, "context", MappingProxyType(dict(self.context)))
 
     def plan(self, methods, *, goal=_DEFAULT):
         """Preview the order for run() without building candidates or writing files."""
@@ -55,6 +77,10 @@ class History:
             protocol=self.protocol,
             memory=self.memory,
             min_projects=self.min_projects,
+            context=self.context,
+            min_similarity=self.min_similarity,
+            min_agreement=self.min_agreement,
+            max_age_days=self.max_age_days,
         )
 
 
@@ -147,22 +173,33 @@ def run(
     metrics=None,
     propose=None,
     history: History | None = None,
+    on_trial=None,
+    expected_plan=None,
 ):
     """Compare a predictor with zero-argument builders of new predictors.
 
     Each predictor receives only a copy of a case input. check(prediction,
     expected) returns a bool. metrics(predictions) returns named numbers.
-    After the initial list, propose(feedback) may return (name, builder) or None.
+    After the initial list, propose(feedback) may return (name, builder),
+    Repair(name, builder, source), or None. A repair spends one trial and
+    must keep the source's fixes and recover all baseline passes.
+    When local evidence contradicts history, remaining recommendations wait
+    until other builders and fresh proposals have had a chance.
+    on_trial receives a snapshot of each development decision after selection,
+    so a runner can update progress and release superseded models.
+    Supply the reviewed history.plan(...) as expected_plan to stop if the
+    available evidence has changed before the experiment starts.
     Only a qualifying winner opens validation(), using the original fitted
     predictor. The returned report contains no predictors or raw predictions.
     """
     if not isinstance(goal, Goal) or type(budget) is not int or budget < 1:
         raise Problem("Supply a Goal and a positive integer trial budget.")
     if not (callable(baseline) and callable(check)) or any(
-        f is not None and not callable(f) for f in (metrics, validation, propose)
+        f is not None and not callable(f)
+        for f in (metrics, validation, propose, on_trial)
     ):
         raise Problem(
-            "Supply callable predictors, checks, metrics, planners and validation loaders."
+            "Supply callable predictors, checks, metrics, planners, observers and validation loaders."
         )
     if candidates is None:
         candidates = {}
@@ -180,6 +217,10 @@ def run(
         if not isinstance(history, History):
             raise Problem("Use History to opt into local project history.")
         order = history.plan(builders, goal=goal)
+    if expected_plan is not None and expected_plan != order:
+        raise Problem(
+            "The trial plan changed. Review it again before running.", "changed"
+        )
 
     goal = _guarded(goal)
     ids, inputs = set(), set()
@@ -188,23 +229,34 @@ def run(
     search = Search(reference, goal=goal, budget=budget)
     current = reference
     winner = None
-    pending = iter(order["transfer"] if order else builders)
+    schedule = applicability.Schedule(
+        order or dict(cold=builders, transfer=builders), goal
+    )
     while not search.stop:
-        name = next(pending, None)
-        if name is None:
-            proposal = propose(search.feedback()) if propose is not None else None
+        repair_of = None
+        name = schedule.next(allow_deferred=propose is None)
+        if name is None and propose is not None:
+            proposal = propose(search.feedback())
             if proposal is None:
-                break
+                propose = None
+                continue
+            if isinstance(proposal, Repair):
+                # Reject an invalid source before invoking an expensive builder.
+                search._repair_source(proposal.source)
+                repair_of = proposal.source
+                proposal = (proposal.name, proposal.build)
             if (
                 not isinstance(proposal, tuple)
                 or len(proposal) != 2
                 or not callable(proposal[1])
             ):
-                raise Problem("Propose a (name, builder) pair or return None.")
+                raise Problem("Propose a (name, builder) pair, a Repair or None.")
             name, build = proposal
             search._allow(name)
-            if name != name.strip():
-                raise Problem("Use method names without surrounding whitespace.")
+            if name in builders or name != name.strip():
+                raise Problem("Use a new method name without surrounding whitespace.")
+        elif name is None:
+            break
         else:
             build = builders[name]
         predict = build()
@@ -215,14 +267,22 @@ def run(
             raise Problem("Build an independent model for each candidate.")
         del owner
         measured = _measure(predict, cases, check, metrics)
-        if search.consider(name, measured)["accepted"]:
+        trial = search.consider(name, measured, repair_of=repair_of)
+        schedule.observe(trial)
+        if trial["accepted"]:
             winner, current = predict, measured
+        if on_trial is not None:
+            on_trial(trial)
         del predict
 
     verification = None
 
     def validate(_name):
         nonlocal verification
+        if validation is None or winner is None:
+            raise Problem(
+                "Validation requires a selected predictor and independent cases."
+            )
         held_out = _cases(validation(), ids, inputs)
         before = _measure(baseline, held_out, check, metrics)
         verified = _measure(winner, held_out, check, metrics)
@@ -240,10 +300,13 @@ def run(
     )
     if history is not None:
         report["plan"] = order
+        if schedule.fallback:
+            report["fallback"] = schedule.fallback
         return transfer._remember(
             report,
             project=history.project,
             protocol=history.protocol,
             memory=history.memory,
+            context=history.context,
         )
     return report

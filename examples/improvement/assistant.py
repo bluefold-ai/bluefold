@@ -1,5 +1,6 @@
 """Replay the recorded CLI Assistant search change without running a model."""
 
+import argparse
 import json
 from pathlib import Path
 
@@ -53,7 +54,82 @@ def _summary(label, before, result):
     )
 
 
+def desktop_cases():
+    """Translate the public study to the desktop's recorded prediction format."""
+    study = json.loads(DATA.read_text(encoding="utf-8"))
+
+    def case(row):
+        def reading(version):
+            return dict(response=row[version], calls=int(row[version + "Call"]))
+
+        return dict(
+            id=row["id"],
+            input=row["prompt"],
+            expected=row["expected"],
+            baseline=reading("before"),
+            candidates={"revised-search": reading("after")},
+        )
+
+    return dict(
+        protocol="cli-command-exact-v1",
+        context={"task": "command routing", "language": "en"},
+        methods=["revised-search"],
+        metrics={"calls": "sum"},
+        development=[case(row) for row in study["known"]],
+        validation=[case(row) for row in study["fresh"]],
+    )
+
+
+def training_cases():
+    """Use the original study splits to train new text classifiers on CPU."""
+    root = Path(__file__).resolve().parents[1] / "inference/docs-assistant/model-study"
+
+    def read(name):
+        return json.loads((root / f"{name}.json").read_text(encoding="utf-8"))
+
+    def pairs(name):
+        return [
+            dict(id=f"{name}-{i}", input=text, expected=label)
+            for i, (text, label) in enumerate(read(name), 1)
+        ]
+
+    return dict(
+        protocol="cli-classifier-v1",
+        context={"task": "command routing", "language": "en"},
+        baseline={"unit": "word", "ngram": 1, "maxFeatures": 512},
+        candidates=[
+            dict(
+                name="word-2-512",
+                config={"unit": "word", "ngram": 2, "maxFeatures": 512},
+            )
+        ],
+        metrics={"features": "max"},
+        training=pairs("practice"),
+        development=[
+            dict(id=r["id"], input=r["prompt"], expected=r["expected"])
+            for r in read("development")
+        ],
+        validation=pairs("independent"),
+    )
+
+
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    modes = parser.add_mutually_exclusive_group()
+    modes.add_argument(
+        "--desktop", action="store_true", help="Print importable JSON cases."
+    )
+    modes.add_argument(
+        "--training",
+        action="store_true",
+        help="Print the training, development and validation splits for Train models.",
+    )
+    args = parser.parse_args()
+    if args.desktop or args.training:
+        print(
+            json.dumps(training_cases() if args.training else desktop_cases(), indent=2)
+        )
+        return
     report = assistant()
     _summary("Development", report["baseline"], report["history"][0])
     if fresh := report.get("validation"):
