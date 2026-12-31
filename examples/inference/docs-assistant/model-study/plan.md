@@ -1,0 +1,11 @@
+# CLI Assistant model trial
+
+Freeze the datasets before training. Use only local models. No network planner or changes to the product default.
+
+* development.json is the 216-row queue from the previous run. The incumbent is the "after" column (190 correct, 27 model calls, first 26 failed). These are development results, including prior prompt and route tuning.
+* practice.json contains 228 synthetic training examples written from the CLI reference alone, six per command. Keep the 216 out of LoRA training.
+* independent.json is a separately authored, sealed set of 96 fresh phrasings for the same 24 evaluated commands. Its author could check the previous questions for duplicates. No training, selection, or changes to the scoring rules based on this set. SHA-256 a9f501e0c899e0484729344a4aac39720a09990a3af115a24e6d506e4b8d74a1.
+
+Compare the old router with a revised Qwen2.5 prompt, one and three passes of SmolLM2 LoRA (57 and 171 optimizer steps), and learned command heads on local SmolLM2, Qwen2.5 and Qwen3 reranker representations. Each challenger sees all 216 questions. For heads use six stratified folds (seed 42), excluding the predicted fold from fitting. Include the synthetic examples in every training fold. Search two input formats, mean and/or last token pooling, ridge penalties 0.01, 0.1 and 1, optional equal averaging, and confidence cutoffs from 0 to 0.50 by 0.05 on the top two score gap. Defer to the incumbent below the cutoff. No question IDs, reference answers or stored response lookups in the model input.
+
+Require complete, uncapped comparisons. For the next model choose highest development accuracy among challengers that improve the total with no regressions. Break ties by fewer model calls then stable name. If none clears that bar, test the highest accuracy challenger with fewest regressions as an experiment only. Refit the selected head on all available development and synthetic examples, then freeze before opening independent.json. Report resubstitution on 216 separately. Compare to the unchanged incumbent on all 96 fresh questions just once. Require improved total and zero regressions on both development and fresh data to recommend promotion. Count every encoder and each generative fallback as a model call.
