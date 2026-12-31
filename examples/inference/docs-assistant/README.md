@@ -10,6 +10,8 @@
 
 [Training small experts](expert-loop/) identified 24 confusing command pairs. On the next 120 requests, experts reviewed four and changed two. One fix and one regression left the score tied with plain retraining at 113/120.
 
+[Focusing on repeated mistakes](gap-loop/) trained nine experts with 36 additional examples. All four models scored 120/120 on new requests. On a separate 108-question challenge, experts lost two correct answers compared with the text refit. Yoomi kept the previous model.
+
 A developer asks how to export metrics to TensorBoard. Yoomi's command for this is `curves`. Our small language model suggested `log` in both trials. The cached version returned its first token sooner, and the same mistake survived.
 
 We used [Qwen2.5-0.5B-Instruct 4-bit](https://huggingface.co/mlx-community/Qwen2.5-0.5B-Instruct-4bit/tree/a5339a4131f135d0fdc6a5c8b5bbed2753bbe0f3) on one Apple M4 Pro to answer [12 questions](questions.json) about the [actual Yoomi CLI](help.txt). The model chose a single subcommand. The benchmark never executed a generated command.

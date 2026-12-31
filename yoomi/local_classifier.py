@@ -7,7 +7,7 @@ from statistics import fmean
 from time import perf_counter_ns
 
 from bluefold import home_stream, traces
-from bluefold.auto_improve import diagnose, guard
+from bluefold.auto_improve import diagnose, guard, key
 from bluefold.engine import Problem
 
 from . import classifier_architecture as arch
@@ -17,11 +17,14 @@ from . import research_program as programs
 from .generalization import contrasts, cross_validate
 from .research_planner import plan
 
-EXPERT_STRATEGIES = {
-    arch.TEXT: arch.DESKTOP[arch.TEXT],
-    "Word experts": (*arch.DESKTOP[arch.TEXT], "expert_words"),
-    "Fragment experts": (*arch.DESKTOP[arch.TEXT], "expert_fragments"),
-}
+
+def _expert_strategies(gaps):
+    prefix = "gap" if gaps else "expert"
+    return {
+        arch.TEXT: arch.DESKTOP[arch.TEXT],
+        "Word experts": (*arch.DESKTOP[arch.TEXT], f"{prefix}_words"),
+        "Fragment experts": (*arch.DESKTOP[arch.TEXT], f"{prefix}_fragments"),
+    }
 
 
 def _features(q, kind):
@@ -147,7 +150,7 @@ def _research(previous, max_ms):
     )
 
 
-def _expert_summary(names, correct, routes, rows, pairs, chosen):
+def _expert_summary(names, correct, routes, rows, pairs, chosen, gaps):
     comparisons = []
     for name in names:
         events = routes.get(name, {})
@@ -162,12 +165,26 @@ def _expert_summary(names, correct, routes, rows, pairs, chosen):
                 experts=len(pairs) if name in routes else 0,
             )
         )
-    return dict(
+    summary = dict(
         control=arch.TEXT,
         comparisons=comparisons,
         pairs=pairs,
         selected=chosen if chosen in routes else None,
     )
+    if gaps:
+        # Keep generated prompts and their source records out of exported reports.
+        summary["pairs"] = [
+            dict(
+                labels=p["labels"],
+                mistakes=p["mistakes"],
+                support=p["support"],
+                directions=p["directions"],
+                generated=len(p["examples"]),
+            )
+            for p in pairs
+        ]
+        summary["generated"] = sum(p["generated"] for p in summary["pairs"])
+    return summary
 
 
 def _expert_validation(model, fresh, check):
@@ -199,6 +216,7 @@ def train(
     paired=False,
     architectures=False,
     experts=False,
+    gaps=False,
 ):
     if (
         type(research) is not bool
@@ -212,14 +230,13 @@ def train(
         raise Problem(
             "Choose 1–8 strategies, a positive accuracy up to 100% and a latency limit up to 60,000 ms."
         )
+    if type(gaps) is not bool or (gaps and experts is not True):
+        raise Problem("Enable pair experts to fill expert gaps.")
+    methods = _expert_strategies(gaps) if experts is True else arch.DESKTOP
     if type(experts) is not bool or (
         experts
         and (
-            paired
-            or architectures
-            or research
-            or share_memory
-            or trials < len(EXPERT_STRATEGIES)
+            paired or architectures or research or share_memory or trials < len(methods)
         )
     ):
         raise Problem(
@@ -266,21 +283,30 @@ def train(
     controls = {}
     routes = {}
     if architectures or experts:
-        methods = EXPERT_STRATEGIES if experts else arch.DESKTOP
         controls = {name: arch.TEXT for name in methods if name != arch.TEXT}
         routes = {name: {} for name in controls if experts or name == arch.CASCADE}
     if experts:
         home_stream.progress("Finding label pairs from training folds")
         by_prompt = {r["prompt"]: r for r in rows}
         plans = {}
+        discover = programs.discover_gaps if gaps else programs.discover_experts
+        if gaps:
+            reserved = {key(q) for q in by_prompt} | {
+                key(r["prompt"]) for r in fresh.values()
+            }
 
         def expert_plan(data):
             split = tuple(data)
             if split not in plans:
                 training = [by_prompt[q] for q, _ in split]
-                plans[split] = programs.discover_experts(
-                    training, group, arch.DESKTOP[arch.TEXT]
-                )
+                plan = discover(training, group, arch.DESKTOP[arch.TEXT])
+                if gaps and any(
+                    key(item["prompt"]) in reserved
+                    for p in plan
+                    for item in p["examples"]
+                ):
+                    raise Problem("Generated expert examples overlap recorded inputs.")
+                plans[split] = plan
             return plans[split]
 
     if paired:
@@ -409,7 +435,7 @@ def train(
             chosen, model, development = name, candidate, score
     if experts:
         details["expertStudy"] = _expert_summary(
-            names, correct, routes, rows, expert_plan(pairs), chosen
+            names, correct, routes, rows, expert_plan(pairs), chosen, gaps
         )
     if architectures:
         details["architectureStudy"] = dict(

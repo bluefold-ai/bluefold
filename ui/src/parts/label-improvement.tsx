@@ -65,7 +65,8 @@ type ArchitectureStudy = {
 type ExpertStudy = {
   control: string
   comparisons: { name: string; correct: number; routed: number | null; fixed: number; lost: number; experts: number }[]
-  pairs: { labels: string[]; mistakes: number; support: number[] }[]
+  pairs: { labels: string[]; mistakes: number; support: number[]; generated?: number; directions?: number[] }[]
+  generated?: number
   selected: string | null
   validation?: { plain: number; candidate: number; total: number; regressed: string[]; routed: number; fixed: number }
 }
@@ -228,10 +229,11 @@ function ArchitectureSummary({ study, total }: { study: ArchitectureStudy; total
 }
 
 function ExpertSummary({ study, total }: { study: ExpertStudy; total: number }) {
-  const { control, comparisons, pairs, selected, validation } = study
+  const { control, comparisons, pairs, selected, validation, generated } = study
   return <div className="grid min-w-0 gap-1 rounded-md bg-muted p-2 text-xs tabular-nums">
     <h4 className="font-medium">Pair experts</h4>
-    <p className="text-muted-foreground">{total} held-out cases across four folds. Fixes and lost passes are relative to the control.</p>
+    {generated !== undefined && <p>Fill expert gaps · {generated} generated examples in the final fit</p>}
+    <p className="text-muted-foreground">{total} held-out cases across four folds. Fixes and lost passes are relative to the text refit.</p>
     <table className="w-full">
       <caption className="sr-only">Cross-validation scores with pair experts</caption>
       <thead><tr>
@@ -251,19 +253,22 @@ function ExpertSummary({ study, total }: { study: ExpertStudy; total: number }) 
       </tr>)}</tbody>
     </table>
     {validation && <>
-      <p>Validation · <span className="whitespace-nowrap">Control {validation.plain}/{validation.total}</span> · <span className="whitespace-nowrap">Candidate {validation.candidate}/{validation.total}</span></p>
+      <p>Validation · <span className="whitespace-nowrap">Text refit {validation.plain}/{validation.total}</span> · <span className="whitespace-nowrap">Candidate {validation.candidate}/{validation.total}</span></p>
       <p>{validation.routed} reviewed · {validation.fixed} fixed · {validation.regressed.length} lost</p>
       {validation.regressed.length > 0 && <p className="text-warning">Lost control passes · {validation.regressed.join(", ")}</p>}
     </>}
     {pairs.length > 0 ? <details>
       <summary className="w-fit cursor-pointer rounded-sm focus-ring">Training label pairs · {pairs.length} in final fit</summary>
       <ul className="mt-1 max-h-44 divide-y divide-border overflow-auto">
-        {pairs.map(({ labels, support, mistakes }) => <li key={JSON.stringify(labels)} className="flex flex-wrap items-baseline justify-between gap-x-2 py-1.5">
+        {pairs.map(({ labels, support, mistakes, generated, directions }) => <li key={JSON.stringify(labels)} className="flex flex-wrap items-baseline justify-between gap-x-2 py-1.5">
           <span>{labels.map((label, i) => <span key={label}>{i > 0 && " ↔ "}<code>{label}</code> ({support[i]})</span>)}</span>
-          <span className="text-muted-foreground">{mistakes} {mistakes === 1 ? "mistake" : "mistakes"}</span>
+          <span className="text-muted-foreground">
+            {mistakes} {mistakes === 1 ? "mistake" : "mistakes"}{directions?.every(n => n > 0) && " in both directions"}
+            {generated !== undefined && <> · {generated} generated</>}
+          </span>
         </li>)}
       </ul>
-      <p className="text-muted-foreground">Counts show examples per label in the final fit. Each fold discovers its own pairs.</p>
+      <p className="text-muted-foreground">Counts in parentheses show recorded examples per label. Each fold discovers its own pairs.</p>
     </details> : <p className="text-muted-foreground">No label pair qualified for an expert.</p>}
   </div>
 }
@@ -279,6 +284,7 @@ function TrainingReport({ report }: { report: Training }) {
     {report.bottleneck && <BottleneckSummary finding={report.bottleneck} />}
     {report.memory && <MemorySummary memory={report.memory} />}
     {report.research && <ResearchEvidence research={report.research} />}
+    {report.expertStudy && report.development && <h4 className="font-medium">Compared with recorded answers</h4>}
     {[report.development, report.validation].map((s, i) => s && <div key={i}>
       <p>{i ? "Validation" : "Development"} · {s.before} → {s.correct} of {s.total} correct · {s.fixed.length} fixed · {s.regressed.length} regressed</p>
       <p className="text-xs text-muted-foreground">Mean {s.meanMs.toFixed(4)} ms · P95 {s.p95Ms.toFixed(4)} ms</p>
@@ -321,9 +327,11 @@ export function LabelImprovement({ project, initial, versions, close }: {
   const [trials, setTrials] = useState("8")
   const [result, setResult] = useState<Result>()
   const [training, setTraining] = useState<Training>()
-  const [variant, setVariant] = useState<"plain" | typeof trainingVariants[number]["id"]>("plain")
+  const [variant, setVariant] = useState<"plain" | "gaps" | typeof trainingVariants[number]["id"]>("plain")
   const paired = variant === "paired"
-  const fixedBudget = variant === "architectures" || variant === "experts"
+  const gaps = variant === "gaps"
+  const experts = variant === "experts" || gaps
+  const fixedBudget = variant === "architectures" || experts
   const [shareMemory, setShareMemory] = useState(false)
   const [mode, setMode] = useState("train")
   const [speed, setSpeed] = useState("1")
@@ -342,7 +350,8 @@ export function LabelImprovement({ project, initial, versions, close }: {
       project, baseline, validation, goal: +goal, trials: fixedBudget ? 3 : +trials, max_ms: +speed, stamp: data?.stamp,
       ...(!prior && paired && { paired: true }),
       ...(!prior && variant === "architectures" && { architectures: true }),
-      ...(!prior && variant === "experts" && { experts: true }),
+      ...(!prior && experts && { experts: true }),
+      ...(!prior && gaps && { gaps: true }),
     }
     let previous
     if (prior) {
@@ -394,7 +403,7 @@ export function LabelImprovement({ project, initial, versions, close }: {
       </div>}
       {train && <div className="grid gap-2" role="group" aria-label="Optional training comparisons">
         {trainingVariants.map(({ id, title, hint }) => <Field key={id} orientation="horizontal">
-          <Switch id={`auto-${id}`} size="sm" aria-describedby={`auto-${id}-hint`} checked={variant === id} disabled={act.going} onCheckedChange={enabled => {
+          <Switch id={`auto-${id}`} size="sm" aria-describedby={`auto-${id}-hint`} checked={id === "experts" ? experts : variant === id} disabled={act.going} onCheckedChange={enabled => {
             reset()
             setVariant(enabled ? id : "plain")
             if (enabled && id !== "paired" && (!validBudget || invalidPairBudget)) setTrials("8")
@@ -404,6 +413,16 @@ export function LabelImprovement({ project, initial, versions, close }: {
             <FieldDescription id={`auto-${id}-hint`}>{hint}</FieldDescription>
           </FieldContent>
         </Field>)}
+        {experts && <Field orientation="horizontal" className="pl-6">
+          <Switch id="auto-gaps" size="sm" aria-describedby="auto-gaps-hint" checked={gaps} disabled={act.going} onCheckedChange={enabled => {
+            reset()
+            setVariant(enabled ? "gaps" : "experts")
+          }} />
+          <FieldContent>
+            <FieldLabel htmlFor="auto-gaps">Fill expert gaps</FieldLabel>
+            <FieldDescription id="auto-gaps-hint">Focus on repeated mistakes. Generate balanced examples from each training fold for the affected experts only.</FieldDescription>
+          </FieldContent>
+        </Field>}
       </div>}
       {train && !validation && !act.going && <p className="text-sm">Use distinct IDs and prompts for validation. <a className="underline" href={at("baseline", "improve")}>Import another version</a></p>}
       <ProblemNote problem={diagnosis.problem} />

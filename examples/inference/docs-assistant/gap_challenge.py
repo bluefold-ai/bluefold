@@ -9,6 +9,7 @@ import gap_loop as study
 
 from bluefold.auto_improve import key
 from bluefold.engine.files import digest, write_json
+from yoomi import pair_experts
 from yoomi.auto_improve import _measure
 from yoomi.research_program import compile_model
 
@@ -55,11 +56,51 @@ def load_challenge(selection, inputs):
         *batches.values(),
     ):
         seen.update(key(q) for q, _ in data)
-    for plan in plans.values():
-        seen.update(key(q) for q, _ in p9.new_examples(plan))
+    for data, plan in plans.items():
+        # A supplement used by another fold need not exist in this training split.
+        generated = {key(q) for q, _ in p9.new_examples(plan)}
+        if not generated.isdisjoint(key(q) for q, _ in batches[data]):
+            raise ValueError("An expert repeated a primary example in its own split.")
+        seen.update(generated)
     questions = p9.p6.p5.checked(study.DATA / "challenge.json", CHALLENGE)
     check_questions(questions, splits[-1]["experts"], seen)
     return questions
+
+
+def explain_vote(model, case, prompt, answer):
+    """Audit a routed decision after timing. Positive evidence favors the runner-up."""
+    pair = [case["first"], case["second"]]
+    expert = next(e for e in model["experts"] if e["labels"] == sorted(pair))
+    fragments, _ = pair_experts.METHODS[model["ops"][-1]]
+    sign = 1 if expert["labels"][0] == pair[1] else -1
+    table = expert["weights"]
+    evidence = {
+        term: sign * table[term]
+        for term in pair_experts._features(prompt, fragments)
+        if term in table
+    }
+    net = sum(evidence.values())
+    total = sum(abs(w) for w in evidence.values())
+    predicted = pair[1] if total and 4 * net >= total else pair[0]
+    if predicted != answer:
+        raise ValueError("The vote audit disagrees with the frozen expert.")
+    largest = sorted(evidence, key=lambda t: (-abs(evidence[t]), t))[:5]
+    return dict(net=net, total=total, strongest={t: evidence[t] for t in largest})
+
+
+def audit_votes(result, questions, candidate, control):
+    votes = {}
+    for case in result["cases"]:
+        if not case["routed"]:
+            continue
+        index = int(case["id"].split("-")[1]) - 1
+        votes[case["id"]] = {
+            arm: explain_vote(
+                model, case, questions[index]["prompt"], result["answers"][arm][index]
+            )
+            for arm, model in (("after", candidate), ("unaugmented", control))
+        }
+    return votes
 
 
 def run():
@@ -97,6 +138,7 @@ def run():
     )
     audit = p9.expert_audit(candidate, items, report, "HARD")
     report.update(cases=audit["cases"], routedTiming=audit["routedTiming"])
+    report["votes"] = audit_votes(report, questions, candidate, control)
     hits = {
         role: {
             f"HARD-{i:03}"

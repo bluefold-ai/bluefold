@@ -58,6 +58,16 @@ At prediction time the leading score must be positive, and the gap to second pla
 
 See the [CLI Assistant experiment](../examples/inference/docs-assistant/expert-loop/) for additional routing limits, a ridge text classifier and timings on reviewed cases.
 
+### Fill expert gaps
+
+Enable **Fill expert gaps** under **Train pair experts** to focus the same three strategies on repeated close calls. Within each training split Yoomi scores unseen groups in four inner folds, or three when only three groups are available. It requires a positive leading score and a correct runner-up within 50% of that score at least twice per pair. Pairs confused in both directions rank first. The final prediction threshold remains 25%.
+
+For each selected pair, Yoomi can generate up to two examples per label. It reuses the action in a correctly classified training request, prefers terms from errors for the same label and puts both actions in a common request frame. Each generated pair trains only its own expert. No generated example enters the primary classifier. If suitable wording is missing, that expert keeps its original examples. A match with a validation or held-out prompt stops the experiment.
+
+The report shows the number of generated examples for the final fit and for each pair. Its `directions` array counts first-label predictions that should have been the second, then the reverse. Raw generated requests are omitted. A zero count means no examples were added. A two-label averaged perceptron has opposite scores, so it cannot produce a qualifying close call. In that case the text control can still qualify.
+
+The [CLI Assistant study](../examples/inference/docs-assistant/gap-loop/) also compares each specialist with the same specialist trained without new examples, then checks the selected model on a separate set of confusing requests.
+
 ## Bottleneck analysis
 
 When initial training is blocked or no strategy qualifies, open **Compare training data and features**. Yoomi runs four additional diagnostic fits per development fold. It splits each training fold into complementary halves by label, then compares a word classifier on each half and the full fold. A fourth fit adds character trigrams and word pairs to the full fold. All four predict the same held-out cases. Independent validation prompts and labels stay outside these probes.

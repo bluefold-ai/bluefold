@@ -1059,10 +1059,12 @@ def import_agent_run(project, version, answers):
 
 
 @call
-def train_agent_classifier(project, baseline, validation, goal=100, trials=8, max_ms=1, stamp=None, research=False, previous=None, share_memory=False, paired=False, architectures=False, experts=False):
+def train_agent_classifier(project, baseline, validation, goal=100, trials=8, max_ms=1, stamp=None, research=False, previous=None, share_memory=False, paired=False, architectures=False, experts=False, gaps=False):
     """Train and benchmark local label classifiers on independent recorded inputs."""
     from yoomi.local_classifier import train
 
+    if type(gaps) is not bool or (gaps and experts is not True):
+        raise Problem("Enable pair experts to fill expert gaps.")
     if type(experts) is not bool or (experts and (research is not False or paired is not False or architectures is not False)):
         raise Problem("Train pair experts separately during initial training.")
     if type(architectures) is not bool or (architectures and (research is not False or paired is not False)):
@@ -1076,7 +1078,7 @@ def train_agent_classifier(project, baseline, validation, goal=100, trials=8, ma
 
         with session(project):
             return train(project, baseline, validation, goal, trials, max_ms, stamp, research=True, previous=previous, share_memory=share_memory)
-    return train(project, baseline, validation, goal, trials, max_ms, stamp, research=research, previous=previous, paired=paired, architectures=architectures, experts=experts)
+    return train(project, baseline, validation, goal, trials, max_ms, stamp, research=research, previous=previous, paired=paired, architectures=architectures, experts=experts, gaps=gaps)
 
 
 @call
