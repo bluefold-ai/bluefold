@@ -1,5 +1,19 @@
 # Changes
 
+## 0.2.12
+
+**Open [Regression → Auto improve](docs/desktop-classifier.md) to test fixes for agents that answer with short labels.** Yoomi runs the tests locally and leaves your agent unchanged.
+
+- **Compare changes in Python.** Use [one optimizer](https://github.com/yoomi-labs/yoomi/tree/v0.2.12/examples/improvement) for agent, post-training and inference trials. Set a goal, protect passing cases and check the winner once on separate data.
+- **Diagnose errors.** Group failures and replay correction rules on recorded answers in the desktop app or with `yoomi auto-improve`.
+- **Train a classifier.** Compare models and train specialists for labels your agent often confuses. Check accuracy, lost passes and prediction time on a separate set of requests.
+- **Investigate a blocked result.** Test whether more examples or different text features help. [Strategy history](docs/experiment-memory.md#classifier-research) shows which methods Yoomi has already tried.
+- **Review the [CLI Assistant study](https://github.com/yoomi-labs/yoomi/tree/v0.2.12/examples/inference/docs-assistant/scope-loop).** Teaching specialists what to leave unchanged raised their score from 78 to 81 on 108 targeted questions. Across the general and targeted tests, the candidate missed five questions the previous model got right, so Yoomi blocked the change.
+
+On Yoomi 0.2.6 or later, open **Settings → Updates**. On 0.2.5 or Bluefold, quit the app and [install Yoomi manually once](docs/desktop.md#updating-yoomi). Keep your project folders.
+
+The macOS app is ad hoc signed and has no Apple notarization. The Windows installer is unsigned.
+
 ## 0.2.11
 
 **Work on multiple questions in Ask Yoomi and track which fixes survive the next experiment.**

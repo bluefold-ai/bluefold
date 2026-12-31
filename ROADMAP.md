@@ -1,12 +1,18 @@
 # Yoomi community roadmap
 
-We want engineers to be able to fine-tune a model, see where GPU time goes and decide which configuration to serve. Our first priority is to make each step reproducible on hardware you control, with or without an AI assistant.
+We want engineers to be able to optimize agents, fine-tune models and improve inference on their own workloads. Across all three, the same questions matter. What changed from the baseline? Which cases got worse? Does the gain hold on fresh inputs within the budget?
 
 [Pick a first contribution](CONTRIBUTING.md#pick-a-first-contribution) · [Offer a review](MAINTAINERS.md#areas) · [Propose an experiment](https://github.com/yoomi-labs/yoomi/issues/new?template=experiment.yml)
 
 ## Now
 
-These four questions guide our current work. Each has a starting point that needs no GPU or account.
+You can start each of these reviews without a GPU or an account. [Replay the three optimization decisions](examples/improvement/) and use the same Python interface to test a change in your own project.
+
+### Agents · Did a targeted fix help on everyday requests?
+
+In the [CLI Assistant study](examples/inference/docs-assistant/scope-loop/), we trained a classifier to distinguish a requested action from one the user wanted to avoid. Adding that training raised the score from **78/108 to 81/108** on targeted questions. Both versions scored **114/120** on general questions. Yoomi blocked the change.
+
+Inspect the three fixes. All involve the word “without”. Can you write a pair of requests that swap the two actions and express the same distinction another way? [Try Auto improve](docs/desktop-classifier.md) in the source build with your own short-label examples.
 
 ### Post-training · Which run should we keep?
 
@@ -29,6 +35,12 @@ Help us keep server timings, GPU observations and kernel measurements separate. 
 [Audit the bundled training and test splits](examples/template-overlap/). Every test question uses a familiar sentence pattern. Write a new version of one question, keep its label and describe how to keep that wording out of training. What should a [saved experiment](docs/desktop.md#experiments) show so a reviewer can tell the two tests apart?
 
 ## Next
+
+### Which strategies transfer to other workloads?
+
+The CLI Assistant is one worked example. We want to test whether a routing change helps a support agent, whether extra training helps on a different ticket dataset and when a prompt cache pays off under a different traffic mix.
+
+For each experiment, set a budget and reserve fresh inputs before tuning. Compare the selected change with the baseline on both common requests and targeted failures. Report fixes, regressions and latency separately for each workload, including trials where nothing improved.
 
 ### Can a smaller model replace an existing deployment?
 

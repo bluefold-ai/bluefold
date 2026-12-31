@@ -2,40 +2,45 @@
   <a href="https://yoomi-labs.github.io/yoomi/"><img src="docs/brand/readme.png" width="100%" alt="Yoomi — Your own AI research team."></a>
 </h1>
 
-<p align="center">Yoomi is an open-source agent that fine-tunes models, benchmarks inference and checks AI agents for regressions.</p>
-<p align="center">Set a goal and a budget. Yoomi runs the trials and shows you which answers got better and which got worse.</p>
+<p align="center">Yoomi is an open-source agent for improving AI agents, fine-tuning models and optimizing inference.</p>
+<p align="center">Set a goal and a budget. Compare each trial with your baseline and see what got faster, what improved and what broke.</p>
 
 <p align="center">
   <strong><a href="#download-the-desktop-app">Download</a></strong>
-   ·  <a href="https://yoomi-labs.github.io/yoomi/cli-assistant/">Inspect 144 answers</a>
+   ·  <a href="examples/improvement/">Try the optimizer</a>
    ·  <a href="https://yoomi-labs.github.io/yoomi/#inside">Product tour</a>
    ·  <a href="docs/desktop.md">Docs</a>
    ·  <a href="CONTRIBUTING.md">Contribute</a>
 </p>
 
-## Our CLI assistant scored 96/96. Why didn’t we ship it?
+<a name="two-experiments-you-can-reproduce"></a>
+<a name="what-the-score-missed"></a>
 
-We wanted to fix 12 wrong commands without calling the model more often. Codex proposed new search terms. Yoomi tested 13 combinations against the same 96 questions, then checked the winner on 48 questions we’d set aside.
+## What would you change?
+
+| Experiment | What improved | What Yoomi caught |
+| --- | --- | --- |
+| [Change an agent’s search terms](https://yoomi-labs.github.io/yoomi/cli-assistant/) | Our CLI Assistant went from 84/96 to **96/96** on known questions. | On 48 new questions it fixed 7 answers and [broke 2](https://yoomi-labs.github.io/yoomi/cli-assistant/?case=BLIND-10#cases). We kept the original search. |
+| [Fine-tune a ticket router](examples/post-training/banking77/) | SmolLM2 scored **62/80 → 64/80** when we doubled training from 12 to 24 steps. | All [7 new errors](https://yoomi-labs.github.io/yoomi/#routing) sent transfer cancellations to the refund queue. |
+| [Reuse a prompt cache](examples/inference/prefix-cache/) | Qwen2.5’s median time to first token fell from 142.135 to **13.008 ms** on an Apple M4 Pro. | All 24 replies matched. Building the cache took 141.918 ms. We still need an independent run. |
+
+[Replay all three experiments on CPU](examples/improvement/) or bring your own evaluator. Pick a metric, set limits on speed or cost, and test the winner on separate cases. Yoomi flags every lost pass before you decide what to keep.
+
+<details>
+<summary>Why we kept the original CLI Assistant after a perfect development score</summary>
+
+Codex suggested new search terms. Yoomi tested 13 combinations, then checked the winner on 48 questions we’d set aside.
 
 | Questions | Correct answers | Qwen calls | Fixed | New errors |
 | --- | ---: | ---: | ---: | ---: |
 | 96 used for tuning | 84 → **96** | 7 → 5 | 12 | 0 |
 | 48 held back | 26 → **31** | 9 → 8 | 7 | **2** |
 
-**We kept the original search.** The update sent both [a TensorBoard export](https://yoomi-labs.github.io/yoomi/cli-assistant/?case=BLIND-10#cases) and [a tool installation](https://yoomi-labs.github.io/yoomi/cli-assistant/?case=BLIND-25#cases) to the log reader. The score went up, but Yoomi caught both regressions.
+The revised search sent both [a TensorBoard export](https://yoomi-labs.github.io/yoomi/cli-assistant/?case=BLIND-10#cases) and [a tool installation](https://yoomi-labs.github.io/yoomi/cli-assistant/?case=BLIND-25#cases) to the log reader.
 
-[Explore every answer](https://yoomi-labs.github.io/yoomi/cli-assistant/) · [Rescore the experiment without a GPU](docs/cli-assistant-study.md) · [Check your agent in CI](docs/regression.md)
+In a separate [CLI cache benchmark](examples/inference/docs-assistant/) on an Apple M4 Pro, Qwen2.5’s median time to first token fell from **109.3 ms to 12.5 ms** (−88.6%). Cache setup took 104.4 ms. [All 12 replies](https://yoomi-labs.github.io/yoomi/#latency) stayed identical, including three wrong commands.
 
-<a name="two-experiments-you-can-reproduce"></a>
-<a name="what-the-score-missed"></a>
-
-<details>
-<summary>Two more experiments on one Apple M4 Pro</summary>
-
-| Experiment | Result | What Yoomi caught |
-| --- | --- | --- |
-| [Speed up a CLI assistant](examples/inference/docs-assistant/) | A warm prompt cache cut Qwen2.5’s median time to first token from **109.3 ms to 12.5 ms** (−88.6%). The one-time cache build took 104.4 ms. | [All 12 replies](https://yoomi-labs.github.io/yoomi/#latency) stayed identical. The same 3 wrong commands failed the release check. |
-| [Fine-tune a ticket router](examples/post-training/banking77/) | Codex suggested doubling training from 12 to 24 steps. SmolLM2 scored **62/80 → 64/80**. | The longer run fixed 9 mistakes and [introduced 7](https://yoomi-labs.github.io/yoomi/#routing). Every new error sent a transfer cancellation to the refund queue. |
+[Inspect all 144 answers](https://yoomi-labs.github.io/yoomi/cli-assistant/) · [Rescore both controls](docs/cli-assistant-study.md) · [Check your agent in CI](docs/regression.md)
 
 </details>
 
@@ -52,17 +57,17 @@ Yoomi changes one setting at a time. Use the local planner, Codex or Claude Code
 
 ## Download the desktop app
 
-In Yoomi 0.2.11, open [Ask Yoomi](docs/desktop.md#ask-yoomi) on [Home](site/assets/dark/workbench.png). Type `@` to attach a training run or benchmark, or `/` to try a question. [Reopen a saved chat](docs/desktop.md#save-and-reopen-a-conversation) from History or turn off saving before the first send. You can still explore the training and inference examples offline without a GPU or an agent account.
+In Yoomi 0.2.12, open [Regression → Auto improve](docs/desktop-classifier.md) to test corrections or train a classifier for short-label answers. Or open [Ask Yoomi](docs/desktop.md#ask-yoomi) on [Home](site/assets/dark/workbench.png) to explore a training run or benchmark. Offline examples need no GPU or account.
 
 **Moving from Yoomi 0.2.5 or Bluefold?** Install the full app manually once. Earlier builds check the old repository for updates. Keep your existing projects and settings. [Upgrade instructions](docs/desktop.md#updating-yoomi)
 
 | Platform | Installer |
 | --- | --- |
-| macOS | [Apple silicon](https://github.com/yoomi-labs/yoomi/releases/download/v0.2.11/Yoomi-0.2.11-mac-arm64.dmg) · [Intel](https://github.com/yoomi-labs/yoomi/releases/download/v0.2.11/Yoomi-0.2.11-mac-x64.dmg) |
-| Windows x64 | [Installer](https://github.com/yoomi-labs/yoomi/releases/download/v0.2.11/Yoomi-0.2.11-win-x64.exe) |
-| Linux x64 | [AppImage](https://github.com/yoomi-labs/yoomi/releases/download/v0.2.11/Yoomi-0.2.11-linux-x64.AppImage) · [Debian / Ubuntu](https://github.com/yoomi-labs/yoomi/releases/download/v0.2.11/Yoomi-0.2.11-linux-x64.deb) |
+| macOS | [Apple silicon](https://github.com/yoomi-labs/yoomi/releases/download/v0.2.12/Yoomi-0.2.12-mac-arm64.dmg) · [Intel](https://github.com/yoomi-labs/yoomi/releases/download/v0.2.12/Yoomi-0.2.12-mac-x64.dmg) |
+| Windows x64 | [Installer](https://github.com/yoomi-labs/yoomi/releases/download/v0.2.12/Yoomi-0.2.12-win-x64.exe) |
+| Linux x64 | [AppImage](https://github.com/yoomi-labs/yoomi/releases/download/v0.2.12/Yoomi-0.2.12-linux-x64.AppImage) · [Debian / Ubuntu](https://github.com/yoomi-labs/yoomi/releases/download/v0.2.12/Yoomi-0.2.12-linux-x64.deb) |
 
-[Desktop setup](docs/desktop.md) · [In-app updates](docs/desktop.md#updating-yoomi) · [Python wheel](https://github.com/yoomi-labs/yoomi/releases/download/v0.2.11/yoomi-0.2.11-py3-none-any.whl) · [Installer checksums](https://github.com/yoomi-labs/yoomi/releases/download/v0.2.11/SHA256SUMS) · [Release notes](https://github.com/yoomi-labs/yoomi/releases/tag/v0.2.11)
+[Desktop setup](docs/desktop.md) · [In-app updates](docs/desktop.md#updating-yoomi) · [Python wheel](https://github.com/yoomi-labs/yoomi/releases/download/v0.2.12/yoomi-0.2.12-py3-none-any.whl) · [Installer checksums](https://github.com/yoomi-labs/yoomi/releases/download/v0.2.12/SHA256SUMS) · [Release notes](https://github.com/yoomi-labs/yoomi/releases/tag/v0.2.12)
 
 The macOS app has an ad hoc signature and lacks notarization. The Windows installer is unsigned. See [installation and update instructions](docs/desktop.md#updating-yoomi) or use the [CLI](#command-line).
 
@@ -229,7 +234,7 @@ uv run yoomi
 To install the released CLI separately, use the [migration instructions](docs/desktop.md#command-line) if you have an older CLI installed.
 
 ```sh
-uv tool install https://github.com/yoomi-labs/yoomi/releases/download/v0.2.11/yoomi-0.2.11-py3-none-any.whl
+uv tool install https://github.com/yoomi-labs/yoomi/releases/download/v0.2.12/yoomi-0.2.12-py3-none-any.whl
 yoomi
 ```
 
