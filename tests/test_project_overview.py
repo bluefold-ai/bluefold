@@ -139,3 +139,45 @@ def test_component_review_binds_selection_and_omits_symbol_names(source, monkeyp
     with pytest.raises(Problem, match="changed"):
         api.review_project(**request)
     assert api.review_project(**request, component="agent-langgraph") == response
+
+
+def test_reader_opens_only_eligible_scanned_source_without_saving_it(source):
+    root = Path(source["path"])
+    # Scans include extensionless build files and files larger than the agent attachment limit.
+    (root / "Dockerfile").write_text("FROM scratch\n")
+    (root / "long.sh").write_text("# comment\n" * 15000)
+    (root / "empty.py").write_text("")
+    (root / "training.jsonl").write_text("never read")
+    report = api.import_project(source)
+    project = report["project"]
+    (root / "new.py").write_text("not scanned")
+    for path in ["Dockerfile", "internal.py", "long.sh", "empty.py"]:
+        assert api.project_file(project, path, "") == {"content": (root / path).read_text()}
+    assert api.project_overview(project) == report
+    assert "RAW_SOURCE" not in api._record(project).read_text()
+    for path in (None, "", "../internal.py", str(root / "internal.py"), "new.py", ".env",
+                 "trainer_state.json", "training.jsonl", "internal.py/../internal.py", "internal.py\\test"):
+        with pytest.raises(Problem):
+            api.project_file(project, path, "")
+    with pytest.raises(Problem):
+        api.project_file(project, "internal.py", "other-scan")
+    with pytest.raises(Problem):
+        api.project_file("missing", "internal.py", "")
+
+
+def test_reader_rechecks_disk_after_import(source):
+    path = Path(source["path"]) / "internal.py"
+    project = api.import_project(source)["project"]
+    path.write_text("print('new')\n")
+    assert api.project_file(project, path.name, "")["content"] == "print('new')\n"
+    for text in ["a" * (256 * 1024 + 1), "\x00binary", "hidden\u202econtrol"]:
+        path.write_text(text, encoding="utf-8")
+        with pytest.raises(Problem):
+            api.project_file(project, path.name, "")
+    path.unlink()
+    with pytest.raises(Problem):
+        api.project_file(project, path.name, "")
+    if not platforms.WINDOWS:
+        path.symlink_to(path.parent / ".env")
+        with pytest.raises(Problem):
+            api.project_file(project, path.name, "")

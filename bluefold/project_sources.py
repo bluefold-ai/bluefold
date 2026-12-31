@@ -39,12 +39,12 @@ def normalize_repo(repo: str) -> str:
     raise Problem("Enter a public repository such as owner/repo or https://github.com/owner/repo.")
 
 
-def _download(repo):
-    """Use the public default branch. No git, credentials, redirects or submodule fetches."""
+def _download(repo, ref="HEAD"):
+    """Use a public archive. No git, credentials, redirects or submodule fetches."""
     deadline = time.monotonic() + 45
     conn = http.client.HTTPSConnection("codeload.github.com", timeout=12)
     try:
-        conn.request("GET", f"/{repo}/zip/HEAD", headers={"User-Agent": "Yoomi"})
+        conn.request("GET", f"/{repo}/zip/{ref}", headers={"User-Agent": "Yoomi"})
         response = conn.getresponse()
         if response.status != 200:
             raise Problem("Check that the GitHub repository is public and has a default branch.", "not_found")
@@ -137,9 +137,12 @@ def _unpack(root, data, *, github):
 
 
 @contextmanager
-def github_source(repo: str):
+def github_source(repo: str, *, commit=None):
     """Yield the temporary root, commit (or archive fingerprint), and partial flag."""
-    data = _download(normalize_repo(repo))
+    repo = normalize_repo(repo)
+    if commit is not None and not re.fullmatch(r"[a-f0-9]{40}", commit):
+        raise Problem("Choose a valid GitHub revision.")
+    data = _download(repo, commit) if commit else _download(repo)
     with tempfile.TemporaryDirectory(prefix="yoomi-github-") as folder:
         root = Path(folder).resolve()
         revision, partial = _unpack(root, data, github=True)

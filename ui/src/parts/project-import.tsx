@@ -37,7 +37,7 @@ export function useProjectImport(done: (report: ProjectOverview) => void) {
   const panel = review && <div className="grid gap-3 rounded-(--radius-panel) border p-4 text-xm">
     <SectionHeader title="Review import" description={review.destination} />
     <p className="whitespace-pre-line [overflow-wrap:anywhere]">{review.operation}</p>
-    <p className="text-muted-foreground">Yoomi saves the source location and analysis on this device. Each new read requires approval.</p>
+    <p className="text-muted-foreground">Yoomi saves the source location and analysis locally. Connecting again requires approval.</p>
     <div className="flex flex-wrap gap-2">
       <Button loading={action.going} disabled={action.going} onClick={() => void action.run(() => analyze(review.source, review.stamp))}>
         {action.going ? "Analyzing…" : "Approve and analyze"}
