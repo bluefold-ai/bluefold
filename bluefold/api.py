@@ -347,7 +347,7 @@ __all__ = [
     "reading_inference_options", "preview_reading_inference", "save_reading_inference", "review_reading_inference",
     "reading_training_options", "preview_reading_training", "draft_reading_training", "reading_training_source",
     "read_post", "save_post", "saved_posts", "update_post", "remove_post",
-    "import_agent_run", "agent_efficiency", "case_contrast", "decision_report", "agent_scorecard", "trace_reliability", "plan_trace_change", "research_experiments", "record_iteration", "iterations", "delete_iteration",
+    "train_agent_classifier", "auto_improve_agent", "agent_failure_analysis", "import_agent_run", "agent_efficiency", "case_contrast", "decision_report", "agent_scorecard", "trace_reliability", "plan_trace_change", "research_experiments", "record_iteration", "iterations", "delete_iteration",
     "automatic_diagnosis", "diagnosis_groups", "diagnosis_preview", "diagnose_traces", "prompt_preview", "run_prompt_trial",
     "draft_preview", "draft_prompt", "experiment_preview", "run_experiment", "prompt_experiments", "experiment_result",
     "discover_sessions", "preview_session", "import_sessions", "link_trace",
@@ -1056,6 +1056,55 @@ def import_agent_run(project, version, answers):
     from .agent_run import import_run
 
     return import_run(project, version, answers)
+
+
+@call
+def train_agent_classifier(project, baseline, validation, goal=100, trials=8, max_ms=1, stamp=None, research=False, previous=None, share_memory=False, paired=False, architectures=False, experts=False, gaps=False, intent=False, routing=False, scope=False):
+    """Train and benchmark local label classifiers on independent recorded inputs."""
+    from yoomi.local_classifier import train
+
+    if type(scope) is not bool or (scope and routing is not True):
+        raise Problem("Enable routing limits for experts to distinguish what to keep.")
+    if type(routing) is not bool or (routing and intent is not True):
+        raise Problem("Enable current-request experts to learn routing limits.")
+    if type(intent) is not bool or (intent and gaps is not True):
+        raise Problem("Enable gap training with pair experts to focus on the current request.")
+    if type(gaps) is not bool or (gaps and experts is not True):
+        raise Problem("Enable pair experts to fill expert gaps.")
+    if type(experts) is not bool or (experts and (research is not False or paired is not False or architectures is not False)):
+        raise Problem("Train pair experts separately during initial training.")
+    if type(architectures) is not bool or (architectures and (research is not False or paired is not False)):
+        raise Problem("Compare architectures separately during initial training.")
+    if type(paired) is not bool or (paired and research is not False):
+        raise Problem("Use contrast pairs only during initial training.")
+    if type(share_memory) is not bool or (share_memory and research is not True):
+        raise Problem("Use local sharing only for a research run.")
+    if research is True:
+        from yoomi.classifier_memory import session
+
+        with session(project):
+            return train(project, baseline, validation, goal, trials, max_ms, stamp, research=True, previous=previous, share_memory=share_memory)
+    return train(project, baseline, validation, goal, trials, max_ms, stamp, research=research, previous=previous, paired=paired, architectures=architectures, experts=experts, gaps=gaps, intent=intent, routing=routing, scope=scope)
+
+
+@call
+def agent_failure_analysis(project, version):
+    """Group observed failures across the labelled suite before choosing an intervention."""
+    from .auto_improve import diagnose
+
+    with _traces.store(project) as db:
+        rows = _traces.regression(db, version)
+        if not rows or len(rows) > 5000:
+            raise Problem("Choose a version with 1 to 5,000 labelled cases.")
+        return dict(version=version, cases=len(rows), stamp=_traces.suite_stamp(rows), groups=diagnose(rows))
+
+
+@call
+def auto_improve_agent(project, baseline, goal=100, trials=8, validation=None, stamp=None):
+    """Replay local label policies. No provider calls or writes to agent files."""
+    from .auto_improve import optimize
+
+    return optimize(project, baseline, goal=goal, trials=trials, validation=validation, stamp=stamp)
 
 
 @call

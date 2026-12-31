@@ -1,0 +1,2761 @@
+{
+  "cv": {
+    "groups": {
+      "ARCH": 0,
+      "DIAGNOSIS": 1,
+      "EXPERT": 2,
+      "MEMORY": 3,
+      "PAIR": 0,
+      "RESERVED": 1,
+      "GEN": 2,
+      "MODEL": 3,
+      "AUTO": 2,
+      "CONF": 3,
+      "COST": 0,
+      "REVIEW": 1,
+      "STRATEGY": 2,
+      "VALID": 3,
+      "BLIND": 0,
+      "CONFIRM": 1,
+      "TEST": 0,
+      "FRESH": 1,
+      "NEW": 2,
+      "CLI": 3
+    },
+    "sizes": [
+      396,
+      384,
+      384,
+      372
+    ],
+    "rounds": [
+      {
+        "name": "Text refit",
+        "correct": 1473,
+        "folds": [
+          379,
+          369,
+          367,
+          358
+        ],
+        "worst": 0.9557291666666666
+      },
+      {
+        "name": "Words 25%",
+        "correct": 1475,
+        "folds": [
+          380,
+          369,
+          368,
+          358
+        ],
+        "worst": 0.9583333333333334,
+        "review": {
+          "routed": [
+            "VALID-65",
+            "MODEL-53",
+            "MODEL-85",
+            "REVIEW-12",
+            "AUTO-41",
+            "STRATEGY-07",
+            "STRATEGY-20",
+            "STRATEGY-33",
+            "GEN-28",
+            "CONFIRM-26",
+            "RESERVED-049",
+            "MEMORY-099",
+            "MEMORY-114",
+            "DIAGNOSIS-023",
+            "DIAGNOSIS-049",
+            "DIAGNOSIS-114",
+            "PAIR-023",
+            "PAIR-113",
+            "ARCH-015",
+            "ARCH-036",
+            "ARCH-100",
+            "EXPERT-022",
+            "EXPERT-025",
+            "EXPERT-060",
+            "EXPERT-062"
+          ],
+          "changed": [
+            "AUTO-41",
+            "STRATEGY-20",
+            "CONFIRM-26",
+            "DIAGNOSIS-114",
+            "ARCH-100",
+            "EXPERT-060"
+          ],
+          "fixed": [
+            "AUTO-41",
+            "STRATEGY-20",
+            "DIAGNOSIS-114",
+            "ARCH-100"
+          ],
+          "regressed": [
+            "CONFIRM-26",
+            "EXPERT-060"
+          ]
+        }
+      },
+      {
+        "name": "Fragments 25%",
+        "correct": 1474,
+        "folds": [
+          379,
+          370,
+          368,
+          357
+        ],
+        "worst": 0.9570707070707071,
+        "review": {
+          "routed": [
+            "VALID-65",
+            "MODEL-53",
+            "MODEL-85",
+            "REVIEW-12",
+            "AUTO-41",
+            "STRATEGY-07",
+            "STRATEGY-20",
+            "STRATEGY-33",
+            "GEN-28",
+            "CONFIRM-26",
+            "RESERVED-049",
+            "MEMORY-099",
+            "MEMORY-114",
+            "DIAGNOSIS-023",
+            "DIAGNOSIS-049",
+            "DIAGNOSIS-114",
+            "PAIR-023",
+            "PAIR-113",
+            "ARCH-015",
+            "ARCH-036",
+            "ARCH-100",
+            "EXPERT-022",
+            "EXPERT-025",
+            "EXPERT-060",
+            "EXPERT-062"
+          ],
+          "changed": [
+            "VALID-65",
+            "STRATEGY-20",
+            "DIAGNOSIS-023",
+            "ARCH-036",
+            "ARCH-100",
+            "EXPERT-022",
+            "EXPERT-060"
+          ],
+          "fixed": [
+            "STRATEGY-20",
+            "DIAGNOSIS-023",
+            "ARCH-100",
+            "EXPERT-022"
+          ],
+          "regressed": [
+            "VALID-65",
+            "ARCH-036",
+            "EXPERT-060"
+          ]
+        }
+      },
+      {
+        "name": "Words 50%",
+        "correct": 1474,
+        "folds": [
+          380,
+          369,
+          368,
+          357
+        ],
+        "worst": 0.9583333333333334,
+        "review": {
+          "routed": [
+            "VALID-28",
+            "VALID-65",
+            "BLIND-11",
+            "BLIND-35",
+            "NEW-16",
+            "CLI-03",
+            "MODEL-12",
+            "MODEL-53",
+            "MODEL-64",
+            "MODEL-72",
+            "MODEL-85",
+            "CONF-39",
+            "REVIEW-12",
+            "REVIEW-15",
+            "REVIEW-31",
+            "REVIEW-33",
+            "REVIEW-36",
+            "AUTO-33",
+            "AUTO-41",
+            "STRATEGY-07",
+            "STRATEGY-20",
+            "STRATEGY-33",
+            "GEN-11",
+            "GEN-17",
+            "GEN-18",
+            "GEN-28",
+            "GEN-30",
+            "CONFIRM-06",
+            "CONFIRM-26",
+            "RESERVED-049",
+            "MEMORY-020",
+            "MEMORY-031",
+            "MEMORY-055",
+            "MEMORY-099",
+            "MEMORY-114",
+            "DIAGNOSIS-015",
+            "DIAGNOSIS-019",
+            "DIAGNOSIS-021",
+            "DIAGNOSIS-023",
+            "DIAGNOSIS-025",
+            "DIAGNOSIS-049",
+            "DIAGNOSIS-065",
+            "DIAGNOSIS-114",
+            "PAIR-023",
+            "PAIR-098",
+            "PAIR-113",
+            "ARCH-015",
+            "ARCH-025",
+            "ARCH-036",
+            "ARCH-048",
+            "ARCH-050",
+            "ARCH-053",
+            "ARCH-054",
+            "ARCH-058",
+            "ARCH-100",
+            "EXPERT-022",
+            "EXPERT-024",
+            "EXPERT-025",
+            "EXPERT-034",
+            "EXPERT-059",
+            "EXPERT-060",
+            "EXPERT-062",
+            "EXPERT-080"
+          ],
+          "changed": [
+            "MODEL-12",
+            "AUTO-41",
+            "STRATEGY-20",
+            "CONFIRM-26",
+            "DIAGNOSIS-114",
+            "ARCH-100",
+            "EXPERT-060"
+          ],
+          "fixed": [
+            "AUTO-41",
+            "STRATEGY-20",
+            "DIAGNOSIS-114",
+            "ARCH-100"
+          ],
+          "regressed": [
+            "MODEL-12",
+            "CONFIRM-26",
+            "EXPERT-060"
+          ]
+        }
+      },
+      {
+        "name": "Fragments 50%",
+        "correct": 1472,
+        "folds": [
+          378,
+          370,
+          368,
+          356
+        ],
+        "worst": 0.9545454545454546,
+        "review": {
+          "routed": [
+            "VALID-28",
+            "VALID-65",
+            "BLIND-11",
+            "BLIND-35",
+            "NEW-16",
+            "CLI-03",
+            "MODEL-12",
+            "MODEL-53",
+            "MODEL-64",
+            "MODEL-72",
+            "MODEL-85",
+            "CONF-39",
+            "REVIEW-12",
+            "REVIEW-15",
+            "REVIEW-31",
+            "REVIEW-33",
+            "REVIEW-36",
+            "AUTO-33",
+            "AUTO-41",
+            "STRATEGY-07",
+            "STRATEGY-20",
+            "STRATEGY-33",
+            "GEN-11",
+            "GEN-17",
+            "GEN-18",
+            "GEN-28",
+            "GEN-30",
+            "CONFIRM-06",
+            "CONFIRM-26",
+            "RESERVED-049",
+            "MEMORY-020",
+            "MEMORY-031",
+            "MEMORY-055",
+            "MEMORY-099",
+            "MEMORY-114",
+            "DIAGNOSIS-015",
+            "DIAGNOSIS-019",
+            "DIAGNOSIS-021",
+            "DIAGNOSIS-023",
+            "DIAGNOSIS-025",
+            "DIAGNOSIS-049",
+            "DIAGNOSIS-065",
+            "DIAGNOSIS-114",
+            "PAIR-023",
+            "PAIR-098",
+            "PAIR-113",
+            "ARCH-015",
+            "ARCH-025",
+            "ARCH-036",
+            "ARCH-048",
+            "ARCH-050",
+            "ARCH-053",
+            "ARCH-054",
+            "ARCH-058",
+            "ARCH-100",
+            "EXPERT-022",
+            "EXPERT-024",
+            "EXPERT-025",
+            "EXPERT-034",
+            "EXPERT-059",
+            "EXPERT-060",
+            "EXPERT-062",
+            "EXPERT-080"
+          ],
+          "changed": [
+            "VALID-65",
+            "BLIND-11",
+            "MODEL-12",
+            "STRATEGY-20",
+            "DIAGNOSIS-023",
+            "ARCH-036",
+            "ARCH-100",
+            "EXPERT-022",
+            "EXPERT-060"
+          ],
+          "fixed": [
+            "STRATEGY-20",
+            "DIAGNOSIS-023",
+            "ARCH-100",
+            "EXPERT-022"
+          ],
+          "regressed": [
+            "VALID-65",
+            "BLIND-11",
+            "MODEL-12",
+            "ARCH-036",
+            "EXPERT-060"
+          ]
+        }
+      },
+      {
+        "name": "Words 25% + examples",
+        "correct": 1475,
+        "folds": [
+          380,
+          369,
+          368,
+          358
+        ],
+        "worst": 0.9583333333333334,
+        "review": {
+          "routed": [
+            "VALID-65",
+            "MODEL-53",
+            "MODEL-85",
+            "REVIEW-12",
+            "AUTO-41",
+            "STRATEGY-07",
+            "STRATEGY-20",
+            "STRATEGY-33",
+            "GEN-28",
+            "CONFIRM-26",
+            "RESERVED-049",
+            "MEMORY-099",
+            "MEMORY-114",
+            "DIAGNOSIS-023",
+            "DIAGNOSIS-049",
+            "DIAGNOSIS-114",
+            "PAIR-023",
+            "PAIR-113",
+            "ARCH-015",
+            "ARCH-036",
+            "ARCH-100",
+            "EXPERT-022",
+            "EXPERT-025",
+            "EXPERT-060",
+            "EXPERT-062"
+          ],
+          "changed": [
+            "AUTO-41",
+            "STRATEGY-20",
+            "CONFIRM-26",
+            "DIAGNOSIS-114",
+            "ARCH-100",
+            "EXPERT-060"
+          ],
+          "fixed": [
+            "AUTO-41",
+            "STRATEGY-20",
+            "DIAGNOSIS-114",
+            "ARCH-100"
+          ],
+          "regressed": [
+            "CONFIRM-26",
+            "EXPERT-060"
+          ]
+        }
+      },
+      {
+        "name": "Fragments 25% + examples",
+        "correct": 1474,
+        "folds": [
+          379,
+          370,
+          368,
+          357
+        ],
+        "worst": 0.9570707070707071,
+        "review": {
+          "routed": [
+            "VALID-65",
+            "MODEL-53",
+            "MODEL-85",
+            "REVIEW-12",
+            "AUTO-41",
+            "STRATEGY-07",
+            "STRATEGY-20",
+            "STRATEGY-33",
+            "GEN-28",
+            "CONFIRM-26",
+            "RESERVED-049",
+            "MEMORY-099",
+            "MEMORY-114",
+            "DIAGNOSIS-023",
+            "DIAGNOSIS-049",
+            "DIAGNOSIS-114",
+            "PAIR-023",
+            "PAIR-113",
+            "ARCH-015",
+            "ARCH-036",
+            "ARCH-100",
+            "EXPERT-022",
+            "EXPERT-025",
+            "EXPERT-060",
+            "EXPERT-062"
+          ],
+          "changed": [
+            "VALID-65",
+            "STRATEGY-20",
+            "DIAGNOSIS-023",
+            "ARCH-036",
+            "ARCH-100",
+            "EXPERT-022",
+            "EXPERT-060"
+          ],
+          "fixed": [
+            "STRATEGY-20",
+            "DIAGNOSIS-023",
+            "ARCH-100",
+            "EXPERT-022"
+          ],
+          "regressed": [
+            "VALID-65",
+            "ARCH-036",
+            "EXPERT-060"
+          ]
+        }
+      },
+      {
+        "name": "Words 50% + examples",
+        "correct": 1475,
+        "folds": [
+          380,
+          369,
+          368,
+          358
+        ],
+        "worst": 0.9583333333333334,
+        "review": {
+          "routed": [
+            "VALID-28",
+            "VALID-65",
+            "BLIND-11",
+            "BLIND-35",
+            "NEW-16",
+            "CLI-03",
+            "MODEL-12",
+            "MODEL-53",
+            "MODEL-64",
+            "MODEL-72",
+            "MODEL-85",
+            "CONF-39",
+            "REVIEW-12",
+            "REVIEW-15",
+            "REVIEW-31",
+            "REVIEW-33",
+            "REVIEW-36",
+            "AUTO-33",
+            "AUTO-41",
+            "STRATEGY-07",
+            "STRATEGY-20",
+            "STRATEGY-33",
+            "GEN-11",
+            "GEN-17",
+            "GEN-18",
+            "GEN-28",
+            "GEN-30",
+            "CONFIRM-06",
+            "CONFIRM-26",
+            "RESERVED-049",
+            "MEMORY-020",
+            "MEMORY-031",
+            "MEMORY-055",
+            "MEMORY-099",
+            "MEMORY-114",
+            "DIAGNOSIS-015",
+            "DIAGNOSIS-019",
+            "DIAGNOSIS-021",
+            "DIAGNOSIS-023",
+            "DIAGNOSIS-025",
+            "DIAGNOSIS-049",
+            "DIAGNOSIS-065",
+            "DIAGNOSIS-114",
+            "PAIR-023",
+            "PAIR-098",
+            "PAIR-113",
+            "ARCH-015",
+            "ARCH-025",
+            "ARCH-036",
+            "ARCH-048",
+            "ARCH-050",
+            "ARCH-053",
+            "ARCH-054",
+            "ARCH-058",
+            "ARCH-100",
+            "EXPERT-022",
+            "EXPERT-024",
+            "EXPERT-025",
+            "EXPERT-034",
+            "EXPERT-059",
+            "EXPERT-060",
+            "EXPERT-062",
+            "EXPERT-080"
+          ],
+          "changed": [
+            "AUTO-41",
+            "STRATEGY-20",
+            "CONFIRM-26",
+            "DIAGNOSIS-114",
+            "ARCH-100",
+            "EXPERT-060"
+          ],
+          "fixed": [
+            "AUTO-41",
+            "STRATEGY-20",
+            "DIAGNOSIS-114",
+            "ARCH-100"
+          ],
+          "regressed": [
+            "CONFIRM-26",
+            "EXPERT-060"
+          ]
+        }
+      },
+      {
+        "name": "Fragments 50% + examples",
+        "correct": 1472,
+        "folds": [
+          378,
+          370,
+          368,
+          356
+        ],
+        "worst": 0.9545454545454546,
+        "review": {
+          "routed": [
+            "VALID-28",
+            "VALID-65",
+            "BLIND-11",
+            "BLIND-35",
+            "NEW-16",
+            "CLI-03",
+            "MODEL-12",
+            "MODEL-53",
+            "MODEL-64",
+            "MODEL-72",
+            "MODEL-85",
+            "CONF-39",
+            "REVIEW-12",
+            "REVIEW-15",
+            "REVIEW-31",
+            "REVIEW-33",
+            "REVIEW-36",
+            "AUTO-33",
+            "AUTO-41",
+            "STRATEGY-07",
+            "STRATEGY-20",
+            "STRATEGY-33",
+            "GEN-11",
+            "GEN-17",
+            "GEN-18",
+            "GEN-28",
+            "GEN-30",
+            "CONFIRM-06",
+            "CONFIRM-26",
+            "RESERVED-049",
+            "MEMORY-020",
+            "MEMORY-031",
+            "MEMORY-055",
+            "MEMORY-099",
+            "MEMORY-114",
+            "DIAGNOSIS-015",
+            "DIAGNOSIS-019",
+            "DIAGNOSIS-021",
+            "DIAGNOSIS-023",
+            "DIAGNOSIS-025",
+            "DIAGNOSIS-049",
+            "DIAGNOSIS-065",
+            "DIAGNOSIS-114",
+            "PAIR-023",
+            "PAIR-098",
+            "PAIR-113",
+            "ARCH-015",
+            "ARCH-025",
+            "ARCH-036",
+            "ARCH-048",
+            "ARCH-050",
+            "ARCH-053",
+            "ARCH-054",
+            "ARCH-058",
+            "ARCH-100",
+            "EXPERT-022",
+            "EXPERT-024",
+            "EXPERT-025",
+            "EXPERT-034",
+            "EXPERT-059",
+            "EXPERT-060",
+            "EXPERT-062",
+            "EXPERT-080"
+          ],
+          "changed": [
+            "VALID-65",
+            "BLIND-11",
+            "MODEL-12",
+            "STRATEGY-20",
+            "DIAGNOSIS-023",
+            "ARCH-036",
+            "ARCH-100",
+            "EXPERT-022",
+            "EXPERT-060"
+          ],
+          "fixed": [
+            "STRATEGY-20",
+            "DIAGNOSIS-023",
+            "ARCH-100",
+            "EXPERT-022"
+          ],
+          "regressed": [
+            "VALID-65",
+            "BLIND-11",
+            "MODEL-12",
+            "ARCH-036",
+            "EXPERT-060"
+          ]
+        }
+      }
+    ],
+    "ranking": [
+      "Words 25%",
+      "Words 25% + examples",
+      "Words 50% + examples",
+      "Words 50%",
+      "Fragments 25%",
+      "Fragments 25% + examples",
+      "Text refit",
+      "Fragments 50%",
+      "Fragments 50% + examples"
+    ]
+  },
+  "chosen": "Words 25% + examples",
+  "control": "Text refit",
+  "history": [
+    {
+      "name": "Words 25%",
+      "ops": [
+        "ridge",
+        "char_ngrams",
+        "word_ngrams",
+        "multiscale",
+        "expert_words"
+      ],
+      "timing": {
+        "meanMs": 0.0085,
+        "p95Ms": 0.013,
+        "totalsMs": [
+          13.092,
+          13.018,
+          13.069
+        ]
+      },
+      "fixed": [
+        "EXPERT-016",
+        "EXPERT-021",
+        "EXPERT-022",
+        "EXPERT-025",
+        "EXPERT-044",
+        "EXPERT-059",
+        "EXPERT-114"
+      ],
+      "lost": [],
+      "eligible": false
+    },
+    {
+      "name": "Words 25% + examples",
+      "ops": [
+        "ridge",
+        "char_ngrams",
+        "word_ngrams",
+        "multiscale",
+        "gap_words"
+      ],
+      "timing": {
+        "meanMs": 0.0086,
+        "p95Ms": 0.0131,
+        "totalsMs": [
+          13.245,
+          13.303,
+          13.151
+        ]
+      },
+      "fixed": [
+        "EXPERT-016",
+        "EXPERT-021",
+        "EXPERT-022",
+        "EXPERT-025",
+        "EXPERT-044",
+        "EXPERT-059",
+        "EXPERT-114"
+      ],
+      "lost": [],
+      "eligible": true
+    },
+    {
+      "name": "Words 50% + examples",
+      "ops": [
+        "ridge",
+        "char_ngrams",
+        "word_ngrams",
+        "multiscale",
+        "gap_words_wide"
+      ],
+      "timing": {
+        "meanMs": 0.0085,
+        "p95Ms": 0.013,
+        "totalsMs": [
+          13.173,
+          13.065,
+          12.919
+        ]
+      },
+      "fixed": [
+        "EXPERT-016",
+        "EXPERT-021",
+        "EXPERT-022",
+        "EXPERT-025",
+        "EXPERT-044",
+        "EXPERT-059"
+      ],
+      "lost": [],
+      "eligible": true
+    },
+    {
+      "name": "Words 50%",
+      "ops": [
+        "ridge",
+        "char_ngrams",
+        "word_ngrams",
+        "multiscale",
+        "expert_words_wide"
+      ],
+      "timing": {
+        "meanMs": 0.0089,
+        "p95Ms": 0.0135,
+        "totalsMs": [
+          13.326,
+          14.08,
+          13.494
+        ]
+      },
+      "fixed": [
+        "EXPERT-016",
+        "EXPERT-021",
+        "EXPERT-022",
+        "EXPERT-025",
+        "EXPERT-044",
+        "EXPERT-059"
+      ],
+      "lost": [],
+      "eligible": false
+    },
+    {
+      "name": "Fragments 25%",
+      "ops": [
+        "ridge",
+        "char_ngrams",
+        "word_ngrams",
+        "multiscale",
+        "expert_fragments"
+      ],
+      "timing": {
+        "meanMs": 0.0087,
+        "p95Ms": 0.0133,
+        "totalsMs": [
+          13.188,
+          13.262,
+          13.692
+        ]
+      },
+      "fixed": [
+        "EXPERT-016",
+        "EXPERT-021",
+        "EXPERT-022",
+        "EXPERT-025",
+        "EXPERT-044",
+        "EXPERT-059",
+        "EXPERT-114"
+      ],
+      "lost": [],
+      "eligible": false
+    },
+    {
+      "name": "Fragments 25% + examples",
+      "ops": [
+        "ridge",
+        "char_ngrams",
+        "word_ngrams",
+        "multiscale",
+        "gap_fragments"
+      ],
+      "timing": {
+        "meanMs": 0.0087,
+        "p95Ms": 0.0133,
+        "totalsMs": [
+          13.719,
+          13.316,
+          13.104
+        ]
+      },
+      "fixed": [
+        "EXPERT-016",
+        "EXPERT-021",
+        "EXPERT-022",
+        "EXPERT-025",
+        "EXPERT-044",
+        "EXPERT-059",
+        "EXPERT-114"
+      ],
+      "lost": [],
+      "eligible": true
+    },
+    {
+      "name": "Text refit",
+      "ops": [
+        "ridge",
+        "char_ngrams",
+        "word_ngrams",
+        "multiscale"
+      ],
+      "timing": {
+        "meanMs": 0.0076,
+        "p95Ms": 0.0121,
+        "totalsMs": [
+          11.788,
+          11.721,
+          11.735
+        ]
+      },
+      "fixed": [
+        "EXPERT-016",
+        "EXPERT-021",
+        "EXPERT-022",
+        "EXPERT-025",
+        "EXPERT-044",
+        "EXPERT-059",
+        "EXPERT-114"
+      ],
+      "lost": [],
+      "eligible": false
+    },
+    {
+      "name": "Fragments 50%",
+      "ops": [
+        "ridge",
+        "char_ngrams",
+        "word_ngrams",
+        "multiscale",
+        "expert_fragments_wide"
+      ],
+      "timing": {
+        "meanMs": 0.0085,
+        "p95Ms": 0.013,
+        "totalsMs": [
+          13.179,
+          13.133,
+          13.067
+        ]
+      },
+      "fixed": [
+        "EXPERT-016",
+        "EXPERT-021",
+        "EXPERT-022",
+        "EXPERT-025",
+        "EXPERT-044",
+        "EXPERT-059"
+      ],
+      "lost": [],
+      "eligible": false
+    },
+    {
+      "name": "Fragments 50% + examples",
+      "ops": [
+        "ridge",
+        "char_ngrams",
+        "word_ngrams",
+        "multiscale",
+        "gap_fragments_wide"
+      ],
+      "timing": {
+        "meanMs": 0.0086,
+        "p95Ms": 0.0132,
+        "totalsMs": [
+          13.322,
+          13.261,
+          13.149
+        ]
+      },
+      "fixed": [
+        "EXPERT-016",
+        "EXPERT-021",
+        "EXPERT-022",
+        "EXPERT-025",
+        "EXPERT-044",
+        "EXPERT-059"
+      ],
+      "lost": [],
+      "eligible": true
+    }
+  ],
+  "memory": {
+    "expanded": {
+      "recommended": [
+        "Text refit",
+        "Words 25%",
+        "Fragments 25%",
+        "Words 50%",
+        "Fragments 50%",
+        "Words 25% + examples",
+        "Fragments 25% + examples",
+        "Words 50% + examples",
+        "Fragments 50% + examples"
+      ]
+    },
+    "splits": [
+      {
+        "training": 1140,
+        "source": 1020,
+        "pairs": 10,
+        "digest": "617722492b21135c4142fd56f12b9303fbcbbcedb31999fc3e7b8a2b7a539349",
+        "experts": [
+          {
+            "labels": [
+              "run",
+              "watch"
+            ],
+            "directions": [
+              1,
+              4
+            ],
+            "mistakes": 5,
+            "support": [
+              50,
+              45
+            ],
+            "examples": [
+              {
+                "prompt": "I need to launch a training job with live progress updates.",
+                "label": "run",
+                "source": "commands.txt:14"
+              },
+              {
+                "prompt": "I need to follow the live progress of an active run.",
+                "label": "watch",
+                "source": "commands.txt:15"
+              },
+              {
+                "prompt": "I need to start a training job with live progress updates.",
+                "label": "run",
+                "source": "commands.txt:14"
+              },
+              {
+                "prompt": "I need to follow a training job already in progress.",
+                "label": "watch",
+                "source": "commands.txt:15"
+              }
+            ]
+          },
+          {
+            "labels": [
+              "new",
+              "run"
+            ],
+            "directions": [
+              2,
+              2
+            ],
+            "mistakes": 4,
+            "support": [
+              45,
+              50
+            ],
+            "examples": [
+              {
+                "prompt": "How would I set up a job directory with a note for the run?",
+                "label": "new",
+                "source": "cli.py:515-528"
+              },
+              {
+                "prompt": "How would I start a training run in the background?",
+                "label": "run",
+                "source": "cli.py:530-532"
+              },
+              {
+                "prompt": "I need to prepare a job folder with thinking enabled for the model.",
+                "label": "new",
+                "source": "cli.py:515-523"
+              },
+              {
+                "prompt": "I need to start a prepared training job without waiting for it to finish.",
+                "label": "run",
+                "source": "cli.py:530-532"
+              }
+            ]
+          },
+          {
+            "labels": [
+              "check",
+              "split"
+            ],
+            "directions": [
+              1,
+              1
+            ],
+            "mistakes": 2,
+            "support": [
+              50,
+              50
+            ],
+            "examples": [
+              {
+                "prompt": "I need to validate a CSV training file and its practice data for errors.",
+                "label": "check",
+                "source": "cli.py:464-468"
+              },
+              {
+                "prompt": "I need to divide a file of examples into three subsets for training, validation and evaluation.",
+                "label": "split",
+                "source": "commands.txt:10"
+              },
+              {
+                "prompt": "I need to check the training and practice data for SFT before making a job.",
+                "label": "check",
+                "source": "cli.py:464-468"
+              },
+              {
+                "prompt": "I need to partition ShareGPT examples into three datasets for training, practice and testing.",
+                "label": "split",
+                "source": "help.txt:54-56"
+              }
+            ]
+          },
+          {
+            "labels": [
+              "pack",
+              "tools"
+            ],
+            "directions": [
+              1,
+              1
+            ],
+            "mistakes": 2,
+            "support": [
+              45,
+              45
+            ],
+            "examples": [
+              {
+                "prompt": "How would I package Yoomi and its tools for offline installation?",
+                "label": "pack",
+                "source": "help.txt:57-58"
+              },
+              {
+                "prompt": "How would I install the training tool required by an existing run?",
+                "label": "tools",
+                "source": "cli.py:484-487"
+              },
+              {
+                "prompt": "I need to build an offline installation bundle for Yoomi.",
+                "label": "pack",
+                "source": "help.txt:57-58"
+              },
+              {
+                "prompt": "I need to install the tool version used to create a particular run.",
+                "label": "tools",
+                "source": "cli.py:484-487"
+              }
+            ]
+          },
+          {
+            "labels": [
+              "curves",
+              "log"
+            ],
+            "directions": [
+              3,
+              0
+            ],
+            "mistakes": 3,
+            "support": [
+              50,
+              45
+            ],
+            "examples": [
+              {
+                "prompt": "I need to export training metrics to a TensorBoard event file.",
+                "label": "curves",
+                "source": "commands.txt:40"
+              },
+              {
+                "prompt": "I need to inspect TensorBoard logs from another training tool.",
+                "label": "log",
+                "source": "help.txt:52-53"
+              },
+              {
+                "prompt": "I need to write training metrics to a TensorBoard event file.",
+                "label": "curves",
+                "source": "commands.txt:40"
+              },
+              {
+                "prompt": "I need to read TensorBoard logs from another training tool.",
+                "label": "log",
+                "source": "help.txt:52-53"
+              }
+            ]
+          },
+          {
+            "labels": [
+              "run",
+              "tasks"
+            ],
+            "directions": [
+              0,
+              2
+            ],
+            "mistakes": 2,
+            "support": [
+              50,
+              45
+            ],
+            "examples": [
+              {
+                "prompt": "How would I kick off a training run in the background?",
+                "label": "run",
+                "source": "cli.py:530-532"
+              },
+              {
+                "prompt": "How would I follow a background download by task ID?",
+                "label": "tasks",
+                "source": "cli.py:500-502"
+              },
+              {
+                "prompt": "I need to kick off a prepared training job without waiting for it to finish.",
+                "label": "run",
+                "source": "cli.py:530-532"
+              },
+              {
+                "prompt": "I need to follow the progress of a tool installation.",
+                "label": "tasks",
+                "source": "cli.py:500-502"
+              }
+            ]
+          },
+          {
+            "labels": [
+              "set-test",
+              "split"
+            ],
+            "directions": [
+              0,
+              2
+            ],
+            "mistakes": 2,
+            "support": [
+              45,
+              50
+            ],
+            "examples": [
+              {
+                "prompt": "How would I assign an existing job a set of test questions to hold back until release?",
+                "label": "set-test",
+                "source": "cli.py:537-539"
+              },
+              {
+                "prompt": "How would I create training, practice and test splits from Alpaca data?",
+                "label": "split",
+                "source": "help.txt:54-56"
+              },
+              {
+                "prompt": "I need to give an existing job a set of test questions to hold back until release.",
+                "label": "set-test",
+                "source": "cli.py:537-539"
+              },
+              {
+                "prompt": "I need to make training, practice and test splits from Alpaca data.",
+                "label": "split",
+                "source": "help.txt:54-56"
+              }
+            ]
+          },
+          {
+            "labels": [
+              "stop",
+              "tasks"
+            ],
+            "directions": [
+              2,
+              0
+            ],
+            "mistakes": 2,
+            "support": [
+              50,
+              45
+            ],
+            "examples": [
+              {
+                "prompt": "I need to cancel a running training job.",
+                "label": "stop",
+                "source": "commands.txt:16"
+              },
+              {
+                "prompt": "I need to cancel a pending download by task ID.",
+                "label": "tasks",
+                "source": "cli.py:500-502"
+              },
+              {
+                "prompt": "I need to cancel training for a particular run.",
+                "label": "stop",
+                "source": "commands.txt:16"
+              },
+              {
+                "prompt": "I need to monitor a background download by task ID.",
+                "label": "tasks",
+                "source": "cli.py:500-502"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "training": 1152,
+        "source": 792,
+        "pairs": 0,
+        "digest": "23746694e8cad490c94ecfce1aa06dd669b3e13cc2bc83bc39853ff362063428",
+        "experts": [
+          {
+            "labels": [
+              "models",
+              "tasks"
+            ],
+            "directions": [
+              1,
+              2
+            ],
+            "mistakes": 3,
+            "support": [
+              50,
+              46
+            ],
+            "examples": [
+              {
+                "prompt": "How would I fetch model weights in the background after confirming the download?",
+                "label": "models",
+                "source": "cli.py:492-498"
+              },
+              {
+                "prompt": "How would I cancel a pending download by task ID?",
+                "label": "tasks",
+                "source": "cli.py:500-502"
+              },
+              {
+                "prompt": "I need to fetch a specific revision of a base model.",
+                "label": "models",
+                "source": "cli.py:492-498"
+              },
+              {
+                "prompt": "I need to follow a background download by task ID.",
+                "label": "tasks",
+                "source": "cli.py:500-502"
+              }
+            ]
+          },
+          {
+            "labels": [
+              "run",
+              "watch"
+            ],
+            "directions": [
+              1,
+              2
+            ],
+            "mistakes": 3,
+            "support": [
+              50,
+              46
+            ],
+            "examples": [
+              {
+                "prompt": "How would I launch a training job with live progress updates?",
+                "label": "run",
+                "source": "commands.txt:14"
+              },
+              {
+                "prompt": "How would I follow a training job already in progress?",
+                "label": "watch",
+                "source": "commands.txt:15"
+              },
+              {
+                "prompt": "I need to start a training job with live progress updates.",
+                "label": "run",
+                "source": "commands.txt:14"
+              },
+              {
+                "prompt": "I need to display a single snapshot of an ongoing training job.",
+                "label": "watch",
+                "source": "cli.py:533-535"
+              }
+            ]
+          },
+          {
+            "labels": [
+              "check",
+              "new"
+            ],
+            "directions": [
+              1,
+              1
+            ],
+            "mistakes": 2,
+            "support": [
+              50,
+              46
+            ],
+            "examples": [
+              {
+                "prompt": "How would I validate the training, practice and test files before training?",
+                "label": "check",
+                "source": "commands.txt:11"
+              },
+              {
+                "prompt": "How would I set up a job directory with a note for the run?",
+                "label": "new",
+                "source": "cli.py:515-528"
+              },
+              {
+                "prompt": "I need to sanity-check the training, practice and test files before training.",
+                "label": "check",
+                "source": "commands.txt:11"
+              },
+              {
+                "prompt": "I need to create a job folder from three data files and a base model.",
+                "label": "new",
+                "source": "cli.py:515-518"
+              }
+            ]
+          },
+          {
+            "labels": [
+              "models",
+              "sample"
+            ],
+            "directions": [
+              1,
+              1
+            ],
+            "mistakes": 2,
+            "support": [
+              50,
+              46
+            ],
+            "examples": [
+              {
+                "prompt": "How would I download model weights in the background after confirming the download?",
+                "label": "models",
+                "source": "cli.py:492-498"
+              },
+              {
+                "prompt": "How would I try a first job using the example data?",
+                "label": "sample",
+                "source": "help.txt:38-39"
+              },
+              {
+                "prompt": "I need to list the model weights already on disk.",
+                "label": "models",
+                "source": "commands.txt:6"
+              },
+              {
+                "prompt": "I need to try a sample training run.",
+                "label": "sample",
+                "source": "help.txt:38-39"
+              }
+            ]
+          },
+          {
+            "labels": [
+              "stop",
+              "watch"
+            ],
+            "directions": [
+              1,
+              1
+            ],
+            "mistakes": 2,
+            "support": [
+              50,
+              46
+            ],
+            "examples": [
+              {
+                "prompt": "How would I cancel training for a particular run?",
+                "label": "stop",
+                "source": "commands.txt:16"
+              },
+              {
+                "prompt": "How would I follow the live progress of an active run?",
+                "label": "watch",
+                "source": "commands.txt:15"
+              },
+              {
+                "prompt": "I need to terminate a running training job.",
+                "label": "stop",
+                "source": "commands.txt:16"
+              },
+              {
+                "prompt": "I need to display the current status and metrics of a run just once.",
+                "label": "watch",
+                "source": "cli.py:533-535"
+              }
+            ]
+          },
+          {
+            "labels": [
+              "curves",
+              "log"
+            ],
+            "directions": [
+              3,
+              0
+            ],
+            "mistakes": 3,
+            "support": [
+              50,
+              46
+            ],
+            "examples": [
+              {
+                "prompt": "How would I export training metrics to a TensorBoard event file?",
+                "label": "curves",
+                "source": "commands.txt:40"
+              },
+              {
+                "prompt": "How would I inspect TensorBoard logs from another training tool?",
+                "label": "log",
+                "source": "help.txt:52-53"
+              },
+              {
+                "prompt": "I need to write training metrics to a TensorBoard event file.",
+                "label": "curves",
+                "source": "commands.txt:40"
+              },
+              {
+                "prompt": "I need to read TensorBoard logs from another training tool.",
+                "label": "log",
+                "source": "help.txt:52-53"
+              }
+            ]
+          },
+          {
+            "labels": [
+              "stop",
+              "tasks"
+            ],
+            "directions": [
+              2,
+              0
+            ],
+            "mistakes": 2,
+            "support": [
+              50,
+              46
+            ],
+            "examples": [
+              {
+                "prompt": "How would I cancel a running training job?",
+                "label": "stop",
+                "source": "commands.txt:16"
+              },
+              {
+                "prompt": "How would I cancel an installation in progress?",
+                "label": "tasks",
+                "source": "cli.py:500-502"
+              },
+              {
+                "prompt": "I need to stop a training job before it finishes.",
+                "label": "stop",
+                "source": "cli.py:536"
+              },
+              {
+                "prompt": "I need to stop an installation in progress.",
+                "label": "tasks",
+                "source": "cli.py:500-502"
+              }
+            ]
+          },
+          {
+            "labels": [
+              "tasks",
+              "tools"
+            ],
+            "directions": [
+              0,
+              2
+            ],
+            "mistakes": 2,
+            "support": [
+              46,
+              46
+            ],
+            "examples": [
+              {
+                "prompt": "How would I follow the progress of a tool installation?",
+                "label": "tasks",
+                "source": "cli.py:500-502"
+              },
+              {
+                "prompt": "How would I launch a background installation of a training tool?",
+                "label": "tools",
+                "source": "cli.py:484-490"
+              },
+              {
+                "prompt": "I need to monitor a background download by task ID.",
+                "label": "tasks",
+                "source": "cli.py:500-502"
+              },
+              {
+                "prompt": "I need to install the training tool required by an existing run.",
+                "label": "tools",
+                "source": "cli.py:484-487"
+              }
+            ]
+          },
+          {
+            "labels": [
+              "tasks",
+              "watch"
+            ],
+            "directions": [
+              0,
+              2
+            ],
+            "mistakes": 2,
+            "support": [
+              46,
+              46
+            ],
+            "examples": [
+              {
+                "prompt": "How would I monitor the progress of a tool installation?",
+                "label": "tasks",
+                "source": "cli.py:500-502"
+              },
+              {
+                "prompt": "How would I monitor a training job already in progress?",
+                "label": "watch",
+                "source": "commands.txt:15"
+              },
+              {
+                "prompt": "I need to list all active installations and downloads.",
+                "label": "tasks",
+                "source": "cli.py:500-502"
+              },
+              {
+                "prompt": "I need to monitor the live progress of an active run.",
+                "label": "watch",
+                "source": "commands.txt:15"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "training": 1152,
+        "source": 912,
+        "pairs": 11,
+        "digest": "c6200d2da55c7622e6fcbf855049ceb966942f3d81ed5ef7fc433ad37cdcdaa0",
+        "experts": [
+          {
+            "labels": [
+              "models",
+              "tasks"
+            ],
+            "directions": [
+              1,
+              3
+            ],
+            "mistakes": 4,
+            "support": [
+              50,
+              46
+            ],
+            "examples": [
+              {
+                "prompt": "I need to fetch model weights in the background after confirming the download.",
+                "label": "models",
+                "source": "cli.py:492-498"
+              },
+              {
+                "prompt": "I need to cancel a pending download by task ID.",
+                "label": "tasks",
+                "source": "cli.py:500-502"
+              },
+              {
+                "prompt": "I need to check the license and size of a model before downloading it.",
+                "label": "models",
+                "source": "cli.py:492-497"
+              },
+              {
+                "prompt": "I need to monitor a background download by task ID.",
+                "label": "tasks",
+                "source": "cli.py:500-502"
+              }
+            ]
+          },
+          {
+            "labels": [
+              "run",
+              "watch"
+            ],
+            "directions": [
+              1,
+              3
+            ],
+            "mistakes": 4,
+            "support": [
+              50,
+              46
+            ],
+            "examples": [
+              {
+                "prompt": "I need to launch a training job with live progress updates.",
+                "label": "run",
+                "source": "commands.txt:14"
+              },
+              {
+                "prompt": "I need to follow the live progress of an active run.",
+                "label": "watch",
+                "source": "commands.txt:15"
+              },
+              {
+                "prompt": "I need to launch a prepared run with live monitoring.",
+                "label": "run",
+                "source": "commands.txt:14"
+              },
+              {
+                "prompt": "I need to follow a training job already in progress.",
+                "label": "watch",
+                "source": "commands.txt:15"
+              }
+            ]
+          },
+          {
+            "labels": [
+              "check",
+              "split"
+            ],
+            "directions": [
+              1,
+              2
+            ],
+            "mistakes": 3,
+            "support": [
+              50,
+              50
+            ],
+            "examples": [
+              {
+                "prompt": "How would I verify the training and practice data for SFT before making a job?",
+                "label": "check",
+                "source": "cli.py:464-468"
+              },
+              {
+                "prompt": "How would I split one dataset into training, practice and test sets?",
+                "label": "split",
+                "source": "commands.txt:10"
+              },
+              {
+                "prompt": "I need to check the training and practice data for SFT before making a job.",
+                "label": "check",
+                "source": "cli.py:464-468"
+              },
+              {
+                "prompt": "I need to divide one dataset into training, practice and test sets.",
+                "label": "split",
+                "source": "commands.txt:10"
+              }
+            ]
+          },
+          {
+            "labels": [
+              "stop",
+              "tasks"
+            ],
+            "directions": [
+              1,
+              2
+            ],
+            "mistakes": 3,
+            "support": [
+              50,
+              46
+            ],
+            "examples": [
+              {
+                "prompt": "I need to cancel a running training job.",
+                "label": "stop",
+                "source": "commands.txt:16"
+              },
+              {
+                "prompt": "I need to follow a background download by task ID.",
+                "label": "tasks",
+                "source": "cli.py:500-502"
+              },
+              {
+                "prompt": "I need to terminate a running training job.",
+                "label": "stop",
+                "source": "commands.txt:16"
+              },
+              {
+                "prompt": "I need to cancel an installation in progress.",
+                "label": "tasks",
+                "source": "cli.py:500-502"
+              }
+            ]
+          },
+          {
+            "labels": [
+              "ask",
+              "tokens"
+            ],
+            "directions": [
+              1,
+              1
+            ],
+            "mistakes": 2,
+            "support": [
+              46,
+              50
+            ],
+            "examples": [
+              {
+                "prompt": "I need to prompt a model with a custom system prompt and an output token limit.",
+                "label": "ask",
+                "source": "cli.py:475-482"
+              },
+              {
+                "prompt": "I need to count the tokens in a question.",
+                "label": "tokens",
+                "source": "commands.txt:9"
+              },
+              {
+                "prompt": "I need to query a model with a custom system prompt and an output token limit.",
+                "label": "ask",
+                "source": "cli.py:475-482"
+              },
+              {
+                "prompt": "I need to estimate the tokens in a question.",
+                "label": "tokens",
+                "source": "commands.txt:9"
+              }
+            ]
+          },
+          {
+            "labels": [
+              "limit",
+              "stop"
+            ],
+            "directions": [
+              1,
+              1
+            ],
+            "mistakes": 2,
+            "support": [
+              50,
+              50
+            ],
+            "examples": [
+              {
+                "prompt": "How would I extend the maximum training time for an active run?",
+                "label": "limit",
+                "source": "commands.txt:17"
+              },
+              {
+                "prompt": "How would I cancel training for a particular run?",
+                "label": "stop",
+                "source": "commands.txt:16"
+              },
+              {
+                "prompt": "I need to extend the time budget for a training job.",
+                "label": "limit",
+                "source": "commands.txt:17"
+              },
+              {
+                "prompt": "I need to halt a training job before it finishes.",
+                "label": "stop",
+                "source": "cli.py:536"
+              }
+            ]
+          },
+          {
+            "labels": [
+              "limit",
+              "watch"
+            ],
+            "directions": [
+              1,
+              1
+            ],
+            "mistakes": 2,
+            "support": [
+              50,
+              46
+            ],
+            "examples": [
+              {
+                "prompt": "How would I change the time limit of a run in minutes?",
+                "label": "limit",
+                "source": "cli.py:540-543"
+              },
+              {
+                "prompt": "How would I display the current status and metrics of a run just once?",
+                "label": "watch",
+                "source": "cli.py:533-535"
+              },
+              {
+                "prompt": "I need to change the time budget for an ongoing training job.",
+                "label": "limit",
+                "source": "cli.py:540-543"
+              },
+              {
+                "prompt": "I need to display a single snapshot of an ongoing training job.",
+                "label": "watch",
+                "source": "cli.py:533-535"
+              }
+            ]
+          },
+          {
+            "labels": [
+              "curves",
+              "log"
+            ],
+            "directions": [
+              6,
+              0
+            ],
+            "mistakes": 6,
+            "support": [
+              50,
+              46
+            ],
+            "examples": [
+              {
+                "prompt": "I need to export training metrics to a TensorBoard event file.",
+                "label": "curves",
+                "source": "commands.txt:40"
+              },
+              {
+                "prompt": "I need to inspect TensorBoard logs from another training tool.",
+                "label": "log",
+                "source": "help.txt:52-53"
+              },
+              {
+                "prompt": "I need to write training metrics to a TensorBoard event file.",
+                "label": "curves",
+                "source": "commands.txt:40"
+              },
+              {
+                "prompt": "I need to read TensorBoard logs from another training tool.",
+                "label": "log",
+                "source": "help.txt:52-53"
+              }
+            ]
+          },
+          {
+            "labels": [
+              "tasks",
+              "tools"
+            ],
+            "directions": [
+              0,
+              3
+            ],
+            "mistakes": 3,
+            "support": [
+              46,
+              46
+            ],
+            "examples": [
+              {
+                "prompt": "I need to follow the progress of a tool installation.",
+                "label": "tasks",
+                "source": "cli.py:500-502"
+              },
+              {
+                "prompt": "I need to launch a background installation of a training tool.",
+                "label": "tools",
+                "source": "cli.py:484-490"
+              },
+              {
+                "prompt": "I need to show the requests currently generating answers.",
+                "label": "tasks",
+                "source": "cli.py:500-502"
+              },
+              {
+                "prompt": "I need to start a background installation of a training tool.",
+                "label": "tools",
+                "source": "cli.py:484-490"
+              }
+            ]
+          },
+          {
+            "labels": [
+              "ask",
+              "models"
+            ],
+            "directions": [
+              0,
+              2
+            ],
+            "mistakes": 2,
+            "support": [
+              46,
+              50
+            ],
+            "examples": [
+              {
+                "prompt": "How would I prompt the base model originally used for a finished run?",
+                "label": "ask",
+                "source": "cli.py:509-511"
+              },
+              {
+                "prompt": "How would I add an existing directory of base model weights?",
+                "label": "models",
+                "source": "cli.py:492-495"
+              },
+              {
+                "prompt": "I need to query the base model originally used for a finished run.",
+                "label": "ask",
+                "source": "cli.py:509-511"
+              },
+              {
+                "prompt": "I need to download model weights in the background after confirming the download.",
+                "label": "models",
+                "source": "cli.py:492-498"
+              }
+            ]
+          },
+          {
+            "labels": [
+              "tasks",
+              "watch"
+            ],
+            "directions": [
+              0,
+              2
+            ],
+            "mistakes": 2,
+            "support": [
+              46,
+              46
+            ],
+            "examples": [
+              {
+                "prompt": "I need to monitor the progress of a tool installation.",
+                "label": "tasks",
+                "source": "cli.py:500-502"
+              },
+              {
+                "prompt": "I need to monitor the live progress of an active run.",
+                "label": "watch",
+                "source": "commands.txt:15"
+              },
+              {
+                "prompt": "I need to stop an installation in progress.",
+                "label": "tasks",
+                "source": "cli.py:500-502"
+              },
+              {
+                "prompt": "I need to view the current status and metrics of a run just once.",
+                "label": "watch",
+                "source": "cli.py:533-535"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "training": 1164,
+        "source": 804,
+        "pairs": 8,
+        "digest": "829a21ddb1b00a1a670133a7ac00c436ce62ea5d3322dfbaee98ad69f535579b",
+        "experts": [
+          {
+            "labels": [
+              "tasks",
+              "tools"
+            ],
+            "directions": [
+              1,
+              5
+            ],
+            "mistakes": 6,
+            "support": [
+              46,
+              46
+            ],
+            "examples": [
+              {
+                "prompt": "I need to follow the progress of a tool installation.",
+                "label": "tasks",
+                "source": "cli.py:500-502"
+              },
+              {
+                "prompt": "I need to install the training tool required by an existing run.",
+                "label": "tools",
+                "source": "cli.py:484-487"
+              },
+              {
+                "prompt": "I need to cancel an installation in progress.",
+                "label": "tasks",
+                "source": "cli.py:500-502"
+              },
+              {
+                "prompt": "I need to install the tool version used to create a particular run.",
+                "label": "tools",
+                "source": "cli.py:484-487"
+              }
+            ]
+          },
+          {
+            "labels": [
+              "models",
+              "tasks"
+            ],
+            "directions": [
+              2,
+              2
+            ],
+            "mistakes": 4,
+            "support": [
+              51,
+              46
+            ],
+            "examples": [
+              {
+                "prompt": "I need to fetch model weights in the background after confirming the download.",
+                "label": "models",
+                "source": "cli.py:492-498"
+              },
+              {
+                "prompt": "I need to cancel a pending download by task ID.",
+                "label": "tasks",
+                "source": "cli.py:500-502"
+              },
+              {
+                "prompt": "I need to fetch a specific revision of a base model.",
+                "label": "models",
+                "source": "cli.py:492-498"
+              },
+              {
+                "prompt": "I need to follow a background download by task ID.",
+                "label": "tasks",
+                "source": "cli.py:500-502"
+              }
+            ]
+          },
+          {
+            "labels": [
+              "stop",
+              "tasks"
+            ],
+            "directions": [
+              2,
+              2
+            ],
+            "mistakes": 4,
+            "support": [
+              51,
+              46
+            ],
+            "examples": [
+              {
+                "prompt": "How would I cancel training for a particular run?",
+                "label": "stop",
+                "source": "commands.txt:16"
+              },
+              {
+                "prompt": "How would I monitor the progress of a tool installation?",
+                "label": "tasks",
+                "source": "cli.py:500-502"
+              },
+              {
+                "prompt": "I need to terminate training for a particular run.",
+                "label": "stop",
+                "source": "commands.txt:16"
+              },
+              {
+                "prompt": "I need to stop an installation in progress.",
+                "label": "tasks",
+                "source": "cli.py:500-502"
+              }
+            ]
+          },
+          {
+            "labels": [
+              "ask",
+              "tokens"
+            ],
+            "directions": [
+              1,
+              1
+            ],
+            "mistakes": 2,
+            "support": [
+              46,
+              51
+            ],
+            "examples": [
+              {
+                "prompt": "I need to prompt a model with a custom system prompt and an output token limit.",
+                "label": "ask",
+                "source": "cli.py:475-482"
+              },
+              {
+                "prompt": "I need to count the tokens in a question.",
+                "label": "tokens",
+                "source": "commands.txt:9"
+              },
+              {
+                "prompt": "I need to query a model with a custom system prompt and an output token limit.",
+                "label": "ask",
+                "source": "cli.py:475-482"
+              },
+              {
+                "prompt": "I need to estimate the tokens in a question.",
+                "label": "tokens",
+                "source": "commands.txt:9"
+              }
+            ]
+          },
+          {
+            "labels": [
+              "check",
+              "split"
+            ],
+            "directions": [
+              1,
+              1
+            ],
+            "mistakes": 2,
+            "support": [
+              51,
+              51
+            ],
+            "examples": [
+              {
+                "prompt": "How would I check a CSV training file and its practice data for errors?",
+                "label": "check",
+                "source": "cli.py:464-468"
+              },
+              {
+                "prompt": "How would I partition ShareGPT examples into three datasets for training, practice and testing?",
+                "label": "split",
+                "source": "help.txt:54-56"
+              },
+              {
+                "prompt": "I need to check the training and practice data for SFT before making a job.",
+                "label": "check",
+                "source": "cli.py:464-468"
+              },
+              {
+                "prompt": "I need to separate ShareGPT examples into three datasets for training, practice and testing.",
+                "label": "split",
+                "source": "help.txt:54-56"
+              }
+            ]
+          },
+          {
+            "labels": [
+              "models",
+              "sample"
+            ],
+            "directions": [
+              1,
+              1
+            ],
+            "mistakes": 2,
+            "support": [
+              51,
+              46
+            ],
+            "examples": [
+              {
+                "prompt": "How would I download model weights in the background after confirming the download?",
+                "label": "models",
+                "source": "cli.py:492-498"
+              },
+              {
+                "prompt": "How would I try a first job using the example data?",
+                "label": "sample",
+                "source": "help.txt:38-39"
+              },
+              {
+                "prompt": "I need to list the model weights already on disk.",
+                "label": "models",
+                "source": "commands.txt:6"
+              },
+              {
+                "prompt": "I need to try a sample training run.",
+                "label": "sample",
+                "source": "help.txt:38-39"
+              }
+            ]
+          },
+          {
+            "labels": [
+              "new",
+              "run"
+            ],
+            "directions": [
+              1,
+              1
+            ],
+            "mistakes": 2,
+            "support": [
+              46,
+              51
+            ],
+            "examples": [
+              {
+                "prompt": "I need to make a job directory with a note for the run.",
+                "label": "new",
+                "source": "cli.py:515-528"
+              },
+              {
+                "prompt": "I need to launch a training job with live progress updates.",
+                "label": "run",
+                "source": "commands.txt:14"
+              },
+              {
+                "prompt": "I need to set up a job directory with a note for the run.",
+                "label": "new",
+                "source": "cli.py:515-528"
+              },
+              {
+                "prompt": "I need to start a prepared training job without waiting for it to finish.",
+                "label": "run",
+                "source": "cli.py:530-532"
+              }
+            ]
+          },
+          {
+            "labels": [
+              "curves",
+              "log"
+            ],
+            "directions": [
+              2,
+              0
+            ],
+            "mistakes": 2,
+            "support": [
+              51,
+              46
+            ],
+            "examples": [
+              {
+                "prompt": "I need to export the metrics from a run in TensorBoard format.",
+                "label": "curves",
+                "source": "commands.txt:40"
+              },
+              {
+                "prompt": "I need to inspect TensorBoard logs from another training tool.",
+                "label": "log",
+                "source": "help.txt:52-53"
+              },
+              {
+                "prompt": "I need to write the metrics from a run in TensorBoard format.",
+                "label": "curves",
+                "source": "commands.txt:40"
+              },
+              {
+                "prompt": "I need to inspect training logs recorded by MLflow or Trackio.",
+                "label": "log",
+                "source": "help.txt:52-53"
+              }
+            ]
+          },
+          {
+            "labels": [
+              "pack",
+              "tools"
+            ],
+            "directions": [
+              0,
+              2
+            ],
+            "mistakes": 2,
+            "support": [
+              46,
+              46
+            ],
+            "examples": [
+              {
+                "prompt": "How would I build an installation package for a computer without internet access?",
+                "label": "pack",
+                "source": "help.txt:57-58"
+              },
+              {
+                "prompt": "How would I launch a tool installation without waiting for it to finish?",
+                "label": "tools",
+                "source": "cli.py:484-490"
+              },
+              {
+                "prompt": "I need to prepare an installation package for a computer without internet access.",
+                "label": "pack",
+                "source": "help.txt:57-58"
+              },
+              {
+                "prompt": "I need to start a tool installation without waiting for it to finish.",
+                "label": "tools",
+                "source": "cli.py:484-490"
+              }
+            ]
+          },
+          {
+            "labels": [
+              "stop",
+              "watch"
+            ],
+            "directions": [
+              0,
+              2
+            ],
+            "mistakes": 2,
+            "support": [
+              51,
+              46
+            ],
+            "examples": [
+              {
+                "prompt": "I need to cancel a running training job.",
+                "label": "stop",
+                "source": "commands.txt:16"
+              },
+              {
+                "prompt": "I need to follow a training job already in progress.",
+                "label": "watch",
+                "source": "commands.txt:15"
+              },
+              {
+                "prompt": "I need to terminate a running training job.",
+                "label": "stop",
+                "source": "commands.txt:16"
+              },
+              {
+                "prompt": "I need to monitor a training job already in progress.",
+                "label": "watch",
+                "source": "commands.txt:15"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "training": 1536,
+        "source": 1176,
+        "pairs": 7,
+        "digest": "d268b3b6a0eb9798c0f175b617dc117b1792dff989c5554110671c3ed245c7cf",
+        "experts": [
+          {
+            "labels": [
+              "ask",
+              "tokens"
+            ],
+            "directions": [
+              1,
+              1
+            ],
+            "mistakes": 2,
+            "support": [
+              61,
+              67
+            ],
+            "examples": [
+              {
+                "prompt": "How would I prompt a model with a custom system prompt and an output token limit?",
+                "label": "ask",
+                "source": "cli.py:475-482"
+              },
+              {
+                "prompt": "How would I count the tokens in a question?",
+                "label": "tokens",
+                "source": "commands.txt:9"
+              },
+              {
+                "prompt": "I need to query a model with a custom system prompt and an output token limit.",
+                "label": "ask",
+                "source": "cli.py:475-482"
+              },
+              {
+                "prompt": "I need to estimate the tokens in a question.",
+                "label": "tokens",
+                "source": "commands.txt:9"
+              }
+            ]
+          },
+          {
+            "labels": [
+              "check",
+              "split"
+            ],
+            "directions": [
+              1,
+              1
+            ],
+            "mistakes": 2,
+            "support": [
+              67,
+              67
+            ],
+            "examples": [
+              {
+                "prompt": "How would I validate the training, practice and test files before training?",
+                "label": "check",
+                "source": "commands.txt:11"
+              },
+              {
+                "prompt": "How would I partition ShareGPT examples into three datasets for training, practice and testing?",
+                "label": "split",
+                "source": "help.txt:54-56"
+              },
+              {
+                "prompt": "I need to validate a CSV training file and its practice data for errors.",
+                "label": "check",
+                "source": "cli.py:464-468"
+              },
+              {
+                "prompt": "I need to separate ShareGPT examples into three datasets for training, practice and testing.",
+                "label": "split",
+                "source": "help.txt:54-56"
+              }
+            ]
+          },
+          {
+            "labels": [
+              "models",
+              "sample"
+            ],
+            "directions": [
+              1,
+              1
+            ],
+            "mistakes": 2,
+            "support": [
+              67,
+              61
+            ],
+            "examples": [
+              {
+                "prompt": "How would I download model weights in the background after confirming the download?",
+                "label": "models",
+                "source": "cli.py:492-498"
+              },
+              {
+                "prompt": "How would I try a first job using the example data?",
+                "label": "sample",
+                "source": "help.txt:38-39"
+              },
+              {
+                "prompt": "I need to list the model weights already on disk.",
+                "label": "models",
+                "source": "commands.txt:6"
+              },
+              {
+                "prompt": "I need to try a sample training run.",
+                "label": "sample",
+                "source": "help.txt:38-39"
+              }
+            ]
+          },
+          {
+            "labels": [
+              "models",
+              "tasks"
+            ],
+            "directions": [
+              1,
+              1
+            ],
+            "mistakes": 2,
+            "support": [
+              67,
+              61
+            ],
+            "examples": [
+              {
+                "prompt": "I need to fetch model weights in the background after confirming the download.",
+                "label": "models",
+                "source": "cli.py:492-498"
+              },
+              {
+                "prompt": "I need to cancel a pending download by task ID.",
+                "label": "tasks",
+                "source": "cli.py:500-502"
+              },
+              {
+                "prompt": "I need to fetch a specific revision of a base model.",
+                "label": "models",
+                "source": "cli.py:492-498"
+              },
+              {
+                "prompt": "I need to monitor a background download by task ID.",
+                "label": "tasks",
+                "source": "cli.py:500-502"
+              }
+            ]
+          },
+          {
+            "labels": [
+              "curves",
+              "log"
+            ],
+            "directions": [
+              5,
+              0
+            ],
+            "mistakes": 5,
+            "support": [
+              67,
+              61
+            ],
+            "examples": [
+              {
+                "prompt": "I need to export training metrics to a TensorBoard event file.",
+                "label": "curves",
+                "source": "commands.txt:40"
+              },
+              {
+                "prompt": "I need to inspect TensorBoard logs from another training tool.",
+                "label": "log",
+                "source": "help.txt:52-53"
+              },
+              {
+                "prompt": "I need to write training metrics to a TensorBoard event file.",
+                "label": "curves",
+                "source": "commands.txt:40"
+              },
+              {
+                "prompt": "I need to read TensorBoard logs from another training tool.",
+                "label": "log",
+                "source": "help.txt:52-53"
+              }
+            ]
+          },
+          {
+            "labels": [
+              "pack",
+              "tools"
+            ],
+            "directions": [
+              0,
+              3
+            ],
+            "mistakes": 3,
+            "support": [
+              61,
+              61
+            ],
+            "examples": [
+              {
+                "prompt": "How would I build an installation package for a computer without internet access?",
+                "label": "pack",
+                "source": "help.txt:57-58"
+              },
+              {
+                "prompt": "How would I install the training tool required by an existing run?",
+                "label": "tools",
+                "source": "cli.py:484-487"
+              },
+              {
+                "prompt": "I need to package Yoomi and its tools for offline installation.",
+                "label": "pack",
+                "source": "help.txt:57-58"
+              },
+              {
+                "prompt": "I need to set up the training tool required by an existing run.",
+                "label": "tools",
+                "source": "cli.py:484-487"
+              }
+            ]
+          },
+          {
+            "labels": [
+              "merge",
+              "pack"
+            ],
+            "directions": [
+              2,
+              0
+            ],
+            "mistakes": 2,
+            "support": [
+              67,
+              61
+            ],
+            "examples": [
+              {
+                "prompt": "How would I convert a finished run into a standalone model for Ollama?",
+                "label": "merge",
+                "source": "help.txt:48-49"
+              },
+              {
+                "prompt": "How would I prepare an installation package for a computer without internet access?",
+                "label": "pack",
+                "source": "help.txt:57-58"
+              },
+              {
+                "prompt": "I need to fold a fine-tuned adapter into its base model for deployment.",
+                "label": "merge",
+                "source": "commands.txt:38"
+              },
+              {
+                "prompt": "I need to bundle Yoomi and its tools for offline installation.",
+                "label": "pack",
+                "source": "help.txt:57-58"
+              }
+            ]
+          },
+          {
+            "labels": [
+              "set-test",
+              "watch"
+            ],
+            "directions": [
+              2,
+              0
+            ],
+            "mistakes": 2,
+            "support": [
+              61,
+              61
+            ],
+            "examples": [
+              {
+                "prompt": "I need to assign an existing job a set of test questions to hold back until release.",
+                "label": "set-test",
+                "source": "cli.py:537-539"
+              },
+              {
+                "prompt": "I need to follow the live progress of an active run.",
+                "label": "watch",
+                "source": "commands.txt:15"
+              },
+              {
+                "prompt": "I need to give an existing job a set of test questions to hold back until release.",
+                "label": "set-test",
+                "source": "cli.py:537-539"
+              },
+              {
+                "prompt": "I need to monitor the live progress of an active run.",
+                "label": "watch",
+                "source": "commands.txt:15"
+              }
+            ]
+          },
+          {
+            "labels": [
+              "stop",
+              "tasks"
+            ],
+            "directions": [
+              2,
+              0
+            ],
+            "mistakes": 2,
+            "support": [
+              67,
+              61
+            ],
+            "examples": [
+              {
+                "prompt": "I need to cancel a running training job.",
+                "label": "stop",
+                "source": "commands.txt:16"
+              },
+              {
+                "prompt": "I need to follow a background download by task ID.",
+                "label": "tasks",
+                "source": "cli.py:500-502"
+              },
+              {
+                "prompt": "I need to cancel training for a particular run.",
+                "label": "stop",
+                "source": "commands.txt:16"
+              },
+              {
+                "prompt": "I need to stop a pending download by task ID.",
+                "label": "tasks",
+                "source": "cli.py:500-502"
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "sha256": "2e68e2df78c8e2908bc0d179e28fd13ae41fdad6a7d736faae01f2cbb98b7907",
+  "refitSha256": "3c3144d69171cb0e564a94b5e88a4a3195ff5c09938875706ffa00532d6a8bcc",
+  "withoutExamples": {
+    "name": "Words 25%",
+    "sha256": "34450f2374adcb5475976085db00cc6d18cb45aa28e55b132f7e86596cbf8932"
+  }
+}

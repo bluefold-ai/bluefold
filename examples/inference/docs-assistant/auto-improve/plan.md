@@ -1,0 +1,3 @@
+# End-to-end acceptance run
+
+Restore the 528 recorded inputs from the review project. Keep the assistant, weights and model call path unchanged. Run the product optimizer on that version only with a 100% development target and at most eight trials. No changes keyed to individual prompts, IDs or command names. Confirm all 528 development responses live. Evaluate a frozen policy on 72 reserved synthetic phrasings by the same author familiar with the prior failures. Alternate warm order across five fresh passes, verify calls, compare mean and p95 and preserve every passing task. Report observed variation and keep the default unchanged. No automatic publication.

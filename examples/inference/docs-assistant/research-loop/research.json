@@ -1,0 +1,158 @@
+{
+  "status": "ready",
+  "reason": "An earlier search exhausted its candidates or failed independent validation.",
+  "question": "Which lightweight text classifier improves unseen labels without losing passes at mean and p95 \u2264 0.025 ms?",
+  "signals": [
+    "generalization_gap",
+    "latency",
+    "no_gain",
+    "regression",
+    "stagnation"
+  ],
+  "queries": [
+    "word n-grams text classification",
+    "NB-SVM text classification",
+    "averaged perceptron classification",
+    "character n-grams classification"
+  ],
+  "proposals": [
+    {
+      "method": "char_ngrams",
+      "hypothesis": "Character fragments may transfer across inflections and unfamiliar word forms.",
+      "addresses": [
+        "generalization_gap",
+        "no_gain"
+      ],
+      "evidence": [
+        {
+          "title": "Enriching Word Vectors with Subword Information",
+          "url": "https://aclanthology.org/Q17-1010/",
+          "origin": "supplied",
+          "matched": "character n-grams",
+          "score": 4,
+          "sourceDigest": "ec82e5d16b3427f322f4a27e22c3090fe837666678c3b7159ceef689c97e9118"
+        },
+        {
+          "title": "Clustering Word Embeddings with Self-Organizing Maps. Application on LaRoSeDa -- A Large Romanian Sentiment Data Set",
+          "url": "https://arxiv.org/abs/2101.04197",
+          "origin": "public",
+          "matched": "character n-grams",
+          "score": 4,
+          "sourceDigest": "d3587c661aea85ff3cd8eb4a92915532b7a3f65c1deedec3a44dc9eeff3ad350"
+        }
+      ],
+      "score": 10
+    },
+    {
+      "method": "word_ngrams",
+      "hypothesis": "Adjacent words may separate requests sharing a noun but asking for different actions.",
+      "addresses": [
+        "generalization_gap",
+        "regression"
+      ],
+      "evidence": [
+        {
+          "title": "Bag of Tricks for Efficient Text Classification",
+          "url": "https://aclanthology.org/E17-2068/",
+          "origin": "supplied",
+          "matched": "word n-grams",
+          "score": 4,
+          "sourceDigest": "5f972df4269f985e5de9f0d3b962c701246ea4d61e0c23630d46ab40ca3d87cc"
+        },
+        {
+          "title": "Computational Linguistics Meets Libyan Dialect: A Study on Dialect Identification",
+          "url": "https://arxiv.org/abs/2512.04257",
+          "origin": "public",
+          "matched": "word n-gram",
+          "score": 4,
+          "sourceDigest": "6c53d0d19c05b858743a736d75d7759273afa90f78f5b9b0fe9757c9667b5500"
+        }
+      ],
+      "score": 10
+    },
+    {
+      "method": "nbsvm",
+      "hypothesis": "Log-count ratios may give discriminative terms more influence in a linear classifier.",
+      "addresses": [
+        "latency",
+        "no_gain"
+      ],
+      "evidence": [
+        {
+          "title": "Baselines and Bigrams: Simple, Good Sentiment and Topic Classification",
+          "url": "https://aclanthology.org/P12-2018/",
+          "origin": "supplied",
+          "matched": "NB-SVM",
+          "score": 3,
+          "sourceDigest": "0c8d641a2c7641ddaefbe493d8937359df94f32c70c56cbac18fb4e45108d685"
+        }
+      ],
+      "score": 8
+    },
+    {
+      "method": "averaged_perceptron",
+      "hypothesis": "Averaging training updates may reduce sensitivity to example order without extra prediction passes.",
+      "addresses": [
+        "latency",
+        "regression"
+      ],
+      "evidence": [
+        {
+          "title": "Discriminative Training Methods for Hidden Markov Models: Theory and Experiments with Perceptron Algorithms",
+          "url": "https://aclanthology.org/W02-1001/",
+          "origin": "supplied",
+          "matched": "averaged perceptron",
+          "score": 1,
+          "sourceDigest": "0406537523f51b897ce61bc7114c90956cddb788b53de6ef239b1f8ad74d82b2"
+        }
+      ],
+      "score": 6
+    }
+  ],
+  "publicSearch": [
+    {
+      "query": "word n-grams text classification",
+      "status": "ok",
+      "count": 12
+    },
+    {
+      "query": "NB-SVM text classification",
+      "status": "ok",
+      "count": 12
+    },
+    {
+      "query": "averaged perceptron classification",
+      "status": "ok",
+      "count": 12
+    },
+    {
+      "query": "character n-grams classification",
+      "status": "ok",
+      "count": 12
+    }
+  ],
+  "librarySearch": [
+    {
+      "query": "word n-grams text classification",
+      "status": "ok",
+      "count": 0
+    },
+    {
+      "query": "NB-SVM text classification",
+      "status": "ok",
+      "count": 0
+    },
+    {
+      "query": "averaged perceptron classification",
+      "status": "ok",
+      "count": 0
+    },
+    {
+      "query": "character n-grams classification",
+      "status": "ok",
+      "count": 0
+    }
+  ],
+  "warnings": [],
+  "maxMs": 0.025
+}

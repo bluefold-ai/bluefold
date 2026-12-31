@@ -1,0 +1,7 @@
+{
+  "decision": "stopped",
+  "reason": "This cohort was evaluated. Reserve new inputs before another selection.",
+  "trained": 0,
+  "alreadyTested": 6,
+  "imported": 0
+}

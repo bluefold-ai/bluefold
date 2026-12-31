@@ -1,0 +1,40 @@
+{
+  "selected": "Three and four character features",
+  "sha256": "bcd5f58cc2000d8433a69e46503bb2b8b1693927a8319b4cb7c27072b04cd1cd",
+  "sameWeights": true,
+  "samePredictions": true,
+  "timing": {
+    "before": {
+      "meanMs": 0.008,
+      "p95Ms": 0.0106,
+      "totalsMs": [
+        0.96,
+        0.947,
+        0.942,
+        0.945,
+        0.956,
+        0.946,
+        1.005,
+        0.953,
+        0.951,
+        0.951
+      ]
+    },
+    "after": {
+      "meanMs": 0.0078,
+      "p95Ms": 0.0101,
+      "totalsMs": [
+        0.939,
+        0.928,
+        0.926,
+        0.94,
+        0.938,
+        0.928,
+        0.932,
+        0.934,
+        0.934,
+        0.943
+      ]
+    }
+  }
+}

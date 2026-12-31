@@ -1,0 +1,198 @@
+{
+  "baseline": "review-528",
+  "goal": 100,
+  "budget": 8,
+  "stop": "goal",
+  "diagnosis": [
+    {
+      "code": "label_confusion",
+      "source": "check",
+      "target": "models",
+      "cases": [
+        "REVIEW-12"
+      ],
+      "title": "Conflicting labels",
+      "nextCheck": "Test features shared by correct answers against passing controls.",
+      "signals": [],
+      "support": 24,
+      "controls": 25
+    },
+    {
+      "code": "label_confusion",
+      "source": "check",
+      "target": "sample",
+      "cases": [
+        "REVIEW-25"
+      ],
+      "title": "Conflicting labels",
+      "nextCheck": "Test features shared by correct answers against passing controls.",
+      "signals": [],
+      "support": 18,
+      "controls": 25
+    }
+  ],
+  "before": 526,
+  "development": {
+    "total": 528,
+    "correct": 528,
+    "fixed": [
+      "REVIEW-12",
+      "REVIEW-25"
+    ],
+    "regressed": [],
+    "failed": []
+  },
+  "policy": {
+    "schema": 1,
+    "rules": [
+      {
+        "source": "check",
+        "target": "models",
+        "kind": "word",
+        "term": "checkpoint",
+        "support": 3
+      },
+      {
+        "source": "check",
+        "target": "sample",
+        "kind": "stem",
+        "term": "gener",
+        "support": 2
+      }
+    ]
+  },
+  "history": [
+    {
+      "rule": {
+        "source": "check",
+        "target": "models",
+        "kind": "word",
+        "term": "how",
+        "support": 9
+      },
+      "correct": 520,
+      "lost": [
+        "BLIND-32",
+        "CLI-10",
+        "CONF-24",
+        "FRESH-17",
+        "MODEL-49",
+        "NEW-23",
+        "VALID-09"
+      ],
+      "accepted": false
+    },
+    {
+      "rule": {
+        "source": "check",
+        "target": "models",
+        "kind": "word",
+        "term": "checkpoint",
+        "support": 3
+      },
+      "correct": 527,
+      "lost": [],
+      "accepted": true
+    },
+    {
+      "rule": {
+        "source": "check",
+        "target": "sample",
+        "kind": "word",
+        "term": "with",
+        "support": 3
+      },
+      "correct": 526,
+      "lost": [
+        "MODEL-49",
+        "REVIEW-23"
+      ],
+      "accepted": false
+    },
+    {
+      "rule": {
+        "source": "check",
+        "target": "sample",
+        "kind": "stem",
+        "term": "gener",
+        "support": 2
+      },
+      "correct": 528,
+      "lost": [],
+      "accepted": true
+    }
+  ],
+  "validation": null,
+  "live": {
+    "dev": {
+      "before": 526,
+      "after": 528,
+      "total": 528,
+      "status": "passed",
+      "fixed": [
+        "REVIEW-12",
+        "REVIEW-25"
+      ],
+      "regressed": [],
+      "remaining": [],
+      "timing": {
+        "before": {
+          "meanMs": 2.4564,
+          "p95Ms": 11.7295,
+          "totalsMs": [
+            1296.996
+          ]
+        },
+        "after": {
+          "meanMs": 2.5079,
+          "p95Ms": 11.8204,
+          "totalsMs": [
+            1324.161
+          ]
+        }
+      },
+      "rounds": 1
+    },
+    "fresh": {
+      "before": 69,
+      "after": 69,
+      "total": 72,
+      "status": "failed",
+      "fixed": [],
+      "regressed": [],
+      "remaining": [
+        "AUTO-08",
+        "AUTO-20",
+        "AUTO-36"
+      ],
+      "timing": {
+        "before": {
+          "meanMs": 7.2706,
+          "p95Ms": 15.1418,
+          "totalsMs": [
+            530.271,
+            515.143,
+            511.212,
+            531.484,
+            529.288
+          ]
+        },
+        "after": {
+          "meanMs": 7.4325,
+          "p95Ms": 15.3827,
+          "totalsMs": [
+            532.121,
+            511.613,
+            515.339,
+            533.046,
+            583.57
+          ]
+        }
+      },
+      "rounds": 5
+    }
+  },
+  "speedMet": true,
+  "maxSlowdownPct": 5,
+  "decision": "blocked"
+}

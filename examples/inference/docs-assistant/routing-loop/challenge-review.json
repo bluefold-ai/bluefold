@@ -1,0 +1,578 @@
+{
+  "experts": [
+    {
+      "labels": [
+        "curves",
+        "log"
+      ],
+      "mistakes": 7,
+      "support": [
+        89,
+        83
+      ],
+      "cues": 256
+    },
+    {
+      "labels": [
+        "pack",
+        "tools"
+      ],
+      "mistakes": 4,
+      "support": [
+        95,
+        83
+      ],
+      "cues": 256
+    },
+    {
+      "labels": [
+        "models",
+        "tasks"
+      ],
+      "mistakes": 5,
+      "support": [
+        101,
+        95
+      ],
+      "cues": 256
+    },
+    {
+      "labels": [
+        "stop",
+        "tasks"
+      ],
+      "mistakes": 5,
+      "support": [
+        89,
+        95
+      ],
+      "cues": 256
+    },
+    {
+      "labels": [
+        "ask",
+        "tokens"
+      ],
+      "mistakes": 3,
+      "support": [
+        83,
+        89
+      ],
+      "cues": 256
+    },
+    {
+      "labels": [
+        "tasks",
+        "watch"
+      ],
+      "mistakes": 2,
+      "support": [
+        95,
+        83
+      ],
+      "cues": 256
+    },
+    {
+      "labels": [
+        "check",
+        "new"
+      ],
+      "mistakes": 1,
+      "support": [
+        89,
+        71
+      ],
+      "cues": 256
+    },
+    {
+      "labels": [
+        "merge",
+        "pack"
+      ],
+      "mistakes": 1,
+      "support": [
+        89,
+        95
+      ],
+      "cues": 256
+    },
+    {
+      "labels": [
+        "set-test",
+        "watch"
+      ],
+      "mistakes": 5,
+      "support": [
+        83,
+        83
+      ],
+      "cues": 256
+    },
+    {
+      "labels": [
+        "check",
+        "split"
+      ],
+      "mistakes": 4,
+      "support": [
+        89,
+        89
+      ],
+      "cues": 256
+    },
+    {
+      "labels": [
+        "new",
+        "run"
+      ],
+      "mistakes": 2,
+      "support": [
+        71,
+        77
+      ],
+      "cues": 256
+    },
+    {
+      "labels": [
+        "run",
+        "watch"
+      ],
+      "mistakes": 2,
+      "support": [
+        77,
+        83
+      ],
+      "cues": 256
+    },
+    {
+      "labels": [
+        "ask",
+        "sample"
+      ],
+      "mistakes": 2,
+      "support": [
+        83,
+        83
+      ],
+      "cues": 256
+    },
+    {
+      "labels": [
+        "run",
+        "tasks"
+      ],
+      "mistakes": 2,
+      "support": [
+        77,
+        95
+      ],
+      "cues": 256
+    },
+    {
+      "labels": [
+        "set-test",
+        "split"
+      ],
+      "mistakes": 2,
+      "support": [
+        83,
+        89
+      ],
+      "cues": 256
+    }
+  ],
+  "expertBytes": 64558,
+  "review": {
+    "routed": [
+      "SWITCH-001",
+      "SWITCH-003",
+      "SWITCH-006",
+      "SWITCH-007",
+      "SWITCH-008",
+      "SWITCH-025",
+      "SWITCH-037",
+      "SWITCH-042",
+      "SWITCH-044",
+      "SWITCH-046",
+      "SWITCH-047",
+      "SWITCH-057",
+      "SWITCH-073",
+      "SWITCH-075",
+      "SWITCH-084",
+      "SWITCH-087",
+      "SWITCH-090",
+      "SWITCH-095",
+      "SWITCH-097",
+      "SWITCH-098",
+      "SWITCH-101",
+      "SWITCH-104",
+      "SWITCH-105",
+      "SWITCH-108"
+    ],
+    "changed": [
+      "SWITCH-001",
+      "SWITCH-006",
+      "SWITCH-087",
+      "SWITCH-098",
+      "SWITCH-101",
+      "SWITCH-104"
+    ],
+    "fixed": [
+      "SWITCH-001",
+      "SWITCH-006",
+      "SWITCH-087",
+      "SWITCH-101",
+      "SWITCH-104"
+    ],
+    "regressed": [
+      "SWITCH-098"
+    ]
+  },
+  "samePrimary": true,
+  "cases": [
+    {
+      "id": "SWITCH-001",
+      "expected": "ask",
+      "first": "tokens",
+      "second": "ask",
+      "gap": 0.00447,
+      "hasExpert": true,
+      "routed": true,
+      "answer": "ask"
+    },
+    {
+      "id": "SWITCH-003",
+      "expected": "tokens",
+      "first": "tokens",
+      "second": "ask",
+      "gap": 0.47383,
+      "hasExpert": true,
+      "routed": true,
+      "answer": "tokens"
+    },
+    {
+      "id": "SWITCH-006",
+      "expected": "tokens",
+      "first": "ask",
+      "second": "tokens",
+      "gap": 0.02007,
+      "hasExpert": true,
+      "routed": true,
+      "answer": "tokens"
+    },
+    {
+      "id": "SWITCH-007",
+      "expected": "tokens",
+      "first": "tokens",
+      "second": "ask",
+      "gap": 0.48763,
+      "hasExpert": true,
+      "routed": true,
+      "answer": "tokens"
+    },
+    {
+      "id": "SWITCH-008",
+      "expected": "ask",
+      "first": "ask",
+      "second": "tokens",
+      "gap": 0.33096,
+      "hasExpert": true,
+      "routed": true,
+      "answer": "ask"
+    },
+    {
+      "id": "SWITCH-024",
+      "expected": "check",
+      "first": "sample",
+      "second": "check",
+      "gap": 0.10274,
+      "hasExpert": false,
+      "routed": false,
+      "answer": "sample"
+    },
+    {
+      "id": "SWITCH-025",
+      "expected": "models",
+      "first": "models",
+      "second": "tasks",
+      "gap": 0.46689,
+      "hasExpert": true,
+      "routed": true,
+      "answer": "models"
+    },
+    {
+      "id": "SWITCH-028",
+      "expected": "models",
+      "first": "sample",
+      "second": "models",
+      "gap": 0.45181,
+      "hasExpert": false,
+      "routed": false,
+      "answer": "sample"
+    },
+    {
+      "id": "SWITCH-037",
+      "expected": "models",
+      "first": "models",
+      "second": "tasks",
+      "gap": 0.28926,
+      "hasExpert": true,
+      "routed": true,
+      "answer": "models"
+    },
+    {
+      "id": "SWITCH-039",
+      "expected": "tasks",
+      "first": "watch",
+      "second": "tasks",
+      "gap": 0.30396,
+      "hasExpert": true,
+      "routed": false,
+      "answer": "watch"
+    },
+    {
+      "id": "SWITCH-042",
+      "expected": "tasks",
+      "first": "models",
+      "second": "tasks",
+      "gap": 0.36253,
+      "hasExpert": true,
+      "routed": true,
+      "answer": "models"
+    },
+    {
+      "id": "SWITCH-044",
+      "expected": "models",
+      "first": "models",
+      "second": "tasks",
+      "gap": 0.47729,
+      "hasExpert": true,
+      "routed": true,
+      "answer": "models"
+    },
+    {
+      "id": "SWITCH-046",
+      "expected": "tasks",
+      "first": "tasks",
+      "second": "models",
+      "gap": 0.03389,
+      "hasExpert": true,
+      "routed": true,
+      "answer": "tasks"
+    },
+    {
+      "id": "SWITCH-047",
+      "expected": "tasks",
+      "first": "tasks",
+      "second": "models",
+      "gap": 0.40787,
+      "hasExpert": true,
+      "routed": true,
+      "answer": "tasks"
+    },
+    {
+      "id": "SWITCH-051",
+      "expected": "log",
+      "first": "curves",
+      "second": "log",
+      "gap": 0.29038,
+      "hasExpert": true,
+      "routed": false,
+      "answer": "curves"
+    },
+    {
+      "id": "SWITCH-057",
+      "expected": "curves",
+      "first": "curves",
+      "second": "log",
+      "gap": 0.14904,
+      "hasExpert": true,
+      "routed": true,
+      "answer": "curves"
+    },
+    {
+      "id": "SWITCH-060",
+      "expected": "curves",
+      "first": "models",
+      "second": "log",
+      "gap": 0.08105,
+      "hasExpert": false,
+      "routed": false,
+      "answer": "models"
+    },
+    {
+      "id": "SWITCH-073",
+      "expected": "merge",
+      "first": "merge",
+      "second": "pack",
+      "gap": 0.22649,
+      "hasExpert": true,
+      "routed": true,
+      "answer": "merge"
+    },
+    {
+      "id": "SWITCH-075",
+      "expected": "pack",
+      "first": "pack",
+      "second": "merge",
+      "gap": 0.18918,
+      "hasExpert": true,
+      "routed": true,
+      "answer": "pack"
+    },
+    {
+      "id": "SWITCH-084",
+      "expected": "merge",
+      "first": "merge",
+      "second": "pack",
+      "gap": 0.04742,
+      "hasExpert": true,
+      "routed": true,
+      "answer": "merge"
+    },
+    {
+      "id": "SWITCH-086",
+      "expected": "watch",
+      "first": "set-test",
+      "second": "tasks",
+      "gap": 0.35518,
+      "hasExpert": false,
+      "routed": false,
+      "answer": "set-test"
+    },
+    {
+      "id": "SWITCH-087",
+      "expected": "watch",
+      "first": "set-test",
+      "second": "watch",
+      "gap": 0.14757,
+      "hasExpert": true,
+      "routed": true,
+      "answer": "watch"
+    },
+    {
+      "id": "SWITCH-090",
+      "expected": "watch",
+      "first": "watch",
+      "second": "run",
+      "gap": 0.19615,
+      "hasExpert": true,
+      "routed": true,
+      "answer": "watch"
+    },
+    {
+      "id": "SWITCH-095",
+      "expected": "watch",
+      "first": "watch",
+      "second": "tasks",
+      "gap": 0.2029,
+      "hasExpert": true,
+      "routed": true,
+      "answer": "watch"
+    },
+    {
+      "id": "SWITCH-097",
+      "expected": "stop",
+      "first": "tasks",
+      "second": "models",
+      "gap": 0.21677,
+      "hasExpert": true,
+      "routed": true,
+      "answer": "tasks"
+    },
+    {
+      "id": "SWITCH-098",
+      "expected": "tasks",
+      "first": "tasks",
+      "second": "stop",
+      "gap": 0.35997,
+      "hasExpert": true,
+      "routed": true,
+      "answer": "stop"
+    },
+    {
+      "id": "SWITCH-100",
+      "expected": "stop",
+      "first": "tools",
+      "second": "tasks",
+      "gap": 0.00178,
+      "hasExpert": false,
+      "routed": false,
+      "answer": "tools"
+    },
+    {
+      "id": "SWITCH-101",
+      "expected": "stop",
+      "first": "tasks",
+      "second": "stop",
+      "gap": 0.30125,
+      "hasExpert": true,
+      "routed": true,
+      "answer": "stop"
+    },
+    {
+      "id": "SWITCH-104",
+      "expected": "stop",
+      "first": "tasks",
+      "second": "stop",
+      "gap": 0.22041,
+      "hasExpert": true,
+      "routed": true,
+      "answer": "stop"
+    },
+    {
+      "id": "SWITCH-105",
+      "expected": "stop",
+      "first": "stop",
+      "second": "tasks",
+      "gap": 0.32709,
+      "hasExpert": true,
+      "routed": true,
+      "answer": "stop"
+    },
+    {
+      "id": "SWITCH-108",
+      "expected": "stop",
+      "first": "stop",
+      "second": "tasks",
+      "gap": 0.35685,
+      "hasExpert": true,
+      "routed": true,
+      "answer": "stop"
+    }
+  ],
+  "routedTiming": {
+    "before": {
+      "meanMs": 0.0125,
+      "p95Ms": 0.0154,
+      "totalsMs": [
+        0.319,
+        0.306,
+        0.304,
+        0.305,
+        0.297,
+        0.297,
+        0.297,
+        0.297,
+        0.295,
+        0.295
+      ]
+    },
+    "after": {
+      "meanMs": 0.021,
+      "p95Ms": 0.0251,
+      "totalsMs": [
+        0.546,
+        0.51,
+        0.508,
+        0.507,
+        0.497,
+        0.49,
+        0.513,
+        0.489,
+        0.484,
+        0.485
+      ]
+    }
+  }
+}

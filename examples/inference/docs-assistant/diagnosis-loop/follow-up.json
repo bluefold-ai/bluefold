@@ -1,0 +1,12 @@
+{
+  "sourceDeltas": {
+    "catalog": -2,
+    "help": -1,
+    "contrasts": 0,
+    "all sources": -6
+  },
+  "featureDelta": 1,
+  "gainOverRefit": 1,
+  "remaining": 7,
+  "next": "The added sources did not beat a plain refit. Collect independent requests that contrast similar actions, then reserve a new evaluation set."
+}

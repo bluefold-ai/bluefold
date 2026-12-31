@@ -1,0 +1,143 @@
+{
+  "goal": {
+    "metric": "accuracy",
+    "direction": "maximize",
+    "target": null,
+    "minimums": {},
+    "maximums": {
+      "maxCalls": 6,
+      "duplicateWrites": 0
+    },
+    "maxIncreasePct": {}
+  },
+  "budget": 4,
+  "baseline": {
+    "calls": 18,
+    "maxCalls": 4,
+    "duplicateWrites": 0,
+    "total": 8,
+    "correct": 2,
+    "accuracy": 25.0
+  },
+  "history": [
+    {
+      "name": "reads-only",
+      "metrics": {
+        "calls": 25,
+        "maxCalls": 5,
+        "duplicateWrites": 0,
+        "total": 8,
+        "correct": 4,
+        "accuracy": 50.0
+      },
+      "fixed": [
+        "lookup",
+        "lookup-short"
+      ],
+      "lost": [],
+      "regressed": [],
+      "accepted": true,
+      "reasons": []
+    },
+    {
+      "name": "retry-writes",
+      "metrics": {
+        "calls": 30,
+        "maxCalls": 5,
+        "duplicateWrites": 1,
+        "total": 8,
+        "correct": 5,
+        "accuracy": 62.5
+      },
+      "fixed": [
+        "lookup",
+        "lookup-short",
+        "reserve-timeout"
+      ],
+      "lost": [],
+      "regressed": [],
+      "accepted": false,
+      "reasons": [
+        "duplicateWrites above maximum"
+      ]
+    },
+    {
+      "name": "verify-all",
+      "metrics": {
+        "calls": 39,
+        "maxCalls": 8,
+        "duplicateWrites": 0,
+        "total": 8,
+        "correct": 6,
+        "accuracy": 75.0
+      },
+      "fixed": [
+        "lookup",
+        "lookup-short",
+        "reserve-lost-reply",
+        "reserve-timeout"
+      ],
+      "lost": [],
+      "regressed": [],
+      "accepted": false,
+      "reasons": [
+        "maxCalls above maximum"
+      ]
+    },
+    {
+      "name": "reconcile",
+      "metrics": {
+        "calls": 32,
+        "maxCalls": 6,
+        "duplicateWrites": 0,
+        "total": 8,
+        "correct": 6,
+        "accuracy": 75.0
+      },
+      "fixed": [
+        "lookup",
+        "lookup-short",
+        "reserve-lost-reply",
+        "reserve-timeout"
+      ],
+      "lost": [],
+      "regressed": [],
+      "accepted": true,
+      "reasons": []
+    }
+  ],
+  "selected": "reconcile",
+  "stop": "budget",
+  "validation": {
+    "name": "reconcile",
+    "metrics": {
+      "calls": 40,
+      "maxCalls": 6,
+      "duplicateWrites": 0,
+      "total": 9,
+      "correct": 7,
+      "accuracy": 77.77777777777777
+    },
+    "fixed": [
+      "inventory-and-notification",
+      "inventory-short",
+      "inventory-timeout",
+      "notification-lost-reply",
+      "notification-timeout"
+    ],
+    "lost": [],
+    "regressed": [],
+    "accepted": true,
+    "reasons": [],
+    "baseline": {
+      "calls": 26,
+      "maxCalls": 4,
+      "duplicateWrites": 0,
+      "total": 9,
+      "correct": 2,
+      "accuracy": 22.22222222222222
+    }
+  },
+  "decision": "review",
+  "reasons": []
+}

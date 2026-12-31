@@ -1,0 +1,412 @@
+{
+  "baseline": "auto-600",
+  "diagnosis": [
+    {
+      "code": "label_confusion",
+      "source": "merge",
+      "target": "tools",
+      "cases": [
+        "AUTO-08"
+      ],
+      "title": "Conflicting labels",
+      "nextCheck": "Test features shared by correct answers against passing controls.",
+      "signals": [],
+      "support": 21,
+      "controls": 28
+    },
+    {
+      "code": "label_confusion",
+      "source": "tokens",
+      "target": "split",
+      "cases": [
+        "AUTO-20"
+      ],
+      "title": "Conflicting labels",
+      "nextCheck": "Test features shared by correct answers against passing controls.",
+      "signals": [],
+      "support": 27,
+      "controls": 28
+    },
+    {
+      "code": "label_confusion",
+      "source": "carry-on",
+      "target": "watch",
+      "cases": [
+        "AUTO-36"
+      ],
+      "title": "Conflicting labels",
+      "nextCheck": "Test features shared by correct answers against passing controls.",
+      "signals": [],
+      "support": 21,
+      "controls": 22
+    }
+  ],
+  "goal": 100,
+  "budget": 14,
+  "firstPassCorrectOnFailures": [
+    "AUTO-08",
+    "AUTO-20",
+    "AUTO-36"
+  ],
+  "strategy": {
+    "kind": "refit",
+    "name": "lexical-0"
+  },
+  "history": [
+    {
+      "kind": "route",
+      "name": "threshold-0",
+      "correct": 569,
+      "fixed": [
+        "AUTO-08",
+        "AUTO-20",
+        "AUTO-36"
+      ],
+      "lost": [
+        "AUTO-12",
+        "AUTO-38",
+        "AUTO-41",
+        "AUTO-47",
+        "AUTO-50",
+        "AUTO-61",
+        "CONF-03",
+        "CONF-26",
+        "CONF-28",
+        "CONF-29",
+        "CONF-35",
+        "CONF-48",
+        "CONF-60",
+        "CONF-63",
+        "COST-08",
+        "COST-13",
+        "COST-15",
+        "COST-28",
+        "COST-33",
+        "COST-46",
+        "COST-51",
+        "COST-70",
+        "REVIEW-06",
+        "REVIEW-11",
+        "REVIEW-12",
+        "REVIEW-14",
+        "REVIEW-25",
+        "REVIEW-28",
+        "REVIEW-29",
+        "REVIEW-41",
+        "REVIEW-62"
+      ],
+      "accepted": false
+    },
+    {
+      "kind": "route",
+      "name": "threshold-0.1",
+      "correct": 586,
+      "fixed": [],
+      "lost": [
+        "AUTO-47",
+        "AUTO-50",
+        "CONF-03",
+        "CONF-28",
+        "CONF-29",
+        "CONF-48",
+        "COST-08",
+        "COST-15",
+        "COST-28",
+        "REVIEW-11",
+        "REVIEW-41"
+      ],
+      "accepted": false
+    },
+    {
+      "kind": "route",
+      "name": "threshold-0.2",
+      "correct": 594,
+      "fixed": [],
+      "lost": [
+        "CONF-03",
+        "CONF-29",
+        "COST-28"
+      ],
+      "accepted": false
+    },
+    {
+      "kind": "route",
+      "name": "threshold-0.3",
+      "correct": 596,
+      "fixed": [],
+      "lost": [
+        "COST-28"
+      ],
+      "accepted": false
+    },
+    {
+      "kind": "route",
+      "name": "blend-0.5",
+      "correct": 593,
+      "fixed": [
+        "AUTO-20"
+      ],
+      "lost": [
+        "CONF-03",
+        "CONF-28",
+        "CONF-29",
+        "REVIEW-11",
+        "REVIEW-28"
+      ],
+      "accepted": false
+    },
+    {
+      "kind": "route",
+      "name": "blend-1",
+      "correct": 591,
+      "fixed": [
+        "AUTO-20"
+      ],
+      "lost": [
+        "CONF-03",
+        "CONF-28",
+        "CONF-29",
+        "REVIEW-11",
+        "REVIEW-12",
+        "REVIEW-25",
+        "REVIEW-28"
+      ],
+      "accepted": false
+    },
+    {
+      "kind": "route",
+      "name": "blend-2",
+      "correct": 590,
+      "fixed": [
+        "AUTO-08",
+        "AUTO-20",
+        "AUTO-36"
+      ],
+      "lost": [
+        "AUTO-50",
+        "CONF-03",
+        "CONF-28",
+        "CONF-29",
+        "CONF-48",
+        "COST-28",
+        "REVIEW-11",
+        "REVIEW-12",
+        "REVIEW-25",
+        "REVIEW-28"
+      ],
+      "accepted": false
+    },
+    {
+      "kind": "route",
+      "name": "blend-4",
+      "correct": 580,
+      "fixed": [
+        "AUTO-08",
+        "AUTO-20",
+        "AUTO-36"
+      ],
+      "lost": [
+        "AUTO-38",
+        "AUTO-47",
+        "AUTO-50",
+        "CONF-03",
+        "CONF-26",
+        "CONF-28",
+        "CONF-29",
+        "CONF-35",
+        "CONF-48",
+        "CONF-60",
+        "CONF-63",
+        "COST-08",
+        "COST-15",
+        "COST-28",
+        "REVIEW-11",
+        "REVIEW-12",
+        "REVIEW-25",
+        "REVIEW-28",
+        "REVIEW-29",
+        "REVIEW-41"
+      ],
+      "accepted": false
+    },
+    {
+      "kind": "prompt",
+      "name": "remove-instruction",
+      "correct": 573,
+      "fixed": [],
+      "lost": [
+        "AUTO-07",
+        "AUTO-09",
+        "AUTO-13",
+        "AUTO-23",
+        "AUTO-29",
+        "AUTO-46",
+        "AUTO-69",
+        "CONF-03",
+        "CONF-10",
+        "CONF-34",
+        "CONF-35",
+        "CONF-39",
+        "CONF-43",
+        "CONF-45",
+        "CONF-63",
+        "REVIEW-08",
+        "REVIEW-09",
+        "REVIEW-11",
+        "REVIEW-29",
+        "REVIEW-36",
+        "REVIEW-38",
+        "REVIEW-45",
+        "REVIEW-50",
+        "REVIEW-56"
+      ],
+      "accepted": false
+    },
+    {
+      "kind": "augment",
+      "name": "drop-function-words",
+      "correct": 598,
+      "fixed": [
+        "AUTO-36"
+      ],
+      "lost": [],
+      "accepted": true
+    },
+    {
+      "kind": "refit",
+      "name": "lexical-0.4",
+      "correct": 597,
+      "fixed": [],
+      "lost": [
+        "AUTO-36"
+      ],
+      "accepted": false
+    },
+    {
+      "kind": "refit",
+      "name": "lexical-0.2",
+      "correct": 597,
+      "fixed": [],
+      "lost": [
+        "AUTO-36"
+      ],
+      "accepted": false
+    },
+    {
+      "kind": "refit",
+      "name": "lexical-0.1",
+      "correct": 598,
+      "fixed": [
+        "AUTO-36"
+      ],
+      "lost": [],
+      "accepted": false
+    },
+    {
+      "kind": "refit",
+      "name": "lexical-0",
+      "correct": 600,
+      "fixed": [
+        "AUTO-08",
+        "AUTO-20",
+        "AUTO-36"
+      ],
+      "lost": [],
+      "accepted": true
+    }
+  ],
+  "stop": "goal",
+  "before": 597,
+  "development": {
+    "total": 600,
+    "correct": 600,
+    "fixed": [
+      "AUTO-08",
+      "AUTO-20",
+      "AUTO-36"
+    ],
+    "failed": [],
+    "regressed": []
+  },
+  "live": {
+    "dev": {
+      "before": 597,
+      "after": 600,
+      "total": 600,
+      "status": "passed",
+      "fixed": [
+        "AUTO-08",
+        "AUTO-20",
+        "AUTO-36"
+      ],
+      "regressed": [],
+      "remaining": [],
+      "timing": {
+        "before": {
+          "meanMs": 3.1278,
+          "p95Ms": 12.9584,
+          "totalsMs": [
+            1876.71
+          ]
+        },
+        "after": {
+          "meanMs": 0.0688,
+          "p95Ms": 0.1138,
+          "totalsMs": [
+            41.273
+          ]
+        }
+      },
+      "rounds": 1
+    },
+    "fresh": {
+      "before": 69,
+      "after": 69,
+      "total": 72,
+      "status": "failed",
+      "fixed": [
+        "STRATEGY-11",
+        "STRATEGY-27",
+        "STRATEGY-32"
+      ],
+      "regressed": [
+        "STRATEGY-09",
+        "STRATEGY-19",
+        "STRATEGY-63"
+      ],
+      "remaining": [
+        "STRATEGY-09",
+        "STRATEGY-19",
+        "STRATEGY-63"
+      ],
+      "timing": {
+        "before": {
+          "meanMs": 5.9305,
+          "p95Ms": 12.0603,
+          "totalsMs": [
+            416.365,
+            417.69,
+            429.587,
+            429.989,
+            441.344
+          ]
+        },
+        "after": {
+          "meanMs": 0.0624,
+          "p95Ms": 0.1017,
+          "totalsMs": [
+            4.01,
+            4.029,
+            4.705,
+            4.449,
+            5.271
+          ]
+        }
+      },
+      "rounds": 5
+    }
+  },
+  "speedMet": true,
+  "maxSlowdownPct": 5,
+  "decision": "blocked"
+}

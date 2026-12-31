@@ -1,0 +1,314 @@
+{
+  "cv": {
+    "groups": {
+      "RESERVED": 0,
+      "GEN": 1,
+      "MODEL": 2,
+      "AUTO": 3,
+      "CONF": 3,
+      "COST": 1,
+      "REVIEW": 2,
+      "STRATEGY": 0,
+      "VALID": 3,
+      "BLIND": 1,
+      "CONFIRM": 2,
+      "TEST": 0,
+      "FRESH": 1,
+      "NEW": 2,
+      "CLI": 3
+    },
+    "sizes": [
+      228,
+      240,
+      240,
+      228
+    ],
+    "rounds": [
+      {
+        "name": "ridge + char_ngrams + word_ngrams + nbsvm",
+        "correct": 901,
+        "folds": [
+          223,
+          234,
+          228,
+          216
+        ],
+        "worst": 0.9473684210526315
+      },
+      {
+        "name": "ridge + word_ngrams",
+        "correct": 901,
+        "folds": [
+          219,
+          236,
+          227,
+          219
+        ],
+        "worst": 0.9458333333333333
+      },
+      {
+        "name": "ridge + word_ngrams + nbsvm",
+        "correct": 893,
+        "folds": [
+          219,
+          234,
+          226,
+          214
+        ],
+        "worst": 0.9385964912280702
+      },
+      {
+        "name": "ridge + char_ngrams",
+        "correct": 896,
+        "folds": [
+          220,
+          233,
+          224,
+          219
+        ],
+        "worst": 0.9333333333333333
+      },
+      {
+        "name": "ridge + char_ngrams + word_ngrams",
+        "correct": 903,
+        "folds": [
+          221,
+          235,
+          230,
+          217
+        ],
+        "worst": 0.9517543859649122
+      },
+      {
+        "name": "ridge + char_ngrams + nbsvm",
+        "correct": 882,
+        "folds": [
+          214,
+          230,
+          222,
+          216
+        ],
+        "worst": 0.925
+      }
+    ],
+    "ranking": [
+      "ridge + char_ngrams + word_ngrams",
+      "ridge + char_ngrams + word_ngrams + nbsvm",
+      "ridge + word_ngrams",
+      "ridge + char_ngrams",
+      "ridge + word_ngrams + nbsvm",
+      "ridge + char_ngrams + nbsvm"
+    ]
+  },
+  "chosen": "ridge + char_ngrams + word_ngrams",
+  "control": "ridge + char_ngrams + word_ngrams + nbsvm",
+  "history": [
+    {
+      "name": "ridge + char_ngrams + word_ngrams",
+      "ops": [
+        "ridge",
+        "char_ngrams",
+        "word_ngrams"
+      ],
+      "timing": {
+        "meanMs": 0.0077,
+        "p95Ms": 0.0129,
+        "totalsMs": [
+          7.33,
+          7.083,
+          7.258
+        ]
+      },
+      "fixed": [
+        "RESERVED-046",
+        "RESERVED-054",
+        "RESERVED-074",
+        "RESERVED-078",
+        "RESERVED-079"
+      ],
+      "lost": [],
+      "eligible": true
+    },
+    {
+      "name": "ridge + char_ngrams + word_ngrams + nbsvm",
+      "ops": [
+        "ridge",
+        "char_ngrams",
+        "word_ngrams",
+        "nbsvm"
+      ],
+      "timing": {
+        "meanMs": 0.0078,
+        "p95Ms": 0.013,
+        "totalsMs": [
+          7.356,
+          7.324,
+          7.265
+        ]
+      },
+      "fixed": [
+        "RESERVED-046",
+        "RESERVED-054",
+        "RESERVED-074",
+        "RESERVED-078",
+        "RESERVED-079"
+      ],
+      "lost": [],
+      "eligible": true
+    },
+    {
+      "name": "ridge + word_ngrams",
+      "ops": [
+        "ridge",
+        "word_ngrams"
+      ],
+      "timing": {
+        "meanMs": 0.0079,
+        "p95Ms": 0.0133,
+        "totalsMs": [
+          7.452,
+          7.415,
+          7.342
+        ]
+      },
+      "fixed": [
+        "RESERVED-046",
+        "RESERVED-054",
+        "RESERVED-074",
+        "RESERVED-078",
+        "RESERVED-079"
+      ],
+      "lost": [],
+      "eligible": true
+    },
+    {
+      "name": "ridge + char_ngrams",
+      "ops": [
+        "ridge",
+        "char_ngrams"
+      ],
+      "timing": {
+        "meanMs": 0.005,
+        "p95Ms": 0.0085,
+        "totalsMs": [
+          4.694,
+          4.666,
+          4.665
+        ]
+      },
+      "fixed": [
+        "RESERVED-046",
+        "RESERVED-054",
+        "RESERVED-074",
+        "RESERVED-078",
+        "RESERVED-079"
+      ],
+      "lost": [],
+      "eligible": false
+    },
+    {
+      "name": "ridge + word_ngrams + nbsvm",
+      "ops": [
+        "ridge",
+        "word_ngrams",
+        "nbsvm"
+      ],
+      "timing": {
+        "meanMs": 0.008,
+        "p95Ms": 0.0134,
+        "totalsMs": [
+          7.447,
+          7.455,
+          7.466
+        ]
+      },
+      "fixed": [
+        "RESERVED-046",
+        "RESERVED-054",
+        "RESERVED-074",
+        "RESERVED-078",
+        "RESERVED-079"
+      ],
+      "lost": [],
+      "eligible": false
+    },
+    {
+      "name": "ridge + char_ngrams + nbsvm",
+      "ops": [
+        "ridge",
+        "char_ngrams",
+        "nbsvm"
+      ],
+      "timing": {
+        "meanMs": 0.0056,
+        "p95Ms": 0.0096,
+        "totalsMs": [
+          5.311,
+          5.087,
+          5.198
+        ]
+      },
+      "fixed": [
+        "RESERVED-046",
+        "RESERVED-054",
+        "RESERVED-074",
+        "RESERVED-078",
+        "RESERVED-079"
+      ],
+      "lost": [],
+      "eligible": false
+    }
+  ],
+  "memory": {
+    "imported": 22,
+    "unchanged": {
+      "saved": 0,
+      "skipped": [
+        "ridge + char_ngrams + word_ngrams + nbsvm",
+        "ridge + word_ngrams + nbsvm",
+        "ridge + word_ngrams",
+        "ridge + char_ngrams",
+        "ridge + char_ngrams + word_ngrams",
+        "ridge + char_ngrams + nbsvm",
+        "ridge + nbsvm",
+        "char_ngrams + nbsvm + averaged_perceptron",
+        "char_ngrams + nbsvm",
+        "char_ngrams + averaged_perceptron",
+        "nbsvm + averaged_perceptron",
+        "char_ngrams + word_ngrams + nbsvm + averaged_perceptron",
+        "averaged_perceptron",
+        "char_ngrams + word_ngrams + nbsvm",
+        "char_ngrams + word_ngrams + averaged_perceptron",
+        "char_ngrams",
+        "word_ngrams + nbsvm + averaged_perceptron",
+        "nbsvm",
+        "word_ngrams + averaged_perceptron",
+        "char_ngrams + word_ngrams",
+        "word_ngrams",
+        "word_ngrams + nbsvm"
+      ],
+      "prior": 0,
+      "remaining": 0,
+      "scope": "project",
+      "recommended": [],
+      "reason": "No untried methods remain for these inputs and limits."
+    },
+    "expanded": {
+      "saved": 0,
+      "skipped": [],
+      "prior": 22,
+      "remaining": 16,
+      "scope": "project",
+      "recommended": [
+        "ridge + char_ngrams + word_ngrams + nbsvm",
+        "ridge + word_ngrams",
+        "ridge + word_ngrams + nbsvm",
+        "ridge + char_ngrams",
+        "ridge + char_ngrams + word_ngrams",
+        "ridge + char_ngrams + nbsvm"
+      ],
+      "reason": "Earlier cross-validation, regressions and latency informed the order. All selected methods must be tested again."
+    }
+  },
+  "sha256": "6034544b9d55331e670b17e93a4f418b2c3b61d39800147a4aef01c7f5ec8cda"
+}

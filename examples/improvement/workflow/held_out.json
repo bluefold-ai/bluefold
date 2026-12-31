@@ -1,0 +1,11 @@
+[
+  ["exact-stock", 6, 6, []],
+  ["empty", 3, 0, []],
+  ["inventory-timeout", 2, 5, ["inventory"]],
+  ["inventory-short", 8, 7, ["inventory"]],
+  ["inventory-down", 1, 9, ["inventory", "inventory"]],
+  ["notification-timeout", 3, 8, ["notify"]],
+  ["notification-lost-reply", 7, 9, ["notify-after"]],
+  ["notification-down", 5, 6, ["notify", "notify"]],
+  ["inventory-and-notification", 4, 4, ["inventory", "notify-after"]]
+]

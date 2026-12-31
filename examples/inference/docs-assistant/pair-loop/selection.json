@@ -1,0 +1,304 @@
+{
+  "cv": {
+    "groups": {
+      "DIAGNOSIS": 0,
+      "MEMORY": 1,
+      "RESERVED": 2,
+      "GEN": 3,
+      "MODEL": 3,
+      "AUTO": 0,
+      "CONF": 1,
+      "COST": 2,
+      "REVIEW": 0,
+      "STRATEGY": 1,
+      "VALID": 2,
+      "BLIND": 3,
+      "CONFIRM": 3,
+      "TEST": 0,
+      "FRESH": 1,
+      "NEW": 2,
+      "CLI": 1
+    },
+    "sizes": [
+      300,
+      300,
+      288,
+      288
+    ],
+    "rounds": [
+      {
+        "name": "P7 refit",
+        "correct": 1143,
+        "folds": [
+          291,
+          294,
+          277,
+          281
+        ],
+        "worst": 0.9618055555555556
+      },
+      {
+        "name": "focused-1",
+        "correct": 1145,
+        "folds": [
+          291,
+          296,
+          277,
+          281
+        ],
+        "worst": 0.9618055555555556
+      },
+      {
+        "name": "focused-2",
+        "correct": 1142,
+        "folds": [
+          291,
+          295,
+          277,
+          279
+        ],
+        "worst": 0.9618055555555556
+      },
+      {
+        "name": "focused-4",
+        "correct": 1141,
+        "folds": [
+          291,
+          295,
+          277,
+          278
+        ],
+        "worst": 0.9618055555555556
+      },
+      {
+        "name": "unfocused-2",
+        "correct": 1143,
+        "folds": [
+          291,
+          295,
+          278,
+          279
+        ],
+        "worst": 0.9652777777777778
+      },
+      {
+        "name": "recorded-2",
+        "correct": 1141,
+        "folds": [
+          291,
+          294,
+          278,
+          278
+        ],
+        "worst": 0.9652777777777778
+      }
+    ],
+    "ranking": [
+      "focused-1",
+      "unfocused-2",
+      "P7 refit",
+      "focused-2",
+      "recorded-2",
+      "focused-4"
+    ]
+  },
+  "chosen": "focused-1",
+  "control": "P7 refit",
+  "history": [
+    {
+      "name": "focused-1",
+      "ops": [
+        "ridge",
+        "char_ngrams",
+        "word_ngrams",
+        "multiscale"
+      ],
+      "timing": {
+        "meanMs": 0.0076,
+        "p95Ms": 0.0124,
+        "totalsMs": [
+          8.916,
+          8.815,
+          9.024
+        ]
+      },
+      "fixed": [
+        "DIAGNOSIS-019",
+        "DIAGNOSIS-023",
+        "DIAGNOSIS-029",
+        "DIAGNOSIS-046",
+        "DIAGNOSIS-051",
+        "DIAGNOSIS-065",
+        "DIAGNOSIS-114"
+      ],
+      "lost": [],
+      "eligible": true
+    },
+    {
+      "name": "unfocused-2",
+      "ops": [
+        "ridge",
+        "char_ngrams",
+        "word_ngrams",
+        "multiscale"
+      ],
+      "timing": {
+        "meanMs": 0.0095,
+        "p95Ms": 0.0158,
+        "totalsMs": [
+          11.26,
+          11.114,
+          11.017
+        ]
+      },
+      "fixed": [
+        "DIAGNOSIS-019",
+        "DIAGNOSIS-023",
+        "DIAGNOSIS-029",
+        "DIAGNOSIS-046",
+        "DIAGNOSIS-051",
+        "DIAGNOSIS-065",
+        "DIAGNOSIS-114"
+      ],
+      "lost": [],
+      "eligible": true
+    },
+    {
+      "name": "P7 refit",
+      "ops": [
+        "ridge",
+        "char_ngrams",
+        "word_ngrams",
+        "multiscale"
+      ],
+      "timing": {
+        "meanMs": 0.0097,
+        "p95Ms": 0.0161,
+        "totalsMs": [
+          11.501,
+          11.444,
+          11.314
+        ]
+      },
+      "fixed": [
+        "DIAGNOSIS-019",
+        "DIAGNOSIS-023",
+        "DIAGNOSIS-029",
+        "DIAGNOSIS-046",
+        "DIAGNOSIS-051",
+        "DIAGNOSIS-065",
+        "DIAGNOSIS-114"
+      ],
+      "lost": [],
+      "eligible": false
+    },
+    {
+      "name": "focused-2",
+      "ops": [
+        "ridge",
+        "char_ngrams",
+        "word_ngrams",
+        "multiscale"
+      ],
+      "timing": {
+        "meanMs": 0.0092,
+        "p95Ms": 0.0154,
+        "totalsMs": [
+          10.808,
+          11.947,
+          9.756
+        ]
+      },
+      "fixed": [
+        "DIAGNOSIS-019",
+        "DIAGNOSIS-023",
+        "DIAGNOSIS-029",
+        "DIAGNOSIS-046",
+        "DIAGNOSIS-051",
+        "DIAGNOSIS-065",
+        "DIAGNOSIS-114"
+      ],
+      "lost": [],
+      "eligible": true
+    },
+    {
+      "name": "recorded-2",
+      "ops": [
+        "ridge",
+        "char_ngrams",
+        "word_ngrams",
+        "multiscale"
+      ],
+      "timing": {
+        "meanMs": 0.0079,
+        "p95Ms": 0.0129,
+        "totalsMs": [
+          9.297,
+          9.24,
+          9.208
+        ]
+      },
+      "fixed": [
+        "DIAGNOSIS-019",
+        "DIAGNOSIS-023",
+        "DIAGNOSIS-029",
+        "DIAGNOSIS-046",
+        "DIAGNOSIS-051",
+        "DIAGNOSIS-065",
+        "DIAGNOSIS-114"
+      ],
+      "lost": [],
+      "eligible": true
+    },
+    {
+      "name": "focused-4",
+      "ops": [
+        "ridge",
+        "char_ngrams",
+        "word_ngrams",
+        "multiscale"
+      ],
+      "timing": {
+        "meanMs": 0.0077,
+        "p95Ms": 0.0125,
+        "totalsMs": [
+          9.085,
+          8.992,
+          9.114
+        ]
+      },
+      "fixed": [
+        "DIAGNOSIS-019",
+        "DIAGNOSIS-023",
+        "DIAGNOSIS-029",
+        "DIAGNOSIS-046",
+        "DIAGNOSIS-051",
+        "DIAGNOSIS-065",
+        "DIAGNOSIS-114"
+      ],
+      "lost": [],
+      "eligible": true
+    }
+  ],
+  "memory": {
+    "expanded": {
+      "recommended": [
+        "P7 refit",
+        "focused-1",
+        "focused-2",
+        "focused-4",
+        "unfocused-2",
+        "recorded-2"
+      ]
+    },
+    "added": {
+      "P7 refit": 0,
+      "focused-1": 14,
+      "focused-2": 28,
+      "focused-4": 56,
+      "unfocused-2": 28,
+      "recorded-2": 26
+    }
+  },
+  "sha256": "214f738880a7e78a6f2737702d7649e97e6c2d803755944695b594a5e3331f67"
+}

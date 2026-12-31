@@ -1,0 +1,1220 @@
+{
+  "diagnosticOnly": true,
+  "selectionDigest": "f3734cd0afa36548cc433c1d458e22a0934056f3f70ae195e29066eafb814e57",
+  "challengeSha256": "b7235e96a942dd82ba6c1c7480dc32905724c84d0cc071b2ff1412b7f0cdac30",
+  "answers": {
+    "before": [
+      "ask",
+      "tokens",
+      "tokens",
+      "ask",
+      "tokens",
+      "tokens",
+      "tokens",
+      "ask",
+      "ask",
+      "tokens",
+      "tokens",
+      "ask",
+      "split",
+      "check",
+      "split",
+      "split",
+      "split",
+      "check",
+      "split",
+      "check",
+      "check",
+      "split",
+      "check",
+      "split",
+      "models",
+      "sample",
+      "sample",
+      "models",
+      "models",
+      "sample",
+      "sample",
+      "sample",
+      "sample",
+      "models",
+      "models",
+      "models",
+      "tasks",
+      "models",
+      "models",
+      "tasks",
+      "tasks",
+      "models",
+      "models",
+      "tasks",
+      "tasks",
+      "models",
+      "tasks",
+      "tasks",
+      "curves",
+      "curves",
+      "log",
+      "curves",
+      "curves",
+      "curves",
+      "log",
+      "curves",
+      "log",
+      "curves",
+      "curves",
+      "curves",
+      "pack",
+      "pack",
+      "pack",
+      "tools",
+      "pack",
+      "pack",
+      "pack",
+      "tools",
+      "pack",
+      "pack",
+      "pack",
+      "pack",
+      "merge",
+      "pack",
+      "pack",
+      "merge",
+      "merge",
+      "merge",
+      "merge",
+      "pack",
+      "pack",
+      "merge",
+      "merge",
+      "pack",
+      "set-test",
+      "set-test",
+      "set-test",
+      "watch",
+      "watch",
+      "set-test",
+      "tasks",
+      "set-test",
+      "set-test",
+      "watch",
+      "set-test",
+      "set-test",
+      "stop",
+      "tasks",
+      "tasks",
+      "tasks",
+      "tasks",
+      "stop",
+      "stop",
+      "tasks",
+      "tasks",
+      "stop",
+      "stop",
+      "tasks"
+    ],
+    "after": [
+      "ask",
+      "tokens",
+      "tokens",
+      "ask",
+      "tokens",
+      "tokens",
+      "tokens",
+      "ask",
+      "ask",
+      "tokens",
+      "tokens",
+      "ask",
+      "split",
+      "check",
+      "split",
+      "split",
+      "split",
+      "check",
+      "split",
+      "check",
+      "check",
+      "split",
+      "check",
+      "split",
+      "models",
+      "sample",
+      "sample",
+      "models",
+      "models",
+      "sample",
+      "models",
+      "sample",
+      "sample",
+      "models",
+      "models",
+      "models",
+      "tasks",
+      "models",
+      "models",
+      "tasks",
+      "tasks",
+      "models",
+      "models",
+      "tasks",
+      "tasks",
+      "models",
+      "tasks",
+      "tasks",
+      "curves",
+      "curves",
+      "log",
+      "curves",
+      "curves",
+      "curves",
+      "log",
+      "curves",
+      "log",
+      "curves",
+      "curves",
+      "curves",
+      "pack",
+      "pack",
+      "pack",
+      "tools",
+      "pack",
+      "pack",
+      "pack",
+      "pack",
+      "pack",
+      "pack",
+      "pack",
+      "pack",
+      "merge",
+      "pack",
+      "pack",
+      "merge",
+      "merge",
+      "merge",
+      "merge",
+      "pack",
+      "pack",
+      "merge",
+      "merge",
+      "pack",
+      "set-test",
+      "set-test",
+      "set-test",
+      "watch",
+      "watch",
+      "set-test",
+      "tasks",
+      "set-test",
+      "set-test",
+      "set-test",
+      "set-test",
+      "set-test",
+      "stop",
+      "tasks",
+      "tasks",
+      "tasks",
+      "tasks",
+      "stop",
+      "stop",
+      "tasks",
+      "tasks",
+      "stop",
+      "stop",
+      "stop"
+    ],
+    "refit": [
+      "ask",
+      "tokens",
+      "tokens",
+      "ask",
+      "tokens",
+      "tokens",
+      "tokens",
+      "ask",
+      "ask",
+      "tokens",
+      "tokens",
+      "ask",
+      "split",
+      "check",
+      "split",
+      "split",
+      "split",
+      "check",
+      "split",
+      "check",
+      "check",
+      "split",
+      "check",
+      "split",
+      "models",
+      "sample",
+      "sample",
+      "models",
+      "models",
+      "sample",
+      "models",
+      "sample",
+      "sample",
+      "models",
+      "models",
+      "models",
+      "tasks",
+      "models",
+      "models",
+      "tasks",
+      "tasks",
+      "models",
+      "models",
+      "tasks",
+      "tasks",
+      "models",
+      "tasks",
+      "tasks",
+      "curves",
+      "curves",
+      "log",
+      "curves",
+      "curves",
+      "curves",
+      "log",
+      "curves",
+      "log",
+      "curves",
+      "curves",
+      "curves",
+      "pack",
+      "pack",
+      "pack",
+      "tools",
+      "pack",
+      "pack",
+      "pack",
+      "pack",
+      "pack",
+      "pack",
+      "pack",
+      "pack",
+      "merge",
+      "pack",
+      "pack",
+      "merge",
+      "merge",
+      "merge",
+      "merge",
+      "pack",
+      "pack",
+      "merge",
+      "merge",
+      "pack",
+      "set-test",
+      "set-test",
+      "set-test",
+      "watch",
+      "watch",
+      "set-test",
+      "tasks",
+      "set-test",
+      "set-test",
+      "watch",
+      "set-test",
+      "set-test",
+      "stop",
+      "tasks",
+      "tasks",
+      "tasks",
+      "tasks",
+      "stop",
+      "stop",
+      "tasks",
+      "tasks",
+      "stop",
+      "stop",
+      "tasks"
+    ],
+    "unaugmented": [
+      "ask",
+      "tokens",
+      "tokens",
+      "ask",
+      "tokens",
+      "tokens",
+      "tokens",
+      "ask",
+      "ask",
+      "tokens",
+      "tokens",
+      "ask",
+      "split",
+      "check",
+      "split",
+      "split",
+      "split",
+      "check",
+      "split",
+      "check",
+      "check",
+      "split",
+      "check",
+      "split",
+      "models",
+      "sample",
+      "sample",
+      "models",
+      "models",
+      "sample",
+      "models",
+      "sample",
+      "sample",
+      "models",
+      "models",
+      "models",
+      "tasks",
+      "models",
+      "models",
+      "tasks",
+      "tasks",
+      "models",
+      "models",
+      "tasks",
+      "tasks",
+      "models",
+      "tasks",
+      "tasks",
+      "curves",
+      "curves",
+      "log",
+      "curves",
+      "curves",
+      "curves",
+      "log",
+      "curves",
+      "log",
+      "curves",
+      "curves",
+      "curves",
+      "pack",
+      "pack",
+      "pack",
+      "tools",
+      "pack",
+      "pack",
+      "pack",
+      "pack",
+      "pack",
+      "pack",
+      "pack",
+      "pack",
+      "merge",
+      "pack",
+      "pack",
+      "merge",
+      "merge",
+      "merge",
+      "merge",
+      "pack",
+      "pack",
+      "merge",
+      "merge",
+      "pack",
+      "set-test",
+      "set-test",
+      "set-test",
+      "watch",
+      "watch",
+      "set-test",
+      "tasks",
+      "set-test",
+      "set-test",
+      "set-test",
+      "set-test",
+      "set-test",
+      "stop",
+      "tasks",
+      "tasks",
+      "tasks",
+      "tasks",
+      "stop",
+      "stop",
+      "tasks",
+      "tasks",
+      "stop",
+      "stop",
+      "stop"
+    ]
+  },
+  "timing": {
+    "before": {
+      "meanMs": 0.0097,
+      "p95Ms": 0.0125,
+      "totalsMs": [
+        1.068,
+        1.058,
+        1.054,
+        1.034,
+        1.047,
+        1.05,
+        1.042,
+        1.031,
+        1.065,
+        1.051
+      ]
+    },
+    "after": {
+      "meanMs": 0.0114,
+      "p95Ms": 0.0181,
+      "totalsMs": [
+        1.242,
+        1.249,
+        1.227,
+        1.217,
+        1.216,
+        1.237,
+        1.207,
+        1.223,
+        1.247,
+        1.231
+      ]
+    },
+    "refit": {
+      "meanMs": 0.0097,
+      "p95Ms": 0.0123,
+      "totalsMs": [
+        1.054,
+        1.04,
+        1.05,
+        1.037,
+        1.039,
+        1.04,
+        1.038,
+        1.028,
+        1.049,
+        1.123
+      ]
+    },
+    "unaugmented": {
+      "meanMs": 0.0114,
+      "p95Ms": 0.0178,
+      "totalsMs": [
+        1.233,
+        1.219,
+        1.224,
+        1.214,
+        1.209,
+        1.227,
+        1.213,
+        1.214,
+        1.224,
+        1.321
+      ]
+    }
+  },
+  "review": {
+    "routed": [
+      "HARD-004",
+      "HARD-013",
+      "HARD-015",
+      "HARD-025",
+      "HARD-031",
+      "HARD-054",
+      "HARD-056",
+      "HARD-060",
+      "HARD-065",
+      "HARD-068",
+      "HARD-077",
+      "HARD-078",
+      "HARD-094",
+      "HARD-108"
+    ],
+    "changed": [
+      "HARD-094",
+      "HARD-108"
+    ],
+    "fixed": [],
+    "regressed": [
+      "HARD-094",
+      "HARD-108"
+    ]
+  },
+  "unaugmentedReview": {
+    "routed": [
+      "HARD-004",
+      "HARD-013",
+      "HARD-015",
+      "HARD-025",
+      "HARD-031",
+      "HARD-054",
+      "HARD-056",
+      "HARD-060",
+      "HARD-065",
+      "HARD-068",
+      "HARD-077",
+      "HARD-078",
+      "HARD-094",
+      "HARD-108"
+    ],
+    "changed": [
+      "HARD-094",
+      "HARD-108"
+    ],
+    "fixed": [],
+    "regressed": [
+      "HARD-094",
+      "HARD-108"
+    ]
+  },
+  "cases": [
+    {
+      "id": "HARD-004",
+      "expected": "ask",
+      "first": "ask",
+      "second": "tokens",
+      "gap": 0.06007,
+      "hasExpert": true,
+      "routed": true,
+      "answer": "ask"
+    },
+    {
+      "id": "HARD-005",
+      "expected": "ask",
+      "first": "tokens",
+      "second": "ask",
+      "gap": 0.45192,
+      "hasExpert": true,
+      "routed": false,
+      "answer": "tokens"
+    },
+    {
+      "id": "HARD-013",
+      "expected": "split",
+      "first": "split",
+      "second": "check",
+      "gap": 0.12796,
+      "hasExpert": true,
+      "routed": true,
+      "answer": "split"
+    },
+    {
+      "id": "HARD-015",
+      "expected": "check",
+      "first": "split",
+      "second": "check",
+      "gap": 0.00913,
+      "hasExpert": true,
+      "routed": true,
+      "answer": "split"
+    },
+    {
+      "id": "HARD-025",
+      "expected": "models",
+      "first": "models",
+      "second": "sample",
+      "gap": 0.15901,
+      "hasExpert": true,
+      "routed": true,
+      "answer": "models"
+    },
+    {
+      "id": "HARD-031",
+      "expected": "models",
+      "first": "models",
+      "second": "sample",
+      "gap": 0.10415,
+      "hasExpert": true,
+      "routed": true,
+      "answer": "models"
+    },
+    {
+      "id": "HARD-035",
+      "expected": "sample",
+      "first": "models",
+      "second": "check",
+      "gap": 0.244,
+      "hasExpert": false,
+      "routed": false,
+      "answer": "models"
+    },
+    {
+      "id": "HARD-047",
+      "expected": "models",
+      "first": "tasks",
+      "second": "models",
+      "gap": 0.62605,
+      "hasExpert": true,
+      "routed": false,
+      "answer": "tasks"
+    },
+    {
+      "id": "HARD-050",
+      "expected": "log",
+      "first": "curves",
+      "second": "log",
+      "gap": 0.64799,
+      "hasExpert": true,
+      "routed": false,
+      "answer": "curves"
+    },
+    {
+      "id": "HARD-054",
+      "expected": "log",
+      "first": "curves",
+      "second": "log",
+      "gap": 0.03465,
+      "hasExpert": true,
+      "routed": true,
+      "answer": "curves"
+    },
+    {
+      "id": "HARD-056",
+      "expected": "curves",
+      "first": "curves",
+      "second": "log",
+      "gap": 0.22693,
+      "hasExpert": true,
+      "routed": true,
+      "answer": "curves"
+    },
+    {
+      "id": "HARD-060",
+      "expected": "log",
+      "first": "curves",
+      "second": "log",
+      "gap": 0.1773,
+      "hasExpert": true,
+      "routed": true,
+      "answer": "curves"
+    },
+    {
+      "id": "HARD-061",
+      "expected": "tools",
+      "first": "pack",
+      "second": "tools",
+      "gap": 0.44786,
+      "hasExpert": true,
+      "routed": false,
+      "answer": "pack"
+    },
+    {
+      "id": "HARD-065",
+      "expected": "tools",
+      "first": "pack",
+      "second": "tools",
+      "gap": 0.03458,
+      "hasExpert": true,
+      "routed": true,
+      "answer": "pack"
+    },
+    {
+      "id": "HARD-068",
+      "expected": "tools",
+      "first": "pack",
+      "second": "tools",
+      "gap": 0.00228,
+      "hasExpert": true,
+      "routed": true,
+      "answer": "pack"
+    },
+    {
+      "id": "HARD-069",
+      "expected": "tools",
+      "first": "pack",
+      "second": "tools",
+      "gap": 0.26494,
+      "hasExpert": true,
+      "routed": false,
+      "answer": "pack"
+    },
+    {
+      "id": "HARD-071",
+      "expected": "tools",
+      "first": "pack",
+      "second": "sample",
+      "gap": 0.65279,
+      "hasExpert": false,
+      "routed": false,
+      "answer": "pack"
+    },
+    {
+      "id": "HARD-077",
+      "expected": "merge",
+      "first": "merge",
+      "second": "pack",
+      "gap": 0.20064,
+      "hasExpert": true,
+      "routed": true,
+      "answer": "merge"
+    },
+    {
+      "id": "HARD-078",
+      "expected": "pack",
+      "first": "merge",
+      "second": "pack",
+      "gap": 0.23439,
+      "hasExpert": true,
+      "routed": true,
+      "answer": "merge"
+    },
+    {
+      "id": "HARD-085",
+      "expected": "watch",
+      "first": "set-test",
+      "second": "watch",
+      "gap": 0.47005,
+      "hasExpert": true,
+      "routed": false,
+      "answer": "set-test"
+    },
+    {
+      "id": "HARD-091",
+      "expected": "watch",
+      "first": "tasks",
+      "second": "watch",
+      "gap": 0.36091,
+      "hasExpert": false,
+      "routed": false,
+      "answer": "tasks"
+    },
+    {
+      "id": "HARD-094",
+      "expected": "watch",
+      "first": "watch",
+      "second": "set-test",
+      "gap": 0.06183,
+      "hasExpert": true,
+      "routed": true,
+      "answer": "set-test"
+    },
+    {
+      "id": "HARD-096",
+      "expected": "watch",
+      "first": "set-test",
+      "second": "stop",
+      "gap": 0.36111,
+      "hasExpert": false,
+      "routed": false,
+      "answer": "set-test"
+    },
+    {
+      "id": "HARD-100",
+      "expected": "stop",
+      "first": "tasks",
+      "second": "stop",
+      "gap": 0.5063,
+      "hasExpert": true,
+      "routed": false,
+      "answer": "tasks"
+    },
+    {
+      "id": "HARD-108",
+      "expected": "tasks",
+      "first": "tasks",
+      "second": "stop",
+      "gap": 0.18583,
+      "hasExpert": true,
+      "routed": true,
+      "answer": "stop"
+    }
+  ],
+  "routedTiming": {
+    "before": {
+      "meanMs": 0.0093,
+      "p95Ms": 0.0112,
+      "totalsMs": [
+        0.128,
+        0.129,
+        0.122,
+        0.122,
+        0.127,
+        0.125,
+        0.122,
+        0.176,
+        0.129,
+        0.121
+      ]
+    },
+    "after": {
+      "meanMs": 0.0157,
+      "p95Ms": 0.019,
+      "totalsMs": [
+        0.223,
+        0.223,
+        0.21,
+        0.211,
+        0.219,
+        0.219,
+        0.209,
+        0.248,
+        0.228,
+        0.211
+      ]
+    }
+  },
+  "correct": {
+    "before": 91,
+    "after": 89,
+    "refit": 91,
+    "unaugmented": 89
+  },
+  "changes": {
+    "before": {
+      "fixed": [
+        "HARD-031"
+      ],
+      "regressed": [
+        "HARD-068",
+        "HARD-094",
+        "HARD-108"
+      ]
+    },
+    "refit": {
+      "fixed": [],
+      "regressed": [
+        "HARD-094",
+        "HARD-108"
+      ]
+    },
+    "unaugmented": {
+      "fixed": [],
+      "regressed": []
+    }
+  },
+  "votes": {
+    "HARD-004": {
+      "after": {
+        "net": -631,
+        "total": 69761,
+        "strongest": {
+          "input": 10805,
+          "what": -7985,
+          "batch": 7448,
+          "base": -6572,
+          "the base": -6224
+        }
+      },
+      "unaugmented": {
+        "net": -512,
+        "total": 69558,
+        "strongest": {
+          "input": 10797,
+          "what": -7992,
+          "batch": 7441,
+          "base": -6579,
+          "the base": -6230
+        }
+      }
+    },
+    "HARD-013": {
+      "after": {
+        "net": -5514,
+        "total": 65720,
+        "strongest": {
+          "before": 12025,
+          "from": -10807,
+          "one": -10496,
+          "it": -5938,
+          "one csv": -5204
+        }
+      },
+      "unaugmented": {
+        "net": -6496,
+        "total": 66640,
+        "strongest": {
+          "before": 11822,
+          "from": -10806,
+          "one": -10495,
+          "it": -5937,
+          "one csv": -5203
+        }
+      }
+    },
+    "HARD-015": {
+      "after": {
+        "net": -10785,
+        "total": 26815,
+        "strongest": {
+          "partition": -8960,
+          "file": -7047,
+          "three files": 4032,
+          "files": 3983,
+          "for": -2793
+        }
+      },
+      "unaugmented": {
+        "net": -11973,
+        "total": 27793,
+        "strongest": {
+          "partition": -8566,
+          "file": -8525,
+          "three files": 4033,
+          "files": 3877,
+          "for": -2792
+        }
+      }
+    },
+    "HARD-025": {
+      "after": {
+        "net": -11393,
+        "total": 77409,
+        "strongest": {
+          "base": -12672,
+          "base model": -7864,
+          "first": 7508,
+          "tutorial": 7508,
+          "model": -5957
+        }
+      },
+      "unaugmented": {
+        "net": -14403,
+        "total": 72053,
+        "strongest": {
+          "base": -12662,
+          "base model": -7855,
+          "tutorial": 7516,
+          "first": 6932,
+          "model": -5613
+        }
+      }
+    },
+    "HARD-031": {
+      "after": {
+        "net": -10806,
+        "total": 75388,
+        "strongest": {
+          "weights": -12974,
+          "base": -12672,
+          "data": 8924,
+          "first": 7508,
+          "in": 6991
+        }
+      },
+      "unaugmented": {
+        "net": -7642,
+        "total": 77858,
+        "strongest": {
+          "base": -12662,
+          "weights": -12662,
+          "data": 8701,
+          "in": 8067,
+          "first": 6932
+        }
+      }
+    },
+    "HARD-054": {
+      "after": {
+        "net": -33447,
+        "total": 68389,
+        "strongest": {
+          "tensorboard": -5806,
+          "logs": 5476,
+          "outside": 5476,
+          "do": -5278,
+          "do i": -5278
+        }
+      },
+      "unaugmented": {
+        "net": -39072,
+        "total": 63098,
+        "strongest": {
+          "tensorboard": -6365,
+          "outside": 5483,
+          "do": -5270,
+          "do i": -5270,
+          "get": -5002
+        }
+      }
+    },
+    "HARD-056": {
+      "after": {
+        "net": 7289,
+        "total": 39845,
+        "strongest": {
+          "read": 12073,
+          "for": -7006,
+          "tensorboard": -5806,
+          "logs": 5476,
+          "tensorboard logs": 3604
+        }
+      },
+      "unaugmented": {
+        "net": 1075,
+        "total": 34715,
+        "strongest": {
+          "read": 11868,
+          "for": -6997,
+          "tensorboard": -6365,
+          "logs": 3609,
+          "my": -3458
+        }
+      }
+    },
+    "HARD-060": {
+      "after": {
+        "net": -20804,
+        "total": 60870,
+        "strongest": {
+          "run": -10805,
+          "inspect": 10607,
+          "for": -7006,
+          "plotting": -6370,
+          "tensorboard": -5806
+        }
+      },
+      "unaugmented": {
+        "net": -22251,
+        "total": 60429,
+        "strongest": {
+          "run": -10797,
+          "inspect": 10318,
+          "for": -6997,
+          "tensorboard": -6365,
+          "plotting": -6363
+        }
+      }
+    },
+    "HARD-065": {
+      "after": {
+        "net": 4527,
+        "total": 80209,
+        "strongest": {
+          "offline": -12357,
+          "an offline": -10593,
+          "remove": 7717,
+          "an": -7691,
+          "kit": -7200
+        }
+      },
+      "unaugmented": {
+        "net": 2872,
+        "total": 81864,
+        "strongest": {
+          "offline": -12170,
+          "an offline": -10593,
+          "an": -9533,
+          "remove": 7717,
+          "kit": -7200
+        }
+      }
+    },
+    "HARD-068": {
+      "after": {
+        "net": 14470,
+        "total": 61716,
+        "strongest": {
+          "drive": -6625,
+          "the training": 6625,
+          "usb": -6625,
+          "on the": -5978,
+          "of": 5908
+        }
+      },
+      "unaugmented": {
+        "net": 6622,
+        "total": 53868,
+        "strongest": {
+          "drive": -6625,
+          "usb": -6625,
+          "on the": -5978,
+          "of": 5908,
+          "which": 5255
+        }
+      }
+    },
+    "HARD-077": {
+      "after": {
+        "net": -23149,
+        "total": 111397,
+        "strongest": {
+          "offline": 12664,
+          "ollama": -10555,
+          "standalone": -9415,
+          "into": -8791,
+          "installer": 8462
+        }
+      },
+      "unaugmented": {
+        "net": -16884,
+        "total": 112070,
+        "strongest": {
+          "offline": 12486,
+          "ollama": -10287,
+          "standalone": -9072,
+          "into": -8568,
+          "installer": 8469
+        }
+      }
+    },
+    "HARD-078": {
+      "after": {
+        "net": 19357,
+        "total": 97015,
+        "strongest": {
+          "offline": 12664,
+          "ollama": -10555,
+          "standalone": -9415,
+          "folder": 8893,
+          "yoomi and": 7466
+        }
+      },
+      "unaugmented": {
+        "net": 19688,
+        "total": 94794,
+        "strongest": {
+          "offline": 12486,
+          "ollama": -10287,
+          "standalone": -9072,
+          "folder": 8901,
+          "yoomi": 6949
+        }
+      }
+    },
+    "HARD-094": {
+      "after": {
+        "net": 25079,
+        "total": 83565,
+        "strongest": {
+          "questions": 13939,
+          "final": 11612,
+          "the final": 9054,
+          "me": -8137,
+          "is": -5517
+        }
+      },
+      "unaugmented": {
+        "net": 24830,
+        "total": 83302,
+        "strongest": {
+          "questions": 13674,
+          "final": 11614,
+          "the final": 9056,
+          "me": -8136,
+          "is": -5515
+        }
+      }
+    },
+    "HARD-108": {
+      "after": {
+        "net": 17383,
+        "total": 60013,
+        "strongest": {
+          "run": 9136,
+          "ongoing": -6179,
+          "id": -6135,
+          "the wrong": 5622,
+          "wrong": 5622
+        }
+      },
+      "unaugmented": {
+        "net": 17365,
+        "total": 58287,
+        "strongest": {
+          "run": 8769,
+          "ongoing": -6184,
+          "the wrong": 5615,
+          "wrong": 5615,
+          "installation": -5439
+        }
+      }
+    }
+  }
+}

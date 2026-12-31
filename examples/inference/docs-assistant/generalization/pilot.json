@@ -1,0 +1,355 @@
+{
+  "report": {
+    "baseline": "p2-672",
+    "diagnosis": [
+      {
+        "code": "label_confusion",
+        "source": "tasks",
+        "target": "tools",
+        "cases": [
+          "STRATEGY-09"
+        ],
+        "title": "Conflicting labels",
+        "nextCheck": "Test features shared by correct answers against passing controls.",
+        "signals": [],
+        "support": 24,
+        "controls": 25
+      },
+      {
+        "code": "label_confusion",
+        "source": "watch",
+        "target": "split",
+        "cases": [
+          "STRATEGY-19"
+        ],
+        "title": "Conflicting labels",
+        "nextCheck": "Test features shared by correct answers against passing controls.",
+        "signals": [],
+        "support": 30,
+        "controls": 25
+      },
+      {
+        "code": "label_confusion",
+        "source": "merge",
+        "target": "serve",
+        "cases": [
+          "STRATEGY-63"
+        ],
+        "title": "Conflicting labels",
+        "nextCheck": "Test features shared by correct answers against passing controls.",
+        "signals": [],
+        "support": 24,
+        "controls": 31
+      }
+    ],
+    "goal": 100,
+    "budget": 1,
+    "firstPassCorrectOnFailures": [],
+    "strategy": {
+      "kind": "refit",
+      "name": "plain-0.5"
+    },
+    "history": [
+      {
+        "kind": "refit",
+        "name": "plain-0.5",
+        "correct": 672,
+        "fixed": [
+          "STRATEGY-09",
+          "STRATEGY-19",
+          "STRATEGY-63"
+        ],
+        "lost": [],
+        "accepted": true
+      }
+    ],
+    "stop": "goal",
+    "before": 669,
+    "development": {
+      "total": 672,
+      "correct": 672,
+      "fixed": [
+        "STRATEGY-09",
+        "STRATEGY-19",
+        "STRATEGY-63"
+      ],
+      "failed": [],
+      "regressed": []
+    },
+    "live": {
+      "dev": {
+        "before": 669,
+        "after": 672,
+        "total": 672,
+        "status": "passed",
+        "fixed": [
+          "STRATEGY-09",
+          "STRATEGY-19",
+          "STRATEGY-63"
+        ],
+        "regressed": [],
+        "remaining": [],
+        "timing": {
+          "before": {
+            "meanMs": 0.0298,
+            "p95Ms": 0.048,
+            "totalsMs": [
+              20.013
+            ]
+          },
+          "after": {
+            "meanMs": 0.0292,
+            "p95Ms": 0.0428,
+            "totalsMs": [
+              19.611
+            ]
+          }
+        },
+        "rounds": 1
+      },
+      "fresh": {
+        "before": 84,
+        "after": 91,
+        "total": 96,
+        "status": "failed",
+        "fixed": [
+          "GEN-11",
+          "GEN-32",
+          "GEN-43",
+          "GEN-59",
+          "GEN-65",
+          "GEN-90",
+          "GEN-92"
+        ],
+        "regressed": [],
+        "remaining": [
+          "GEN-07",
+          "GEN-18",
+          "GEN-64",
+          "GEN-86",
+          "GEN-96"
+        ],
+        "timing": {
+          "before": {
+            "meanMs": 0.0271,
+            "p95Ms": 0.0386,
+            "totalsMs": [
+              2.133,
+              2.247,
+              2.444,
+              2.393,
+              2.466,
+              2.663,
+              2.664,
+              2.781,
+              3.003,
+              3.261
+            ]
+          },
+          "after": {
+            "meanMs": 0.338,
+            "p95Ms": 0.0403,
+            "totalsMs": [
+              29.938,
+              29.148,
+              30.131,
+              30.156,
+              31.406,
+              32.218,
+              33.712,
+              34.357,
+              36.124,
+              37.324
+            ]
+          }
+        },
+        "rounds": 10
+      }
+    },
+    "speedMet": false,
+    "maxSlowdownPct": 5,
+    "decision": "blocked",
+    "freshGain": true
+  },
+  "selection": {
+    "cv": {
+      "groups": {
+        "MODEL": 0,
+        "AUTO": 1,
+        "CONF": 2,
+        "COST": 3,
+        "REVIEW": 1,
+        "STRATEGY": 2,
+        "VALID": 3,
+        "BLIND": 0,
+        "TEST": 0,
+        "FRESH": 1,
+        "NEW": 2,
+        "CLI": 3
+      },
+      "sizes": [
+        180,
+        168,
+        168,
+        156
+      ],
+      "rounds": [
+        {
+          "name": "plain-0.1",
+          "correct": 630,
+          "folds": [
+            166,
+            162,
+            160,
+            142
+          ],
+          "worst": 0.9102564102564102
+        },
+        {
+          "name": "contrast-0.1",
+          "correct": 628,
+          "folds": [
+            166,
+            162,
+            159,
+            141
+          ],
+          "worst": 0.9038461538461539
+        },
+        {
+          "name": "plain-0.5",
+          "correct": 636,
+          "folds": [
+            167,
+            163,
+            160,
+            146
+          ],
+          "worst": 0.9277777777777778
+        },
+        {
+          "name": "contrast-0.5",
+          "correct": 635,
+          "folds": [
+            168,
+            163,
+            160,
+            144
+          ],
+          "worst": 0.9230769230769231
+        },
+        {
+          "name": "plain-1.0",
+          "correct": 634,
+          "folds": [
+            166,
+            162,
+            161,
+            145
+          ],
+          "worst": 0.9222222222222223
+        },
+        {
+          "name": "contrast-1.0",
+          "correct": 634,
+          "folds": [
+            169,
+            162,
+            159,
+            144
+          ],
+          "worst": 0.9230769230769231
+        },
+        {
+          "name": "plain-0.03",
+          "correct": 622,
+          "folds": [
+            165,
+            160,
+            159,
+            138
+          ],
+          "worst": 0.8846153846153846
+        },
+        {
+          "name": "contrast-0.03",
+          "correct": 622,
+          "folds": [
+            164,
+            161,
+            159,
+            138
+          ],
+          "worst": 0.8846153846153846
+        }
+      ],
+      "ranking": [
+        "plain-0.5",
+        "contrast-0.5",
+        "contrast-1.0",
+        "plain-1.0",
+        "plain-0.1",
+        "contrast-0.1",
+        "plain-0.03",
+        "contrast-0.03"
+      ]
+    },
+    "selected": "plain-0.5",
+    "extra": 0,
+    "routes": [
+      {
+        "threshold": 0.08,
+        "calls": 0,
+        "total": 180,
+        "timing": {
+          "before": {
+            "meanMs": 0.0378,
+            "p95Ms": 0.0525,
+            "totalsMs": [
+              6.493,
+              7.203,
+              6.692
+            ]
+          },
+          "after": {
+            "meanMs": 0.0386,
+            "p95Ms": 0.069,
+            "totalsMs": [
+              6.808,
+              6.981,
+              7.072
+            ]
+          }
+        },
+        "speedMet": false
+      },
+      {
+        "threshold": 0.02,
+        "calls": 0,
+        "total": 180,
+        "timing": {
+          "before": {
+            "meanMs": 0.0396,
+            "p95Ms": 0.0533,
+            "totalsMs": [
+              6.961,
+              7.57,
+              6.872
+            ]
+          },
+          "after": {
+            "meanMs": 0.0394,
+            "p95Ms": 0.0518,
+            "totalsMs": [
+              6.834,
+              7.224,
+              7.227
+            ]
+          }
+        },
+        "speedMet": true
+      }
+    ],
+    "threshold": 0.02
+  }
+}

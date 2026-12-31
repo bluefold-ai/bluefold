@@ -10,6 +10,27 @@ import pytest
 from bluefold import api
 
 
+def test_homepage_router_replays_the_published_cpu_example():
+    from examples.improvement import custom
+
+    home = (Path(__file__).resolve().parents[1] / "site/index.html").read_text(encoding="utf-8")
+    for limit, loader in [(3, None), (6, custom.small_check), (9, custom.large_check)]:
+        report = custom.experiment(limit, loader)
+        verdict = home.split(f'<p data-limit="{limit}">', 1)[1].split("</p>", 1)[0]
+        for stats in [report["baseline"], *(t["metrics"] for t in report["history"])]:
+            line = home.split(f'data-work="{stats["maxComparisons"]}"', 1)[1].split("</div>", 1)[0]
+            assert f'--hits:{stats["correct"]}"' in line
+            assert f'{stats["correct"]}/{stats["total"]}</strong>' in line
+        if loader is None:
+            assert report["decision"] == "keep_baseline" and "Keep the baseline" in verdict
+        else:
+            check = report["validation"]
+            before, after = check["baseline"], check["metrics"]
+            assert report["decision"] == "review"
+            assert f'Review the {after["maxComparisons"]}-example router' in verdict
+            assert f'{before["correct"]}/{before["total"]} to {after["correct"]}/{after["total"]}' in verdict
+
+
 @pytest.mark.skipif(not shutil.which("node"), reason="The website demo runs in JavaScript")
 def test_site_refund_sample(place):
     script = """
@@ -335,7 +356,7 @@ def test_workspace_tour():
     assert f'content="{desktop_title} {package_description}"' in (root / "ui/index.html").read_text(encoding="utf-8")
     assert json.loads((root / "desktop/package.json").read_text(encoding="utf-8"))["description"] == package_description
     assert (root / "site/icon.svg").read_bytes() == (root / "ui/public/icon.svg").read_bytes()
-    tagline = "Yoomi is an open-source agent that fine-tunes models, benchmarks inference and checks AI agents for regressions."
+    tagline = "Yoomi is an open-source agent for improving AI agents, fine-tuning models and optimizing inference."
     assert f'<meta name="description" content="{tagline}">' in home
     assert f'<meta property="og:description" content="{tagline}">' in home
     assert f"<p>{tagline}</p>" in home
@@ -344,7 +365,7 @@ def test_workspace_tour():
     assert 'src="docs/brand/readme.png"' in readme
     profile = (root / "docs/brand/organization.md").read_text(encoding="utf-8")
     assert title in profile and tagline in profile
-    promise = "Set a goal and a budget. Yoomi runs the trials and shows you which answers got better and which got worse."
+    promise = "Set a goal and a budget. Compare each trial with your baseline and see what got faster, what improved and what broke."
     assert f'<p class="promise">{promise}</p>' in home
     assert f'<p align="center">{promise}</p>' in readme
     assert promise in profile

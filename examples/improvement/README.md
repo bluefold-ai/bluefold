@@ -1,0 +1,137 @@
+# Compare changes across agents, post-training and inference
+
+Set a goal, choose what must stay true and give Yoomi a trial budget. By default every passing case stays protected. Yoomi returns a decision for review and leaves deployment to you.
+
+## Start with a predictor
+
+This example cleans up inconsistent status labels. It runs locally from this checkout on Python 3.11 or later. Replace the first function with your current predictor and each builder with a function that returns a new predictor.
+
+```python
+from yoomi.experiment import Case, Goal, run
+
+report = run(
+    str.strip,
+    {"normalize": lambda: lambda text: text.strip().lower()},
+    development=[Case("d1", " Open ", "open"), Case("d2", "closed", "closed")],
+    validation=lambda: [Case("v1", "PENDING", "pending"), Case("v2", "hold", "hold", required=True)],
+    goal=Goal(target=100),
+    budget=1,
+)
+assert report["decision"] == "review"
+assert report["progress"]["validation"]["targetGap"] == 0
+```
+
+For a fitted model, run `python -m examples.improvement.custom`. The [request router](custom.py) builds two indexes on CPU. A limit of six comparisons per request selects the smaller index at 4/6 correct on development. Nine allows the larger one at 6/6. Three leaves the baseline in place and keeps validation closed. The two winners use different small validation sets. This demonstrates the effect of a limit on selection.
+
+## Choose what counts as success
+
+| What you want | Goal |
+| --- | --- |
+| Improve accuracy by at least 3 percentage points with no extra calls | `Goal(min_gain=3, max_increase_pct={"calls": 0})` |
+| Keep accuracy at 100% while bringing calls under a cap, even if accuracy is already perfect | `Goal(target=100, maximums={"calls": 6}, satisfy=True)` |
+| Reduce latency by at least 5 ms, allowing one ordinary regression and requiring 98% accuracy | `Goal("p95Ms", "minimize", min_gain=5, minimums={"accuracy": 98}, max_regressions=1)` |
+
+- **Default search.** Improve the current best strictly. A target stops the search when met and must also be met on validation. A positive `min_gain` requires that much improvement over each split's original baseline, even when the baseline already meets the target. It uses the units of the chosen metric.
+- **Meet requirements.** With `satisfy=True` the first candidate meeting the target and all constraints qualifies. This also permits a worse primary value within target if fixing another constraint. The same rule applies on validation. Set a target and omit `min_gain`. A compliant development baseline needs no trials.
+- **Protect cases.** The default preserves every current pass, including earlier fixes. A positive `max_regressions` switches to counting losses against the original baseline of each split. The allowance resets on validation and never compounds across trials. Mark critical cases `required=True` to insist they pass regardless of the allowance. The predictor API reserves `requiredFailures` for this check. Every candidate must still pass at least one case.
+
+## Connect a workload
+
+- **Inputs.** Use a unique text ID and JSON-compatible input for every `Case`. Predictors get an input copy. Only the check gets the expected answer. Repeated IDs and identical JSON inputs are rejected within or across splits. Keep equivalent requests, training examples and related groups separate yourself.
+- **Scoring.** The default check uses Python equality. For structured responses, provide a boolean `check(prediction, expected)` and `metrics(predictions)` returning named numbers such as peak calls or p95 latency. The latter receives a tuple in case order. Report each metric on both arms. [Batch jobs](#use-your-own-evaluator) may supply their own measurements directly.
+- **Search.** Each named builder runs at most once. After the initial candidates, an optional `propose(state)` can return a fresh `(name, builder)` pair or `None` to stop. Omit the candidate mapping to plan directly from the baseline. The planner gets a copy of the goal, remaining budget, baseline, current metrics, selected name, failing development IDs and trial history. It never receives validation results. [See an adaptive message delivery example](../../tests/test_experiment.py).
+- **History.** For optional cross-project ordering, pass `history=History("project", "protocol-v1", path, min_projects=2)` from `yoomi.experiment`. Use `history.plan(builders, goal=goal)` to preview the order. Use a new protocol for changes to grading, critical-case policy or method meaning. [How matching works](../transfer/#what-gets-remembered).
+- **Validation.** Supply a zero-argument loader for fresh cases. It runs only after a winner qualifies. The same fitted predictor is reused. Without a loader a qualified winner stays at `needs_validation`. See `progress` for remaining failures, missed limits, the gap to the primary target and counts of development rejection reasons. Always check `decision`, even if the gap is zero.
+
+Use trusted, synchronous callbacks with no external side effects. They run in your process. Build independent predictors. Yoomi rejects direct reuse of a callable model instance or its bound methods. Separate closures can still share mutable state or overwrite a checkpoint. Retain any artifacts you need and set time and cost limits in your runner. The trial budget counts candidate evaluations on development. Baseline and validation work are additional.
+
+## Run the cross-workload check
+
+Three different workloads used the [same search engine](../../yoomi/improvement.py) unchanged. Each supplies its own actions, measurements and limits. Run the following from the repository root with Python 3.11 or later. It executes the local order workflow and rescores the recorded training and inference evidence. Add `--json` for full reports.
+
+```sh
+python -m examples.improvement
+```
+
+| Workload | What the search tried | Evidence and decision |
+| --- | --- | --- |
+| [Multi-step order agent](workflow/) | Four recovery policies for a local shop with simulated timeouts | Checking receipts after uncertain writes raised held-out completions from **2/9 to 7/9**, with no duplicate writes. Calls rose from 26 to 40, within six per order. **Review.** |
+| [Model post-training](finetune/) | Six real SmolLM2 adapter fits across two label encodings | With intent names, 24 steps raised development hits from **39/80 to 64/80** but lost 3 passes and used 32 more tokens. Short codes equalized token counts but still lost passes. **Keep the baseline.** Neither search consumed the reserved split. |
+| [Inference](serving/) | Two lengths of cached prefix on SmolLM2, Apple M4 Pro | Held-out median warm time to first token fell from **40.331 to 12.1235 ms**. All 24 token sequences matched. Setup took 36.971 ms separately. **Review.** |
+
+A review decision leaves the current system unchanged. These checks show that the same selection rules can work across different tasks. Each policy, training recipe and cache still needs evidence on its intended workload.
+
+[Compare a default first trial with a trial chosen from another project’s history](../transfer/).
+
+## Replay three earlier experiments
+
+Run from the repository root with Python 3.11 or later. The replays read saved answers and timings offline.
+
+```sh
+python -m examples.improvement.assistant
+python -m examples.improvement.recordings
+```
+
+| Change | Objective and limits | Result |
+| --- | --- | --- |
+| [CLI Assistant search](assistant.py) | Raise accuracy to 100% without more model calls | 84 → 96 correct on 96 development questions. On 48 held out, 26 → 31 with 7 fixes and 2 regressions. **Blocked.** |
+| [SmolLM2 training](../post-training/banking77/) | Compare 12 and 24 training steps on the same 80 tickets | 62 → 64 correct, 9 fixes and 7 regressions. **Keep the baseline.** |
+| [Qwen2.5 prefix cache](../inference/prefix-cache/) | Minimize warm time to first token with exact token parity and 100% accuracy | On an Apple M4 Pro, the median fell from 142.135 to 13.008 ms over 72 timings per mode. All 24 replies matched. Cache setup cost 141.918 ms separately. **Needs independent validation.** |
+
+The [training and cache adapters](recordings.py) derive the scores from the recorded cases. The [CLI study](../../docs/cli-assistant-study.md) replays one previously selected search change. These recordings cannot establish a gain on a new workload.
+
+To actually refit the CLI Assistant’s lexical classifier on CPU, install the development dependencies and NumPy, then run the following check. It uses saved baseline replies. The candidate fixes all three development misses but trades three old passes for three new ones on 72 reserved questions.
+
+```sh
+python -m pytest -q tests/test_improvement_assistant.py -k refit
+```
+
+## Use your own evaluator
+
+This small example uses synthetic timings. Replace each callback with a benchmark, a training job or an agent run that returns a `Measurement`. The objective can be any measured number. The engine computes `correct`, `total` and `accuracy` (percent) from boolean case results.
+
+```python
+from yoomi.improvement import Goal, Measurement, optimize
+
+
+def check_winner(name):
+    assert name == "batch-2"
+    return (
+        Measurement({"new-1": True, "new-2": True}, {"p95Ms": 90}),
+        Measurement({"new-1": True, "new-2": True}, {"p95Ms": 75}),
+    )
+
+
+report = optimize(
+    Measurement({"a": True, "b": True}, {"p95Ms": 100}),
+    {
+        "batch-4": lambda: Measurement({"a": True, "b": False}, {"p95Ms": 50}),
+        "batch-2": lambda: Measurement({"a": True, "b": True}, {"p95Ms": 80}),
+    },
+    goal=Goal(
+        metric="p95Ms", direction="minimize", target=80, minimums={"accuracy": 100}
+    ),
+    budget=2,
+    validate=check_winner,
+)
+assert report["history"][0]["lost"] == ["b"]
+assert report["decision"] == "review"
+```
+
+- **Choose a baseline.** Use stable case IDs with identical inputs, references and scoring rules for both arms. Check completeness before building the mapping. The engine rejects missing or unpaired grades. Your adapter must detect duplicates, changed checks and shared inputs under different IDs.
+- **Set limits before running.** `minimums` and `maximums` are inclusive. `max_increase_pct={"p95Ms": 5}` allows a 5% increase over the original baseline for that split. The allowance never compounds. Supply each required metric on both arms in consistent units. Use `blockers=("Output tokens changed",)` for extra checks.
+- **Select on development data.** Candidates run in order under [the chosen policy](#choose-what-counts-as-success). Use `search.feedback()` for a snapshot of development results during adaptive search.
+- **Verify once.** Keep validation data out of builders. Retain the actual selected artifact and evaluate it with the baseline on separate cases. `validate(name)` runs once, after selection closes. A failure ends the experiment. If the results inform another change, reserve a new validation set.
+
+For adaptive proposals, use `Search(baseline, goal=goal, budget=8)`. Check `search.stop` before each job, pass its measurement to `search.consider(name, measurement)` and retain the candidate when the returned entry has `accepted=True`. Call `search.finish(validate)` once. The [desktop rule replay](../../bluefold/auto_improve.py) and [Python strategy selector](../../yoomi/strategies.py) use this development search and retain their own validation checks.
+
+## Read the decision
+
+| Decision | Meaning |
+| --- | --- |
+| `keep_baseline` | No candidate qualified, or the baseline met the target. |
+| `needs_validation` | A development winner is ready for independent evaluation. |
+| `blocked` | The development target was missed or the winner failed independent checks. |
+| `review` | The winner passed both stages. A person can review the evidence. |
+
+The JSON report includes the goal, budget, stop reason, trial history, selected name and validation evidence. `fixed` and `regressed` compare with the original baseline. `lost` also catches reversals of earlier fixes. Keep the case IDs and any custom rejection reasons private if they identify sensitive data.

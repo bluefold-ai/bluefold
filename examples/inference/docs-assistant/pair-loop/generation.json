@@ -1,0 +1,1145 @@
+{
+  "folds": [
+    {
+      "training": 876,
+      "held": 300,
+      "inputDigest": "4aeb69ee5b4b4cb1ad5f7e590048db63157886eab6e3ce8645c8fbb7bb411405",
+      "mistakes": [],
+      "trials": {
+        "focused-1": {
+          "accepted": 0,
+          "digest": "c43713e99a121fcfc1123ff9540fa849fee124a74aaa44feac73544aa19c7589"
+        },
+        "focused-2": {
+          "accepted": 0,
+          "digest": "c43713e99a121fcfc1123ff9540fa849fee124a74aaa44feac73544aa19c7589"
+        },
+        "focused-4": {
+          "accepted": 0,
+          "digest": "c43713e99a121fcfc1123ff9540fa849fee124a74aaa44feac73544aa19c7589"
+        },
+        "unfocused-2": {
+          "accepted": 0,
+          "digest": "c43713e99a121fcfc1123ff9540fa849fee124a74aaa44feac73544aa19c7589"
+        },
+        "recorded-2": {
+          "accepted": 0,
+          "digest": "e61e39f67a1ea687a76d1d1c06d4a9fd4182e1cc0d38933638883ee3ed68426c"
+        }
+      }
+    },
+    {
+      "training": 876,
+      "held": 300,
+      "inputDigest": "9cc619c9de28645b91a86aeba64b2500ca386d6baa690da41de377d931516139",
+      "mistakes": [
+        "DIAGNOSIS-014",
+        "DIAGNOSIS-019",
+        "DIAGNOSIS-023",
+        "DIAGNOSIS-029",
+        "DIAGNOSIS-046",
+        "DIAGNOSIS-049",
+        "DIAGNOSIS-051",
+        "DIAGNOSIS-056",
+        "DIAGNOSIS-065",
+        "DIAGNOSIS-079",
+        "DIAGNOSIS-114"
+      ],
+      "trials": {
+        "focused-1": {
+          "accepted": 8,
+          "digest": "b74473aaeb990cd3750eb7781b014ea6bba24cd5533e2dbf4bdfc479fb01b37f"
+        },
+        "focused-2": {
+          "accepted": 16,
+          "digest": "85f9139a3278536214cb675a5cc1f759341be8f7c5006b24ada97222d2783ca4"
+        },
+        "focused-4": {
+          "accepted": 32,
+          "digest": "554870232a291caa15cf44bb8bf1a950e2e6711a271c62a05f7bdfa8a95dc66a"
+        },
+        "unfocused-2": {
+          "accepted": 16,
+          "digest": "bbbe2f2b908b5cebd2c6b5a792c7ead8b5c2bd31d5be750a43b10f1a81c84f5e"
+        },
+        "recorded-2": {
+          "accepted": 14,
+          "digest": "16d159466fe7e7119cbbc1a3e7fea71f04ad7a4613db1e3e140cc816aac3f252"
+        }
+      }
+    },
+    {
+      "training": 888,
+      "held": 288,
+      "inputDigest": "7f4eb00118b37037fdd5e4b50449533ec6b2830ceae5dc86b607f91a53e3b7e7",
+      "mistakes": [
+        "DIAGNOSIS-014",
+        "DIAGNOSIS-019",
+        "DIAGNOSIS-023",
+        "DIAGNOSIS-029",
+        "DIAGNOSIS-046",
+        "DIAGNOSIS-049",
+        "DIAGNOSIS-051",
+        "DIAGNOSIS-059",
+        "DIAGNOSIS-065",
+        "DIAGNOSIS-099",
+        "DIAGNOSIS-114"
+      ],
+      "trials": {
+        "focused-1": {
+          "accepted": 10,
+          "digest": "3786da60b170540fbc91b4a1a36179df7d4ef02a26ea2bcf7960e64803f7ac24"
+        },
+        "focused-2": {
+          "accepted": 20,
+          "digest": "6021b9fd6d616586688e291a7a9e0c1d2ccb5644a065a5303c9dff2e92220d1a"
+        },
+        "focused-4": {
+          "accepted": 40,
+          "digest": "8737578f3595237a78c54e0b73478b92404f48bc6147b2419f0507b4e56bdeb0"
+        },
+        "unfocused-2": {
+          "accepted": 20,
+          "digest": "ef9e60deda9ec2e407a8e66d5bc328387514955c4cb01efcc58d1ef784996973"
+        },
+        "recorded-2": {
+          "accepted": 14,
+          "digest": "e5a881ffa3c747b2ba8b9b4fbbb9b12490404cb5fe16a108d2899990575f6408"
+        }
+      }
+    },
+    {
+      "training": 888,
+      "held": 288,
+      "inputDigest": "3849d59d9dc6e27a72f205588328ff8deae61b4178ff4b7b7421d56aa3f2bf7b",
+      "mistakes": [
+        "DIAGNOSIS-015",
+        "DIAGNOSIS-023",
+        "DIAGNOSIS-025",
+        "DIAGNOSIS-039",
+        "DIAGNOSIS-046",
+        "DIAGNOSIS-049",
+        "DIAGNOSIS-051",
+        "DIAGNOSIS-056",
+        "DIAGNOSIS-065",
+        "DIAGNOSIS-079",
+        "DIAGNOSIS-114"
+      ],
+      "trials": {
+        "focused-1": {
+          "accepted": 10,
+          "digest": "1a5998821ec520c2527b5afc9f02bb739203adedcb30caa733da4df2850a7a63"
+        },
+        "focused-2": {
+          "accepted": 20,
+          "digest": "a645872d71a214163f6cc1e208769c02d5f5f330746282c3507af5c5f0ae62e5"
+        },
+        "focused-4": {
+          "accepted": 40,
+          "digest": "85cda7165ab6cf4a0285ec603b8679747e214c62a998d4488e4345c8a8267c1f"
+        },
+        "unfocused-2": {
+          "accepted": 20,
+          "digest": "c72537631bce32258f3f4170e18af6f3e8578a6dd6ebf91960ae402d6f5adb0e"
+        },
+        "recorded-2": {
+          "accepted": 17,
+          "digest": "d75c66886752f0cc6a27e1b56a2952e479954412a55cf5ca6ed2fdad5fd399d0"
+        }
+      }
+    }
+  ],
+  "full": {
+    "training": 1176,
+    "held": 0,
+    "inputDigest": "65536d3436e9ae44f1af2a801d263de557ee73556266c75da52f01c504e8f40e",
+    "mistakes": [
+      "DIAGNOSIS-019",
+      "DIAGNOSIS-023",
+      "DIAGNOSIS-029",
+      "DIAGNOSIS-046",
+      "DIAGNOSIS-051",
+      "DIAGNOSIS-065",
+      "DIAGNOSIS-114"
+    ],
+    "trials": {
+      "focused-1": {
+        "accepted": 7,
+        "digest": "7107174897bcc0989fd74f86851fe5ee00b9754c157aab49fd65c2c9d7072720"
+      },
+      "focused-2": {
+        "accepted": 14,
+        "digest": "08c11a1d4151f790dc29dd02d16055acd8d8d18603a6d974ae652cfaf151df56"
+      },
+      "focused-4": {
+        "accepted": 28,
+        "digest": "cdb57600ac5e73453902bbf41b4ee8ee50ed4798b975b7ed14b02128ba72d38f"
+      },
+      "unfocused-2": {
+        "accepted": 14,
+        "digest": "78381a68778ead27150bdf326be48e4118d763c2ddb7d78d3dde3e167e5dfd4c"
+      },
+      "recorded-2": {
+        "accepted": 13,
+        "digest": "0429e987670ad3eea052f55ea396d29639bd5fae6c161e10bedbfb80b5638cc6"
+      }
+    }
+  },
+  "trials": {
+    "focused-1": {
+      "confusions": 7,
+      "accepted": 7,
+      "rejected": {
+        "unsupported wording": 2
+      },
+      "examples": [
+        {
+          "left": {
+            "prompt": "How would I check the license and size of a model before downloading it?",
+            "label": "models",
+            "source": "cli.py:492-497"
+          },
+          "right": {
+            "prompt": "How would I list all active installations and downloads?",
+            "label": "tasks",
+            "source": "cli.py:500-502"
+          }
+        },
+        {
+          "left": {
+            "prompt": "How would I cancel a running training job?",
+            "label": "stop",
+            "source": "commands.txt:16"
+          },
+          "right": {
+            "prompt": "How would I cancel a pending download by task ID?",
+            "label": "tasks",
+            "source": "cli.py:500-502"
+          }
+        },
+        {
+          "left": {
+            "prompt": "How would I prompt the base model originally used for a finished run?",
+            "label": "ask",
+            "source": "cli.py:509-511"
+          },
+          "right": {
+            "prompt": "How would I calculate the token count of a question for a particular run?",
+            "label": "tokens",
+            "source": "cli.py:470-479"
+          }
+        },
+        {
+          "left": {
+            "prompt": "How would I make a job directory with a note for the run?",
+            "label": "new",
+            "source": "cli.py:515-528"
+          },
+          "right": {
+            "prompt": "How would I make training, practice and test splits from Alpaca data?",
+            "label": "split",
+            "source": "help.txt:54-56"
+          }
+        },
+        {
+          "left": {
+            "prompt": "How would I launch a training job with live progress updates?",
+            "label": "run",
+            "source": "commands.txt:14"
+          },
+          "right": {
+            "prompt": "How would I follow the progress of a tool installation?",
+            "label": "tasks",
+            "source": "cli.py:500-502"
+          }
+        },
+        {
+          "left": {
+            "prompt": "How would I halt an active training run?",
+            "label": "stop",
+            "source": "cli.py:536"
+          },
+          "right": {
+            "prompt": "How would I follow the live progress of an active run?",
+            "label": "watch",
+            "source": "commands.txt:15"
+          }
+        },
+        {
+          "left": {
+            "prompt": "How would I export training metrics to a TensorBoard event file?",
+            "label": "curves",
+            "source": "commands.txt:40"
+          },
+          "right": {
+            "prompt": "How would I inspect TensorBoard logs from another training tool?",
+            "label": "log",
+            "source": "help.txt:52-53"
+          }
+        }
+      ]
+    },
+    "focused-2": {
+      "confusions": 7,
+      "accepted": 14,
+      "rejected": {
+        "unsupported wording": 2
+      },
+      "examples": [
+        {
+          "left": {
+            "prompt": "How would I check the license and size of a model before downloading it?",
+            "label": "models",
+            "source": "cli.py:492-497"
+          },
+          "right": {
+            "prompt": "How would I list all active installations and downloads?",
+            "label": "tasks",
+            "source": "cli.py:500-502"
+          }
+        },
+        {
+          "left": {
+            "prompt": "How would I cancel a running training job?",
+            "label": "stop",
+            "source": "commands.txt:16"
+          },
+          "right": {
+            "prompt": "How would I cancel a pending download by task ID?",
+            "label": "tasks",
+            "source": "cli.py:500-502"
+          }
+        },
+        {
+          "left": {
+            "prompt": "How would I prompt the base model originally used for a finished run?",
+            "label": "ask",
+            "source": "cli.py:509-511"
+          },
+          "right": {
+            "prompt": "How would I calculate the token count of a question for a particular run?",
+            "label": "tokens",
+            "source": "cli.py:470-479"
+          }
+        },
+        {
+          "left": {
+            "prompt": "How would I make a job directory with a note for the run?",
+            "label": "new",
+            "source": "cli.py:515-528"
+          },
+          "right": {
+            "prompt": "How would I make training, practice and test splits from Alpaca data?",
+            "label": "split",
+            "source": "help.txt:54-56"
+          }
+        },
+        {
+          "left": {
+            "prompt": "How would I launch a training job with live progress updates?",
+            "label": "run",
+            "source": "commands.txt:14"
+          },
+          "right": {
+            "prompt": "How would I follow the progress of a tool installation?",
+            "label": "tasks",
+            "source": "cli.py:500-502"
+          }
+        },
+        {
+          "left": {
+            "prompt": "How would I halt an active training run?",
+            "label": "stop",
+            "source": "cli.py:536"
+          },
+          "right": {
+            "prompt": "How would I follow the live progress of an active run?",
+            "label": "watch",
+            "source": "commands.txt:15"
+          }
+        },
+        {
+          "left": {
+            "prompt": "How would I export training metrics to a TensorBoard event file?",
+            "label": "curves",
+            "source": "commands.txt:40"
+          },
+          "right": {
+            "prompt": "How would I inspect TensorBoard logs from another training tool?",
+            "label": "log",
+            "source": "help.txt:52-53"
+          }
+        },
+        {
+          "left": {
+            "prompt": "I need to preview the license and size of a model before downloading it.",
+            "label": "models",
+            "source": "cli.py:492-497"
+          },
+          "right": {
+            "prompt": "I need to show all active installations and downloads.",
+            "label": "tasks",
+            "source": "cli.py:500-502"
+          }
+        },
+        {
+          "left": {
+            "prompt": "I need to cancel training for a particular run.",
+            "label": "stop",
+            "source": "commands.txt:16"
+          },
+          "right": {
+            "prompt": "I need to follow a background download by task ID.",
+            "label": "tasks",
+            "source": "cli.py:500-502"
+          }
+        },
+        {
+          "left": {
+            "prompt": "I need to query the base model originally used for a finished run.",
+            "label": "ask",
+            "source": "cli.py:509-511"
+          },
+          "right": {
+            "prompt": "I need to check the token count of a question for a particular run.",
+            "label": "tokens",
+            "source": "cli.py:470-479"
+          }
+        },
+        {
+          "left": {
+            "prompt": "I need to create a job folder from three data files and a base model.",
+            "label": "new",
+            "source": "cli.py:515-518"
+          },
+          "right": {
+            "prompt": "I need to partition a CSV file into training, practice and test files.",
+            "label": "split",
+            "source": "help.txt:54-56"
+          }
+        },
+        {
+          "left": {
+            "prompt": "I need to start a training run in the background.",
+            "label": "run",
+            "source": "cli.py:530-532"
+          },
+          "right": {
+            "prompt": "I need to monitor a background download by task ID.",
+            "label": "tasks",
+            "source": "cli.py:500-502"
+          }
+        },
+        {
+          "left": {
+            "prompt": "I need to halt a training job before it finishes.",
+            "label": "stop",
+            "source": "cli.py:536"
+          },
+          "right": {
+            "prompt": "I need to follow a training job already in progress.",
+            "label": "watch",
+            "source": "commands.txt:15"
+          }
+        },
+        {
+          "left": {
+            "prompt": "I need to find help with plotting training metrics in TensorBoard.",
+            "label": "curves",
+            "source": "commands.txt:40"
+          },
+          "right": {
+            "prompt": "I need to inspect training logs recorded by MLflow or Trackio.",
+            "label": "log",
+            "source": "help.txt:52-53"
+          }
+        }
+      ]
+    },
+    "focused-4": {
+      "confusions": 7,
+      "accepted": 28,
+      "rejected": {
+        "unsupported wording": 2
+      },
+      "examples": [
+        {
+          "left": {
+            "prompt": "How would I check the license and size of a model before downloading it?",
+            "label": "models",
+            "source": "cli.py:492-497"
+          },
+          "right": {
+            "prompt": "How would I list all active installations and downloads?",
+            "label": "tasks",
+            "source": "cli.py:500-502"
+          }
+        },
+        {
+          "left": {
+            "prompt": "How would I cancel a running training job?",
+            "label": "stop",
+            "source": "commands.txt:16"
+          },
+          "right": {
+            "prompt": "How would I cancel a pending download by task ID?",
+            "label": "tasks",
+            "source": "cli.py:500-502"
+          }
+        },
+        {
+          "left": {
+            "prompt": "How would I prompt the base model originally used for a finished run?",
+            "label": "ask",
+            "source": "cli.py:509-511"
+          },
+          "right": {
+            "prompt": "How would I calculate the token count of a question for a particular run?",
+            "label": "tokens",
+            "source": "cli.py:470-479"
+          }
+        },
+        {
+          "left": {
+            "prompt": "How would I make a job directory with a note for the run?",
+            "label": "new",
+            "source": "cli.py:515-528"
+          },
+          "right": {
+            "prompt": "How would I make training, practice and test splits from Alpaca data?",
+            "label": "split",
+            "source": "help.txt:54-56"
+          }
+        },
+        {
+          "left": {
+            "prompt": "How would I launch a training job with live progress updates?",
+            "label": "run",
+            "source": "commands.txt:14"
+          },
+          "right": {
+            "prompt": "How would I follow the progress of a tool installation?",
+            "label": "tasks",
+            "source": "cli.py:500-502"
+          }
+        },
+        {
+          "left": {
+            "prompt": "How would I halt an active training run?",
+            "label": "stop",
+            "source": "cli.py:536"
+          },
+          "right": {
+            "prompt": "How would I follow the live progress of an active run?",
+            "label": "watch",
+            "source": "commands.txt:15"
+          }
+        },
+        {
+          "left": {
+            "prompt": "How would I export training metrics to a TensorBoard event file?",
+            "label": "curves",
+            "source": "commands.txt:40"
+          },
+          "right": {
+            "prompt": "How would I inspect TensorBoard logs from another training tool?",
+            "label": "log",
+            "source": "help.txt:52-53"
+          }
+        },
+        {
+          "left": {
+            "prompt": "I need to preview the license and size of a model before downloading it.",
+            "label": "models",
+            "source": "cli.py:492-497"
+          },
+          "right": {
+            "prompt": "I need to show all active installations and downloads.",
+            "label": "tasks",
+            "source": "cli.py:500-502"
+          }
+        },
+        {
+          "left": {
+            "prompt": "I need to cancel training for a particular run.",
+            "label": "stop",
+            "source": "commands.txt:16"
+          },
+          "right": {
+            "prompt": "I need to follow a background download by task ID.",
+            "label": "tasks",
+            "source": "cli.py:500-502"
+          }
+        },
+        {
+          "left": {
+            "prompt": "I need to query the base model originally used for a finished run.",
+            "label": "ask",
+            "source": "cli.py:509-511"
+          },
+          "right": {
+            "prompt": "I need to check the token count of a question for a particular run.",
+            "label": "tokens",
+            "source": "cli.py:470-479"
+          }
+        },
+        {
+          "left": {
+            "prompt": "I need to create a job folder from three data files and a base model.",
+            "label": "new",
+            "source": "cli.py:515-518"
+          },
+          "right": {
+            "prompt": "I need to partition a CSV file into training, practice and test files.",
+            "label": "split",
+            "source": "help.txt:54-56"
+          }
+        },
+        {
+          "left": {
+            "prompt": "I need to start a training run in the background.",
+            "label": "run",
+            "source": "cli.py:530-532"
+          },
+          "right": {
+            "prompt": "I need to monitor a background download by task ID.",
+            "label": "tasks",
+            "source": "cli.py:500-502"
+          }
+        },
+        {
+          "left": {
+            "prompt": "I need to halt a training job before it finishes.",
+            "label": "stop",
+            "source": "cli.py:536"
+          },
+          "right": {
+            "prompt": "I need to follow a training job already in progress.",
+            "label": "watch",
+            "source": "commands.txt:15"
+          }
+        },
+        {
+          "left": {
+            "prompt": "I need to find help with plotting training metrics in TensorBoard.",
+            "label": "curves",
+            "source": "commands.txt:40"
+          },
+          "right": {
+            "prompt": "I need to inspect training logs recorded by MLflow or Trackio.",
+            "label": "log",
+            "source": "help.txt:52-53"
+          }
+        },
+        {
+          "left": {
+            "prompt": "Can you help me check a model's download size and license?",
+            "label": "models",
+            "source": "cli.py:492-497"
+          },
+          "right": {
+            "prompt": "Can you help me monitor the progress of a tool installation?",
+            "label": "tasks",
+            "source": "cli.py:500-502"
+          }
+        },
+        {
+          "left": {
+            "prompt": "Can you help me stop a training job before it finishes?",
+            "label": "stop",
+            "source": "cli.py:536"
+          },
+          "right": {
+            "prompt": "Can you help me stop a pending download by task ID?",
+            "label": "tasks",
+            "source": "cli.py:500-502"
+          }
+        },
+        {
+          "left": {
+            "prompt": "Can you help me pass a JSON Lines file of prompts to a model?",
+            "label": "ask",
+            "source": "cli.py:475-479"
+          },
+          "right": {
+            "prompt": "Can you help me calculate the token count for each prompt in a JSON Lines file?",
+            "label": "tokens",
+            "source": "cli.py:475-478"
+          }
+        },
+        {
+          "left": {
+            "prompt": "Can you help me prepare a job folder from three data files and a base model?",
+            "label": "new",
+            "source": "cli.py:515-518"
+          },
+          "right": {
+            "prompt": "Can you help me separate a CSV file into training, practice and test files?",
+            "label": "split",
+            "source": "help.txt:54-56"
+          }
+        },
+        {
+          "left": {
+            "prompt": "Can you help me kick off a training run in the background?",
+            "label": "run",
+            "source": "cli.py:530-532"
+          },
+          "right": {
+            "prompt": "Can you help me list the requests currently generating answers?",
+            "label": "tasks",
+            "source": "cli.py:500-502"
+          }
+        },
+        {
+          "left": {
+            "prompt": "Can you help me stop an active training run?",
+            "label": "stop",
+            "source": "cli.py:536"
+          },
+          "right": {
+            "prompt": "Can you help me monitor the live progress of an active run?",
+            "label": "watch",
+            "source": "commands.txt:15"
+          }
+        },
+        {
+          "left": {
+            "prompt": "Can you help me get help with plotting training metrics in TensorBoard?",
+            "label": "curves",
+            "source": "commands.txt:40"
+          },
+          "right": {
+            "prompt": "Can you help me open a training log saved as JSON Lines or CSV?",
+            "label": "log",
+            "source": "help.txt:52-53"
+          }
+        },
+        {
+          "left": {
+            "prompt": "What's the best way to preview a model's download size and license?",
+            "label": "models",
+            "source": "cli.py:492-497"
+          },
+          "right": {
+            "prompt": "What's the best way to show the requests currently generating answers?",
+            "label": "tasks",
+            "source": "cli.py:500-502"
+          }
+        },
+        {
+          "left": {
+            "prompt": "What's the best way to terminate a running training job?",
+            "label": "stop",
+            "source": "commands.txt:16"
+          },
+          "right": {
+            "prompt": "What's the best way to cancel an installation in progress?",
+            "label": "tasks",
+            "source": "cli.py:500-502"
+          }
+        },
+        {
+          "left": {
+            "prompt": "What's the best way to send a JSON Lines file of prompts to a model?",
+            "label": "ask",
+            "source": "cli.py:475-479"
+          },
+          "right": {
+            "prompt": "What's the best way to measure the token count for each prompt in a JSON Lines file?",
+            "label": "tokens",
+            "source": "cli.py:475-478"
+          }
+        },
+        {
+          "left": {
+            "prompt": "What's the best way to set up a job directory with a note for the run?",
+            "label": "new",
+            "source": "cli.py:515-528"
+          },
+          "right": {
+            "prompt": "What's the best way to create training, practice and test splits from Alpaca data?",
+            "label": "split",
+            "source": "help.txt:54-56"
+          }
+        },
+        {
+          "left": {
+            "prompt": "What's the best way to start a training job with live progress updates?",
+            "label": "run",
+            "source": "commands.txt:14"
+          },
+          "right": {
+            "prompt": "What's the best way to stop an installation in progress?",
+            "label": "tasks",
+            "source": "cli.py:500-502"
+          }
+        },
+        {
+          "left": {
+            "prompt": "What's the best way to terminate training for a particular run?",
+            "label": "stop",
+            "source": "commands.txt:16"
+          },
+          "right": {
+            "prompt": "What's the best way to monitor a training job already in progress?",
+            "label": "watch",
+            "source": "commands.txt:15"
+          }
+        },
+        {
+          "left": {
+            "prompt": "What's the best way to write training metrics to a TensorBoard event file?",
+            "label": "curves",
+            "source": "commands.txt:40"
+          },
+          "right": {
+            "prompt": "What's the best way to read a training log saved as JSON Lines or CSV?",
+            "label": "log",
+            "source": "help.txt:52-53"
+          }
+        }
+      ]
+    },
+    "unfocused-2": {
+      "confusions": 7,
+      "accepted": 14,
+      "rejected": {
+        "unsupported wording": 2
+      },
+      "examples": [
+        {
+          "left": {
+            "prompt": "How would I download model weights in the background after confirming the download?",
+            "label": "models",
+            "source": "cli.py:492-498"
+          },
+          "right": {
+            "prompt": "How would I follow a background download by task ID?",
+            "label": "tasks",
+            "source": "cli.py:500-502"
+          }
+        },
+        {
+          "left": {
+            "prompt": "How would I cancel a running training job?",
+            "label": "stop",
+            "source": "commands.txt:16"
+          },
+          "right": {
+            "prompt": "How would I cancel an installation in progress?",
+            "label": "tasks",
+            "source": "cli.py:500-502"
+          }
+        },
+        {
+          "left": {
+            "prompt": "How would I pass a JSON Lines file of prompts to a model?",
+            "label": "ask",
+            "source": "cli.py:475-479"
+          },
+          "right": {
+            "prompt": "How would I calculate the token count for each prompt in a JSON Lines file?",
+            "label": "tokens",
+            "source": "cli.py:475-478"
+          }
+        },
+        {
+          "left": {
+            "prompt": "How would I create a training directory with a chosen tool and method?",
+            "label": "new",
+            "source": "cli.py:515-518"
+          },
+          "right": {
+            "prompt": "How would I create training, practice and test splits from Alpaca data?",
+            "label": "split",
+            "source": "help.txt:54-56"
+          }
+        },
+        {
+          "left": {
+            "prompt": "How would I launch a prepared run with live monitoring?",
+            "label": "run",
+            "source": "commands.txt:14"
+          },
+          "right": {
+            "prompt": "How would I monitor a background download by task ID?",
+            "label": "tasks",
+            "source": "cli.py:500-502"
+          }
+        },
+        {
+          "left": {
+            "prompt": "How would I halt a training job before it finishes?",
+            "label": "stop",
+            "source": "cli.py:536"
+          },
+          "right": {
+            "prompt": "How would I follow a training job already in progress?",
+            "label": "watch",
+            "source": "commands.txt:15"
+          }
+        },
+        {
+          "left": {
+            "prompt": "How would I export training metrics to a TensorBoard event file?",
+            "label": "curves",
+            "source": "commands.txt:40"
+          },
+          "right": {
+            "prompt": "How would I inspect TensorBoard logs from another training tool?",
+            "label": "log",
+            "source": "help.txt:52-53"
+          }
+        },
+        {
+          "left": {
+            "prompt": "I need to list the base models installed on this computer.",
+            "label": "models",
+            "source": "commands.txt:6"
+          },
+          "right": {
+            "prompt": "I need to follow the progress of a tool installation.",
+            "label": "tasks",
+            "source": "cli.py:500-502"
+          }
+        },
+        {
+          "left": {
+            "prompt": "I need to stop a training job before it finishes.",
+            "label": "stop",
+            "source": "cli.py:536"
+          },
+          "right": {
+            "prompt": "I need to stop an installation in progress.",
+            "label": "tasks",
+            "source": "cli.py:500-502"
+          }
+        },
+        {
+          "left": {
+            "prompt": "I need to send a JSON Lines file of prompts to a model.",
+            "label": "ask",
+            "source": "cli.py:475-479"
+          },
+          "right": {
+            "prompt": "I need to measure the token count for each prompt in a JSON Lines file.",
+            "label": "tokens",
+            "source": "cli.py:475-478"
+          }
+        },
+        {
+          "left": {
+            "prompt": "I need to create a job folder from three data files and a base model.",
+            "label": "new",
+            "source": "cli.py:515-518"
+          },
+          "right": {
+            "prompt": "I need to create three data splits from a Label Studio export.",
+            "label": "split",
+            "source": "help.txt:54-56"
+          }
+        },
+        {
+          "left": {
+            "prompt": "I need to start a prepared run with live monitoring.",
+            "label": "run",
+            "source": "commands.txt:14"
+          },
+          "right": {
+            "prompt": "I need to monitor the progress of a tool installation.",
+            "label": "tasks",
+            "source": "cli.py:500-502"
+          }
+        },
+        {
+          "left": {
+            "prompt": "I need to terminate a running training job.",
+            "label": "stop",
+            "source": "commands.txt:16"
+          },
+          "right": {
+            "prompt": "I need to monitor a training job already in progress.",
+            "label": "watch",
+            "source": "commands.txt:15"
+          }
+        },
+        {
+          "left": {
+            "prompt": "I need to find help with plotting training metrics in TensorBoard.",
+            "label": "curves",
+            "source": "commands.txt:40"
+          },
+          "right": {
+            "prompt": "I need to read TensorBoard logs from another training tool.",
+            "label": "log",
+            "source": "help.txt:52-53"
+          }
+        }
+      ]
+    },
+    "recorded-2": {
+      "confusions": 7,
+      "accepted": 13,
+      "rejected": {},
+      "examples": [
+        {
+          "left": {
+            "prompt": "How would I add some base weights from an external drive to the local catalog?",
+            "label": "models",
+            "source": "COST-10"
+          },
+          "right": {
+            "prompt": "How would I inspect active installs and downloads in one place?",
+            "label": "tasks",
+            "source": "AUTO-14"
+          }
+        },
+        {
+          "left": {
+            "prompt": "How would I cancel the fine-tune without waiting for the timer?",
+            "label": "stop",
+            "source": "CONF-39"
+          },
+          "right": {
+            "prompt": "How would I see what the app is currently fetching or installing?",
+            "label": "tasks",
+            "source": "CONF-15"
+          }
+        },
+        {
+          "left": {
+            "prompt": "How would I send the base model a single question from my terminal and read its reply?",
+            "label": "ask",
+            "source": "DIAGNOSIS-076"
+          },
+          "right": {
+            "prompt": "How would I measure the length of my questions in model token units?",
+            "label": "tokens",
+            "source": "NEW-06"
+          }
+        },
+        {
+          "left": {
+            "prompt": "How would I create the experiment now and wait for the overnight slot to train?",
+            "label": "new",
+            "source": "CONF-28"
+          },
+          "right": {
+            "prompt": "How would I partition my Label Studio export into a training file and separate files for practice and test questions?",
+            "label": "split",
+            "source": "FRESH-20"
+          }
+        },
+        {
+          "left": {
+            "prompt": "How would I launch training and stay attached to it?",
+            "label": "run",
+            "source": "GEN-44"
+          },
+          "right": {
+            "prompt": "How would I see if Yoomi is still generating answers in the background?",
+            "label": "tasks",
+            "source": "VALID-34"
+          }
+        },
+        {
+          "left": {
+            "prompt": "How would I halt an active fine-tune immediately to free up the GPU?",
+            "label": "stop",
+            "source": "NEW-15"
+          },
+          "right": {
+            "prompt": "How would I tail the progress of a fine-tune launched from another window?",
+            "label": "watch",
+            "source": "CONF-34"
+          }
+        },
+        {
+          "left": {
+            "prompt": "How would I export the validation metrics to a TensorBoard directory?",
+            "label": "curves",
+            "source": "CONF-72"
+          },
+          "right": {
+            "prompt": "How would I use Yoomi to inspect the training steps that another framework saved as TensorBoard events?",
+            "label": "log",
+            "source": "MODEL-53"
+          }
+        },
+        {
+          "left": {
+            "prompt": "I need to download a checkpoint now to avoid network access during training.",
+            "label": "models",
+            "source": "REVIEW-12"
+          },
+          "right": {
+            "prompt": "I need to look up the status of an ongoing dependency install after closing the terminal.",
+            "label": "tasks",
+            "source": "DIAGNOSIS-025"
+          }
+        },
+        {
+          "left": {
+            "prompt": "I need to cancel a job halfway through its second epoch.",
+            "label": "stop",
+            "source": "VALID-11"
+          },
+          "right": {
+            "prompt": "I need to inspect ongoing work such as trainer installations.",
+            "label": "tasks",
+            "source": "COST-15"
+          }
+        },
+        {
+          "left": {
+            "prompt": "I need to ask the model one question from this shell.",
+            "label": "ask",
+            "source": "MEMORY-078"
+          },
+          "right": {
+            "prompt": "I need to see the token lengths of a batch of code questions before I submit them.",
+            "label": "tokens",
+            "source": "VALID-10"
+          }
+        },
+        {
+          "left": {
+            "prompt": "I need to put my trainer choice, method, starting model and datasets together in a run directory for later.",
+            "label": "new",
+            "source": "VALID-20"
+          },
+          "right": {
+            "prompt": "I need to carve out practice and blind exam data from one source file.",
+            "label": "split",
+            "source": "REVIEW-20"
+          }
+        },
+        {
+          "left": {
+            "prompt": "I need to stop a training run.",
+            "label": "stop",
+            "source": "CLI-04"
+          },
+          "right": {
+            "prompt": "I need to tail the live progress from my laptop while training continues.",
+            "label": "watch",
+            "source": "RESERVED-059"
+          }
+        },
+        {
+          "left": {
+            "prompt": "I need to get the loss history from a Yoomi experiment into a format that TensorBoard can chart.",
+            "label": "curves",
+            "source": "BLIND-10"
+          },
+          "right": {
+            "prompt": "I need to read the loss numbers from an MLflow directory made outside Yoomi.",
+            "label": "log",
+            "source": "DIAGNOSIS-111"
+          }
+        }
+      ]
+    }
+  }
+}

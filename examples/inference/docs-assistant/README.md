@@ -1,5 +1,23 @@
 # Can a CLI assistant answer faster with the same instructions?
 
+[Auto improve on 600 CLI questions](auto-improve/) fixed two known mistakes and left three new ones unresolved. In the [next 672-question study](strategy/), Yoomi tested 14 strategies and caught three new regressions. [Grouped training and speed checks](generalization/) then tested the fast classifier on 144 more questions. The [research loop](research-loop/) tried 22 combinations and checked the winner on 120 reserved questions. [Experiment memory](memory-loop/) used those results to prioritize six trials. The new model tied the reference on 120 more questions.
+
+[Diagnosing the bottleneck](diagnosis-loop/) compared adding examples with changing the classifier’s features. The candidate fixed two mistakes without losing a pass and still missed seven of 120 new questions.
+
+[Generating targeted training pairs](pair-loop/) recovered one more correct answer than a plain refit on the next 120 questions. The candidate scored 114/120 with no regressions and stayed within the 25 µs classification limit.
+
+[Comparing classifier architectures](architecture-loop/) found that a second stage improved all four development folds. On a separate 120 questions it tied a plain refit at 110 correct and lost one previous pass. Yoomi blocked the change.
+
+[Training small experts](expert-loop/) identified 24 confusing command pairs. On the next 120 requests, experts reviewed four and changed two. One fix and one regression left the score tied with plain retraining at 113/120.
+
+[Focusing on repeated mistakes](gap-loop/) trained nine experts with 36 additional examples. All four models scored 120/120 on new requests. On a separate 108-question challenge, experts lost two correct answers compared with the text refit. Yoomi kept the previous model.
+
+[Learning the current request](intent-loop/) improved on a matched text refit by one answer in each of two independent evaluations. It scored 117/120 on general questions and 98/108 on matched changes of intent, with no lost passes. Both scores fell short of the 100% target.
+
+[Learning when each expert should step in](routing-loop/) restored two specialists and tested a different score gap for each command pair. The model matched fixed routing at 117/120 general and 98/108 targeted requests. It corrected one more answer and lost one, so Yoomi blocked the change.
+
+[Learning what to leave alone](scope-loop/) recovered three more targeted answers than the same experts without the new training. It scored 81/108 on requests about competing actions and 114/120 on general requests. Both sets met the 25 µs prediction budget. Lost passes against the previous reference blocked adoption.
+
 A developer asks how to export metrics to TensorBoard. Yoomi's command for this is `curves`. Our small language model suggested `log` in both trials. The cached version returned its first token sooner, and the same mistake survived.
 
 We used [Qwen2.5-0.5B-Instruct 4-bit](https://huggingface.co/mlx-community/Qwen2.5-0.5B-Instruct-4bit/tree/a5339a4131f135d0fdc6a5c8b5bbed2753bbe0f3) on one Apple M4 Pro to answer [12 questions](questions.json) about the [actual Yoomi CLI](help.txt). The model chose a single subcommand. The benchmark never executed a generated command.

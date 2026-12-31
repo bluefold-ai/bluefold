@@ -1,0 +1,22 @@
+[
+["Stage an experiment for a colleague to start when the GPU becomes available.", "new"],
+["Set up a fine-tune in advance of tomorrow's compute reservation.", "new"],
+["Save the settings and dataset paths as a job but don't use the GPU yet.", "new"],
+["Create an idle job from these files. Training must wait until the weekend.", "new"],
+["Create an experiment directory in preparation for a later session.", "new"],
+["Can I schedule my work in two steps by preparing the job today and training later?", "new"],
+["The reservation just began. Start my prepared experiment immediately.", "run"],
+["Execute the job I created and display each step.", "run"],
+["Adjust an existing job's deadline so it ends before midnight.", "limit"],
+["Change the time budget of a training process that's already underway.", "limit"],
+["I'm not running a server. Let me ask the adapter one question locally.", "ask"],
+["Test a checkpoint on one string, no deployment needed.", "ask"],
+["Can I get an immediate reply from the model without setting up an endpoint?", "ask"],
+["Pass this question straight to the model in my shell and return the generated text.", "ask"],
+["Use the CLI to query a saved run with a message instead of hosting it.", "ask"],
+["I need a quick prediction from these weights, no HTTP service required.", "ask"],
+["Host the checkpoint so an application can send it many API requests.", "serve"],
+["Expose inference through a server that accepts OpenAI client calls.", "serve"],
+["Which remote GPU servers are registered?", "servers"],
+["Launch the local Yoomi browser interface.", "open"]
+]

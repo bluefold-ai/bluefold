@@ -18,6 +18,31 @@ cli.api = api  # the engine's commands then know agents and computers as well
 WORDS = {"better": "Better", "worse": "Worse", "uncertain": "Still uncertain"}
 
 
+def cmd_auto_improve(a):
+    if a.diagnose:
+        result = api.agent_failure_analysis(a.project, a.baseline)
+        groups = result["groups"]
+    else:
+        result = api.auto_improve_agent(a.project, a.baseline, a.goal, a.trials, a.validation)
+        groups = result["diagnosis"]
+    if a.json:
+        return show_json(result)
+    for group in groups:
+        print(group["title"], len(group["cases"]), group["nextCheck"])
+    if a.diagnose:
+        print("Failures", sum(len(g["cases"]) for g in groups))
+        return
+    if result["decision"] == "unsupported":
+        raise Problem(result["reason"])
+    dev = result["development"]
+    print(f"Replay  {result['before']} → {dev['correct']}/{dev['total']}   {len(result['history'])} trials   {result['stop']}")
+    for rule in result["policy"]["rules"]:
+        print(rule["source"], "→", rule["target"], "when", rule["kind"], repr(rule["term"]), "matches")
+    if check := result["validation"]:
+        print(f"Validation  {check['correct']}/{check['total']}   {len(check['regressed'])} regressed")
+    print("Decision", result["decision"], "· No changes applied. Use --json to save the policy.")
+
+
 def cmd_open(a):
     from . import server
 
@@ -377,6 +402,12 @@ def parser():
         s.set_defaults(call=call)
         return s
 
+    s = add("auto-improve", cmd_auto_improve, "diagnose agent errors and test local label corrections")
+    s.add_argument("baseline", help="recorded agent version")
+    s.add_argument("--goal", type=float, default=100, help="target accuracy in percent")
+    s.add_argument("--trials", type=int, default=8, help="maximum trials (1–32)")
+    s.add_argument("--validation", help="separate version with unseen inputs")
+    s.add_argument("--diagnose", action="store_true", help="only group observed failures")
     for name in ("new", "run"):
         sub.choices[name].add_argument("--on", metavar="COMPUTER", help="train on a computer of your own, see: yoomi computers")
     sub.choices["run"].set_defaults(call=cmd_run)

@@ -1,5 +1,18 @@
 # Changes
 
+## 0.2.12
+
+**Check whether a change meets your goal on fresh cases before you adopt it.** See which answers improved, which regressed and whether the change stayed within your limits.
+
+- **Test short-label fixes on desktop.** Open [Regression → Auto improve](docs/desktop-classifier.md) to replay rules on saved answers or train a local classifier. Review accuracy and prediction time on separate requests. Your agent stays unchanged. The CLI supports rule replay with `yoomi auto-improve`.
+- **Run your own experiments in Python.** Give [`yoomi.experiment.run`](https://github.com/yoomi-labs/yoomi/tree/v0.2.12/examples/improvement#start-with-a-predictor) a `Goal` and a trial budget. Mark cases that must pass, propose changes from development results and check the winner once on separate data.
+- **Choose what to try first.** Optional [Python history](https://github.com/yoomi-labs/yoomi/tree/v0.2.12/examples/transfer) lets you preview how comparable projects would reorder your trials. Version 1 summaries stay in the file but no longer influence ranking. Desktop [strategy history](docs/experiment-memory.md#classifier-research) is separate.
+- **[Replay three experiments offline](https://github.com/yoomi-labs/yoomi/tree/v0.2.12/examples/improvement#run-the-cross-workload-check).** Compare agent recovery policies, six training runs and two cache sizes. In follow-up tests, history led to a faster warm cache. The suggested retry policy exceeded its call limit and neither training change qualified.
+
+On Yoomi 0.2.6 or later, open **Settings → Updates**. On 0.2.5 or Bluefold, quit the app and [install Yoomi manually once](docs/desktop.md#updating-yoomi). Keep your project folders.
+
+The macOS app is ad hoc signed and has no Apple notarization. The Windows installer is unsigned.
+
 ## 0.2.11
 
 **Work on multiple questions in Ask Yoomi and track which fixes survive the next experiment.**

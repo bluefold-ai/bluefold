@@ -52,3 +52,11 @@ def retest(project, run_case):
 ```
 
 The plan reads one local snapshot. It only returns IDs and prompts for model input. Treat the prompts as private project data. The stamp identifies the original baseline suite, so changing or removing a baseline case invalidates a pending submission. Rebuild the plan after a history edit. A recorded version must cover the same IDs, prompts and references as the baseline. Unverified or simulated results, stale workflows and incompatible external checks cannot drive this ordering. Evaluate multi-attempt workflows with `workflow_stability` before selecting a separate single-execution suite.
+
+## Classifier research
+
+[Research alternatives](desktop-classifier.md#research-alternatives) stores short-label classifier trials in the project's Eval database. An exact match includes the ordered development inputs, answers and references, seed examples, validation identity, fold protocol, implementation revision, runtime, accuracy target and latency limit. Changing one allows a new trial. Increasing the trial budget alone continues with untried methods.
+
+For a similar workload, Yoomi groups trials by platform, machine architecture, Python version, classifier revision, and coarse ranges for input count, label count and prompt length. It prefers methods with no previous development losses and acceptable average timings, then ranks them by mean cross-validation accuracy and p95. A multi-trial round leaves room for an untested method when possible. Validation results are recorded separately and excluded from this ranking. A past score cannot satisfy the current acceptance checks.
+
+The [CLI Assistant study](../examples/inference/docs-assistant/memory-loop/) shows a complete run. For optional sharing and storage details see [local method summaries](desktop-classifier.md#experiment-memory).

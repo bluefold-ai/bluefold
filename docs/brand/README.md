@@ -2,8 +2,8 @@
 
 Use **Your own AI research team.** on the banner, homepage and share images. Introduce Yoomi first. Codex and Claude Code are tools people can use inside Yoomi.
 
-> Yoomi is an open-source agent that fine-tunes models, benchmarks inference and checks AI agents for regressions.
-> Set a goal and a budget. Yoomi runs the trials and shows you which answers got better and which got worse.
+> Yoomi is an open-source agent for improving AI agents, fine-tuning models and optimizing inference.
+> Set a goal and a budget. Compare each trial with your baseline and see what got faster, what improved and what broke.
 
 **GitHub repository About**
 

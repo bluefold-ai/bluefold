@@ -1,0 +1,2267 @@
+{
+  "model": "HuggingFaceTB/SmolLM2-135M-Instruct",
+  "revision": "12fd25f77366fa6b3b4b768ec3050bf629380bac",
+  "weights_sha256": "5af571cbf074e6d21a03528d2330792e532ca608f24ac70a143f6b369968ab8c",
+  "plan_sha256": "b972e586a878ddb2202dec6a4d71edbf784779fad5c424dc4456c1a0ea0b2642",
+  "utc": "2026-12-31T09:06:58+00:00",
+  "chip": "Apple M4 Pro",
+  "macos": "15.5",
+  "python": "3.12.12",
+  "packages": {
+    "mlx": "0.33.0",
+    "mlx-lm": "0.32.2",
+    "transformers": "5.27.1",
+    "tokenizers": "0.23.3",
+    "huggingface-hub": "2.8.0"
+  },
+  "prefixTokens": {
+    "cache-16": 333,
+    "cache-32": 656
+  },
+  "cacheBuildMs": {
+    "cache-16": 19.189,
+    "cache-32": 33.315
+  },
+  "development": [
+    {
+      "prompt": "Booking 3000 | Operations | Monday at morning\nSlot:",
+      "expected": " Monday morning\n",
+      "fresh": {
+        "ms": [
+          36.225,
+          32.734,
+          34.789
+        ],
+        "tokens": [
+          12397,
+          5738,
+          198
+        ],
+        "answer": " Monday morning\n"
+      },
+      "cache-16": {
+        "ms": [
+          25.681,
+          22.885,
+          27.448
+        ],
+        "tokens": [
+          12397,
+          5738,
+          198
+        ],
+        "answer": " Monday morning\n"
+      },
+      "cache-32": {
+        "ms": [
+          9.141,
+          10.203,
+          11.093
+        ],
+        "tokens": [
+          12397,
+          5738,
+          198
+        ],
+        "answer": " Monday morning\n"
+      }
+    },
+    {
+      "prompt": "Booking 3001 | Operations | Tuesday at noon\nSlot:",
+      "expected": " Tuesday noon\n",
+      "cache-16": {
+        "ms": [
+          25.114,
+          22.106,
+          23.466
+        ],
+        "tokens": [
+          14801,
+          27616,
+          198
+        ],
+        "answer": " Tuesday noon\n"
+      },
+      "cache-32": {
+        "ms": [
+          10.547,
+          8.954,
+          8.755
+        ],
+        "tokens": [
+          14801,
+          27616,
+          198
+        ],
+        "answer": " Tuesday noon\n"
+      },
+      "fresh": {
+        "ms": [
+          36.393,
+          36.541,
+          36.693
+        ],
+        "tokens": [
+          14801,
+          27616,
+          198
+        ],
+        "answer": " Tuesday noon\n"
+      }
+    },
+    {
+      "prompt": "Booking 3002 | Operations | Thursday at evening\nSlot:",
+      "expected": " Thursday evening\n",
+      "cache-32": {
+        "ms": [
+          9.74,
+          9.859,
+          12.031
+        ],
+        "tokens": [
+          14963,
+          9053,
+          198
+        ],
+        "answer": " Thursday evening\n"
+      },
+      "fresh": {
+        "ms": [
+          35.741,
+          35.416,
+          36.549
+        ],
+        "tokens": [
+          14963,
+          9053,
+          198
+        ],
+        "answer": " Thursday evening\n"
+      },
+      "cache-16": {
+        "ms": [
+          24.054,
+          22.018,
+          24.392
+        ],
+        "tokens": [
+          14963,
+          9053,
+          198
+        ],
+        "answer": " Thursday evening\n"
+      }
+    },
+    {
+      "prompt": "Booking 3003 | Operations | Friday at morning\nSlot:",
+      "expected": " Friday morning\n",
+      "fresh": {
+        "ms": [
+          38.814,
+          36.671,
+          34.059
+        ],
+        "tokens": [
+          11655,
+          5738,
+          198
+        ],
+        "answer": " Friday morning\n"
+      },
+      "cache-16": {
+        "ms": [
+          26.227,
+          23.997,
+          25.339
+        ],
+        "tokens": [
+          11655,
+          5738,
+          198
+        ],
+        "answer": " Friday morning\n"
+      },
+      "cache-32": {
+        "ms": [
+          11.415,
+          9.258,
+          10.955
+        ],
+        "tokens": [
+          11655,
+          5738,
+          198
+        ],
+        "answer": " Friday morning\n"
+      }
+    },
+    {
+      "prompt": "Booking 3004 | Operations | Monday at noon\nSlot:",
+      "expected": " Monday noon\n",
+      "cache-16": {
+        "ms": [
+          27.366,
+          23.894,
+          23.829
+        ],
+        "tokens": [
+          12397,
+          27616,
+          198
+        ],
+        "answer": " Monday noon\n"
+      },
+      "cache-32": {
+        "ms": [
+          10.731,
+          9.428,
+          8.943
+        ],
+        "tokens": [
+          12397,
+          27616,
+          198
+        ],
+        "answer": " Monday noon\n"
+      },
+      "fresh": {
+        "ms": [
+          38.767,
+          33.276,
+          34.751
+        ],
+        "tokens": [
+          12397,
+          27616,
+          198
+        ],
+        "answer": " Monday noon\n"
+      }
+    },
+    {
+      "prompt": "Booking 3005 | Operations | Tuesday at evening\nSlot:",
+      "expected": " Tuesday evening\n",
+      "cache-32": {
+        "ms": [
+          10.551,
+          9.868,
+          8.99
+        ],
+        "tokens": [
+          14801,
+          9053,
+          198
+        ],
+        "answer": " Tuesday evening\n"
+      },
+      "fresh": {
+        "ms": [
+          36.52,
+          36.644,
+          32.682
+        ],
+        "tokens": [
+          14801,
+          9053,
+          198
+        ],
+        "answer": " Tuesday evening\n"
+      },
+      "cache-16": {
+        "ms": [
+          25.664,
+          21.954,
+          24.717
+        ],
+        "tokens": [
+          14801,
+          9053,
+          198
+        ],
+        "answer": " Tuesday evening\n"
+      }
+    },
+    {
+      "prompt": "Booking 3006 | Operations | Thursday at morning\nSlot:",
+      "expected": " Thursday morning\n",
+      "fresh": {
+        "ms": [
+          36.911,
+          35.462,
+          35.052
+        ],
+        "tokens": [
+          14963,
+          5738,
+          198
+        ],
+        "answer": " Thursday morning\n"
+      },
+      "cache-16": {
+        "ms": [
+          24.788,
+          24.423,
+          24.829
+        ],
+        "tokens": [
+          14963,
+          5738,
+          198
+        ],
+        "answer": " Thursday morning\n"
+      },
+      "cache-32": {
+        "ms": [
+          10.752,
+          10.181,
+          11.162
+        ],
+        "tokens": [
+          14963,
+          5738,
+          198
+        ],
+        "answer": " Thursday morning\n"
+      }
+    },
+    {
+      "prompt": "Booking 3007 | Operations | Friday at noon\nSlot:",
+      "expected": " Friday noon\n",
+      "cache-16": {
+        "ms": [
+          24.067,
+          22.836,
+          24.317
+        ],
+        "tokens": [
+          11655,
+          27616,
+          198
+        ],
+        "answer": " Friday noon\n"
+      },
+      "cache-32": {
+        "ms": [
+          10.818,
+          11.033,
+          11.532
+        ],
+        "tokens": [
+          11655,
+          27616,
+          198
+        ],
+        "answer": " Friday noon\n"
+      },
+      "fresh": {
+        "ms": [
+          35.67,
+          37.203,
+          36.366
+        ],
+        "tokens": [
+          11655,
+          27616,
+          198
+        ],
+        "answer": " Friday noon\n"
+      }
+    },
+    {
+      "prompt": "Booking 3008 | Operations | Monday at evening\nSlot:",
+      "expected": " Monday evening\n",
+      "cache-32": {
+        "ms": [
+          10.888,
+          9.285,
+          10.937
+        ],
+        "tokens": [
+          12397,
+          9053,
+          198
+        ],
+        "answer": " Monday evening\n"
+      },
+      "fresh": {
+        "ms": [
+          36.275,
+          34.891,
+          38.163
+        ],
+        "tokens": [
+          12397,
+          9053,
+          198
+        ],
+        "answer": " Monday evening\n"
+      },
+      "cache-16": {
+        "ms": [
+          26.461,
+          24.381,
+          23.74
+        ],
+        "tokens": [
+          12397,
+          9053,
+          198
+        ],
+        "answer": " Monday evening\n"
+      }
+    },
+    {
+      "prompt": "Booking 3009 | Operations | Tuesday at morning\nSlot:",
+      "expected": " Tuesday morning\n",
+      "fresh": {
+        "ms": [
+          35.075,
+          34.281,
+          37.286
+        ],
+        "tokens": [
+          14801,
+          5738,
+          198
+        ],
+        "answer": " Tuesday morning\n"
+      },
+      "cache-16": {
+        "ms": [
+          25.627,
+          22.707,
+          27.148
+        ],
+        "tokens": [
+          14801,
+          5738,
+          198
+        ],
+        "answer": " Tuesday morning\n"
+      },
+      "cache-32": {
+        "ms": [
+          12.414,
+          10.876,
+          13.339
+        ],
+        "tokens": [
+          14801,
+          5738,
+          198
+        ],
+        "answer": " Tuesday morning\n"
+      }
+    },
+    {
+      "prompt": "Booking 3010 | Operations | Thursday at noon\nSlot:",
+      "expected": " Thursday noon\n",
+      "cache-16": {
+        "ms": [
+          32.324,
+          24.304,
+          27.418
+        ],
+        "tokens": [
+          14963,
+          27616,
+          198
+        ],
+        "answer": " Thursday noon\n"
+      },
+      "cache-32": {
+        "ms": [
+          11.634,
+          9.882,
+          12.687
+        ],
+        "tokens": [
+          14963,
+          27616,
+          198
+        ],
+        "answer": " Thursday noon\n"
+      },
+      "fresh": {
+        "ms": [
+          37.85,
+          34.59,
+          37.805
+        ],
+        "tokens": [
+          14963,
+          27616,
+          198
+        ],
+        "answer": " Thursday noon\n"
+      }
+    },
+    {
+      "prompt": "Booking 3011 | Operations | Friday at evening\nSlot:",
+      "expected": " Friday evening\n",
+      "cache-32": {
+        "ms": [
+          9.486,
+          9.315,
+          10.615
+        ],
+        "tokens": [
+          11655,
+          9053,
+          198
+        ],
+        "answer": " Friday evening\n"
+      },
+      "fresh": {
+        "ms": [
+          39.132,
+          33.008,
+          38.91
+        ],
+        "tokens": [
+          11655,
+          9053,
+          198
+        ],
+        "answer": " Friday evening\n"
+      },
+      "cache-16": {
+        "ms": [
+          25.249,
+          27.28,
+          27.203
+        ],
+        "tokens": [
+          11655,
+          9053,
+          198
+        ],
+        "answer": " Friday evening\n"
+      }
+    },
+    {
+      "prompt": "Booking 3012 | Finance | Monday at morning\nSlot:",
+      "expected": " Monday morning\n",
+      "fresh": {
+        "ms": [
+          37.381,
+          41.487,
+          36.013
+        ],
+        "tokens": [
+          12397,
+          5738,
+          198
+        ],
+        "answer": " Monday morning\n"
+      },
+      "cache-16": {
+        "ms": [
+          26.784,
+          27.585,
+          24.415
+        ],
+        "tokens": [
+          12397,
+          5738,
+          198
+        ],
+        "answer": " Monday morning\n"
+      },
+      "cache-32": {
+        "ms": [
+          13.917,
+          10.735,
+          10.495
+        ],
+        "tokens": [
+          12397,
+          5738,
+          198
+        ],
+        "answer": " Monday morning\n"
+      }
+    },
+    {
+      "prompt": "Booking 3013 | Finance | Tuesday at noon\nSlot:",
+      "expected": " Tuesday noon\n",
+      "cache-16": {
+        "ms": [
+          28.965,
+          29.364,
+          25.843
+        ],
+        "tokens": [
+          14801,
+          27616,
+          198
+        ],
+        "answer": " Tuesday noon\n"
+      },
+      "cache-32": {
+        "ms": [
+          11.69,
+          10.923,
+          11.965
+        ],
+        "tokens": [
+          14801,
+          27616,
+          198
+        ],
+        "answer": " Tuesday noon\n"
+      },
+      "fresh": {
+        "ms": [
+          38.898,
+          37.329,
+          40.508
+        ],
+        "tokens": [
+          14801,
+          27616,
+          198
+        ],
+        "answer": " Tuesday noon\n"
+      }
+    },
+    {
+      "prompt": "Booking 3014 | Finance | Thursday at evening\nSlot:",
+      "expected": " Thursday evening\n",
+      "cache-32": {
+        "ms": [
+          11.578,
+          13.616,
+          10.532
+        ],
+        "tokens": [
+          14963,
+          9053,
+          198
+        ],
+        "answer": " Thursday evening\n"
+      },
+      "fresh": {
+        "ms": [
+          38.89,
+          41.047,
+          37.23
+        ],
+        "tokens": [
+          14963,
+          9053,
+          198
+        ],
+        "answer": " Thursday evening\n"
+      },
+      "cache-16": {
+        "ms": [
+          27.391,
+          30.772,
+          24.341
+        ],
+        "tokens": [
+          14963,
+          9053,
+          198
+        ],
+        "answer": " Thursday evening\n"
+      }
+    },
+    {
+      "prompt": "Booking 3015 | Finance | Friday at morning\nSlot:",
+      "expected": " Friday morning\n",
+      "fresh": {
+        "ms": [
+          42.139,
+          38.238,
+          38.767
+        ],
+        "tokens": [
+          11655,
+          5738,
+          198
+        ],
+        "answer": " Friday morning\n"
+      },
+      "cache-16": {
+        "ms": [
+          27.939,
+          26.593,
+          24.001
+        ],
+        "tokens": [
+          11655,
+          5738,
+          198
+        ],
+        "answer": " Friday morning\n"
+      },
+      "cache-32": {
+        "ms": [
+          12.872,
+          13.387,
+          11.032
+        ],
+        "tokens": [
+          11655,
+          5738,
+          198
+        ],
+        "answer": " Friday morning\n"
+      }
+    },
+    {
+      "prompt": "Booking 3016 | Finance | Monday at noon\nSlot:",
+      "expected": " Monday noon\n",
+      "cache-16": {
+        "ms": [
+          24.309,
+          23.718,
+          28.116
+        ],
+        "tokens": [
+          12397,
+          27616,
+          198
+        ],
+        "answer": " Monday noon\n"
+      },
+      "cache-32": {
+        "ms": [
+          10.997,
+          12.05,
+          11.157
+        ],
+        "tokens": [
+          12397,
+          27616,
+          198
+        ],
+        "answer": " Monday noon\n"
+      },
+      "fresh": {
+        "ms": [
+          40.186,
+          32.937,
+          39.319
+        ],
+        "tokens": [
+          12397,
+          27616,
+          198
+        ],
+        "answer": " Monday noon\n"
+      }
+    },
+    {
+      "prompt": "Booking 3017 | Finance | Tuesday at evening\nSlot:",
+      "expected": " Tuesday evening\n",
+      "cache-32": {
+        "ms": [
+          12.341,
+          11.734,
+          10.542
+        ],
+        "tokens": [
+          14801,
+          9053,
+          198
+        ],
+        "answer": " Tuesday evening\n"
+      },
+      "fresh": {
+        "ms": [
+          39.412,
+          39.952,
+          37.641
+        ],
+        "tokens": [
+          14801,
+          9053,
+          198
+        ],
+        "answer": " Tuesday evening\n"
+      },
+      "cache-16": {
+        "ms": [
+          25.226,
+          26.1,
+          28.529
+        ],
+        "tokens": [
+          14801,
+          9053,
+          198
+        ],
+        "answer": " Tuesday evening\n"
+      }
+    },
+    {
+      "prompt": "Booking 3018 | Finance | Thursday at morning\nSlot:",
+      "expected": " Thursday morning\n",
+      "fresh": {
+        "ms": [
+          37.588,
+          35.231,
+          35.532
+        ],
+        "tokens": [
+          14963,
+          5738,
+          198
+        ],
+        "answer": " Thursday morning\n"
+      },
+      "cache-16": {
+        "ms": [
+          25.949,
+          24.051,
+          24.252
+        ],
+        "tokens": [
+          14963,
+          5738,
+          198
+        ],
+        "answer": " Thursday morning\n"
+      },
+      "cache-32": {
+        "ms": [
+          9.246,
+          11.651,
+          9.856
+        ],
+        "tokens": [
+          14963,
+          5738,
+          198
+        ],
+        "answer": " Thursday morning\n"
+      }
+    },
+    {
+      "prompt": "Booking 3019 | Finance | Friday at noon\nSlot:",
+      "expected": " Friday noon\n",
+      "cache-16": {
+        "ms": [
+          23.837,
+          29.01,
+          27.003
+        ],
+        "tokens": [
+          11655,
+          27616,
+          198
+        ],
+        "answer": " Friday noon\n"
+      },
+      "cache-32": {
+        "ms": [
+          8.947,
+          11.457,
+          11.139
+        ],
+        "tokens": [
+          11655,
+          27616,
+          198
+        ],
+        "answer": " Friday noon\n"
+      },
+      "fresh": {
+        "ms": [
+          37.06,
+          36.312,
+          36.542
+        ],
+        "tokens": [
+          11655,
+          27616,
+          198
+        ],
+        "answer": " Friday noon\n"
+      }
+    },
+    {
+      "prompt": "Booking 3020 | Finance | Monday at evening\nSlot:",
+      "expected": " Monday evening\n",
+      "cache-32": {
+        "ms": [
+          8.869,
+          10.753,
+          10.671
+        ],
+        "tokens": [
+          12397,
+          9053,
+          198
+        ],
+        "answer": " Monday evening\n"
+      },
+      "fresh": {
+        "ms": [
+          35.11,
+          34.838,
+          35.611
+        ],
+        "tokens": [
+          12397,
+          9053,
+          198
+        ],
+        "answer": " Monday evening\n"
+      },
+      "cache-16": {
+        "ms": [
+          25.418,
+          25.803,
+          26.291
+        ],
+        "tokens": [
+          12397,
+          9053,
+          198
+        ],
+        "answer": " Monday evening\n"
+      }
+    },
+    {
+      "prompt": "Booking 3021 | Finance | Tuesday at morning\nSlot:",
+      "expected": " Tuesday morning\n",
+      "fresh": {
+        "ms": [
+          34.036,
+          34.946,
+          36.073
+        ],
+        "tokens": [
+          14801,
+          5738,
+          198
+        ],
+        "answer": " Tuesday morning\n"
+      },
+      "cache-16": {
+        "ms": [
+          24.227,
+          24.835,
+          25.855
+        ],
+        "tokens": [
+          14801,
+          5738,
+          198
+        ],
+        "answer": " Tuesday morning\n"
+      },
+      "cache-32": {
+        "ms": [
+          8.88,
+          12.414,
+          12.015
+        ],
+        "tokens": [
+          14801,
+          5738,
+          198
+        ],
+        "answer": " Tuesday morning\n"
+      }
+    },
+    {
+      "prompt": "Booking 3022 | Finance | Thursday at noon\nSlot:",
+      "expected": " Thursday noon\n",
+      "cache-16": {
+        "ms": [
+          23.829,
+          27.11,
+          28.12
+        ],
+        "tokens": [
+          14963,
+          27616,
+          198
+        ],
+        "answer": " Thursday noon\n"
+      },
+      "cache-32": {
+        "ms": [
+          8.609,
+          10.453,
+          14.131
+        ],
+        "tokens": [
+          14963,
+          27616,
+          198
+        ],
+        "answer": " Thursday noon\n"
+      },
+      "fresh": {
+        "ms": [
+          36.308,
+          36.553,
+          40.67
+        ],
+        "tokens": [
+          14963,
+          27616,
+          198
+        ],
+        "answer": " Thursday noon\n"
+      }
+    },
+    {
+      "prompt": "Booking 3023 | Finance | Friday at evening\nSlot:",
+      "expected": " Friday evening\n",
+      "cache-32": {
+        "ms": [
+          8.973,
+          13.367,
+          11.224
+        ],
+        "tokens": [
+          11655,
+          9053,
+          198
+        ],
+        "answer": " Friday evening\n"
+      },
+      "fresh": {
+        "ms": [
+          32.811,
+          39.821,
+          37.481
+        ],
+        "tokens": [
+          11655,
+          9053,
+          198
+        ],
+        "answer": " Friday evening\n"
+      },
+      "cache-16": {
+        "ms": [
+          23.73,
+          26.275,
+          24.33
+        ],
+        "tokens": [
+          11655,
+          9053,
+          198
+        ],
+        "answer": " Friday evening\n"
+      }
+    }
+  ],
+  "validation": [
+    {
+      "prompt": "Booking 4000 | Research | Monday at morning\nSlot:",
+      "expected": " Monday morning\n",
+      "fresh": {
+        "ms": [
+          35.579,
+          39.632,
+          36.745
+        ],
+        "tokens": [
+          12397,
+          5738,
+          198
+        ],
+        "answer": " Monday morning\n"
+      },
+      "cache-16": {
+        "ms": [
+          23.875,
+          26.052,
+          23.793
+        ],
+        "tokens": [
+          12397,
+          5738,
+          198
+        ],
+        "answer": " Monday morning\n"
+      },
+      "cache-32": {
+        "ms": [
+          11.466,
+          11.266,
+          8.772
+        ],
+        "tokens": [
+          12397,
+          5738,
+          198
+        ],
+        "answer": " Monday morning\n"
+      }
+    },
+    {
+      "prompt": "Booking 4001 | Research | Tuesday at noon\nSlot:",
+      "expected": " Tuesday noon\n",
+      "cache-16": {
+        "ms": [
+          25.22,
+          24.864,
+          23.983
+        ],
+        "tokens": [
+          14801,
+          27616,
+          198
+        ],
+        "answer": " Tuesday noon\n"
+      },
+      "cache-32": {
+        "ms": [
+          10.502,
+          11.737,
+          9.039
+        ],
+        "tokens": [
+          14801,
+          27616,
+          198
+        ],
+        "answer": " Tuesday noon\n"
+      },
+      "fresh": {
+        "ms": [
+          35.884,
+          37.045,
+          33.668
+        ],
+        "tokens": [
+          14801,
+          27616,
+          198
+        ],
+        "answer": " Tuesday noon\n"
+      }
+    },
+    {
+      "prompt": "Booking 4002 | Research | Thursday at evening\nSlot:",
+      "expected": " Thursday evening\n",
+      "cache-32": {
+        "ms": [
+          9.27,
+          12.685,
+          9.403
+        ],
+        "tokens": [
+          14963,
+          9053,
+          198
+        ],
+        "answer": " Thursday evening\n"
+      },
+      "fresh": {
+        "ms": [
+          34.729,
+          38.042,
+          34.099
+        ],
+        "tokens": [
+          14963,
+          9053,
+          198
+        ],
+        "answer": " Thursday evening\n"
+      },
+      "cache-16": {
+        "ms": [
+          21.867,
+          25.818,
+          24.331
+        ],
+        "tokens": [
+          14963,
+          9053,
+          198
+        ],
+        "answer": " Thursday evening\n"
+      }
+    },
+    {
+      "prompt": "Booking 4003 | Research | Friday at morning\nSlot:",
+      "expected": " Friday morning\n",
+      "fresh": {
+        "ms": [
+          41.256,
+          34.562,
+          34.945
+        ],
+        "tokens": [
+          11655,
+          5738,
+          198
+        ],
+        "answer": " Friday morning\n"
+      },
+      "cache-16": {
+        "ms": [
+          29.296,
+          23.96,
+          24.329
+        ],
+        "tokens": [
+          11655,
+          5738,
+          198
+        ],
+        "answer": " Friday morning\n"
+      },
+      "cache-32": {
+        "ms": [
+          11.048,
+          9.941,
+          10.009
+        ],
+        "tokens": [
+          11655,
+          5738,
+          198
+        ],
+        "answer": " Friday morning\n"
+      }
+    },
+    {
+      "prompt": "Booking 4004 | Research | Monday at noon\nSlot:",
+      "expected": " Monday noon\n",
+      "cache-16": {
+        "ms": [
+          27.672,
+          25.017,
+          23.189
+        ],
+        "tokens": [
+          12397,
+          27616,
+          198
+        ],
+        "answer": " Monday noon\n"
+      },
+      "cache-32": {
+        "ms": [
+          10.219,
+          10.154,
+          9.661
+        ],
+        "tokens": [
+          12397,
+          27616,
+          198
+        ],
+        "answer": " Monday noon\n"
+      },
+      "fresh": {
+        "ms": [
+          34.748,
+          36.416,
+          34.414
+        ],
+        "tokens": [
+          12397,
+          27616,
+          198
+        ],
+        "answer": " Monday noon\n"
+      }
+    },
+    {
+      "prompt": "Booking 4005 | Research | Tuesday at evening\nSlot:",
+      "expected": " Tuesday evening\n",
+      "cache-32": {
+        "ms": [
+          12.395,
+          12.297,
+          9.024
+        ],
+        "tokens": [
+          14801,
+          9053,
+          198
+        ],
+        "answer": " Tuesday evening\n"
+      },
+      "fresh": {
+        "ms": [
+          36.936,
+          36.429,
+          38.585
+        ],
+        "tokens": [
+          14801,
+          9053,
+          198
+        ],
+        "answer": " Tuesday evening\n"
+      },
+      "cache-16": {
+        "ms": [
+          29.84,
+          28.295,
+          23.24
+        ],
+        "tokens": [
+          14801,
+          9053,
+          198
+        ],
+        "answer": " Tuesday evening\n"
+      }
+    },
+    {
+      "prompt": "Booking 4006 | Research | Thursday at morning\nSlot:",
+      "expected": " Thursday morning\n",
+      "fresh": {
+        "ms": [
+          38.868,
+          34.663,
+          39.503
+        ],
+        "tokens": [
+          14963,
+          5738,
+          198
+        ],
+        "answer": " Thursday morning\n"
+      },
+      "cache-16": {
+        "ms": [
+          24.375,
+          25.22,
+          27.002
+        ],
+        "tokens": [
+          14963,
+          5738,
+          198
+        ],
+        "answer": " Thursday morning\n"
+      },
+      "cache-32": {
+        "ms": [
+          9.331,
+          9.374,
+          9.484
+        ],
+        "tokens": [
+          14963,
+          5738,
+          198
+        ],
+        "answer": " Thursday morning\n"
+      }
+    },
+    {
+      "prompt": "Booking 4007 | Research | Friday at noon\nSlot:",
+      "expected": " Friday noon\n",
+      "cache-16": {
+        "ms": [
+          25.554,
+          24.245,
+          27.905
+        ],
+        "tokens": [
+          11655,
+          27616,
+          198
+        ],
+        "answer": " Friday noon\n"
+      },
+      "cache-32": {
+        "ms": [
+          10.984,
+          10.47,
+          9.232
+        ],
+        "tokens": [
+          11655,
+          27616,
+          198
+        ],
+        "answer": " Friday noon\n"
+      },
+      "fresh": {
+        "ms": [
+          37.895,
+          32.223,
+          38.575
+        ],
+        "tokens": [
+          11655,
+          27616,
+          198
+        ],
+        "answer": " Friday noon\n"
+      }
+    },
+    {
+      "prompt": "Booking 4008 | Research | Monday at evening\nSlot:",
+      "expected": " Monday evening\n",
+      "cache-32": {
+        "ms": [
+          10.226,
+          10.517,
+          9.108
+        ],
+        "tokens": [
+          12397,
+          9053,
+          198
+        ],
+        "answer": " Monday evening\n"
+      },
+      "fresh": {
+        "ms": [
+          32.522,
+          32.505,
+          35.537
+        ],
+        "tokens": [
+          12397,
+          9053,
+          198
+        ],
+        "answer": " Monday evening\n"
+      },
+      "cache-16": {
+        "ms": [
+          24.493,
+          22.923,
+          27.804
+        ],
+        "tokens": [
+          12397,
+          9053,
+          198
+        ],
+        "answer": " Monday evening\n"
+      }
+    },
+    {
+      "prompt": "Booking 4009 | Research | Tuesday at morning\nSlot:",
+      "expected": " Tuesday morning\n",
+      "fresh": {
+        "ms": [
+          34.327,
+          37.043,
+          37.735
+        ],
+        "tokens": [
+          14801,
+          5738,
+          198
+        ],
+        "answer": " Tuesday morning\n"
+      },
+      "cache-16": {
+        "ms": [
+          23.814,
+          22.623,
+          29.768
+        ],
+        "tokens": [
+          14801,
+          5738,
+          198
+        ],
+        "answer": " Tuesday morning\n"
+      },
+      "cache-32": {
+        "ms": [
+          9.055,
+          10.499,
+          12.331
+        ],
+        "tokens": [
+          14801,
+          5738,
+          198
+        ],
+        "answer": " Tuesday morning\n"
+      }
+    },
+    {
+      "prompt": "Booking 4010 | Research | Thursday at noon\nSlot:",
+      "expected": " Thursday noon\n",
+      "cache-16": {
+        "ms": [
+          23.882,
+          24.88,
+          29.27
+        ],
+        "tokens": [
+          14963,
+          27616,
+          198
+        ],
+        "answer": " Thursday noon\n"
+      },
+      "cache-32": {
+        "ms": [
+          10.9,
+          9.882,
+          9.263
+        ],
+        "tokens": [
+          14963,
+          27616,
+          198
+        ],
+        "answer": " Thursday noon\n"
+      },
+      "fresh": {
+        "ms": [
+          32.678,
+          34.117,
+          37.597
+        ],
+        "tokens": [
+          14963,
+          27616,
+          198
+        ],
+        "answer": " Thursday noon\n"
+      }
+    },
+    {
+      "prompt": "Booking 4011 | Research | Friday at evening\nSlot:",
+      "expected": " Friday evening\n",
+      "cache-32": {
+        "ms": [
+          9.766,
+          10.94,
+          9.275
+        ],
+        "tokens": [
+          11655,
+          9053,
+          198
+        ],
+        "answer": " Friday evening\n"
+      },
+      "fresh": {
+        "ms": [
+          32.623,
+          36.442,
+          40.53
+        ],
+        "tokens": [
+          11655,
+          9053,
+          198
+        ],
+        "answer": " Friday evening\n"
+      },
+      "cache-16": {
+        "ms": [
+          24.375,
+          26.077,
+          24.427
+        ],
+        "tokens": [
+          11655,
+          9053,
+          198
+        ],
+        "answer": " Friday evening\n"
+      }
+    },
+    {
+      "prompt": "Booking 4012 | Engineering | Monday at morning\nSlot:",
+      "expected": " Monday morning\n",
+      "fresh": {
+        "ms": [
+          36.031,
+          34.805,
+          40.233
+        ],
+        "tokens": [
+          12397,
+          5738,
+          198
+        ],
+        "answer": " Monday morning\n"
+      },
+      "cache-16": {
+        "ms": [
+          24.273,
+          24.153,
+          28.597
+        ],
+        "tokens": [
+          12397,
+          5738,
+          198
+        ],
+        "answer": " Monday morning\n"
+      },
+      "cache-32": {
+        "ms": [
+          10.083,
+          12.773,
+          9.387
+        ],
+        "tokens": [
+          12397,
+          5738,
+          198
+        ],
+        "answer": " Monday morning\n"
+      }
+    },
+    {
+      "prompt": "Booking 4013 | Engineering | Tuesday at noon\nSlot:",
+      "expected": " Tuesday noon\n",
+      "cache-16": {
+        "ms": [
+          23.11,
+          27.047,
+          28.528
+        ],
+        "tokens": [
+          14801,
+          27616,
+          198
+        ],
+        "answer": " Tuesday noon\n"
+      },
+      "cache-32": {
+        "ms": [
+          10.754,
+          11.119,
+          9.177
+        ],
+        "tokens": [
+          14801,
+          27616,
+          198
+        ],
+        "answer": " Tuesday noon\n"
+      },
+      "fresh": {
+        "ms": [
+          38.29,
+          38.004,
+          40.376
+        ],
+        "tokens": [
+          14801,
+          27616,
+          198
+        ],
+        "answer": " Tuesday noon\n"
+      }
+    },
+    {
+      "prompt": "Booking 4014 | Engineering | Thursday at evening\nSlot:",
+      "expected": " Thursday evening\n",
+      "cache-32": {
+        "ms": [
+          11.691,
+          11.809,
+          13.439
+        ],
+        "tokens": [
+          14963,
+          9053,
+          198
+        ],
+        "answer": " Thursday evening\n"
+      },
+      "fresh": {
+        "ms": [
+          37.058,
+          37.84,
+          36.674
+        ],
+        "tokens": [
+          14963,
+          9053,
+          198
+        ],
+        "answer": " Thursday evening\n"
+      },
+      "cache-16": {
+        "ms": [
+          25.218,
+          28.455,
+          26.671
+        ],
+        "tokens": [
+          14963,
+          9053,
+          198
+        ],
+        "answer": " Thursday evening\n"
+      }
+    },
+    {
+      "prompt": "Booking 4015 | Engineering | Friday at morning\nSlot:",
+      "expected": " Friday morning\n",
+      "fresh": {
+        "ms": [
+          36.637,
+          35.803,
+          37.866
+        ],
+        "tokens": [
+          11655,
+          5738,
+          198
+        ],
+        "answer": " Friday morning\n"
+      },
+      "cache-16": {
+        "ms": [
+          25.991,
+          27.382,
+          25.835
+        ],
+        "tokens": [
+          11655,
+          5738,
+          198
+        ],
+        "answer": " Friday morning\n"
+      },
+      "cache-32": {
+        "ms": [
+          11.346,
+          12.49,
+          12.63
+        ],
+        "tokens": [
+          11655,
+          5738,
+          198
+        ],
+        "answer": " Friday morning\n"
+      }
+    },
+    {
+      "prompt": "Booking 4016 | Engineering | Monday at noon\nSlot:",
+      "expected": " Monday noon\n",
+      "cache-16": {
+        "ms": [
+          25.664,
+          25.139,
+          25.737
+        ],
+        "tokens": [
+          12397,
+          27616,
+          198
+        ],
+        "answer": " Monday noon\n"
+      },
+      "cache-32": {
+        "ms": [
+          10.67,
+          12.593,
+          11.028
+        ],
+        "tokens": [
+          12397,
+          27616,
+          198
+        ],
+        "answer": " Monday noon\n"
+      },
+      "fresh": {
+        "ms": [
+          36.593,
+          36.589,
+          38.85
+        ],
+        "tokens": [
+          12397,
+          27616,
+          198
+        ],
+        "answer": " Monday noon\n"
+      }
+    },
+    {
+      "prompt": "Booking 4017 | Engineering | Tuesday at evening\nSlot:",
+      "expected": " Tuesday evening\n",
+      "cache-32": {
+        "ms": [
+          10.284,
+          12.434,
+          8.774
+        ],
+        "tokens": [
+          14801,
+          9053,
+          198
+        ],
+        "answer": " Tuesday evening\n"
+      },
+      "fresh": {
+        "ms": [
+          34.753,
+          37.521,
+          35.563
+        ],
+        "tokens": [
+          14801,
+          9053,
+          198
+        ],
+        "answer": " Tuesday evening\n"
+      },
+      "cache-16": {
+        "ms": [
+          27.15,
+          26.542,
+          24.328
+        ],
+        "tokens": [
+          14801,
+          9053,
+          198
+        ],
+        "answer": " Tuesday evening\n"
+      }
+    },
+    {
+      "prompt": "Booking 4018 | Engineering | Thursday at morning\nSlot:",
+      "expected": " Thursday morning\n",
+      "fresh": {
+        "ms": [
+          39.575,
+          36.47,
+          32.322
+        ],
+        "tokens": [
+          14963,
+          5738,
+          198
+        ],
+        "answer": " Thursday morning\n"
+      },
+      "cache-16": {
+        "ms": [
+          24.814,
+          24.315,
+          24.865
+        ],
+        "tokens": [
+          14963,
+          5738,
+          198
+        ],
+        "answer": " Thursday morning\n"
+      },
+      "cache-32": {
+        "ms": [
+          8.929,
+          11.255,
+          8.675
+        ],
+        "tokens": [
+          14963,
+          5738,
+          198
+        ],
+        "answer": " Thursday morning\n"
+      }
+    },
+    {
+      "prompt": "Booking 4019 | Engineering | Friday at noon\nSlot:",
+      "expected": " Friday noon\n",
+      "cache-16": {
+        "ms": [
+          25.012,
+          24.933,
+          23.033
+        ],
+        "tokens": [
+          11655,
+          27616,
+          198
+        ],
+        "answer": " Friday noon\n"
+      },
+      "cache-32": {
+        "ms": [
+          10.713,
+          10.623,
+          10.3
+        ],
+        "tokens": [
+          11655,
+          27616,
+          198
+        ],
+        "answer": " Friday noon\n"
+      },
+      "fresh": {
+        "ms": [
+          32.496,
+          37.232,
+          32.32
+        ],
+        "tokens": [
+          11655,
+          27616,
+          198
+        ],
+        "answer": " Friday noon\n"
+      }
+    },
+    {
+      "prompt": "Booking 4020 | Engineering | Monday at evening\nSlot:",
+      "expected": " Monday evening\n",
+      "cache-32": {
+        "ms": [
+          9.374,
+          10.499,
+          10.406
+        ],
+        "tokens": [
+          12397,
+          9053,
+          198
+        ],
+        "answer": " Monday evening\n"
+      },
+      "fresh": {
+        "ms": [
+          32.42,
+          37.122,
+          35.437
+        ],
+        "tokens": [
+          12397,
+          9053,
+          198
+        ],
+        "answer": " Monday evening\n"
+      },
+      "cache-16": {
+        "ms": [
+          22.434,
+          24.872,
+          21.817
+        ],
+        "tokens": [
+          12397,
+          9053,
+          198
+        ],
+        "answer": " Monday evening\n"
+      }
+    },
+    {
+      "prompt": "Booking 4021 | Engineering | Tuesday at morning\nSlot:",
+      "expected": " Tuesday morning\n",
+      "fresh": {
+        "ms": [
+          33.823,
+          39.633,
+          36.348
+        ],
+        "tokens": [
+          14801,
+          5738,
+          198
+        ],
+        "answer": " Tuesday morning\n"
+      },
+      "cache-16": {
+        "ms": [
+          23.62,
+          24.462,
+          21.791
+        ],
+        "tokens": [
+          14801,
+          5738,
+          198
+        ],
+        "answer": " Tuesday morning\n"
+      },
+      "cache-32": {
+        "ms": [
+          8.661,
+          11.821,
+          10.43
+        ],
+        "tokens": [
+          14801,
+          5738,
+          198
+        ],
+        "answer": " Tuesday morning\n"
+      }
+    },
+    {
+      "prompt": "Booking 4022 | Engineering | Thursday at noon\nSlot:",
+      "expected": " Thursday noon\n",
+      "cache-16": {
+        "ms": [
+          23.2,
+          22.47,
+          23.393
+        ],
+        "tokens": [
+          14963,
+          27616,
+          198
+        ],
+        "answer": " Thursday noon\n"
+      },
+      "cache-32": {
+        "ms": [
+          9.638,
+          11.736,
+          8.583
+        ],
+        "tokens": [
+          14963,
+          27616,
+          198
+        ],
+        "answer": " Thursday noon\n"
+      },
+      "fresh": {
+        "ms": [
+          32.025,
+          36.251,
+          34.971
+        ],
+        "tokens": [
+          14963,
+          27616,
+          198
+        ],
+        "answer": " Thursday noon\n"
+      }
+    },
+    {
+      "prompt": "Booking 4023 | Engineering | Friday at evening\nSlot:",
+      "expected": " Friday evening\n",
+      "cache-32": {
+        "ms": [
+          10.394,
+          9.054,
+          9.213
+        ],
+        "tokens": [
+          11655,
+          9053,
+          198
+        ],
+        "answer": " Friday evening\n"
+      },
+      "fresh": {
+        "ms": [
+          55.038,
+          32.35,
+          34.764
+        ],
+        "tokens": [
+          11655,
+          9053,
+          198
+        ],
+        "answer": " Friday evening\n"
+      },
+      "cache-16": {
+        "ms": [
+          26.279,
+          26.093,
+          24.572
+        ],
+        "tokens": [
+          11655,
+          9053,
+          198
+        ],
+        "answer": " Friday evening\n"
+      }
+    }
+  ],
+  "report": {
+    "plan": {
+      "cold": [
+        "cache-16",
+        "cache-32"
+      ],
+      "transfer": [
+        "cache-32",
+        "cache-16"
+      ],
+      "evidence": {
+        "cache-16": {
+          "projects": 1,
+          "accepted": 1,
+          "selected": 0,
+          "rejected": 0
+        },
+        "cache-32": {
+          "projects": 1,
+          "accepted": 1,
+          "selected": 1,
+          "rejected": 0
+        }
+      }
+    },
+    "cold": {
+      "goal": {
+        "metric": "medianTtftMs",
+        "direction": "minimize",
+        "target": null,
+        "minimums": {
+          "accuracy": 100,
+          "sameTokens": 24
+        },
+        "maximums": {},
+        "maxIncreasePct": {
+          "p95TtftMs": 0
+        }
+      },
+      "budget": 1,
+      "baseline": {
+        "medianTtftMs": 36.545500000000004,
+        "p95TtftMs": 40.67,
+        "cacheBuildMs": 0,
+        "sameTokens": 24,
+        "total": 24,
+        "correct": 24,
+        "accuracy": 100.0
+      },
+      "history": [
+        {
+          "name": "cache-16",
+          "metrics": {
+            "medianTtftMs": 25.237499999999997,
+            "p95TtftMs": 29.01,
+            "cacheBuildMs": 19.189,
+            "sameTokens": 24,
+            "total": 24,
+            "correct": 24,
+            "accuracy": 100.0
+          },
+          "fixed": [],
+          "lost": [],
+          "regressed": [],
+          "accepted": true,
+          "reasons": []
+        }
+      ],
+      "selected": "cache-16",
+      "stop": "budget",
+      "validation": {
+        "name": "cache-16",
+        "metrics": {
+          "medianTtftMs": 24.868499999999997,
+          "p95TtftMs": 29.27,
+          "cacheBuildMs": 19.189,
+          "sameTokens": 24,
+          "total": 24,
+          "correct": 24,
+          "accuracy": 100.0
+        },
+        "fixed": [],
+        "lost": [],
+        "regressed": [],
+        "accepted": true,
+        "reasons": [],
+        "baseline": {
+          "medianTtftMs": 36.4225,
+          "p95TtftMs": 40.376,
+          "cacheBuildMs": 0,
+          "sameTokens": 24,
+          "total": 24,
+          "correct": 24,
+          "accuracy": 100.0
+        }
+      },
+      "decision": "review",
+      "reasons": []
+    },
+    "transfer": {
+      "goal": {
+        "metric": "medianTtftMs",
+        "direction": "minimize",
+        "target": null,
+        "minimums": {
+          "accuracy": 100,
+          "sameTokens": 24
+        },
+        "maximums": {},
+        "maxIncreasePct": {
+          "p95TtftMs": 0
+        }
+      },
+      "budget": 1,
+      "baseline": {
+        "medianTtftMs": 36.545500000000004,
+        "p95TtftMs": 40.67,
+        "cacheBuildMs": 0,
+        "sameTokens": 24,
+        "total": 24,
+        "correct": 24,
+        "accuracy": 100.0
+      },
+      "history": [
+        {
+          "name": "cache-32",
+          "metrics": {
+            "medianTtftMs": 10.847,
+            "p95TtftMs": 13.387,
+            "cacheBuildMs": 33.315,
+            "sameTokens": 24,
+            "total": 24,
+            "correct": 24,
+            "accuracy": 100.0
+          },
+          "fixed": [],
+          "lost": [],
+          "regressed": [],
+          "accepted": true,
+          "reasons": []
+        }
+      ],
+      "selected": "cache-32",
+      "stop": "budget",
+      "validation": {
+        "name": "cache-32",
+        "metrics": {
+          "medianTtftMs": 10.4,
+          "p95TtftMs": 12.63,
+          "cacheBuildMs": 33.315,
+          "sameTokens": 24,
+          "total": 24,
+          "correct": 24,
+          "accuracy": 100.0
+        },
+        "fixed": [],
+        "lost": [],
+        "regressed": [],
+        "accepted": true,
+        "reasons": [],
+        "baseline": {
+          "medianTtftMs": 36.4225,
+          "p95TtftMs": 40.376,
+          "cacheBuildMs": 0,
+          "sameTokens": 24,
+          "total": 24,
+          "correct": 24,
+          "accuracy": 100.0
+        }
+      },
+      "decision": "review",
+      "reasons": []
+    }
+  }
+}

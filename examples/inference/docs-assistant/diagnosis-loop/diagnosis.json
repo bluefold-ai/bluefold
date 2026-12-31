@@ -1,0 +1,238 @@
+{
+  "bottleneck": {
+    "focus": "coverage",
+    "title": "Test broader training coverage",
+    "next": "Collect varied requests for the confused labels. Compare them with a plain refit.",
+    "total": 1056,
+    "probes": {
+      "halfA": 993,
+      "halfB": 987,
+      "reference": 1020,
+      "alternative": 1021,
+      "dataWins": 4,
+      "featureWins": 1
+    },
+    "folds": [
+      {
+        "total": 276,
+        "train": 780,
+        "halves": [
+          390,
+          390
+        ],
+        "halfA": 262,
+        "halfB": 264,
+        "reference": 270,
+        "alternative": 270
+      },
+      {
+        "total": 264,
+        "train": 792,
+        "halves": [
+          396,
+          396
+        ],
+        "halfA": 245,
+        "halfB": 250,
+        "reference": 255,
+        "alternative": 255
+      },
+      {
+        "total": 264,
+        "train": 792,
+        "halves": [
+          396,
+          396
+        ],
+        "halfA": 252,
+        "halfB": 250,
+        "reference": 256,
+        "alternative": 257
+      },
+      {
+        "total": 252,
+        "train": 804,
+        "halves": [
+          402,
+          402
+        ],
+        "halfA": 234,
+        "halfB": 223,
+        "reference": 239,
+        "alternative": 239
+      }
+    ],
+    "ambiguous": 0,
+    "sparse": 0,
+    "failures": 4,
+    "cases": [
+      {
+        "id": "MEMORY-079",
+        "expected": "ask",
+        "observed": "answer",
+        "support": 36,
+        "nearest": null,
+        "overlap": 0.0,
+        "signal": "Both full models missed it. Review the action and its examples.",
+        "probes": {
+          "halfA": false,
+          "halfB": false,
+          "reference": false,
+          "alternative": false
+        }
+      },
+      {
+        "id": "MEMORY-114",
+        "expected": "log",
+        "observed": "curves",
+        "support": 36,
+        "nearest": null,
+        "overlap": 0.0,
+        "signal": "Both full models missed it. Review the action and its examples.",
+        "probes": {
+          "halfA": false,
+          "halfB": true,
+          "reference": false,
+          "alternative": false
+        }
+      },
+      {
+        "id": "MEMORY-052",
+        "expected": "run",
+        "observed": "watch",
+        "support": 41,
+        "nearest": null,
+        "overlap": 0.0,
+        "signal": "Both full models missed it. Review the action and its examples.",
+        "probes": {
+          "halfA": false,
+          "halfB": false,
+          "reference": false,
+          "alternative": false
+        }
+      },
+      {
+        "id": "MEMORY-055",
+        "expected": "run",
+        "observed": "new",
+        "support": 41,
+        "nearest": null,
+        "overlap": 0.0,
+        "signal": "Both full models missed it. Review the action and its examples.",
+        "probes": {
+          "halfA": false,
+          "halfB": false,
+          "reference": false,
+          "alternative": false
+        }
+      }
+    ]
+  },
+  "research": {
+    "status": "ready",
+    "reason": "An earlier search exhausted its candidates or failed independent validation.",
+    "question": "Which lightweight text classifier improves unseen labels without losing passes at mean and p95 ≤ 0.025 ms?",
+    "signals": [
+      "coverage",
+      "generalization_gap",
+      "no_gain",
+      "regression",
+      "stagnation"
+    ],
+    "queries": [
+      "word n-grams text classification",
+      "NB-SVM text classification",
+      "averaged perceptron classification",
+      "character n-grams classification"
+    ],
+    "proposals": [
+      {
+        "method": "char_ngrams",
+        "hypothesis": "Character fragments may transfer across inflections and unfamiliar word forms.",
+        "addresses": [
+          "coverage",
+          "generalization_gap",
+          "no_gain"
+        ],
+        "evidence": [
+          {
+            "title": "Enriching Word Vectors with Subword Information",
+            "url": "https://aclanthology.org/Q17-1010/",
+            "origin": "supplied",
+            "matched": "character n-grams",
+            "score": 4,
+            "sourceDigest": "ec82e5d16b3427f322f4a27e22c3090fe837666678c3b7159ceef689c97e9118"
+          }
+        ],
+        "score": 11
+      },
+      {
+        "method": "word_ngrams",
+        "hypothesis": "Adjacent words may separate requests sharing a noun but asking for different actions.",
+        "addresses": [
+          "generalization_gap",
+          "regression"
+        ],
+        "evidence": [
+          {
+            "title": "Bag of Tricks for Efficient Text Classification",
+            "url": "https://aclanthology.org/E17-2068/",
+            "origin": "supplied",
+            "matched": "word n-grams",
+            "score": 3,
+            "sourceDigest": "5f972df4269f985e5de9f0d3b962c701246ea4d61e0c23630d46ab40ca3d87cc"
+          },
+          {
+            "title": "Baselines and Bigrams: Simple, Good Sentiment and Topic Classification",
+            "url": "https://aclanthology.org/P12-2018/",
+            "origin": "supplied",
+            "matched": "word bigrams",
+            "score": 2,
+            "sourceDigest": "0c8d641a2c7641ddaefbe493d8937359df94f32c70c56cbac18fb4e45108d685"
+          }
+        ],
+        "score": 9
+      },
+      {
+        "method": "nbsvm",
+        "hypothesis": "Log-count ratios may give discriminative terms more influence in a linear classifier.",
+        "addresses": [
+          "no_gain"
+        ],
+        "evidence": [
+          {
+            "title": "Baselines and Bigrams: Simple, Good Sentiment and Topic Classification",
+            "url": "https://aclanthology.org/P12-2018/",
+            "origin": "supplied",
+            "matched": "NB-SVM",
+            "score": 2,
+            "sourceDigest": "0c8d641a2c7641ddaefbe493d8937359df94f32c70c56cbac18fb4e45108d685"
+          }
+        ],
+        "score": 5
+      },
+      {
+        "method": "averaged_perceptron",
+        "hypothesis": "Averaging training updates may reduce sensitivity to example order without extra prediction passes.",
+        "addresses": [
+          "regression"
+        ],
+        "evidence": [
+          {
+            "title": "Discriminative Training Methods for Hidden Markov Models: Theory and Experiments with Perceptron Algorithms",
+            "url": "https://aclanthology.org/W02-1001/",
+            "origin": "supplied",
+            "matched": "averaged perceptron",
+            "score": 1,
+            "sourceDigest": "0406537523f51b897ce61bc7114c90956cddb788b53de6ef239b1f8ad74d82b2"
+          }
+        ],
+        "score": 4
+      }
+    ],
+    "publicSearch": [],
+    "librarySearch": [],
+    "warnings": [],
+    "maxMs": 0.025
+  }
+}
