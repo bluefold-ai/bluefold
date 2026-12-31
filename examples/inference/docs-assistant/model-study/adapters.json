@@ -1,0 +1,2210 @@
+{
+  "model": "HuggingFaceTB/SmolLM2-135M-Instruct",
+  "revision": "12fd25f77366fa6b3b4b768ec3050bf629380bac",
+  "system": "You help users choose a Yoomi CLI command. Reply with exactly one subcommand name and nothing else.",
+  "trainer": "0.32.2",
+  "settings": {
+    "epochs": null,
+    "maxSteps": 57,
+    "batch": 4,
+    "learningRate": 0.0005,
+    "loraR": 16,
+    "loraAlpha": 32,
+    "maxLength": 1024,
+    "evalEvery": 57,
+    "seed": 42,
+    "maxNewTokens": 12,
+    "answersAtOnce": 1,
+    "timeLimitMinutes": 8.0,
+    "keepAwake": false,
+    "stallSeconds": 120.0,
+    "stallFactor": 10.0,
+    "startSeconds": 600.0
+  },
+  "train": 228,
+  "practice": 216,
+  "mode": "training_loop",
+  "reference": "development.after",
+  "runs": [
+    {
+      "steps": 57,
+      "correct": 59,
+      "capped": 0,
+      "fixes": 6,
+      "regressions": 137,
+      "practiceLoss": 1.2874266745886584,
+      "cases": [
+        {
+          "id": "VALID-04",
+          "response": "load",
+          "capped": false
+        },
+        {
+          "id": "VALID-07",
+          "response": "train",
+          "capped": false
+        },
+        {
+          "id": "VALID-09",
+          "response": "read",
+          "capped": false
+        },
+        {
+          "id": "VALID-11",
+          "response": "cancel",
+          "capped": false
+        },
+        {
+          "id": "VALID-12",
+          "response": "urls",
+          "capped": false
+        },
+        {
+          "id": "VALID-18",
+          "response": "continue",
+          "capped": false
+        },
+        {
+          "id": "VALID-19",
+          "response": "compare",
+          "capped": false
+        },
+        {
+          "id": "VALID-21",
+          "response": "continue",
+          "capped": false
+        },
+        {
+          "id": "VALID-23",
+          "response": "unpack",
+          "capped": false
+        },
+        {
+          "id": "VALID-27",
+          "response": "minimize",
+          "capped": false
+        },
+        {
+          "id": "VALID-28",
+          "response": "read",
+          "capped": false
+        },
+        {
+          "id": "VALID-29",
+          "response": "compare",
+          "capped": false
+        },
+        {
+          "id": "VALID-33",
+          "response": "run",
+          "capped": false
+        },
+        {
+          "id": "VALID-34",
+          "response": "run",
+          "capped": false
+        },
+        {
+          "id": "VALID-36",
+          "response": "run",
+          "capped": false
+        },
+        {
+          "id": "VALID-38",
+          "response": "run",
+          "capped": false
+        },
+        {
+          "id": "VALID-43",
+          "response": "tools",
+          "capped": false
+        },
+        {
+          "id": "VALID-50",
+          "response": "watch",
+          "capped": false
+        },
+        {
+          "id": "VALID-52",
+          "response": "pack",
+          "capped": false
+        },
+        {
+          "id": "VALID-54",
+          "response": "merge",
+          "capped": false
+        },
+        {
+          "id": "VALID-55",
+          "response": "compare",
+          "capped": false
+        },
+        {
+          "id": "VALID-57",
+          "response": "set",
+          "capped": false
+        },
+        {
+          "id": "VALID-62",
+          "response": "prepare",
+          "capped": false
+        },
+        {
+          "id": "VALID-65",
+          "response": "run",
+          "capped": false
+        },
+        {
+          "id": "VALID-68",
+          "response": "restart",
+          "capped": false
+        },
+        {
+          "id": "VALID-69",
+          "response": "correct",
+          "capped": false
+        },
+        {
+          "id": "VALID-22",
+          "response": "data",
+          "capped": false
+        },
+        {
+          "id": "VALID-26",
+          "response": "evaluate",
+          "capped": false
+        },
+        {
+          "id": "VALID-30",
+          "response": "remove",
+          "capped": false
+        },
+        {
+          "id": "VALID-42",
+          "response": "files",
+          "capped": false
+        },
+        {
+          "id": "VALID-45",
+          "response": "reset",
+          "capped": false
+        },
+        {
+          "id": "VALID-48",
+          "response": "run",
+          "capped": false
+        },
+        {
+          "id": "VALID-56",
+          "response": "improve",
+          "capped": false
+        },
+        {
+          "id": "VALID-59",
+          "response": "unpack",
+          "capped": false
+        },
+        {
+          "id": "VALID-61",
+          "response": "records",
+          "capped": false
+        },
+        {
+          "id": "VALID-64",
+          "response": "questions",
+          "capped": false
+        },
+        {
+          "id": "VALID-70",
+          "response": "model",
+          "capped": false
+        },
+        {
+          "id": "VALID-72",
+          "response": "logs",
+          "capped": false
+        },
+        {
+          "id": "BLIND-03",
+          "response": "continue",
+          "capped": false
+        },
+        {
+          "id": "BLIND-05",
+          "response": "fix",
+          "capped": false
+        },
+        {
+          "id": "BLIND-09",
+          "response": "set",
+          "capped": false
+        },
+        {
+          "id": "BLIND-10",
+          "response": "log",
+          "capped": false
+        },
+        {
+          "id": "BLIND-11",
+          "response": "run",
+          "capped": false
+        },
+        {
+          "id": "BLIND-19",
+          "response": "continue",
+          "capped": false
+        },
+        {
+          "id": "BLIND-21",
+          "response": "tests",
+          "capped": false
+        },
+        {
+          "id": "BLIND-22",
+          "response": "compare",
+          "capped": false
+        },
+        {
+          "id": "BLIND-23",
+          "response": "numbers",
+          "capped": false
+        },
+        {
+          "id": "BLIND-25",
+          "response": "tools",
+          "capped": false
+        },
+        {
+          "id": "BLIND-28",
+          "response": "tasks",
+          "capped": false
+        },
+        {
+          "id": "BLIND-33",
+          "response": "run",
+          "capped": false
+        },
+        {
+          "id": "BLIND-35",
+          "response": "run",
+          "capped": false
+        },
+        {
+          "id": "BLIND-36",
+          "response": "run",
+          "capped": false
+        },
+        {
+          "id": "BLIND-37",
+          "response": "examples",
+          "capped": false
+        },
+        {
+          "id": "BLIND-38",
+          "response": "tasks",
+          "capped": false
+        },
+        {
+          "id": "BLIND-42",
+          "response": "compare",
+          "capped": false
+        },
+        {
+          "id": "BLIND-06",
+          "response": "continue",
+          "capped": false
+        },
+        {
+          "id": "BLIND-13",
+          "response": "run",
+          "capped": false
+        },
+        {
+          "id": "BLIND-17",
+          "response": "unpack",
+          "capped": false
+        },
+        {
+          "id": "BLIND-30",
+          "response": "read",
+          "capped": false
+        },
+        {
+          "id": "BLIND-31",
+          "response": "continue",
+          "capped": false
+        },
+        {
+          "id": "BLIND-41",
+          "response": "pack",
+          "capped": false
+        },
+        {
+          "id": "BLIND-44",
+          "response": "continue",
+          "capped": false
+        },
+        {
+          "id": "TEST-01",
+          "response": "logs",
+          "capped": false
+        },
+        {
+          "id": "TEST-05",
+          "response": "models",
+          "capped": false
+        },
+        {
+          "id": "TEST-09",
+          "response": "refresh",
+          "capped": false
+        },
+        {
+          "id": "TEST-12",
+          "response": "remove",
+          "capped": false
+        },
+        {
+          "id": "TEST-14",
+          "response": "set",
+          "capped": false
+        },
+        {
+          "id": "TEST-18",
+          "response": "replay",
+          "capped": false
+        },
+        {
+          "id": "TEST-23",
+          "response": "run",
+          "capped": false
+        },
+        {
+          "id": "TEST-29",
+          "response": "run",
+          "capped": false
+        },
+        {
+          "id": "TEST-34",
+          "response": "stop",
+          "capped": false
+        },
+        {
+          "id": "TEST-35",
+          "response": "unpack",
+          "capped": false
+        },
+        {
+          "id": "TEST-16",
+          "response": "run",
+          "capped": false
+        },
+        {
+          "id": "TEST-20",
+          "response": "run",
+          "capped": false
+        },
+        {
+          "id": "TEST-02",
+          "response": "set",
+          "capped": false
+        },
+        {
+          "id": "TEST-03",
+          "response": "load",
+          "capped": false
+        },
+        {
+          "id": "TEST-04",
+          "response": "run",
+          "capped": false
+        },
+        {
+          "id": "TEST-08",
+          "response": "tensor",
+          "capped": false
+        },
+        {
+          "id": "TEST-11",
+          "response": "split",
+          "capped": false
+        },
+        {
+          "id": "TEST-17",
+          "response": "delete",
+          "capped": false
+        },
+        {
+          "id": "TEST-19",
+          "response": "check",
+          "capped": false
+        },
+        {
+          "id": "TEST-21",
+          "response": "set",
+          "capped": false
+        },
+        {
+          "id": "TEST-24",
+          "response": "pack",
+          "capped": false
+        },
+        {
+          "id": "TEST-26",
+          "response": "compare",
+          "capped": false
+        },
+        {
+          "id": "TEST-27",
+          "response": "notify",
+          "capped": false
+        },
+        {
+          "id": "TEST-28",
+          "response": "checkpoints",
+          "capped": false
+        },
+        {
+          "id": "TEST-33",
+          "response": "views",
+          "capped": false
+        },
+        {
+          "id": "CLI-05",
+          "response": "compare",
+          "capped": false
+        },
+        {
+          "id": "CLI-08",
+          "response": "run",
+          "capped": false
+        },
+        {
+          "id": "CLI-11",
+          "response": "run",
+          "capped": false
+        },
+        {
+          "id": "NEW-01",
+          "response": "plot",
+          "capped": false
+        },
+        {
+          "id": "NEW-05",
+          "response": "issues",
+          "capped": false
+        },
+        {
+          "id": "NEW-07",
+          "response": "add",
+          "capped": false
+        },
+        {
+          "id": "NEW-09",
+          "response": "merge",
+          "capped": false
+        },
+        {
+          "id": "NEW-12",
+          "response": "run",
+          "capped": false
+        },
+        {
+          "id": "NEW-13",
+          "response": "tests",
+          "capped": false
+        },
+        {
+          "id": "NEW-14",
+          "response": "run",
+          "capped": false
+        },
+        {
+          "id": "NEW-16",
+          "response": "models",
+          "capped": false
+        },
+        {
+          "id": "NEW-17",
+          "response": "export",
+          "capped": false
+        },
+        {
+          "id": "NEW-20",
+          "response": "fold",
+          "capped": false
+        },
+        {
+          "id": "FRESH-01",
+          "response": "set",
+          "capped": false
+        },
+        {
+          "id": "FRESH-03",
+          "response": "unpack",
+          "capped": false
+        },
+        {
+          "id": "FRESH-06",
+          "response": "model",
+          "capped": false
+        },
+        {
+          "id": "FRESH-08",
+          "response": "actions",
+          "capped": false
+        },
+        {
+          "id": "FRESH-10",
+          "response": "run",
+          "capped": false
+        },
+        {
+          "id": "FRESH-17",
+          "response": "run",
+          "capped": false
+        },
+        {
+          "id": "FRESH-18",
+          "response": "import",
+          "capped": false
+        },
+        {
+          "id": "FRESH-20",
+          "response": "pack",
+          "capped": false
+        },
+        {
+          "id": "FRESH-21",
+          "response": "convert",
+          "capped": false
+        },
+        {
+          "id": "FRESH-23",
+          "response": "compare",
+          "capped": false
+        },
+        {
+          "id": "FRESH-24",
+          "response": "train",
+          "capped": false
+        },
+        {
+          "id": "VALID-01",
+          "response": "stop",
+          "capped": false
+        },
+        {
+          "id": "VALID-02",
+          "response": "unpack",
+          "capped": false
+        },
+        {
+          "id": "VALID-03",
+          "response": "run",
+          "capped": false
+        },
+        {
+          "id": "VALID-05",
+          "response": "models",
+          "capped": false
+        },
+        {
+          "id": "VALID-06",
+          "response": "build",
+          "capped": false
+        },
+        {
+          "id": "VALID-08",
+          "response": "run",
+          "capped": false
+        },
+        {
+          "id": "VALID-10",
+          "response": "tokens",
+          "capped": false
+        },
+        {
+          "id": "VALID-13",
+          "response": "read",
+          "capped": false
+        },
+        {
+          "id": "VALID-14",
+          "response": "evaluate",
+          "capped": false
+        },
+        {
+          "id": "VALID-15",
+          "response": "allow",
+          "capped": false
+        },
+        {
+          "id": "VALID-16",
+          "response": "set",
+          "capped": false
+        },
+        {
+          "id": "VALID-17",
+          "response": "run",
+          "capped": false
+        },
+        {
+          "id": "VALID-20",
+          "response": "run",
+          "capped": false
+        },
+        {
+          "id": "VALID-24",
+          "response": "tests",
+          "capped": false
+        },
+        {
+          "id": "VALID-25",
+          "response": "add",
+          "capped": false
+        },
+        {
+          "id": "VALID-31",
+          "response": "import",
+          "capped": false
+        },
+        {
+          "id": "VALID-32",
+          "response": "check",
+          "capped": false
+        },
+        {
+          "id": "VALID-35",
+          "response": "notify",
+          "capped": false
+        },
+        {
+          "id": "VALID-37",
+          "response": "schedule",
+          "capped": false
+        },
+        {
+          "id": "VALID-39",
+          "response": "fetch",
+          "capped": false
+        },
+        {
+          "id": "VALID-40",
+          "response": "requests",
+          "capped": false
+        },
+        {
+          "id": "VALID-41",
+          "response": "load",
+          "capped": false
+        },
+        {
+          "id": "VALID-44",
+          "response": "load",
+          "capped": false
+        },
+        {
+          "id": "VALID-46",
+          "response": "messages",
+          "capped": false
+        },
+        {
+          "id": "VALID-47",
+          "response": "run",
+          "capped": false
+        },
+        {
+          "id": "VALID-49",
+          "response": "split",
+          "capped": false
+        },
+        {
+          "id": "VALID-51",
+          "response": "show",
+          "capped": false
+        },
+        {
+          "id": "VALID-53",
+          "response": "run",
+          "capped": false
+        },
+        {
+          "id": "VALID-58",
+          "response": "run",
+          "capped": false
+        },
+        {
+          "id": "VALID-60",
+          "response": "run",
+          "capped": false
+        },
+        {
+          "id": "VALID-63",
+          "response": "branch",
+          "capped": false
+        },
+        {
+          "id": "VALID-66",
+          "response": "set",
+          "capped": false
+        },
+        {
+          "id": "VALID-67",
+          "response": "split",
+          "capped": false
+        },
+        {
+          "id": "VALID-71",
+          "response": "tasks",
+          "capped": false
+        },
+        {
+          "id": "BLIND-01",
+          "response": "tokens",
+          "capped": false
+        },
+        {
+          "id": "BLIND-02",
+          "response": "merge",
+          "capped": false
+        },
+        {
+          "id": "BLIND-04",
+          "response": "tools",
+          "capped": false
+        },
+        {
+          "id": "BLIND-07",
+          "response": "transform",
+          "capped": false
+        },
+        {
+          "id": "BLIND-08",
+          "response": "run",
+          "capped": false
+        },
+        {
+          "id": "BLIND-12",
+          "response": "load",
+          "capped": false
+        },
+        {
+          "id": "BLIND-14",
+          "response": "tools",
+          "capped": false
+        },
+        {
+          "id": "BLIND-15",
+          "response": "errors",
+          "capped": false
+        },
+        {
+          "id": "BLIND-16",
+          "response": "send",
+          "capped": false
+        },
+        {
+          "id": "BLIND-18",
+          "response": "messages",
+          "capped": false
+        },
+        {
+          "id": "BLIND-20",
+          "response": "ask",
+          "capped": false
+        },
+        {
+          "id": "BLIND-24",
+          "response": "assign",
+          "capped": false
+        },
+        {
+          "id": "BLIND-26",
+          "response": "stop",
+          "capped": false
+        },
+        {
+          "id": "BLIND-27",
+          "response": "answer",
+          "capped": false
+        },
+        {
+          "id": "BLIND-29",
+          "response": "run",
+          "capped": false
+        },
+        {
+          "id": "BLIND-32",
+          "response": "check",
+          "capped": false
+        },
+        {
+          "id": "BLIND-34",
+          "response": "train",
+          "capped": false
+        },
+        {
+          "id": "BLIND-39",
+          "response": "tasks",
+          "capped": false
+        },
+        {
+          "id": "BLIND-40",
+          "response": "split",
+          "capped": false
+        },
+        {
+          "id": "BLIND-43",
+          "response": "set-up",
+          "capped": false
+        },
+        {
+          "id": "BLIND-45",
+          "response": "split",
+          "capped": false
+        },
+        {
+          "id": "BLIND-46",
+          "response": "run",
+          "capped": false
+        },
+        {
+          "id": "BLIND-47",
+          "response": "load",
+          "capped": false
+        },
+        {
+          "id": "BLIND-48",
+          "response": "run",
+          "capped": false
+        },
+        {
+          "id": "TEST-06",
+          "response": "limit",
+          "capped": false
+        },
+        {
+          "id": "TEST-07",
+          "response": "units",
+          "capped": false
+        },
+        {
+          "id": "TEST-10",
+          "response": "open",
+          "capped": false
+        },
+        {
+          "id": "TEST-13",
+          "response": "report",
+          "capped": false
+        },
+        {
+          "id": "TEST-15",
+          "response": "tests",
+          "capped": false
+        },
+        {
+          "id": "TEST-22",
+          "response": "schedule",
+          "capped": false
+        },
+        {
+          "id": "TEST-25",
+          "response": "launch",
+          "capped": false
+        },
+        {
+          "id": "TEST-30",
+          "response": "tokens",
+          "capped": false
+        },
+        {
+          "id": "TEST-31",
+          "response": "run",
+          "capped": false
+        },
+        {
+          "id": "TEST-32",
+          "response": "replace",
+          "capped": false
+        },
+        {
+          "id": "TEST-36",
+          "response": "run",
+          "capped": false
+        },
+        {
+          "id": "CLI-01",
+          "response": "tokens",
+          "capped": false
+        },
+        {
+          "id": "CLI-02",
+          "response": "set-time",
+          "capped": false
+        },
+        {
+          "id": "CLI-03",
+          "response": "split",
+          "capped": false
+        },
+        {
+          "id": "CLI-04",
+          "response": "stop",
+          "capped": false
+        },
+        {
+          "id": "CLI-06",
+          "response": "run",
+          "capped": false
+        },
+        {
+          "id": "CLI-07",
+          "response": "models",
+          "capped": false
+        },
+        {
+          "id": "CLI-09",
+          "response": "notify",
+          "capped": false
+        },
+        {
+          "id": "CLI-10",
+          "response": "files",
+          "capped": false
+        },
+        {
+          "id": "CLI-12",
+          "response": "open",
+          "capped": false
+        },
+        {
+          "id": "NEW-02",
+          "response": "wait",
+          "capped": false
+        },
+        {
+          "id": "NEW-03",
+          "response": "check",
+          "capped": false
+        },
+        {
+          "id": "NEW-04",
+          "response": "run",
+          "capped": false
+        },
+        {
+          "id": "NEW-06",
+          "response": "tokens",
+          "capped": false
+        },
+        {
+          "id": "NEW-08",
+          "response": "cancel",
+          "capped": false
+        },
+        {
+          "id": "NEW-10",
+          "response": "split",
+          "capped": false
+        },
+        {
+          "id": "NEW-11",
+          "response": "messages",
+          "capped": false
+        },
+        {
+          "id": "NEW-15",
+          "response": "stop",
+          "capped": false
+        },
+        {
+          "id": "NEW-18",
+          "response": "run",
+          "capped": false
+        },
+        {
+          "id": "NEW-19",
+          "response": "tokens",
+          "capped": false
+        },
+        {
+          "id": "NEW-21",
+          "response": "run",
+          "capped": false
+        },
+        {
+          "id": "NEW-22",
+          "response": "notify",
+          "capped": false
+        },
+        {
+          "id": "NEW-23",
+          "response": "run",
+          "capped": false
+        },
+        {
+          "id": "NEW-24",
+          "response": "run",
+          "capped": false
+        },
+        {
+          "id": "FRESH-02",
+          "response": "send-completion",
+          "capped": false
+        },
+        {
+          "id": "FRESH-04",
+          "response": "run",
+          "capped": false
+        },
+        {
+          "id": "FRESH-05",
+          "response": "stop",
+          "capped": false
+        },
+        {
+          "id": "FRESH-07",
+          "response": "tokens",
+          "capped": false
+        },
+        {
+          "id": "FRESH-09",
+          "response": "check",
+          "capped": false
+        },
+        {
+          "id": "FRESH-11",
+          "response": "window",
+          "capped": false
+        },
+        {
+          "id": "FRESH-12",
+          "response": "stop",
+          "capped": false
+        },
+        {
+          "id": "FRESH-13",
+          "response": "split",
+          "capped": false
+        },
+        {
+          "id": "FRESH-14",
+          "response": "train",
+          "capped": false
+        },
+        {
+          "id": "FRESH-15",
+          "response": "notify",
+          "capped": false
+        },
+        {
+          "id": "FRESH-16",
+          "response": "stop",
+          "capped": false
+        },
+        {
+          "id": "FRESH-19",
+          "response": "run",
+          "capped": false
+        },
+        {
+          "id": "FRESH-22",
+          "response": "set-run",
+          "capped": false
+        }
+      ]
+    },
+    {
+      "steps": 171,
+      "correct": 159,
+      "capped": 0,
+      "fixes": 18,
+      "regressions": 49,
+      "practiceLoss": 0.3049063512496115,
+      "cases": [
+        {
+          "id": "VALID-04",
+          "response": "check",
+          "capped": false
+        },
+        {
+          "id": "VALID-07",
+          "response": "serve",
+          "capped": false
+        },
+        {
+          "id": "VALID-09",
+          "response": "check",
+          "capped": false
+        },
+        {
+          "id": "VALID-11",
+          "response": "stop",
+          "capped": false
+        },
+        {
+          "id": "VALID-12",
+          "response": "servers",
+          "capped": false
+        },
+        {
+          "id": "VALID-18",
+          "response": "carry-on",
+          "capped": false
+        },
+        {
+          "id": "VALID-19",
+          "response": "compare",
+          "capped": false
+        },
+        {
+          "id": "VALID-21",
+          "response": "limit",
+          "capped": false
+        },
+        {
+          "id": "VALID-23",
+          "response": "pack",
+          "capped": false
+        },
+        {
+          "id": "VALID-27",
+          "response": "limit",
+          "capped": false
+        },
+        {
+          "id": "VALID-28",
+          "response": "curves",
+          "capped": false
+        },
+        {
+          "id": "VALID-29",
+          "response": "compare",
+          "capped": false
+        },
+        {
+          "id": "VALID-33",
+          "response": "watch",
+          "capped": false
+        },
+        {
+          "id": "VALID-34",
+          "response": "tasks",
+          "capped": false
+        },
+        {
+          "id": "VALID-36",
+          "response": "ask",
+          "capped": false
+        },
+        {
+          "id": "VALID-38",
+          "response": "ask",
+          "capped": false
+        },
+        {
+          "id": "VALID-43",
+          "response": "tools",
+          "capped": false
+        },
+        {
+          "id": "VALID-50",
+          "response": "watch",
+          "capped": false
+        },
+        {
+          "id": "VALID-52",
+          "response": "split",
+          "capped": false
+        },
+        {
+          "id": "VALID-54",
+          "response": "regression",
+          "capped": false
+        },
+        {
+          "id": "VALID-55",
+          "response": "compare",
+          "capped": false
+        },
+        {
+          "id": "VALID-57",
+          "response": "release",
+          "capped": false
+        },
+        {
+          "id": "VALID-62",
+          "response": "agents",
+          "capped": false
+        },
+        {
+          "id": "VALID-65",
+          "response": "new",
+          "capped": false
+        },
+        {
+          "id": "VALID-68",
+          "response": "carry-on",
+          "capped": false
+        },
+        {
+          "id": "VALID-69",
+          "response": "set-test",
+          "capped": false
+        },
+        {
+          "id": "VALID-22",
+          "response": "sample",
+          "capped": false
+        },
+        {
+          "id": "VALID-26",
+          "response": "answer",
+          "capped": false
+        },
+        {
+          "id": "VALID-30",
+          "response": "carry-on",
+          "capped": false
+        },
+        {
+          "id": "VALID-42",
+          "response": "pack",
+          "capped": false
+        },
+        {
+          "id": "VALID-45",
+          "response": "carry-on",
+          "capped": false
+        },
+        {
+          "id": "VALID-48",
+          "response": "split",
+          "capped": false
+        },
+        {
+          "id": "VALID-56",
+          "response": "improvements",
+          "capped": false
+        },
+        {
+          "id": "VALID-59",
+          "response": "pack",
+          "capped": false
+        },
+        {
+          "id": "VALID-61",
+          "response": "log",
+          "capped": false
+        },
+        {
+          "id": "VALID-64",
+          "response": "tasks",
+          "capped": false
+        },
+        {
+          "id": "VALID-70",
+          "response": "serve",
+          "capped": false
+        },
+        {
+          "id": "VALID-72",
+          "response": "log",
+          "capped": false
+        },
+        {
+          "id": "BLIND-03",
+          "response": "check",
+          "capped": false
+        },
+        {
+          "id": "BLIND-05",
+          "response": "merge",
+          "capped": false
+        },
+        {
+          "id": "BLIND-09",
+          "response": "new",
+          "capped": false
+        },
+        {
+          "id": "BLIND-10",
+          "response": "log",
+          "capped": false
+        },
+        {
+          "id": "BLIND-11",
+          "response": "watch",
+          "capped": false
+        },
+        {
+          "id": "BLIND-19",
+          "response": "watch",
+          "capped": false
+        },
+        {
+          "id": "BLIND-21",
+          "response": "serve",
+          "capped": false
+        },
+        {
+          "id": "BLIND-22",
+          "response": "compare",
+          "capped": false
+        },
+        {
+          "id": "BLIND-23",
+          "response": "runs",
+          "capped": false
+        },
+        {
+          "id": "BLIND-25",
+          "response": "tools",
+          "capped": false
+        },
+        {
+          "id": "BLIND-28",
+          "response": "pack",
+          "capped": false
+        },
+        {
+          "id": "BLIND-33",
+          "response": "pack",
+          "capped": false
+        },
+        {
+          "id": "BLIND-35",
+          "response": "improvements",
+          "capped": false
+        },
+        {
+          "id": "BLIND-36",
+          "response": "check",
+          "capped": false
+        },
+        {
+          "id": "BLIND-37",
+          "response": "sample",
+          "capped": false
+        },
+        {
+          "id": "BLIND-38",
+          "response": "tasks",
+          "capped": false
+        },
+        {
+          "id": "BLIND-42",
+          "response": "compare",
+          "capped": false
+        },
+        {
+          "id": "BLIND-06",
+          "response": "continue",
+          "capped": false
+        },
+        {
+          "id": "BLIND-13",
+          "response": "carry-on",
+          "capped": false
+        },
+        {
+          "id": "BLIND-17",
+          "response": "unpack",
+          "capped": false
+        },
+        {
+          "id": "BLIND-30",
+          "response": "log",
+          "capped": false
+        },
+        {
+          "id": "BLIND-31",
+          "response": "carry-on",
+          "capped": false
+        },
+        {
+          "id": "BLIND-41",
+          "response": "pack",
+          "capped": false
+        },
+        {
+          "id": "BLIND-44",
+          "response": "tasks",
+          "capped": false
+        },
+        {
+          "id": "TEST-01",
+          "response": "log",
+          "capped": false
+        },
+        {
+          "id": "TEST-05",
+          "response": "new",
+          "capped": false
+        },
+        {
+          "id": "TEST-09",
+          "response": "carry-on",
+          "capped": false
+        },
+        {
+          "id": "TEST-12",
+          "response": "carry-on",
+          "capped": false
+        },
+        {
+          "id": "TEST-14",
+          "response": "set-test",
+          "capped": false
+        },
+        {
+          "id": "TEST-18",
+          "response": "improvements",
+          "capped": false
+        },
+        {
+          "id": "TEST-23",
+          "response": "tasks",
+          "capped": false
+        },
+        {
+          "id": "TEST-29",
+          "response": "new",
+          "capped": false
+        },
+        {
+          "id": "TEST-34",
+          "response": "stop",
+          "capped": false
+        },
+        {
+          "id": "TEST-35",
+          "response": "pack",
+          "capped": false
+        },
+        {
+          "id": "TEST-16",
+          "response": "run",
+          "capped": false
+        },
+        {
+          "id": "TEST-20",
+          "response": "ask",
+          "capped": false
+        },
+        {
+          "id": "TEST-02",
+          "response": "merge",
+          "capped": false
+        },
+        {
+          "id": "TEST-03",
+          "response": "models",
+          "capped": false
+        },
+        {
+          "id": "TEST-04",
+          "response": "regression",
+          "capped": false
+        },
+        {
+          "id": "TEST-08",
+          "response": "curves",
+          "capped": false
+        },
+        {
+          "id": "TEST-11",
+          "response": "split",
+          "capped": false
+        },
+        {
+          "id": "TEST-17",
+          "response": "pack",
+          "capped": false
+        },
+        {
+          "id": "TEST-19",
+          "response": "release",
+          "capped": false
+        },
+        {
+          "id": "TEST-21",
+          "response": "split",
+          "capped": false
+        },
+        {
+          "id": "TEST-24",
+          "response": "merge",
+          "capped": false
+        },
+        {
+          "id": "TEST-26",
+          "response": "comparisons",
+          "capped": false
+        },
+        {
+          "id": "TEST-27",
+          "response": "notify",
+          "capped": false
+        },
+        {
+          "id": "TEST-28",
+          "response": "models",
+          "capped": false
+        },
+        {
+          "id": "TEST-33",
+          "response": "curves",
+          "capped": false
+        },
+        {
+          "id": "CLI-05",
+          "response": "compare",
+          "capped": false
+        },
+        {
+          "id": "CLI-08",
+          "response": "curves",
+          "capped": false
+        },
+        {
+          "id": "CLI-11",
+          "response": "agents",
+          "capped": false
+        },
+        {
+          "id": "NEW-01",
+          "response": "curves",
+          "capped": false
+        },
+        {
+          "id": "NEW-05",
+          "response": "regression",
+          "capped": false
+        },
+        {
+          "id": "NEW-07",
+          "response": "models",
+          "capped": false
+        },
+        {
+          "id": "NEW-09",
+          "response": "merge",
+          "capped": false
+        },
+        {
+          "id": "NEW-12",
+          "response": "run",
+          "capped": false
+        },
+        {
+          "id": "NEW-13",
+          "response": "check",
+          "capped": false
+        },
+        {
+          "id": "NEW-14",
+          "response": "curves",
+          "capped": false
+        },
+        {
+          "id": "NEW-16",
+          "response": "models",
+          "capped": false
+        },
+        {
+          "id": "NEW-17",
+          "response": "split",
+          "capped": false
+        },
+        {
+          "id": "NEW-20",
+          "response": "merge",
+          "capped": false
+        },
+        {
+          "id": "FRESH-01",
+          "response": "pack",
+          "capped": false
+        },
+        {
+          "id": "FRESH-03",
+          "response": "models",
+          "capped": false
+        },
+        {
+          "id": "FRESH-06",
+          "response": "serve",
+          "capped": false
+        },
+        {
+          "id": "FRESH-08",
+          "response": "regression",
+          "capped": false
+        },
+        {
+          "id": "FRESH-10",
+          "response": "curves",
+          "capped": false
+        },
+        {
+          "id": "FRESH-17",
+          "response": "check",
+          "capped": false
+        },
+        {
+          "id": "FRESH-18",
+          "response": "models",
+          "capped": false
+        },
+        {
+          "id": "FRESH-20",
+          "response": "split",
+          "capped": false
+        },
+        {
+          "id": "FRESH-21",
+          "response": "curves",
+          "capped": false
+        },
+        {
+          "id": "FRESH-23",
+          "response": "compare",
+          "capped": false
+        },
+        {
+          "id": "FRESH-24",
+          "response": "merge",
+          "capped": false
+        },
+        {
+          "id": "VALID-01",
+          "response": "stop",
+          "capped": false
+        },
+        {
+          "id": "VALID-02",
+          "response": "merge",
+          "capped": false
+        },
+        {
+          "id": "VALID-03",
+          "response": "notify",
+          "capped": false
+        },
+        {
+          "id": "VALID-05",
+          "response": "tools",
+          "capped": false
+        },
+        {
+          "id": "VALID-06",
+          "response": "merge",
+          "capped": false
+        },
+        {
+          "id": "VALID-08",
+          "response": "run",
+          "capped": false
+        },
+        {
+          "id": "VALID-10",
+          "response": "tokens",
+          "capped": false
+        },
+        {
+          "id": "VALID-13",
+          "response": "split",
+          "capped": false
+        },
+        {
+          "id": "VALID-14",
+          "response": "verdict",
+          "capped": false
+        },
+        {
+          "id": "VALID-15",
+          "response": "limit",
+          "capped": false
+        },
+        {
+          "id": "VALID-16",
+          "response": "split",
+          "capped": false
+        },
+        {
+          "id": "VALID-17",
+          "response": "open",
+          "capped": false
+        },
+        {
+          "id": "VALID-20",
+          "response": "pack",
+          "capped": false
+        },
+        {
+          "id": "VALID-24",
+          "response": "sample",
+          "capped": false
+        },
+        {
+          "id": "VALID-25",
+          "response": "merge",
+          "capped": false
+        },
+        {
+          "id": "VALID-31",
+          "response": "curves",
+          "capped": false
+        },
+        {
+          "id": "VALID-32",
+          "response": "regression",
+          "capped": false
+        },
+        {
+          "id": "VALID-35",
+          "response": "notify",
+          "capped": false
+        },
+        {
+          "id": "VALID-37",
+          "response": "limit",
+          "capped": false
+        },
+        {
+          "id": "VALID-39",
+          "response": "models",
+          "capped": false
+        },
+        {
+          "id": "VALID-40",
+          "response": "tokens",
+          "capped": false
+        },
+        {
+          "id": "VALID-41",
+          "response": "models",
+          "capped": false
+        },
+        {
+          "id": "VALID-44",
+          "response": "import",
+          "capped": false
+        },
+        {
+          "id": "VALID-46",
+          "response": "notify",
+          "capped": false
+        },
+        {
+          "id": "VALID-47",
+          "response": "agents",
+          "capped": false
+        },
+        {
+          "id": "VALID-49",
+          "response": "split",
+          "capped": false
+        },
+        {
+          "id": "VALID-51",
+          "response": "open",
+          "capped": false
+        },
+        {
+          "id": "VALID-53",
+          "response": "watch",
+          "capped": false
+        },
+        {
+          "id": "VALID-58",
+          "response": "curves",
+          "capped": false
+        },
+        {
+          "id": "VALID-60",
+          "response": "log",
+          "capped": false
+        },
+        {
+          "id": "VALID-63",
+          "response": "merge",
+          "capped": false
+        },
+        {
+          "id": "VALID-66",
+          "response": "set-test",
+          "capped": false
+        },
+        {
+          "id": "VALID-67",
+          "response": "tokens",
+          "capped": false
+        },
+        {
+          "id": "VALID-71",
+          "response": "tasks",
+          "capped": false
+        },
+        {
+          "id": "BLIND-01",
+          "response": "tokens",
+          "capped": false
+        },
+        {
+          "id": "BLIND-02",
+          "response": "merge",
+          "capped": false
+        },
+        {
+          "id": "BLIND-04",
+          "response": "open",
+          "capped": false
+        },
+        {
+          "id": "BLIND-07",
+          "response": "split",
+          "capped": false
+        },
+        {
+          "id": "BLIND-08",
+          "response": "release",
+          "capped": false
+        },
+        {
+          "id": "BLIND-12",
+          "response": "models",
+          "capped": false
+        },
+        {
+          "id": "BLIND-14",
+          "response": "tools",
+          "capped": false
+        },
+        {
+          "id": "BLIND-15",
+          "response": "regression",
+          "capped": false
+        },
+        {
+          "id": "BLIND-16",
+          "response": "notify",
+          "capped": false
+        },
+        {
+          "id": "BLIND-18",
+          "response": "notify",
+          "capped": false
+        },
+        {
+          "id": "BLIND-20",
+          "response": "ask",
+          "capped": false
+        },
+        {
+          "id": "BLIND-24",
+          "response": "assign",
+          "capped": false
+        },
+        {
+          "id": "BLIND-26",
+          "response": "stop",
+          "capped": false
+        },
+        {
+          "id": "BLIND-27",
+          "response": "ask",
+          "capped": false
+        },
+        {
+          "id": "BLIND-29",
+          "response": "serve",
+          "capped": false
+        },
+        {
+          "id": "BLIND-32",
+          "response": "check",
+          "capped": false
+        },
+        {
+          "id": "BLIND-34",
+          "response": "sample",
+          "capped": false
+        },
+        {
+          "id": "BLIND-39",
+          "response": "notify",
+          "capped": false
+        },
+        {
+          "id": "BLIND-40",
+          "response": "split",
+          "capped": false
+        },
+        {
+          "id": "BLIND-43",
+          "response": "set-test",
+          "capped": false
+        },
+        {
+          "id": "BLIND-45",
+          "response": "tokens",
+          "capped": false
+        },
+        {
+          "id": "BLIND-46",
+          "response": "notify",
+          "capped": false
+        },
+        {
+          "id": "BLIND-47",
+          "response": "merge",
+          "capped": false
+        },
+        {
+          "id": "BLIND-48",
+          "response": "limit",
+          "capped": false
+        },
+        {
+          "id": "TEST-06",
+          "response": "limit",
+          "capped": false
+        },
+        {
+          "id": "TEST-07",
+          "response": "tokens",
+          "capped": false
+        },
+        {
+          "id": "TEST-10",
+          "response": "open",
+          "capped": false
+        },
+        {
+          "id": "TEST-13",
+          "response": "notify",
+          "capped": false
+        },
+        {
+          "id": "TEST-15",
+          "response": "serve",
+          "capped": false
+        },
+        {
+          "id": "TEST-22",
+          "response": "set-test",
+          "capped": false
+        },
+        {
+          "id": "TEST-25",
+          "response": "launch",
+          "capped": false
+        },
+        {
+          "id": "TEST-30",
+          "response": "tokens",
+          "capped": false
+        },
+        {
+          "id": "TEST-31",
+          "response": "agents",
+          "capped": false
+        },
+        {
+          "id": "TEST-32",
+          "response": "set-test",
+          "capped": false
+        },
+        {
+          "id": "TEST-36",
+          "response": "check",
+          "capped": false
+        },
+        {
+          "id": "CLI-01",
+          "response": "tokens",
+          "capped": false
+        },
+        {
+          "id": "CLI-02",
+          "response": "limit",
+          "capped": false
+        },
+        {
+          "id": "CLI-03",
+          "response": "split",
+          "capped": false
+        },
+        {
+          "id": "CLI-04",
+          "response": "stop",
+          "capped": false
+        },
+        {
+          "id": "CLI-06",
+          "response": "run",
+          "capped": false
+        },
+        {
+          "id": "CLI-07",
+          "response": "models",
+          "capped": false
+        },
+        {
+          "id": "CLI-09",
+          "response": "notify",
+          "capped": false
+        },
+        {
+          "id": "CLI-10",
+          "response": "check",
+          "capped": false
+        },
+        {
+          "id": "CLI-12",
+          "response": "open",
+          "capped": false
+        },
+        {
+          "id": "NEW-02",
+          "response": "limit",
+          "capped": false
+        },
+        {
+          "id": "NEW-03",
+          "response": "check",
+          "capped": false
+        },
+        {
+          "id": "NEW-04",
+          "response": "open",
+          "capped": false
+        },
+        {
+          "id": "NEW-06",
+          "response": "tokens",
+          "capped": false
+        },
+        {
+          "id": "NEW-08",
+          "response": "stop",
+          "capped": false
+        },
+        {
+          "id": "NEW-10",
+          "response": "split",
+          "capped": false
+        },
+        {
+          "id": "NEW-11",
+          "response": "notify",
+          "capped": false
+        },
+        {
+          "id": "NEW-15",
+          "response": "stop",
+          "capped": false
+        },
+        {
+          "id": "NEW-18",
+          "response": "run",
+          "capped": false
+        },
+        {
+          "id": "NEW-19",
+          "response": "tokens",
+          "capped": false
+        },
+        {
+          "id": "NEW-21",
+          "response": "open",
+          "capped": false
+        },
+        {
+          "id": "NEW-22",
+          "response": "notify",
+          "capped": false
+        },
+        {
+          "id": "NEW-23",
+          "response": "check",
+          "capped": false
+        },
+        {
+          "id": "NEW-24",
+          "response": "limit",
+          "capped": false
+        },
+        {
+          "id": "FRESH-02",
+          "response": "notify",
+          "capped": false
+        },
+        {
+          "id": "FRESH-04",
+          "response": "new",
+          "capped": false
+        },
+        {
+          "id": "FRESH-05",
+          "response": "limit",
+          "capped": false
+        },
+        {
+          "id": "FRESH-07",
+          "response": "tokens",
+          "capped": false
+        },
+        {
+          "id": "FRESH-09",
+          "response": "check",
+          "capped": false
+        },
+        {
+          "id": "FRESH-11",
+          "response": "open",
+          "capped": false
+        },
+        {
+          "id": "FRESH-12",
+          "response": "stop",
+          "capped": false
+        },
+        {
+          "id": "FRESH-13",
+          "response": "tokens",
+          "capped": false
+        },
+        {
+          "id": "FRESH-14",
+          "response": "new",
+          "capped": false
+        },
+        {
+          "id": "FRESH-15",
+          "response": "notify",
+          "capped": false
+        },
+        {
+          "id": "FRESH-16",
+          "response": "stop",
+          "capped": false
+        },
+        {
+          "id": "FRESH-19",
+          "response": "start",
+          "capped": false
+        },
+        {
+          "id": "FRESH-22",
+          "response": "limit",
+          "capped": false
+        }
+      ]
+    }
+  ]
+}

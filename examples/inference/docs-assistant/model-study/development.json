@@ -1,0 +1,2162 @@
+[
+  {
+    "id": "VALID-04",
+    "prompt": "Can I test whether the three files my colleague gave me load cleanly while we're still choosing a training method?",
+    "expected": "check",
+    "before": "split",
+    "after": "split",
+    "model": "split",
+    "beforeCall": false,
+    "afterCall": false
+  },
+  {
+    "id": "VALID-07",
+    "prompt": "Can I train my first model on the data that ships with Yoomi?",
+    "expected": "sample",
+    "before": "split",
+    "after": "split",
+    "model": "split",
+    "beforeCall": true,
+    "afterCall": true
+  },
+  {
+    "id": "VALID-09",
+    "prompt": "How do I find out if my train, practice and test files are readable without adding anything to my run history?",
+    "expected": "check",
+    "before": "split",
+    "after": "split",
+    "model": "split",
+    "beforeCall": false,
+    "afterCall": false
+  },
+  {
+    "id": "VALID-11",
+    "prompt": "Can I cancel a job halfway through its second epoch?",
+    "expected": "stop",
+    "before": "run",
+    "after": "run",
+    "model": "run",
+    "beforeCall": true,
+    "afterCall": true
+  },
+  {
+    "id": "VALID-12",
+    "prompt": "My benchmarking tool needs a localhost URL for inference. How do I put my finished run behind one?",
+    "expected": "serve",
+    "before": "ask",
+    "after": "ask",
+    "model": "merge",
+    "beforeCall": false,
+    "afterCall": false
+  },
+  {
+    "id": "VALID-18",
+    "prompt": "Yoomi was planning and training successive runs to improve my score when I shut it down. Can I continue that work?",
+    "expected": "carry-on",
+    "before": "stop",
+    "after": "stop",
+    "model": "compare",
+    "beforeCall": false,
+    "afterCall": false
+  },
+  {
+    "id": "VALID-19",
+    "prompt": "I've already scored the baseline and the candidate. How do I see whether the candidate did better from the results alone?",
+    "expected": "compare",
+    "before": "regression",
+    "after": "regression",
+    "model": "regression",
+    "beforeCall": false,
+    "afterCall": false
+  },
+  {
+    "id": "VALID-21",
+    "prompt": "The run has barely got through its first epoch and the clock is nearly up. Can I extend it in place?",
+    "expected": "limit",
+    "before": "run",
+    "after": "run",
+    "model": "run",
+    "beforeCall": false,
+    "afterCall": false
+  },
+  {
+    "id": "VALID-23",
+    "prompt": "I need to take Yoomi and its training dependencies and weights to a site with no Wi-Fi. How do I collect everything in a folder before I leave?",
+    "expected": "pack",
+    "before": "models",
+    "after": "models",
+    "model": "models",
+    "beforeCall": true,
+    "afterCall": true
+  },
+  {
+    "id": "VALID-27",
+    "prompt": "The learning rate is off by a factor of ten. How can I cut the current fine-tune short right away?",
+    "expected": "stop",
+    "before": "curves",
+    "after": "curves",
+    "model": "curves",
+    "beforeCall": true,
+    "afterCall": true
+  },
+  {
+    "id": "VALID-28",
+    "prompt": "I've got TensorBoard events produced by a different training package. Can I read them in Yoomi?",
+    "expected": "log",
+    "before": "curves",
+    "after": "curves",
+    "model": "curves",
+    "beforeCall": false,
+    "afterCall": false
+  },
+  {
+    "id": "VALID-29",
+    "prompt": "Can I find out which of two saved evaluation results came out ahead without rerunning training?",
+    "expected": "compare",
+    "before": "results",
+    "after": "results",
+    "model": "results",
+    "beforeCall": false,
+    "afterCall": true
+  },
+  {
+    "id": "VALID-33",
+    "prompt": "How do I get a live view of a fine-tune that's already several epochs in?",
+    "expected": "watch",
+    "before": "tasks",
+    "after": "tasks",
+    "model": "tasks",
+    "beforeCall": true,
+    "afterCall": true
+  },
+  {
+    "id": "VALID-34",
+    "prompt": "How can I see if Yoomi is still generating answers in the background?",
+    "expected": "tasks",
+    "before": "answer",
+    "after": "answer",
+    "model": "answer",
+    "beforeCall": true,
+    "afterCall": true
+  },
+  {
+    "id": "VALID-36",
+    "prompt": "I want to try a riddle on the base weights and then try a variation a minute later without reloading them. What do I use?",
+    "expected": "ask",
+    "before": "models",
+    "after": "models",
+    "model": "models",
+    "beforeCall": true,
+    "afterCall": true
+  },
+  {
+    "id": "VALID-38",
+    "prompt": "Can I send my own one-off prompt to a completed fine-tune directly from the CLI?",
+    "expected": "ask",
+    "before": "notify",
+    "after": "notify",
+    "model": "notify",
+    "beforeCall": true,
+    "afterCall": true
+  },
+  {
+    "id": "VALID-43",
+    "prompt": "Where can I find the list of training utilities available through Yoomi?",
+    "expected": "tools",
+    "before": "models",
+    "after": "models",
+    "model": "models",
+    "beforeCall": true,
+    "afterCall": true
+  },
+  {
+    "id": "VALID-50",
+    "prompt": "A teammate started the training job an hour ago. How can I tune in to see its progress live?",
+    "expected": "watch",
+    "before": "run",
+    "after": "run",
+    "model": "run",
+    "beforeCall": false,
+    "afterCall": false
+  },
+  {
+    "id": "VALID-52",
+    "prompt": "I have a single export from ShareGPT. Can Yoomi reserve two separate portions for practice and final evaluation and leave the rest for learning?",
+    "expected": "split",
+    "before": "curves",
+    "after": "curves",
+    "model": "curves",
+    "beforeCall": false,
+    "afterCall": false
+  },
+  {
+    "id": "VALID-54",
+    "prompt": "How do I make our build go red if a change to the agent loses a task it used to solve?",
+    "expected": "regression",
+    "before": "tasks",
+    "after": "tasks",
+    "model": "tasks",
+    "beforeCall": true,
+    "afterCall": true
+  },
+  {
+    "id": "VALID-55",
+    "prompt": "I have last week's scores and today's scores for the same benchmark. Can Yoomi tell me if I've made progress using just those files?",
+    "expected": "compare",
+    "before": "run",
+    "after": "run",
+    "model": "run",
+    "beforeCall": true,
+    "afterCall": true
+  },
+  {
+    "id": "VALID-57",
+    "prompt": "Can I change which held-out questions a specific run will get while they're still unreleased?",
+    "expected": "set-test",
+    "before": "limit",
+    "after": "limit",
+    "model": "limit",
+    "beforeCall": true,
+    "afterCall": true
+  },
+  {
+    "id": "VALID-62",
+    "prompt": "What comes after validating the three inputs if I want to prepare a fine-tune but wait until Friday to launch it?",
+    "expected": "new",
+    "before": "check",
+    "after": "check",
+    "model": "check",
+    "beforeCall": false,
+    "afterCall": false
+  },
+  {
+    "id": "VALID-65",
+    "prompt": "The setup step left me with a job directory. How do I get the first batch training and see the steps tick by?",
+    "expected": "run",
+    "before": "new",
+    "after": "new",
+    "model": "new",
+    "beforeCall": false,
+    "afterCall": false
+  },
+  {
+    "id": "VALID-68",
+    "prompt": "I lost my terminal session but the trainer kept going. How do I get back to following the job?",
+    "expected": "watch",
+    "before": "settings",
+    "after": "carry-on",
+    "model": "settings",
+    "beforeCall": true,
+    "afterCall": false
+  },
+  {
+    "id": "VALID-69",
+    "prompt": "The final exam file belongs to a different dataset. How can I correct the assignment on my run before anyone releases the questions?",
+    "expected": "set-test",
+    "before": "check",
+    "after": "check",
+    "model": "check",
+    "beforeCall": false,
+    "afterCall": false
+  },
+  {
+    "id": "VALID-22",
+    "prompt": "Can I write the built-in demo dataset to disk so I can see how each of the three inputs is formatted?",
+    "expected": "sample",
+    "before": "sample",
+    "after": "sample",
+    "model": "models",
+    "beforeCall": false,
+    "afterCall": false
+  },
+  {
+    "id": "VALID-26",
+    "prompt": "How can I get the model I trained yesterday to respond to a question I type at the prompt?",
+    "expected": "ask",
+    "before": "ask",
+    "after": "ask",
+    "model": "tokens",
+    "beforeCall": false,
+    "afterCall": false
+  },
+  {
+    "id": "VALID-30",
+    "prompt": "I'd like to uninstall a trainer I no longer use. What do I type?",
+    "expected": "tools",
+    "before": "uninstall",
+    "after": "tools",
+    "model": "uninstall",
+    "beforeCall": true,
+    "afterCall": false
+  },
+  {
+    "id": "VALID-42",
+    "prompt": "What do I use on the source machine to gather the app, trainers and checkpoints in one directory for an offline transfer?",
+    "expected": "pack",
+    "before": "pack",
+    "after": "pack",
+    "model": "new",
+    "beforeCall": false,
+    "afterCall": false
+  },
+  {
+    "id": "VALID-45",
+    "prompt": "How can I restart the improvement cycle I halted after the third trial without starting over?",
+    "expected": "carry-on",
+    "before": "carry-on",
+    "after": "carry-on",
+    "model": "improve",
+    "beforeCall": false,
+    "afterCall": false
+  },
+  {
+    "id": "VALID-48",
+    "prompt": "How do I set up a second job on disk with a different method using the same three files and base weights?",
+    "expected": "new",
+    "before": "sample",
+    "after": "new",
+    "model": "models",
+    "beforeCall": false,
+    "afterCall": false
+  },
+  {
+    "id": "VALID-56",
+    "prompt": "My sequence of automated tuning trials got interrupted by a power cut. How do I pick up the same improvement effort?",
+    "expected": "carry-on",
+    "before": "carry-on",
+    "after": "carry-on",
+    "model": "improve",
+    "beforeCall": false,
+    "afterCall": false
+  },
+  {
+    "id": "VALID-59",
+    "prompt": "How can I prepare an installation kit on this connected PC for a second PC that can't download any tools or models?",
+    "expected": "pack",
+    "before": "pack",
+    "after": "pack",
+    "model": "tasks",
+    "beforeCall": false,
+    "afterCall": false
+  },
+  {
+    "id": "VALID-61",
+    "prompt": "Our old trainer wrote one JSON record per step to a JSON Lines file. How can I view its training history here?",
+    "expected": "log",
+    "before": "log",
+    "after": "log",
+    "model": "run",
+    "beforeCall": false,
+    "afterCall": false
+  },
+  {
+    "id": "VALID-64",
+    "prompt": "Is there one place to see what's downloading and which questions are still waiting on a reply?",
+    "expected": "tasks",
+    "before": "tasks",
+    "after": "tasks",
+    "model": "models",
+    "beforeCall": false,
+    "afterCall": false
+  },
+  {
+    "id": "VALID-70",
+    "prompt": "How do I let my local evaluation client query a tuned model through its usual OpenAI-style API?",
+    "expected": "serve",
+    "before": "ask",
+    "after": "serve",
+    "model": "ask",
+    "beforeCall": false,
+    "afterCall": false
+  },
+  {
+    "id": "VALID-72",
+    "prompt": "How do I look at a training trace that an outside team captured with MLflow?",
+    "expected": "log",
+    "before": "log",
+    "after": "log",
+    "model": "watch",
+    "beforeCall": false,
+    "afterCall": false
+  },
+  {
+    "id": "BLIND-03",
+    "prompt": "Training is going fine in another terminal. Can I follow the same job from a second tab?",
+    "expected": "watch",
+    "before": "run",
+    "after": "watch",
+    "model": "run",
+    "beforeCall": false,
+    "afterCall": false
+  },
+  {
+    "id": "BLIND-05",
+    "prompt": "The original holdout for my training job had duplicates. Can I swap in a corrected test file while the questions are still sealed?",
+    "expected": "set-test",
+    "before": "split",
+    "after": "set-test",
+    "model": "split",
+    "beforeCall": true,
+    "afterCall": false
+  },
+  {
+    "id": "BLIND-09",
+    "prompt": "I moved my base checkpoints to a shared volume. How do I point Yoomi at their new location?",
+    "expected": "models",
+    "before": "agents",
+    "after": "models",
+    "model": "agents",
+    "beforeCall": false,
+    "afterCall": false
+  },
+  {
+    "id": "BLIND-10",
+    "prompt": "How do I get the loss history from a Yoomi experiment into a format that TensorBoard can chart?",
+    "expected": "curves",
+    "before": "log",
+    "after": "curves",
+    "model": "curves",
+    "beforeCall": false,
+    "afterCall": false
+  },
+  {
+    "id": "BLIND-11",
+    "prompt": "My job directory has everything it needs for the first epoch. How can I fire up training in the foreground?",
+    "expected": "run",
+    "before": "new",
+    "after": "run",
+    "model": "new",
+    "beforeCall": false,
+    "afterCall": false
+  },
+  {
+    "id": "BLIND-19",
+    "prompt": "I detached from a long fine-tune to go to lunch. Which subcommand shows its ongoing progress now that I'm back?",
+    "expected": "watch",
+    "before": "run",
+    "after": "watch",
+    "model": "run",
+    "beforeCall": false,
+    "afterCall": false
+  },
+  {
+    "id": "BLIND-21",
+    "prompt": "I want a benchmark harness on this Mac to send requests to a finished job over HTTP. How do I host it locally?",
+    "expected": "serve",
+    "before": "regression",
+    "after": "serve",
+    "model": "run",
+    "beforeCall": false,
+    "afterCall": false
+  },
+  {
+    "id": "BLIND-22",
+    "prompt": "I have two evaluation reports for a classifier, one from each checkpoint. How can I measure the difference without fitting anything else?",
+    "expected": "compare",
+    "before": "tokens",
+    "after": "compare",
+    "model": "tokens",
+    "beforeCall": false,
+    "afterCall": false
+  },
+  {
+    "id": "BLIND-23",
+    "prompt": "Another team tracked their fine-tune in Trackio. How do I inspect the numbers they recorded?",
+    "expected": "log",
+    "before": "results",
+    "after": "log",
+    "model": "results",
+    "beforeCall": true,
+    "afterCall": false
+  },
+  {
+    "id": "BLIND-25",
+    "prompt": "The workshop uses a trainer I don't have. Which subcommand can install a supported training tool?",
+    "expected": "tools",
+    "before": "log",
+    "after": "tools",
+    "model": "tools",
+    "beforeCall": false,
+    "afterCall": false
+  },
+  {
+    "id": "BLIND-28",
+    "prompt": "Before I go home I want to stage tomorrow's fine-tune as a job folder, leaving the GPU idle. Which step creates it?",
+    "expected": "new",
+    "before": "check",
+    "after": "new",
+    "model": "check",
+    "beforeCall": false,
+    "afterCall": false
+  },
+  {
+    "id": "BLIND-33",
+    "prompt": "I've validated my data. Where do I turn those files and my choice of trainer and starting weights into a job on disk?",
+    "expected": "new",
+    "before": "sample",
+    "after": "new",
+    "model": "models",
+    "beforeCall": false,
+    "afterCall": false
+  },
+  {
+    "id": "BLIND-35",
+    "prompt": "The training job is staged and I'm ready to go. Which command gets optimization moving and keeps showing me the latest step?",
+    "expected": "run",
+    "before": "carry-on",
+    "after": "run",
+    "model": "carry-on",
+    "beforeCall": true,
+    "afterCall": false
+  },
+  {
+    "id": "BLIND-36",
+    "prompt": "Can my dataset build script verify that Yoomi accepts its three output files without leaving a training job behind?",
+    "expected": "check",
+    "before": "split",
+    "after": "check",
+    "model": "split",
+    "beforeCall": false,
+    "afterCall": false
+  },
+  {
+    "id": "BLIND-37",
+    "prompt": "Where can I generate the ready-made example training, practice and test files to learn their layout?",
+    "expected": "sample",
+    "before": "split",
+    "after": "sample",
+    "model": "split",
+    "beforeCall": false,
+    "afterCall": false
+  },
+  {
+    "id": "BLIND-38",
+    "prompt": "Yoomi is taking a while to answer a question. How do I see the requests currently in progress?",
+    "expected": "tasks",
+    "before": "run",
+    "after": "tasks",
+    "model": "run",
+    "beforeCall": true,
+    "afterCall": false
+  },
+  {
+    "id": "BLIND-42",
+    "prompt": "Can Yoomi tell me whether our latest model beats the previous one using only the saved benchmark results?",
+    "expected": "compare",
+    "before": "results",
+    "after": "compare",
+    "model": "results",
+    "beforeCall": false,
+    "afterCall": false
+  },
+  {
+    "id": "BLIND-06",
+    "prompt": "I deliberately paused Yoomi's automated search for better settings yesterday. How do I continue that same series of trials?",
+    "expected": "carry-on",
+    "before": "carry-on",
+    "after": "carry-on",
+    "model": "settings",
+    "beforeCall": false,
+    "afterCall": false
+  },
+  {
+    "id": "BLIND-13",
+    "prompt": "I've just spotted private rows in the data. Which subcommand interrupts the fine-tune in progress immediately?",
+    "expected": "stop",
+    "before": "stop",
+    "after": "stop",
+    "model": "run",
+    "beforeCall": false,
+    "afterCall": false
+  },
+  {
+    "id": "BLIND-17",
+    "prompt": "Before we disconnect from the network, how do I assemble an offline installation bundle that includes my models?",
+    "expected": "pack",
+    "before": "pack",
+    "after": "pack",
+    "model": "unpack",
+    "beforeCall": false,
+    "afterCall": false
+  },
+  {
+    "id": "BLIND-30",
+    "prompt": "Can Yoomi read the step-by-step metrics in a CSV written by a different trainer?",
+    "expected": "log",
+    "before": "log",
+    "after": "log",
+    "model": "curves",
+    "beforeCall": false,
+    "afterCall": false
+  },
+  {
+    "id": "BLIND-31",
+    "prompt": "The machine rebooted halfway through an agent's improvement plan. Can Yoomi resume that plan where it left off?",
+    "expected": "carry-on",
+    "before": "carry-on",
+    "after": "carry-on",
+    "model": "improvements",
+    "beforeCall": false,
+    "afterCall": false
+  },
+  {
+    "id": "BLIND-41",
+    "prompt": "What should I run on my online laptop to build a USB transfer folder containing Yoomi, the trainer and pretrained weights for an offline lab?",
+    "expected": "pack",
+    "before": "pack",
+    "after": "pack",
+    "model": "models",
+    "beforeCall": false,
+    "afterCall": false
+  },
+  {
+    "id": "BLIND-44",
+    "prompt": "I kicked off several downloads before my commute. Can I see which ones are still underway?",
+    "expected": "tasks",
+    "before": "tasks",
+    "after": "tasks",
+    "model": "models",
+    "beforeCall": false,
+    "afterCall": false
+  },
+  {
+    "id": "TEST-01",
+    "prompt": "I have a trainer_state.json from a Hugging Face job. How can I read its loss history here?",
+    "expected": "log",
+    "before": "log",
+    "after": "log",
+    "model": "run",
+    "beforeCall": false,
+    "afterCall": false
+  },
+  {
+    "id": "TEST-05",
+    "prompt": "I have the three files, a base model and a training method picked out. How do I create just the job directory?",
+    "expected": "new",
+    "before": "new",
+    "after": "new",
+    "model": "check",
+    "beforeCall": false,
+    "afterCall": false
+  },
+  {
+    "id": "TEST-09",
+    "prompt": "What can I use to reconnect to the progress display for a job that's been training all morning?",
+    "expected": "watch",
+    "before": "watch",
+    "after": "watch",
+    "model": "run",
+    "beforeCall": false,
+    "afterCall": false
+  },
+  {
+    "id": "TEST-12",
+    "prompt": "I need to get rid of a training backend I installed for a demo. Which subcommand handles removal?",
+    "expected": "tools",
+    "before": "tools",
+    "after": "tools",
+    "model": "models",
+    "beforeCall": false,
+    "afterCall": false
+  },
+  {
+    "id": "TEST-14",
+    "prompt": "This fine-tune is using the wrong base weights. How do I end it now?",
+    "expected": "stop",
+    "before": "stop",
+    "after": "stop",
+    "model": "models",
+    "beforeCall": false,
+    "afterCall": false
+  },
+  {
+    "id": "TEST-18",
+    "prompt": "My network dropped during an automated improvement session. How can I pick up that interrupted search?",
+    "expected": "carry-on",
+    "before": "carry-on",
+    "after": "carry-on",
+    "model": "improvements",
+    "beforeCall": false,
+    "afterCall": false
+  },
+  {
+    "id": "TEST-23",
+    "prompt": "Where can I see whether my weight download and tool installation are still in flight?",
+    "expected": "tasks",
+    "before": "tasks",
+    "after": "tasks",
+    "model": "models",
+    "beforeCall": false,
+    "afterCall": false
+  },
+  {
+    "id": "TEST-29",
+    "prompt": "I'm teaching a workshop and need the three built-in example files written to disk. Where should I start?",
+    "expected": "sample",
+    "before": "sample",
+    "after": "sample",
+    "model": "split",
+    "beforeCall": false,
+    "afterCall": false
+  },
+  {
+    "id": "TEST-34",
+    "prompt": "The current training process is eating all the memory. How do I shut down that job straight away?",
+    "expected": "stop",
+    "before": "stop",
+    "after": "stop",
+    "model": "check",
+    "beforeCall": false,
+    "afterCall": false
+  },
+  {
+    "id": "TEST-35",
+    "prompt": "I'm on the connected machine. How do I prepare a directory with Yoomi, its tools and weights to take to an air-gapped workstation?",
+    "expected": "pack",
+    "before": "pack",
+    "after": "pack",
+    "model": "new",
+    "beforeCall": false,
+    "afterCall": false
+  },
+  {
+    "id": "TEST-16",
+    "prompt": "I already prepared the job yesterday. How do I kick off the actual optimization and see the updates as it trains?",
+    "expected": "run",
+    "before": "run",
+    "after": "run",
+    "model": "run",
+    "beforeCall": false,
+    "afterCall": false
+  },
+  {
+    "id": "TEST-20",
+    "prompt": "How can I try a single ad hoc question against my finished run and keep the weights hot for a few minutes?",
+    "expected": "ask",
+    "before": "ask",
+    "after": "ask",
+    "model": "ask",
+    "beforeCall": false,
+    "afterCall": false
+  },
+  {
+    "id": "TEST-02",
+    "prompt": "We're switching from adapters to a single checkpoint for deployment. How can I bake the fine-tune into the base?",
+    "expected": "merge",
+    "before": "merge",
+    "after": "merge",
+    "model": "merge",
+    "beforeCall": false,
+    "afterCall": false
+  },
+  {
+    "id": "TEST-03",
+    "prompt": "Which subcommand lets me browse the local inventory of pretrained weights?",
+    "expected": "models",
+    "before": "models",
+    "after": "models",
+    "model": "models",
+    "beforeCall": false,
+    "afterCall": false
+  },
+  {
+    "id": "TEST-04",
+    "prompt": "The lab's nightly script should flag any previously passing case that our revised agent gets wrong. What should it call?",
+    "expected": "regression",
+    "before": "regression",
+    "after": "regression",
+    "model": "regression",
+    "beforeCall": false,
+    "afterCall": false
+  },
+  {
+    "id": "TEST-08",
+    "prompt": "I trained in Yoomi. Which exporter gives my teammate a file they can point TensorBoard at?",
+    "expected": "curves",
+    "before": "curves",
+    "after": "curves",
+    "model": "curves",
+    "beforeCall": false,
+    "afterCall": false
+  },
+  {
+    "id": "TEST-11",
+    "prompt": "My dataset came out of Argilla as one file. How do I get the three separate subsets Yoomi expects for training and evaluation?",
+    "expected": "split",
+    "before": "split",
+    "after": "split",
+    "model": "split",
+    "beforeCall": false,
+    "afterCall": false
+  },
+  {
+    "id": "TEST-17",
+    "prompt": "Is there a preflight for the three JSONL inputs that leaves the job directory uncreated?",
+    "expected": "check",
+    "before": "check",
+    "after": "check",
+    "model": "check",
+    "beforeCall": false,
+    "afterCall": false
+  },
+  {
+    "id": "TEST-19",
+    "prompt": "I need to see if a change to my agent broke anything. Which local command can gate the candidate against the old version?",
+    "expected": "regression",
+    "before": "regression",
+    "after": "regression",
+    "model": "regression",
+    "beforeCall": false,
+    "afterCall": false
+  },
+  {
+    "id": "TEST-21",
+    "prompt": "My labeler exported one file of conversations in OpenAI format. How do I carve out a practice set and a final test set from the training examples?",
+    "expected": "split",
+    "before": "split",
+    "after": "split",
+    "model": "split",
+    "beforeCall": false,
+    "afterCall": false
+  },
+  {
+    "id": "TEST-24",
+    "prompt": "I'm packaging a completed run for Ollama. How do I produce the full weights so I don't have to ship a separate adapter?",
+    "expected": "merge",
+    "before": "merge",
+    "after": "merge",
+    "model": "merge",
+    "beforeCall": false,
+    "afterCall": false
+  },
+  {
+    "id": "TEST-26",
+    "prompt": "I've got old and new benchmark scores on disk. Can I tell which result is better without doing any more training?",
+    "expected": "compare",
+    "before": "compare",
+    "after": "compare",
+    "model": "compare",
+    "beforeCall": false,
+    "afterCall": false
+  },
+  {
+    "id": "TEST-27",
+    "prompt": "We've paused access to a shared GPU. I'd like an announcement in every project on this machine. Which command can send it?",
+    "expected": "notify",
+    "before": "notify",
+    "after": "notify",
+    "model": "notify",
+    "beforeCall": false,
+    "afterCall": false
+  },
+  {
+    "id": "TEST-28",
+    "prompt": "How do I get Yoomi to recognize a pretrained checkpoint folder on an external drive?",
+    "expected": "models",
+    "before": "models",
+    "after": "models",
+    "model": "models",
+    "beforeCall": true,
+    "afterCall": false
+  },
+  {
+    "id": "TEST-33",
+    "prompt": "Which command writes my training statistics in TensorBoard format and tells me how to view them?",
+    "expected": "curves",
+    "before": "curves",
+    "after": "curves",
+    "model": "curves",
+    "beforeCall": false,
+    "afterCall": false
+  },
+  {
+    "id": "CLI-05",
+    "prompt": "How can I compare two agent versions for regressions in CI?",
+    "expected": "regression",
+    "before": "regression",
+    "after": "regression",
+    "model": "regression",
+    "beforeCall": false,
+    "afterCall": false
+  },
+  {
+    "id": "CLI-08",
+    "prompt": "How can I export run metrics to TensorBoard?",
+    "expected": "curves",
+    "before": "curves",
+    "after": "curves",
+    "model": "curves",
+    "beforeCall": false,
+    "afterCall": false
+  },
+  {
+    "id": "CLI-11",
+    "prompt": "Which command makes a single model for Ollama or vLLM from a finished run?",
+    "expected": "merge",
+    "before": "merge",
+    "after": "merge",
+    "model": "merge",
+    "beforeCall": false,
+    "afterCall": false
+  },
+  {
+    "id": "NEW-01",
+    "prompt": "I want to plot training loss in TensorBoard. How do I generate the event file from my Yoomi job?",
+    "expected": "curves",
+    "before": "curves",
+    "after": "curves",
+    "model": "curves",
+    "beforeCall": false,
+    "afterCall": false
+  },
+  {
+    "id": "NEW-05",
+    "prompt": "How do I make a pull request fail if the new agent breaks tasks the old agent passed?",
+    "expected": "regression",
+    "before": "regression",
+    "after": "regression",
+    "model": "regression",
+    "beforeCall": false,
+    "afterCall": false
+  },
+  {
+    "id": "NEW-07",
+    "prompt": "I already have a base model on disk. How do I add its folder to Yoomi?",
+    "expected": "models",
+    "before": "models",
+    "after": "models",
+    "model": "models",
+    "beforeCall": false,
+    "afterCall": false
+  },
+  {
+    "id": "NEW-09",
+    "prompt": "My fine-tune is done. How do I combine the adapter and base weights into one model for vLLM?",
+    "expected": "merge",
+    "before": "merge",
+    "after": "merge",
+    "model": "merge",
+    "beforeCall": false,
+    "afterCall": false
+  },
+  {
+    "id": "NEW-12",
+    "prompt": "The job folder is ready. What do I type to kick off training and see progress in the terminal?",
+    "expected": "run",
+    "before": "run",
+    "after": "run",
+    "model": "run",
+    "beforeCall": false,
+    "afterCall": false
+  },
+  {
+    "id": "NEW-13",
+    "prompt": "I have results from two builds of my agent. How do I test locally for newly failing cases using the same gate as CI?",
+    "expected": "regression",
+    "before": "regression",
+    "after": "regression",
+    "model": "regression",
+    "beforeCall": false,
+    "afterCall": false
+  },
+  {
+    "id": "NEW-14",
+    "prompt": "A colleague needs a TensorBoard file with the metrics from my finished Yoomi run. How do I write one?",
+    "expected": "curves",
+    "before": "curves",
+    "after": "curves",
+    "model": "curves",
+    "beforeCall": false,
+    "afterCall": false
+  },
+  {
+    "id": "NEW-16",
+    "prompt": "Before downloading anything, how can I see which base models are available locally?",
+    "expected": "models",
+    "before": "models",
+    "after": "models",
+    "model": "models",
+    "beforeCall": false,
+    "afterCall": false
+  },
+  {
+    "id": "NEW-17",
+    "prompt": "How do I turn my ShareGPT export into separate practice, test and training files?",
+    "expected": "split",
+    "before": "split",
+    "after": "split",
+    "model": "split",
+    "beforeCall": false,
+    "afterCall": false
+  },
+  {
+    "id": "NEW-20",
+    "prompt": "Ollama needs the complete model. How do I fold my finished training adapter into the original weights?",
+    "expected": "merge",
+    "before": "merge",
+    "after": "merge",
+    "model": "merge",
+    "beforeCall": false,
+    "afterCall": false
+  },
+  {
+    "id": "FRESH-01",
+    "prompt": "All my examples are in an Alpaca file. How do I set some aside for practice and testing and use the rest for training?",
+    "expected": "split",
+    "before": "split",
+    "after": "split",
+    "model": "split",
+    "beforeCall": false,
+    "afterCall": false
+  },
+  {
+    "id": "FRESH-03",
+    "prompt": "I need to download a base model before going offline. Which Yoomi command handles that?",
+    "expected": "models",
+    "before": "models",
+    "after": "models",
+    "model": "models",
+    "beforeCall": false,
+    "afterCall": false
+  },
+  {
+    "id": "FRESH-06",
+    "prompt": "How do I turn the result of my LoRA training into a standalone model that a serving tool can load?",
+    "expected": "merge",
+    "before": "merge",
+    "after": "merge",
+    "model": "merge",
+    "beforeCall": false,
+    "afterCall": false
+  },
+  {
+    "id": "FRESH-08",
+    "prompt": "Which command can I put in GitHub Actions to catch cases where an agent update turns a pass into a failure?",
+    "expected": "regression",
+    "before": "regression",
+    "after": "regression",
+    "model": "regression",
+    "beforeCall": false,
+    "afterCall": false
+  },
+  {
+    "id": "FRESH-10",
+    "prompt": "I want to graph a Yoomi run in TensorBoard. Which command saves the training statistics in the right format?",
+    "expected": "curves",
+    "before": "curves",
+    "after": "curves",
+    "model": "curves",
+    "beforeCall": false,
+    "afterCall": false
+  },
+  {
+    "id": "FRESH-17",
+    "prompt": "Before scheduling a job, how do I make sure Yoomi can parse the train, practice and test inputs without making a run?",
+    "expected": "check",
+    "before": "check",
+    "after": "check",
+    "model": "check",
+    "beforeCall": false,
+    "afterCall": false
+  },
+  {
+    "id": "FRESH-18",
+    "prompt": "I copied model weights into a new directory. Which command registers that directory as a local base model?",
+    "expected": "models",
+    "before": "models",
+    "after": "models",
+    "model": "models",
+    "beforeCall": false,
+    "afterCall": false
+  },
+  {
+    "id": "FRESH-20",
+    "prompt": "Can I partition my Label Studio export into a training file and separate files for practice and test questions?",
+    "expected": "split",
+    "before": "split",
+    "after": "split",
+    "model": "split",
+    "beforeCall": false,
+    "afterCall": false
+  },
+  {
+    "id": "FRESH-21",
+    "prompt": "Where do I go in the CLI to convert a completed job's numbers into a TensorBoard event file?",
+    "expected": "curves",
+    "before": "curves",
+    "after": "curves",
+    "model": "curves",
+    "beforeCall": false,
+    "afterCall": false
+  },
+  {
+    "id": "FRESH-23",
+    "prompt": "Before shipping a revised agent, how do I compare it with the deployed version for newly broken tasks on my laptop?",
+    "expected": "regression",
+    "before": "regression",
+    "after": "regression",
+    "model": "regression",
+    "beforeCall": false,
+    "afterCall": false
+  },
+  {
+    "id": "FRESH-24",
+    "prompt": "My training run finished. Which command combines the learned changes with the base model so I can deploy one set of weights in Ollama?",
+    "expected": "merge",
+    "before": "merge",
+    "after": "merge",
+    "model": "merge",
+    "beforeCall": false,
+    "afterCall": false
+  },
+  {
+    "id": "VALID-01",
+    "prompt": "I'm abandoning this experiment. How do I kill the training job that's still running on my card?",
+    "expected": "stop",
+    "before": "stop",
+    "after": "stop",
+    "model": "stop",
+    "beforeCall": false,
+    "afterCall": false
+  },
+  {
+    "id": "VALID-02",
+    "prompt": "After tuning, can I produce a complete checkpoint for vLLM that doesn't need the adapter loaded separately?",
+    "expected": "merge",
+    "before": "merge",
+    "after": "merge",
+    "model": "merge",
+    "beforeCall": false,
+    "afterCall": false
+  },
+  {
+    "id": "VALID-03",
+    "prompt": "What's the quickest way to issue a single alert about low battery across all my Yoomi projects on this computer?",
+    "expected": "notify",
+    "before": "notify",
+    "after": "notify",
+    "model": "notify",
+    "beforeCall": false,
+    "afterCall": false
+  },
+  {
+    "id": "VALID-05",
+    "prompt": "How can I add a supported training backend to my setup while I'm online?",
+    "expected": "tools",
+    "before": "tools",
+    "after": "tools",
+    "model": "tools",
+    "beforeCall": true,
+    "afterCall": true
+  },
+  {
+    "id": "VALID-06",
+    "prompt": "I want to give a colleague one ready-to-use model containing both the original weights and what my run learned. How do I build it?",
+    "expected": "merge",
+    "before": "merge",
+    "after": "merge",
+    "model": "merge",
+    "beforeCall": false,
+    "afterCall": false
+  },
+  {
+    "id": "VALID-08",
+    "prompt": "Nothing's training yet. What do I type to get this configured job going and follow the output until it's done?",
+    "expected": "run",
+    "before": "run",
+    "after": "run",
+    "model": "run",
+    "beforeCall": false,
+    "afterCall": false
+  },
+  {
+    "id": "VALID-10",
+    "prompt": "Can I see the token lengths of a batch of code questions before I submit them?",
+    "expected": "tokens",
+    "before": "tokens",
+    "after": "tokens",
+    "model": "tokens",
+    "beforeCall": false,
+    "afterCall": false
+  },
+  {
+    "id": "VALID-13",
+    "prompt": "How can I get a train set, a practice set and an exam set out of one spreadsheet saved as CSV?",
+    "expected": "split",
+    "before": "split",
+    "after": "split",
+    "model": "split",
+    "beforeCall": true,
+    "afterCall": true
+  },
+  {
+    "id": "VALID-14",
+    "prompt": "I'd like an evaluation program on this workstation to call my completed runs as if they were OpenAI models. What do I start?",
+    "expected": "serve",
+    "before": "serve",
+    "after": "serve",
+    "model": "serve",
+    "beforeCall": false,
+    "afterCall": false
+  },
+  {
+    "id": "VALID-15",
+    "prompt": "How do I take fifteen minutes off the allowed training time without pulling the plug on the job?",
+    "expected": "limit",
+    "before": "limit",
+    "after": "limit",
+    "model": "limit",
+    "beforeCall": false,
+    "afterCall": false
+  },
+  {
+    "id": "VALID-16",
+    "prompt": "I fixed the quoting in my training data. Can I have Yoomi try reading all three inputs before I commit to a job?",
+    "expected": "check",
+    "before": "check",
+    "after": "check",
+    "model": "check",
+    "beforeCall": false,
+    "afterCall": false
+  },
+  {
+    "id": "VALID-17",
+    "prompt": "How do I bring up the visual interface for Yoomi from a terminal tab?",
+    "expected": "open",
+    "before": "open",
+    "after": "open",
+    "model": "open",
+    "beforeCall": false,
+    "afterCall": false
+  },
+  {
+    "id": "VALID-20",
+    "prompt": "Can I put my trainer choice, method, starting model and datasets together in a run directory for later?",
+    "expected": "new",
+    "before": "new",
+    "after": "new",
+    "model": "new",
+    "beforeCall": false,
+    "afterCall": false
+  },
+  {
+    "id": "VALID-24",
+    "prompt": "Where can I get a working trio of example data files to use as templates for my own?",
+    "expected": "sample",
+    "before": "sample",
+    "after": "sample",
+    "model": "sample",
+    "beforeCall": false,
+    "afterCall": false
+  },
+  {
+    "id": "VALID-25",
+    "prompt": "Our deployment system accepts just one model. How do I incorporate the adapter from my finished job into the starting weights?",
+    "expected": "merge",
+    "before": "merge",
+    "after": "merge",
+    "model": "merge",
+    "beforeCall": false,
+    "afterCall": false
+  },
+  {
+    "id": "VALID-31",
+    "prompt": "How do I turn yesterday's Yoomi training history into something I can load in TensorBoard alongside my other experiments?",
+    "expected": "curves",
+    "before": "curves",
+    "after": "curves",
+    "model": "curves",
+    "beforeCall": true,
+    "afterCall": false
+  },
+  {
+    "id": "VALID-32",
+    "prompt": "We changed how our agent picks tools. Which check can our CI pipeline use to flag cases that worked on the previous revision and now fail?",
+    "expected": "regression",
+    "before": "regression",
+    "after": "regression",
+    "model": "regression",
+    "beforeCall": false,
+    "afterCall": false
+  },
+  {
+    "id": "VALID-35",
+    "prompt": "Can my nightly process announce that the GPU is free to every local project in Yoomi?",
+    "expected": "notify",
+    "before": "notify",
+    "after": "notify",
+    "model": "notify",
+    "beforeCall": false,
+    "afterCall": false
+  },
+  {
+    "id": "VALID-37",
+    "prompt": "I only booked the workstation for an hour. Where can I put a ceiling on how long this job trains?",
+    "expected": "limit",
+    "before": "limit",
+    "after": "limit",
+    "model": "limit",
+    "beforeCall": false,
+    "afterCall": false
+  },
+  {
+    "id": "VALID-39",
+    "prompt": "How do I fetch a fresh copy of a base model through Yoomi?",
+    "expected": "models",
+    "before": "models",
+    "after": "models",
+    "model": "models",
+    "beforeCall": true,
+    "afterCall": true
+  },
+  {
+    "id": "VALID-40",
+    "prompt": "How much of my 8,192-token allowance would each of these questions eat up before the model even replies?",
+    "expected": "tokens",
+    "before": "tokens",
+    "after": "tokens",
+    "model": "tokens",
+    "beforeCall": false,
+    "afterCall": false
+  },
+  {
+    "id": "VALID-41",
+    "prompt": "Before I choose my starting checkpoint, can I see what pretrained weights Yoomi already has on this machine?",
+    "expected": "models",
+    "before": "models",
+    "after": "models",
+    "model": "models",
+    "beforeCall": false,
+    "afterCall": false
+  },
+  {
+    "id": "VALID-44",
+    "prompt": "A coworker handed me a directory full of pretrained weights. How can I make it available as a starting point for fine-tuning?",
+    "expected": "models",
+    "before": "models",
+    "after": "models",
+    "model": "models",
+    "beforeCall": true,
+    "afterCall": true
+  },
+  {
+    "id": "VALID-46",
+    "prompt": "How can I get a message saying the data refresh is done to pop up across projects on this laptop?",
+    "expected": "notify",
+    "before": "notify",
+    "after": "notify",
+    "model": "notify",
+    "beforeCall": false,
+    "afterCall": false
+  },
+  {
+    "id": "VALID-47",
+    "prompt": "Can I launch the Yoomi window from my Makefile with a named subcommand?",
+    "expected": "open",
+    "before": "open",
+    "after": "open",
+    "model": "open",
+    "beforeCall": false,
+    "afterCall": false
+  },
+  {
+    "id": "VALID-49",
+    "prompt": "All my annotated chats are together in one file. Is there a way to divide them up for fitting, rehearsal and the final test?",
+    "expected": "split",
+    "before": "split",
+    "after": "split",
+    "model": "split",
+    "beforeCall": false,
+    "afterCall": false
+  },
+  {
+    "id": "VALID-51",
+    "prompt": "Which subcommand should I bind to a hotkey to show the desktop client?",
+    "expected": "open",
+    "before": "open",
+    "after": "open",
+    "model": "open",
+    "beforeCall": false,
+    "afterCall": false
+  },
+  {
+    "id": "VALID-53",
+    "prompt": "How do I launch a prepared fine-tune and stay on its progress screen in one go?",
+    "expected": "run",
+    "before": "run",
+    "after": "run",
+    "model": "run",
+    "beforeCall": false,
+    "afterCall": false
+  },
+  {
+    "id": "VALID-58",
+    "prompt": "My dashboard reads TensorBoard events. How do I get those out of a run I did here?",
+    "expected": "curves",
+    "before": "curves",
+    "after": "curves",
+    "model": "curves",
+    "beforeCall": false,
+    "afterCall": false
+  },
+  {
+    "id": "VALID-60",
+    "prompt": "Can I save the per-step numbers from a Yoomi job in a file for TensorBoard to pick up?",
+    "expected": "curves",
+    "before": "curves",
+    "after": "curves",
+    "model": "curves",
+    "beforeCall": false,
+    "afterCall": false
+  },
+  {
+    "id": "VALID-63",
+    "prompt": "Can I catch newly broken examples between two releases of our helpdesk agent before I push my branch?",
+    "expected": "regression",
+    "before": "regression",
+    "after": "regression",
+    "model": "regression",
+    "beforeCall": false,
+    "afterCall": false
+  },
+  {
+    "id": "VALID-66",
+    "prompt": "I left out the test set when I set up the job. How do I attach it now and keep it sealed for later?",
+    "expected": "set-test",
+    "before": "set-test",
+    "after": "set-test",
+    "model": "set-test",
+    "beforeCall": true,
+    "afterCall": false
+  },
+  {
+    "id": "VALID-67",
+    "prompt": "I have two ways to word the same request. Can Yoomi tell me which one takes fewer tokens?",
+    "expected": "tokens",
+    "before": "tokens",
+    "after": "tokens",
+    "model": "tokens",
+    "beforeCall": true,
+    "afterCall": true
+  },
+  {
+    "id": "VALID-71",
+    "prompt": "I started installing a couple of trainers. How can I tell which installations are still busy?",
+    "expected": "tasks",
+    "before": "tasks",
+    "after": "tasks",
+    "model": "tasks",
+    "beforeCall": false,
+    "afterCall": false
+  },
+  {
+    "id": "BLIND-01",
+    "prompt": "I'm choosing a context length. Which subcommand tells me the input token counts for my evaluation questions?",
+    "expected": "tokens",
+    "before": "tokens",
+    "after": "tokens",
+    "model": "tokens",
+    "beforeCall": false,
+    "afterCall": false
+  },
+  {
+    "id": "BLIND-02",
+    "prompt": "I need to hand over a self-contained copy of the tuned model. How do I fuse the learned deltas with the original checkpoint?",
+    "expected": "merge",
+    "before": "merge",
+    "after": "merge",
+    "model": "merge",
+    "beforeCall": false,
+    "afterCall": true
+  },
+  {
+    "id": "BLIND-04",
+    "prompt": "I'd like to switch from typing commands to clicking around Yoomi. What's the subcommand for bringing up the graphical app?",
+    "expected": "open",
+    "before": "open",
+    "after": "open",
+    "model": "open",
+    "beforeCall": false,
+    "afterCall": false
+  },
+  {
+    "id": "BLIND-07",
+    "prompt": "I've got one file of labeled examples. How do I turn it into the three inputs my trainer expects?",
+    "expected": "split",
+    "before": "split",
+    "after": "split",
+    "model": "split",
+    "beforeCall": true,
+    "afterCall": true
+  },
+  {
+    "id": "BLIND-08",
+    "prompt": "I saved agent outputs from before and after a prompt edit. Which subcommand can block the build if a working example broke?",
+    "expected": "regression",
+    "before": "regression",
+    "after": "regression",
+    "model": "regression",
+    "beforeCall": false,
+    "afterCall": false
+  },
+  {
+    "id": "BLIND-12",
+    "prompt": "I'm provisioning a clean laptop. Which subcommand can fetch the pretrained weights I'll use as my starting point?",
+    "expected": "models",
+    "before": "models",
+    "after": "models",
+    "model": "models",
+    "beforeCall": true,
+    "afterCall": true
+  },
+  {
+    "id": "BLIND-14",
+    "prompt": "Which command shows the training backends Yoomi knows how to install?",
+    "expected": "tools",
+    "before": "tools",
+    "after": "tools",
+    "model": "tools",
+    "beforeCall": false,
+    "afterCall": false
+  },
+  {
+    "id": "BLIND-15",
+    "prompt": "Our coding agent got a higher score overall but may have lost a few passing tasks. How can CI catch those losses between revisions?",
+    "expected": "regression",
+    "before": "regression",
+    "after": "regression",
+    "model": "regression",
+    "beforeCall": false,
+    "afterCall": false
+  },
+  {
+    "id": "BLIND-16",
+    "prompt": "I'd like to send my collaborator the TensorBoard events for yesterday's training along with instructions for viewing them. What should I use?",
+    "expected": "curves",
+    "before": "curves",
+    "after": "curves",
+    "model": "curves",
+    "beforeCall": false,
+    "afterCall": false
+  },
+  {
+    "id": "BLIND-18",
+    "prompt": "Can I broadcast a message about a reboot to all the workspaces in my local Yoomi app at once?",
+    "expected": "notify",
+    "before": "notify",
+    "after": "notify",
+    "model": "notify",
+    "beforeCall": false,
+    "afterCall": false
+  },
+  {
+    "id": "BLIND-20",
+    "prompt": "I want to type in a few questions of my own, one at a time, while the model stays in memory between calls. Which command does that?",
+    "expected": "ask",
+    "before": "ask",
+    "after": "ask",
+    "model": "ask",
+    "beforeCall": false,
+    "afterCall": false
+  },
+  {
+    "id": "BLIND-24",
+    "prompt": "I prepared a run before our exam questions were available. How do I assign them to it now that they're ready?",
+    "expected": "set-test",
+    "before": "set-test",
+    "after": "set-test",
+    "model": "set-test",
+    "beforeCall": false,
+    "afterCall": false
+  },
+  {
+    "id": "BLIND-26",
+    "prompt": "We've already collected enough measurements from the current training job. How can I end it early?",
+    "expected": "stop",
+    "before": "stop",
+    "after": "stop",
+    "model": "stop",
+    "beforeCall": false,
+    "afterCall": false
+  },
+  {
+    "id": "BLIND-27",
+    "prompt": "Before I fine-tune anything, can I send a quick question straight to the pretrained model from the terminal?",
+    "expected": "ask",
+    "before": "ask",
+    "after": "ask",
+    "model": "ask",
+    "beforeCall": false,
+    "afterCall": false
+  },
+  {
+    "id": "BLIND-29",
+    "prompt": "My eval script uses the OpenAI SDK. Which command starts a compatible local API for the model I just trained?",
+    "expected": "serve",
+    "before": "serve",
+    "after": "serve",
+    "model": "serve",
+    "beforeCall": false,
+    "afterCall": false
+  },
+  {
+    "id": "BLIND-32",
+    "prompt": "I received three files for a fine-tune and want a read-only sanity pass before I pick a base model. How do I catch data errors?",
+    "expected": "check",
+    "before": "check",
+    "after": "check",
+    "model": "check",
+    "beforeCall": false,
+    "afterCall": false
+  },
+  {
+    "id": "BLIND-34",
+    "prompt": "I just installed Yoomi and don't own a dataset yet. How do I try training with the bundled demo data?",
+    "expected": "sample",
+    "before": "sample",
+    "after": "sample",
+    "model": "sample",
+    "beforeCall": false,
+    "afterCall": false
+  },
+  {
+    "id": "BLIND-39",
+    "prompt": "I rotate a local API key every Friday. How can my script post a reminder in each Yoomi project on this machine?",
+    "expected": "notify",
+    "before": "notify",
+    "after": "notify",
+    "model": "notify",
+    "beforeCall": false,
+    "afterCall": false
+  },
+  {
+    "id": "BLIND-40",
+    "prompt": "All my training and evaluation conversations are mixed together in a single JSONL. How can I separate a practice portion and a held-out test portion?",
+    "expected": "split",
+    "before": "split",
+    "after": "split",
+    "model": "split",
+    "beforeCall": false,
+    "afterCall": false
+  },
+  {
+    "id": "BLIND-43",
+    "prompt": "The cluster gave me extra time on this allocation. Can I push back the deadline on the fine-tune that's running now?",
+    "expected": "limit",
+    "before": "limit",
+    "after": "limit",
+    "model": "limit",
+    "beforeCall": false,
+    "afterCall": false
+  },
+  {
+    "id": "BLIND-45",
+    "prompt": "These prompts contain a lot of Japanese text. Can I find out how many pieces the tokenizer makes from each question?",
+    "expected": "tokens",
+    "before": "tokens",
+    "after": "tokens",
+    "model": "tokens",
+    "beforeCall": true,
+    "afterCall": true
+  },
+  {
+    "id": "BLIND-46",
+    "prompt": "My launcher needs an explicit verb after the executable. What do I put there to show the Yoomi window?",
+    "expected": "open",
+    "before": "open",
+    "after": "open",
+    "model": "open",
+    "beforeCall": false,
+    "afterCall": false
+  },
+  {
+    "id": "BLIND-47",
+    "prompt": "My inference stack has no LoRA support. How can I turn a completed adapter run into weights it can load directly?",
+    "expected": "merge",
+    "before": "merge",
+    "after": "merge",
+    "model": "merge",
+    "beforeCall": false,
+    "afterCall": false
+  },
+  {
+    "id": "BLIND-48",
+    "prompt": "I need the trainer to wind down in time for a demo. Which subcommand edits how long the job is allowed to train?",
+    "expected": "limit",
+    "before": "limit",
+    "after": "limit",
+    "model": "limit",
+    "beforeCall": true,
+    "afterCall": true
+  },
+  {
+    "id": "TEST-06",
+    "prompt": "The trainer is still warming up. Can I cap the whole job at forty minutes instead of ninety?",
+    "expected": "limit",
+    "before": "limit",
+    "after": "limit",
+    "model": "limit",
+    "beforeCall": false,
+    "afterCall": false
+  },
+  {
+    "id": "TEST-07",
+    "prompt": "Where can I get the size of a question in tokenizer units rather than characters?",
+    "expected": "tokens",
+    "before": "tokens",
+    "after": "tokens",
+    "model": "tokens",
+    "beforeCall": true,
+    "afterCall": true
+  },
+  {
+    "id": "TEST-10",
+    "prompt": "I'm at a shell prompt on my laptop. Take me back to the app's point-and-click interface.",
+    "expected": "open",
+    "before": "open",
+    "after": "open",
+    "model": "open",
+    "beforeCall": true,
+    "afterCall": true
+  },
+  {
+    "id": "TEST-13",
+    "prompt": "How can a disk-space monitor deliver a warning to all of my Yoomi projects on this workstation?",
+    "expected": "notify",
+    "before": "notify",
+    "after": "notify",
+    "model": "notify",
+    "beforeCall": true,
+    "afterCall": true
+  },
+  {
+    "id": "TEST-15",
+    "prompt": "An evaluator on this laptop expects an OpenAI-compatible endpoint. How do I expose a completed fine-tune to it?",
+    "expected": "serve",
+    "before": "serve",
+    "after": "serve",
+    "model": "serve",
+    "beforeCall": false,
+    "afterCall": false
+  },
+  {
+    "id": "TEST-22",
+    "prompt": "I decided to let the current training job go overnight. Which subcommand changes its deadline in place?",
+    "expected": "limit",
+    "before": "limit",
+    "after": "limit",
+    "model": "limit",
+    "beforeCall": false,
+    "afterCall": false
+  },
+  {
+    "id": "TEST-25",
+    "prompt": "I want my shell alias to launch the Yoomi window. What's the explicit verb for that?",
+    "expected": "open",
+    "before": "open",
+    "after": "open",
+    "model": "open",
+    "beforeCall": false,
+    "afterCall": false
+  },
+  {
+    "id": "TEST-30",
+    "prompt": "I'm budgeting the context for some long support tickets. How do I count the input tokens for the questions?",
+    "expected": "tokens",
+    "before": "tokens",
+    "after": "tokens",
+    "model": "tokens",
+    "beforeCall": false,
+    "afterCall": false
+  },
+  {
+    "id": "TEST-31",
+    "prompt": "I reserved a GPU and have a configured job waiting. Which subcommand fires up the trainer and follows its output?",
+    "expected": "run",
+    "before": "run",
+    "after": "run",
+    "model": "run",
+    "beforeCall": false,
+    "afterCall": false
+  },
+  {
+    "id": "TEST-32",
+    "prompt": "We're still deciding on our evaluation set. How do I replace a job's test questions before the one-time release?",
+    "expected": "set-test",
+    "before": "set-test",
+    "after": "set-test",
+    "model": "set-test",
+    "beforeCall": false,
+    "afterCall": false
+  },
+  {
+    "id": "TEST-36",
+    "prompt": "Our data pipeline already wrote train, practice and test files. Can I have Yoomi read all three as a dry run without creating a job?",
+    "expected": "check",
+    "before": "check",
+    "after": "check",
+    "model": "check",
+    "beforeCall": false,
+    "afterCall": false
+  },
+  {
+    "id": "CLI-01",
+    "prompt": "How do I count the tokens in my questions?",
+    "expected": "tokens",
+    "before": "tokens",
+    "after": "tokens",
+    "model": "tokens",
+    "beforeCall": false,
+    "afterCall": false
+  },
+  {
+    "id": "CLI-02",
+    "prompt": "Which command changes a running job's time limit?",
+    "expected": "limit",
+    "before": "limit",
+    "after": "limit",
+    "model": "limit",
+    "beforeCall": false,
+    "afterCall": false
+  },
+  {
+    "id": "CLI-03",
+    "prompt": "How can I split one dataset into training, practice and test files?",
+    "expected": "split",
+    "before": "split",
+    "after": "split",
+    "model": "split",
+    "beforeCall": false,
+    "afterCall": false
+  },
+  {
+    "id": "CLI-04",
+    "prompt": "How do I stop a training run?",
+    "expected": "stop",
+    "before": "stop",
+    "after": "stop",
+    "model": "stop",
+    "beforeCall": false,
+    "afterCall": false
+  },
+  {
+    "id": "CLI-06",
+    "prompt": "Which command starts training and follows its progress?",
+    "expected": "run",
+    "before": "run",
+    "after": "run",
+    "model": "run",
+    "beforeCall": false,
+    "afterCall": false
+  },
+  {
+    "id": "CLI-07",
+    "prompt": "How do I list the base models on this computer?",
+    "expected": "models",
+    "before": "models",
+    "after": "models",
+    "model": "models",
+    "beforeCall": false,
+    "afterCall": false
+  },
+  {
+    "id": "CLI-09",
+    "prompt": "Which command sends a local notification to all my projects?",
+    "expected": "notify",
+    "before": "notify",
+    "after": "notify",
+    "model": "notify",
+    "beforeCall": false,
+    "afterCall": false
+  },
+  {
+    "id": "CLI-10",
+    "prompt": "How do I check three data files without creating a run?",
+    "expected": "check",
+    "before": "check",
+    "after": "check",
+    "model": "check",
+    "beforeCall": false,
+    "afterCall": false
+  },
+  {
+    "id": "CLI-12",
+    "prompt": "How do I open the desktop window?",
+    "expected": "open",
+    "before": "open",
+    "after": "open",
+    "model": "open",
+    "beforeCall": false,
+    "afterCall": false
+  },
+  {
+    "id": "NEW-02",
+    "prompt": "My training job is about to time out. How can I give it another hour while it's still going?",
+    "expected": "limit",
+    "before": "limit",
+    "after": "limit",
+    "model": "limit",
+    "beforeCall": false,
+    "afterCall": false
+  },
+  {
+    "id": "NEW-03",
+    "prompt": "Can I validate my training, practice and test files before I create a job?",
+    "expected": "check",
+    "before": "check",
+    "after": "check",
+    "model": "check",
+    "beforeCall": false,
+    "afterCall": false
+  },
+  {
+    "id": "NEW-04",
+    "prompt": "I'm at the terminal. Which subcommand brings up the Yoomi GUI?",
+    "expected": "open",
+    "before": "open",
+    "after": "open",
+    "model": "open",
+    "beforeCall": false,
+    "afterCall": false
+  },
+  {
+    "id": "NEW-06",
+    "prompt": "How can I measure the length of my questions in model token units?",
+    "expected": "tokens",
+    "before": "tokens",
+    "after": "tokens",
+    "model": "tokens",
+    "beforeCall": false,
+    "afterCall": false
+  },
+  {
+    "id": "NEW-08",
+    "prompt": "I picked the wrong dataset and training has started. How do I cancel the job?",
+    "expected": "stop",
+    "before": "stop",
+    "after": "stop",
+    "model": "stop",
+    "beforeCall": false,
+    "afterCall": false
+  },
+  {
+    "id": "NEW-10",
+    "prompt": "I have one CSV of examples. Can Yoomi divide it into three sets for training, practice and testing?",
+    "expected": "split",
+    "before": "split",
+    "after": "split",
+    "model": "split",
+    "beforeCall": false,
+    "afterCall": false
+  },
+  {
+    "id": "NEW-11",
+    "prompt": "How can I broadcast a reminder to every Yoomi project on this Mac?",
+    "expected": "notify",
+    "before": "notify",
+    "after": "notify",
+    "model": "notify",
+    "beforeCall": false,
+    "afterCall": false
+  },
+  {
+    "id": "NEW-15",
+    "prompt": "How can I halt an active fine-tune immediately to free up the GPU?",
+    "expected": "stop",
+    "before": "stop",
+    "after": "stop",
+    "model": "stop",
+    "beforeCall": false,
+    "afterCall": false
+  },
+  {
+    "id": "NEW-18",
+    "prompt": "I've created a job but it hasn't started yet. Which command launches the trainer and tracks it live?",
+    "expected": "run",
+    "before": "run",
+    "after": "run",
+    "model": "run",
+    "beforeCall": false,
+    "afterCall": false
+  },
+  {
+    "id": "NEW-19",
+    "prompt": "Before inference, can I find out how many tokens each prompt will use?",
+    "expected": "tokens",
+    "before": "tokens",
+    "after": "tokens",
+    "model": "tokens",
+    "beforeCall": true,
+    "afterCall": true
+  },
+  {
+    "id": "NEW-21",
+    "prompt": "I closed Yoomi's main window. Which CLI subcommand launches the desktop app again?",
+    "expected": "open",
+    "before": "open",
+    "after": "open",
+    "model": "open",
+    "beforeCall": false,
+    "afterCall": false
+  },
+  {
+    "id": "NEW-22",
+    "prompt": "Can I send a local alert across all the projects on this machine from the command line?",
+    "expected": "notify",
+    "before": "notify",
+    "after": "notify",
+    "model": "notify",
+    "beforeCall": false,
+    "afterCall": false
+  },
+  {
+    "id": "NEW-23",
+    "prompt": "I edited all three input files. How can I have Yoomi read them for errors without setting up a new job?",
+    "expected": "check",
+    "before": "check",
+    "after": "check",
+    "model": "check",
+    "beforeCall": false,
+    "afterCall": false
+  },
+  {
+    "id": "NEW-24",
+    "prompt": "Training is under way but I need the GPU back earlier. How do I shorten the job's time budget?",
+    "expected": "limit",
+    "before": "limit",
+    "after": "limit",
+    "model": "limit",
+    "beforeCall": false,
+    "afterCall": false
+  },
+  {
+    "id": "FRESH-02",
+    "prompt": "My backup script just finished. How can it send a completion notice to every local Yoomi project?",
+    "expected": "notify",
+    "before": "notify",
+    "after": "notify",
+    "model": "notify",
+    "beforeCall": false,
+    "afterCall": false
+  },
+  {
+    "id": "FRESH-04",
+    "prompt": "I just finished configuring a training job. How do I start it and keep the terminal attached to its output?",
+    "expected": "run",
+    "before": "run",
+    "after": "run",
+    "model": "run",
+    "beforeCall": false,
+    "afterCall": false
+  },
+  {
+    "id": "FRESH-05",
+    "prompt": "I gave a job 30 minutes by mistake. Can I raise the cutoff to two hours without restarting training?",
+    "expected": "limit",
+    "before": "limit",
+    "after": "limit",
+    "model": "limit",
+    "beforeCall": false,
+    "afterCall": false
+  },
+  {
+    "id": "FRESH-07",
+    "prompt": "My model has a 4K context window. How do I get a token count for each question in my file?",
+    "expected": "tokens",
+    "before": "tokens",
+    "after": "tokens",
+    "model": "tokens",
+    "beforeCall": false,
+    "afterCall": false
+  },
+  {
+    "id": "FRESH-09",
+    "prompt": "I suspect a formatting problem in one of my three data files. Can I test all three without creating a training job?",
+    "expected": "check",
+    "before": "check",
+    "after": "check",
+    "model": "check",
+    "beforeCall": false,
+    "afterCall": false
+  },
+  {
+    "id": "FRESH-11",
+    "prompt": "I'm writing a shortcut for the graphical interface. What subcommand should go after yoomi to display its window?",
+    "expected": "open",
+    "before": "open",
+    "after": "open",
+    "model": "open",
+    "beforeCall": false,
+    "afterCall": false
+  },
+  {
+    "id": "FRESH-12",
+    "prompt": "The loss is exploding. How can I abort this training job right now?",
+    "expected": "stop",
+    "before": "stop",
+    "after": "stop",
+    "model": "stop",
+    "beforeCall": false,
+    "afterCall": false
+  },
+  {
+    "id": "FRESH-13",
+    "prompt": "I rewrote a batch of prompts to save context space. Which command measures their token lengths?",
+    "expected": "tokens",
+    "before": "tokens",
+    "after": "tokens",
+    "model": "tokens",
+    "beforeCall": false,
+    "afterCall": false
+  },
+  {
+    "id": "FRESH-14",
+    "prompt": "My teammate prepared a job folder for me. How can I begin training from it and follow along as it goes?",
+    "expected": "run",
+    "before": "run",
+    "after": "run",
+    "model": "run",
+    "beforeCall": false,
+    "afterCall": false
+  },
+  {
+    "id": "FRESH-15",
+    "prompt": "I want to post a maintenance warning across projects on this computer. Does Yoomi have a command for that?",
+    "expected": "notify",
+    "before": "notify",
+    "after": "notify",
+    "model": "notify",
+    "beforeCall": false,
+    "afterCall": false
+  },
+  {
+    "id": "FRESH-16",
+    "prompt": "I accidentally launched the same training twice. How do I terminate the extra run?",
+    "expected": "stop",
+    "before": "stop",
+    "after": "stop",
+    "model": "stop",
+    "beforeCall": false,
+    "afterCall": false
+  },
+  {
+    "id": "FRESH-19",
+    "prompt": "How can I start the Yoomi desktop interface from a shell script using an explicit subcommand?",
+    "expected": "open",
+    "before": "open",
+    "after": "open",
+    "model": "open",
+    "beforeCall": false,
+    "afterCall": false
+  },
+  {
+    "id": "FRESH-22",
+    "prompt": "My GPU reservation was cut short. How do I adjust the maximum duration of the current training run?",
+    "expected": "limit",
+    "before": "limit",
+    "after": "limit",
+    "model": "limit",
+    "beforeCall": false,
+    "afterCall": false
+  }
+]

@@ -22,3 +22,33 @@ Start from **Test GPU hypothesis** in [Live monitor](remote-gpu.md#diagnose-a-sl
 Yoomi considers up to five distinct verified pairs among the forty most recent project records. The workload, endpoint definitions, serving notes, monitored GPU fingerprint, hypothesis, base concurrency, request settings, objective and limits must match. The other tested loads may differ. Deleted or inconsistent source evidence is skipped. Even matching profiles cannot detect a silent change in weights behind a URL.
 
 If a midpoint has already been covered by a matched repeat with a decisive verdict, Yoomi links to that evidence instead of proposing the same midpoint again. A percentage compares the selected load with the lowest load in the repeat. Positive favors the selected load. An unchanged concurrency or zero baseline has no percentage. A timing difference between repeated arms at the same load cannot establish a speedup.
+
+## Agent regression
+
+A failed case can catch a future regression long after the first fix. Yoomi rebuilds a retest order from the regression cases already saved in a project. Use `api.regression_memory(project, baseline, history)` with a baseline version and an explicit list of later versions, oldest first. Pass `[]` for a first investigation. Keep reserved test versions out of the list.
+
+If a case fails in any selected version, it enters `priority` once. The latest failures (`unresolved`) come first, followed by earlier failures that now pass (`repaired`). Within each group the baseline order is stable. The full `inputs` list ends with every other control. A repaired case moves back to the front if it fails again. Each entry in `versions` records the version name, failed IDs and correct count, starting with the baseline.
+
+Use `nextAction` to decide whether to repair the remaining failures or verify the clean result on fresh cases. A clean result by itself never authorizes a release. Use [the regression checks](regression.md) to review a change against a known good version.
+
+### Retest a candidate
+
+For a project with saved versions `v1` and `v2`, supply a local `run_case(prompt)` that returns a dictionary containing `response` and any required checks. This example runs the candidate only when the latest version still has a failure.
+
+```python
+from yoomi import api
+
+
+def retest(project, run_case):
+    plan = api.regression_memory(project, "v1", ["v2"])
+    if plan["nextAction"] == "verify":
+        return plan
+    replies = [
+        dict(run_case(row["prompt"]), id=row["id"])
+        for row in plan["inputs"]
+    ]
+    api.score_traces(project, "v1", "v3", plan["stamp"], replies)
+    return api.regression_memory(project, "v1", ["v2", "v3"])
+```
+
+The plan reads one local snapshot. It only returns IDs and prompts for model input. Treat the prompts as private project data. The stamp identifies the original baseline suite, so changing or removing a baseline case invalidates a pending submission. Rebuild the plan after a history edit. A recorded version must cover the same IDs, prompts and references as the baseline. Unverified or simulated results, stale workflows and incompatible external checks cannot drive this ordering. Evaluate multi-attempt workflows with `workflow_stability` before selecting a separate single-execution suite.

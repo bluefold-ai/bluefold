@@ -351,7 +351,7 @@ __all__ = [
     "automatic_diagnosis", "diagnosis_groups", "diagnosis_preview", "diagnose_traces", "prompt_preview", "run_prompt_trial",
     "draft_preview", "draft_prompt", "experiment_preview", "run_experiment", "prompt_experiments", "experiment_result",
     "discover_sessions", "preview_session", "import_sessions", "link_trace",
-    "preview_trace", "import_trace", "poll_trace", "save_trace_snapshot", "traces", "monitor_insights", "trace", "example_traces", "remove_trace", "label_trace", "trace_message", "review_trace", "compare_traces", "regression_suite", "score_traces", "trace_training_data",
+    "preview_trace", "import_trace", "poll_trace", "save_trace_snapshot", "traces", "monitor_insights", "trace", "example_traces", "remove_trace", "label_trace", "trace_message", "review_trace", "compare_traces", "regression_suite", "regression_memory", "score_traces", "trace_training_data",
     *engine.__all__, "add_computer", "agent_choices", "agent_questions", "agents", "begin", "carry_on", "computers", "endpoint", "find_file", "forget_computer", "forget_project", "improve", "improvements", "keep_log", "look_at_computer", "make_project", "merge", "merged", "message_to_agent",
     "open_project", "pack", "platform", "local_training_active", "projects", "read_log", "sample", "sent_to_agent", "split", "test_agent", "unpack", "verdict", "verdicts", "write_log",
 ]  # fmt: skip
@@ -1082,6 +1082,14 @@ def case_contrast(project, id, revision):
 @call
 def regression_suite(project, version):
     return _traces.suite(project, version)
+
+
+@call
+def regression_memory(project, baseline, history):
+    """Retest current and historical failures first, keeping every passing control."""
+    from .regression_memory import memory
+
+    return memory(project, baseline, history)
 
 
 @call

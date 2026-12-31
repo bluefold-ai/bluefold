@@ -1,0 +1,386 @@
+[
+  [
+    "I want our local benchmark to talk to my trained checkpoint through its existing OpenAI client. What needs to be running on my end?",
+    "serve"
+  ],
+  [
+    "We settled on a different backend for training. How can I remove the old trainer from this machine?",
+    "tools"
+  ],
+  [
+    "We've got a folder of MLflow records from our previous training setup. How can I see the learning history in Yoomi?",
+    "log"
+  ],
+  [
+    "We pay for input by the token. How do I get the counts for my questions so I can estimate the bill?",
+    "tokens"
+  ],
+  [
+    "Can I use a specific subcommand to launch the app window from my editor's command palette?",
+    "open"
+  ],
+  [
+    "Our last agent update fixed search but broke a few booking scenarios. How can we have the build pipeline catch that kind of backslide between versions?",
+    "regression"
+  ],
+  [
+    "The scoring program and my finished fine-tune are on the same machine. How do I give the program an OpenAI-style URL to send questions to?",
+    "serve"
+  ],
+  [
+    "Can Yoomi save an experiment's learning history as a TensorBoard event file and show me how to load it in another visualization tool?",
+    "curves"
+  ],
+  [
+    "At the demo I'll be taking questions from the audience. How can I type each one directly to the pretrained model and keep it warm between turns?",
+    "ask"
+  ],
+  [
+    "I want a single step that starts training from the folder I prepared and keeps me up to date while it works. What should I type?",
+    "run"
+  ],
+  [
+    "My training job just started producing NaNs. How can I shut it down now?",
+    "stop"
+  ],
+  [
+    "I'm ready to turn the inputs into an experiment folder, but the GPU is booked until Monday. What's the setup step?",
+    "new"
+  ],
+  [
+    "I need to know how many pieces each question turns into after tokenization. Is there a way to get those numbers before inference?",
+    "tokens"
+  ],
+  [
+    "How do I let a grading script on this computer use my finished job as a localhost endpoint?",
+    "serve"
+  ],
+  [
+    "Can I put the models I've trained here behind a local API for an evaluation suite that speaks the OpenAI protocol?",
+    "serve"
+  ],
+  [
+    "Our benchmark produced a report before the fine-tune and another afterward. Can Yoomi work out which is stronger from the two reports?",
+    "compare"
+  ],
+  [
+    "Our lab already keeps the pretrained weights on a mounted disk. How do I tell Yoomi about that directory?",
+    "models"
+  ],
+  [
+    "How can we put a safeguard in CI against losing working behavior when we revise our coding agent?",
+    "regression"
+  ],
+  [
+    "I've got the software installed but no data yet. Can I use the built-in exercise to see a training job in action?",
+    "sample"
+  ],
+  [
+    "My prompt hasn't come back yet. Can I see whether Yoomi is still working on a response?",
+    "tasks"
+  ],
+  [
+    "I'd like to retire the separate LoRA file. How do I make a full copy of the model with my tuning already applied?",
+    "merge"
+  ],
+  [
+    "I accidentally closed the tab that was showing loss updates. How can I follow the rest of the fine-tune while it's still going?",
+    "watch"
+  ],
+  [
+    "I need the TensorBoard version of the metrics for a job I trained here. Where do I generate it?",
+    "curves"
+  ],
+  [
+    "Before I take the external disk over to our offline GPU box, how can I prepare a directory on it with everything needed for setup?",
+    "pack"
+  ],
+  [
+    "Can I see the next few steps of an in-progress training job as they happen?",
+    "watch"
+  ],
+  [
+    "The annotators gave me one Argilla export. What's the easiest way to divide those examples among training, practice and the final exam?",
+    "split"
+  ],
+  [
+    "Can I prepare a training directory for my coworker to start on the night shift? All three datasets are ready.",
+    "new"
+  ],
+  [
+    "Can Yoomi make the three datasets I need for a fine-tune from a single Label Studio download?",
+    "split"
+  ],
+  [
+    "Can I put a reminder to save work in every Yoomi project on this desktop at the same time?",
+    "notify"
+  ],
+  [
+    "I need a working set of inputs to include in a classroom walkthrough. How do I get Yoomi to write out its own examples?",
+    "sample"
+  ],
+  [
+    "Could I try a translation on the stock model before I bother setting up a dataset?",
+    "ask"
+  ],
+  [
+    "What's the CLI verb for starting the graphical client from a terminal session?",
+    "open"
+  ],
+  [
+    "Is there a way to see which starting checkpoints I can choose from on this laptop while I'm on the plane?",
+    "models"
+  ],
+  [
+    "The lab PC needs an update. Can I push a heads-up to all its local projects in one go?",
+    "notify"
+  ],
+  [
+    "My script finishes in the shell and I'd like it to bring up Yoomi's main screen afterward. Which subcommand does that?",
+    "open"
+  ],
+  [
+    "Our team used Trackio before switching to Yoomi. What's the way to read those old training measurements?",
+    "log"
+  ],
+  [
+    "I called off an automatic improvement session too soon. Can I have Yoomi finish what it was doing?",
+    "carry-on"
+  ],
+  [
+    "The first few batches look promising. I'd like to let this fine-tune go for three hours instead of one. What do I type?",
+    "limit"
+  ],
+  [
+    "The evaluation team just signed off on the blind questions. Can I attach them to an experiment I already created and save them for later?",
+    "set-test"
+  ],
+  [
+    "Can I get a quick reply from yesterday's finished checkpoint to a prompt I just made up?",
+    "ask"
+  ],
+  [
+    "Our lab closes at six. How do I move the cutoff for today's training session up by half an hour?",
+    "limit"
+  ],
+  [
+    "Our lab machine's network is busy. How do I see which downloads are in progress in Yoomi?",
+    "tasks"
+  ],
+  [
+    "My collaborator wants to graph the training steps from this project in a separate viewer. Can I write them out as TensorBoard events?",
+    "curves"
+  ],
+  [
+    "I want to see what Yoomi's practice and exam files should look like. Can it give me the full set of demo files?",
+    "sample"
+  ],
+  [
+    "Can I revise the wall clock budget for an experiment I've already set up?",
+    "limit"
+  ],
+  [
+    "A collaborator sent me their trainer_state.json. I'd like to look at how loss changed over the course of their fine-tune.",
+    "log"
+  ],
+  [
+    "I'd like a dry read of the three datasets before I spend time configuring the trainer. What do I type?",
+    "check"
+  ],
+  [
+    "Where do I see the menu of training packages that Yoomi can manage for me?",
+    "tools"
+  ],
+  [
+    "I've been changing our export script. How can I try loading all three outputs without cluttering the project with throwaway jobs?",
+    "check"
+  ],
+  [
+    "I'll have to set up Yoomi from a thumb drive at a secure facility. How do I build the folder with the software and weights here at home?",
+    "pack"
+  ],
+  [
+    "What's the way to alert every project in Yoomi on this machine that the shared drive is about to disconnect?",
+    "notify"
+  ],
+  [
+    "I'm setting up a desktop icon. Which named subcommand should it call to bring up the Yoomi window?",
+    "open"
+  ],
+  [
+    "Can I use Yoomi to inspect the training steps that another framework saved as TensorBoard events?",
+    "log"
+  ],
+  [
+    "I keep all the loss plots for my paper in TensorBoard. How can I get my Yoomi job's measurements in there too?",
+    "curves"
+  ],
+  [
+    "I'm trying to leave enough context for a long reply. How can I measure how much of the window each question will take up?",
+    "tokens"
+  ],
+  [
+    "Our conversations are in one Alpaca file. How do I turn it into separate learning, practice and held-out portions?",
+    "split"
+  ],
+  [
+    "I want to pull down the base weights now so they're ready when my compute slot starts. What do I type?",
+    "models"
+  ],
+  [
+    "Can Yoomi turn the adapter I just trained and its parent checkpoint into a single loadable model?",
+    "merge"
+  ],
+  [
+    "I'm done setting up the experiment. How do I start the fine-tune now and see the loss updates as they come in?",
+    "run"
+  ],
+  [
+    "I'd like my script to tell me when the queue clears, whichever project I happen to be in on this computer. How can it send that message?",
+    "notify"
+  ],
+  [
+    "Will the app accept the three files our labeling team just sent over? I'd like to find out before setting up an experiment.",
+    "check"
+  ],
+  [
+    "We hit our compute budget in the middle of an automated tuning campaign. Now that we have more credits, how do I get the remaining trials going again?",
+    "carry-on"
+  ],
+  [
+    "The trainer is already busy on the lab machine. How do I follow its progress from my own shell?",
+    "watch"
+  ],
+  [
+    "I left the app fetching weights and setting up a trainer. Where do I look to see what's still happening?",
+    "tasks"
+  ],
+  [
+    "Can I terminate a training job that's still going even though we've decided to scrap it?",
+    "stop"
+  ],
+  [
+    "I'd like to clean out a couple of unused training frameworks. Which part of the CLI handles uninstalling them?",
+    "tools"
+  ],
+  [
+    "I'd like to settle whether the smaller checkpoint beat the larger one. Both have already been graded on the same benchmark. What can I use on the two result files?",
+    "compare"
+  ],
+  [
+    "Is there a way to try a first fine-tune on the examples that come with the app?",
+    "sample"
+  ],
+  [
+    "I have everything picked out for the fine-tune. What creates the job on disk so I can review it before training?",
+    "new"
+  ],
+  [
+    "How do I put the scores from two saved model evaluations side by side to see which won?",
+    "compare"
+  ],
+  [
+    "The deadline I put on this job was for a much faster card. Can I give it more training time now that it's underway?",
+    "limit"
+  ],
+  [
+    "I've been waiting for a training backend to install. Where can I see if the installer is still at work?",
+    "tasks"
+  ],
+  [
+    "These prompts mix prose and source code. Can I find their lengths as the model's tokenizer sees them?",
+    "tokens"
+  ],
+  [
+    "I'm following a tutorial that assumes a particular trainer is installed. How can I have Yoomi install it?",
+    "tools"
+  ],
+  [
+    "Can I gather the app, training utilities and pretrained checkpoints in one place for a trip to a site with no network?",
+    "pack"
+  ],
+  [
+    "Can I automatically flag tasks the old agent could handle that the replacement now gets wrong?",
+    "regression"
+  ],
+  [
+    "My laptop went to sleep between rounds of picking settings and training candidates. What's the way to resume that interrupted optimization cycle?",
+    "carry-on"
+  ],
+  [
+    "I want to test my branch against the previous agent locally. Which command tells me if any cases went from green to red?",
+    "regression"
+  ],
+  [
+    "Did the change help? I've got the old and revised benchmark results and no GPU time left. Can Yoomi tell which scored higher?",
+    "compare"
+  ],
+  [
+    "We found some training examples in the final exam. How do I replace the exam on the existing job while it's still sealed?",
+    "set-test"
+  ],
+  [
+    "I have a folder of untouched pretrained weights from a manual download. Where can I register it for future fine-tunes?",
+    "models"
+  ],
+  [
+    "My training directory is sitting idle. Which command gets it going and lets me follow along in the same shell?",
+    "run"
+  ],
+  [
+    "Setup finished last night. I'm ready to launch the job and see how the first epoch goes.",
+    "run"
+  ],
+  [
+    "I've got a customer complaint that came in after training ended. How can I see what my fine-tune would say to it right here in the terminal?",
+    "ask"
+  ],
+  [
+    "I launched a fine-tune on the card someone else booked. How do I get it off there immediately?",
+    "stop"
+  ],
+  [
+    "Can I catch bad records in the training, practice and exam files while we're still at the data prep stage?",
+    "check"
+  ],
+  [
+    "I forgot to filter out duplicate records and the trainer is already on the first batch. How can I abort it?",
+    "stop"
+  ],
+  [
+    "I've decided on a trainer, a tuning method and a pretrained checkpoint. How do I put those choices and my three files into a job I can launch later?",
+    "new"
+  ],
+  [
+    "How do I get back to the same agent-led search for a better score after a crash?",
+    "carry-on"
+  ],
+  [
+    "I assigned the English test file to the French job. Where can I swap it out before anyone sees the questions?",
+    "set-test"
+  ],
+  [
+    "My vLLM setup expects a standalone checkpoint. What should I do with the finished job to produce one?",
+    "merge"
+  ],
+  [
+    "Training started before my shift. I'd like to keep an eye on the live output from here. What do I type?",
+    "watch"
+  ],
+  [
+    "I got all the labeled tickets in one CSV. How do I set aside two batches for practice and testing and keep the rest for training?",
+    "split"
+  ],
+  [
+    "What's the first step on the internet-connected side for taking a full Yoomi installation to an isolated lab?",
+    "pack"
+  ],
+  [
+    "The person taking over deployment only wants one set of weights for Ollama. How can I include the changes from my completed fine-tune in that set?",
+    "merge"
+  ],
+  [
+    "We updated the held-out questions after preparing the training directory. How can I point that job at the revised file before the exam is unlocked?",
+    "set-test"
+  ]
+]

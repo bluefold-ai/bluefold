@@ -1,0 +1,352 @@
+{
+  "model": "mlx-community/Qwen2.5-0.5B-Instruct-4bit",
+  "revision": "a5339a4131f135d0fdc6a5c8b5bbed2753bbe0f3",
+  "weights_sha256": "ddffab9cbc7bf6dde941c6724841eeca8981fcfa81ca20ff8efff1396326d153",
+  "utc": "2026-12-30T23:19:33+00:00",
+  "chip": "Apple M4 Pro",
+  "device": "Metal GPU",
+  "macos": "15.5",
+  "python": "3.12.12",
+  "packages": {
+    "mlx": "0.33.0",
+    "mlx-lm": "0.32.2",
+    "transformers": "5.27.1",
+    "tokenizers": "0.23.3",
+    "huggingface-hub": "2.8.0"
+  },
+  "batch_size": 1,
+  "greedy": true,
+  "max_new_tokens": 8,
+  "warmup_pairs": 4,
+  "rounds": 3,
+  "cases": 12,
+  "prefix_tokens": 834,
+  "prefix_build_ms": 101.593,
+  "rows": [
+    {
+      "id": "CLI-01",
+      "prompt": "How do I count the tokens in my questions?",
+      "suffix_tokens": 18,
+      "full_ms": [
+        105.359,
+        106.46,
+        104.959
+      ],
+      "reuse_ms": [
+        11.642,
+        12.233,
+        11.338
+      ],
+      "full_ids": [
+        30566,
+        151645
+      ],
+      "full_answer": "tokens",
+      "full_capped": false,
+      "reuse_ids": [
+        30566,
+        151645
+      ],
+      "reuse_answer": "tokens",
+      "reuse_capped": false
+    },
+    {
+      "id": "CLI-02",
+      "prompt": "Which command changes a running job's time limit?",
+      "suffix_tokens": 18,
+      "full_ms": [
+        105.643,
+        105.63,
+        105.255
+      ],
+      "reuse_ms": [
+        11.874,
+        12.142,
+        11.177
+      ],
+      "reuse_ids": [
+        9506,
+        151645
+      ],
+      "reuse_answer": "limit",
+      "reuse_capped": false,
+      "full_ids": [
+        9506,
+        151645
+      ],
+      "full_answer": "limit",
+      "full_capped": false
+    },
+    {
+      "id": "CLI-03",
+      "prompt": "How can I split one dataset into training, practice and test files?",
+      "suffix_tokens": 22,
+      "full_ms": [
+        105.068,
+        105.707,
+        105.406
+      ],
+      "reuse_ms": [
+        12.048,
+        12.091,
+        12.279
+      ],
+      "full_ids": [
+        6960,
+        151645
+      ],
+      "full_answer": "split",
+      "full_capped": false,
+      "reuse_ids": [
+        6960,
+        151645
+      ],
+      "reuse_answer": "split",
+      "reuse_capped": false
+    },
+    {
+      "id": "CLI-04",
+      "prompt": "How do I stop a training run?",
+      "suffix_tokens": 16,
+      "full_ms": [
+        105.046,
+        105.565,
+        105.523
+      ],
+      "reuse_ms": [
+        10.331,
+        10.363,
+        10.546
+      ],
+      "reuse_ids": [
+        9495,
+        151645
+      ],
+      "reuse_answer": "stop",
+      "reuse_capped": false,
+      "full_ids": [
+        9495,
+        151645
+      ],
+      "full_answer": "stop",
+      "full_capped": false
+    },
+    {
+      "id": "CLI-05",
+      "prompt": "How can I compare two agent versions for regressions in CI?",
+      "suffix_tokens": 21,
+      "full_ms": [
+        105.269,
+        105.282,
+        105.392
+      ],
+      "reuse_ms": [
+        12.154,
+        11.863,
+        13.676
+      ],
+      "full_ids": [
+        54705,
+        151645
+      ],
+      "full_answer": "comparison",
+      "full_capped": false,
+      "reuse_ids": [
+        54705,
+        151645
+      ],
+      "reuse_answer": "comparison",
+      "reuse_capped": false
+    },
+    {
+      "id": "CLI-06",
+      "prompt": "Which command starts training and follows its progress?",
+      "suffix_tokens": 17,
+      "full_ms": [
+        105.343,
+        105.315,
+        105.623
+      ],
+      "reuse_ms": [
+        10.372,
+        10.706,
+        10.668
+      ],
+      "reuse_ids": [
+        6108,
+        151645
+      ],
+      "reuse_answer": "run",
+      "reuse_capped": false,
+      "full_ids": [
+        6108,
+        151645
+      ],
+      "full_answer": "run",
+      "full_capped": false
+    },
+    {
+      "id": "CLI-07",
+      "prompt": "How do I list the base models on this computer?",
+      "suffix_tokens": 19,
+      "full_ms": [
+        105.138,
+        106.98,
+        105.212
+      ],
+      "reuse_ms": [
+        11.724,
+        11.757,
+        11.568
+      ],
+      "full_ids": [
+        6507,
+        151645
+      ],
+      "full_answer": "models",
+      "full_capped": false,
+      "reuse_ids": [
+        6507,
+        151645
+      ],
+      "reuse_answer": "models",
+      "reuse_capped": false
+    },
+    {
+      "id": "CLI-08",
+      "prompt": "How can I export run metrics to TensorBoard?",
+      "suffix_tokens": 18,
+      "full_ms": [
+        105.295,
+        105.519,
+        105.011
+      ],
+      "reuse_ms": [
+        11.494,
+        12.578,
+        11.259
+      ],
+      "reuse_ids": [
+        839,
+        151645
+      ],
+      "reuse_answer": "log",
+      "reuse_capped": false,
+      "full_ids": [
+        839,
+        151645
+      ],
+      "full_answer": "log",
+      "full_capped": false
+    },
+    {
+      "id": "CLI-09",
+      "prompt": "Which command sends a local notification to all my projects?",
+      "suffix_tokens": 19,
+      "full_ms": [
+        105.115,
+        105.56,
+        104.866
+      ],
+      "reuse_ms": [
+        11.665,
+        11.993,
+        11.311
+      ],
+      "full_ids": [
+        21948,
+        151645
+      ],
+      "full_answer": "notify",
+      "full_capped": false,
+      "reuse_ids": [
+        21948,
+        151645
+      ],
+      "reuse_answer": "notify",
+      "reuse_capped": false
+    },
+    {
+      "id": "CLI-10",
+      "prompt": "How do I check three data files without creating a run?",
+      "suffix_tokens": 20,
+      "full_ms": [
+        108.257,
+        105.488,
+        105.108
+      ],
+      "reuse_ms": [
+        11.871,
+        13.922,
+        11.54
+      ],
+      "reuse_ids": [
+        2028,
+        151645
+      ],
+      "reuse_answer": "check",
+      "reuse_capped": false,
+      "full_ids": [
+        2028,
+        151645
+      ],
+      "full_answer": "check",
+      "full_capped": false
+    },
+    {
+      "id": "CLI-11",
+      "prompt": "Which command makes a single model for Ollama or vLLM from a finished run?",
+      "suffix_tokens": 27,
+      "full_ms": [
+        111.037,
+        126.469,
+        106.654
+      ],
+      "reuse_ms": [
+        12.643,
+        12.033,
+        12.429
+      ],
+      "full_ids": [
+        931,
+        151645
+      ],
+      "full_answer": "new",
+      "full_capped": false,
+      "reuse_ids": [
+        931,
+        151645
+      ],
+      "reuse_answer": "new",
+      "reuse_capped": false
+    },
+    {
+      "id": "CLI-12",
+      "prompt": "How do I open the desktop window?",
+      "suffix_tokens": 16,
+      "full_ms": [
+        105.836,
+        113.521,
+        105.277
+      ],
+      "reuse_ms": [
+        10.78,
+        14.055,
+        10.08
+      ],
+      "reuse_ids": [
+        2508,
+        151645
+      ],
+      "reuse_answer": "open",
+      "reuse_capped": false,
+      "full_ids": [
+        2508,
+        151645
+      ],
+      "full_answer": "open",
+      "full_capped": false
+    }
+  ],
+  "messages_sha256": "a90fd72420c6a8a30cb30848cd4ed94133e02961c0d06b2c6102711681cac67a"
+}

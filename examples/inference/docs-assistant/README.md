@@ -18,6 +18,24 @@ Reusing the prefix reduced median first-token latency by **88.6%** on this workl
 | CLI-08 | Export metrics to TensorBoard | `curves` | `log` |
 | CLI-11 | Combine a finished run into a single model | `merge` | `new` |
 
+## Did we fix the three mistakes?
+
+[Follow the next experiment](followup.md). A revised command reference and a retrieved help entry fixed all three. On the first unseen set, one answer changed with the cache, so we rejected that prompt. After another revision, the assistant improved from **13/24 to 24/24** on a fresh set with identical outputs in both modes. Retrieval alone also got 24/24. The revised warm path took an extra 5.15 ms per first token on that set.
+
+## When can the assistant skip a model call?
+
+[Compare Codex alone and Codex with Yoomi history](comparison/). Both chose a rule that passed all 60 earlier questions. On 36 new requests it used six model calls, lost two correct answers and failed the release check. Replay the study locally and inspect all 96 regression cases.
+
+## Can Yoomi repair the remaining 12 mistakes?
+
+[Yoomi tried 13 vocabulary changes and combinations](autopilot/) and fixed all 12 while preserving the other 84 answers. On 48 new questions, the selected version improved from 26 to 31 correct. Two previously correct requests now returned `log`, so the release check blocked it.
+
+[Continue from those 17 remaining errors](continuation/). Yoomi recovered all 17 while keeping the earlier passes. On 72 independent questions it improved from 43 to 46 correct with no regressions. The 26 remaining failures kept the release check closed.
+
+## Can a learned classifier handle the next 26?
+
+[Compare the prompt, two LoRA runs and learned classifiers](model-study/). The selected pair recovered 21 of 26 in six-fold development testing. On 96 fresh requests it improved from 61 to 84 correct, with one regression. The previous route remains available and the candidate is opt-in.
+
 ## Verify the recording on a CPU
 
 From the repository root, use a virtual environment with Yoomi installed (`python -m pip install .`). The following command recomputes medians and token agreement from [the recording](results.json), then reruns `yoomi regression` on the decoded replies. It exits successfully when the recorded figures and gate result reproduce, even when that gate rejects the candidate.
@@ -44,4 +62,4 @@ python3.12 -m venv .venv-docs
 3. After four warm-up pairs, the script times the cache build once. It runs all 12 questions three times per mode, alternating which mode goes first and reversing the order on each round. Each median pools 36 observations. Repeated outputs must agree within each mode.
 4. Yoomi matches case IDs, questions and references across the two sets of generated replies. It checks exact answers after trimming outer whitespace and rejects truncated responses. The report leaves end-to-end duration blank because the benchmark only measures first-token latency.
 
-The timing excludes tokenization, model load, prefix setup, subsequent tokens, networking and queueing. A cold request still needs the shared prefix processed. These measurements apply to this exact prompt, model and machine. Throughput under load and accuracy on new questions remain open.
+The timing excludes tokenization, model load, prefix setup, subsequent tokens, networking and queueing. A cold request still needs the shared prefix processed. These measurements apply to this exact prompt, model and machine. Throughput under load remains unmeasured.

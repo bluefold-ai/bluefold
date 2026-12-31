@@ -1,0 +1,356 @@
+{
+  "model": "mlx-community/Qwen2.5-0.5B-Instruct-4bit",
+  "revision": "a5339a4131f135d0fdc6a5c8b5bbed2753bbe0f3",
+  "weights_sha256": "ddffab9cbc7bf6dde941c6724841eeca8981fcfa81ca20ff8efff1396326d153",
+  "utc": "2026-12-30T23:29:20+00:00",
+  "chip": "Apple M4 Pro",
+  "device": "Metal GPU",
+  "macos": "15.5",
+  "python": "3.12.12",
+  "packages": {
+    "mlx": "0.33.0",
+    "mlx-lm": "0.32.2",
+    "transformers": "5.27.1",
+    "tokenizers": "0.23.3",
+    "huggingface-hub": "2.8.0"
+  },
+  "batch_size": 1,
+  "greedy": true,
+  "max_new_tokens": 8,
+  "warmup_pairs": 4,
+  "rounds": 3,
+  "cases": 12,
+  "prefix_tokens": 663,
+  "prefix_build_ms": 79.378,
+  "rows": [
+    {
+      "id": "CLI-01",
+      "prompt": "CLI help:\ntokens: Count the tokens in the input questions, estimate prompt length or measure token usage.\nQ: How do I count the tokens in my questions?\nSubcommand:",
+      "suffix_tokens": 44,
+      "full_ms": [
+        92.782,
+        90.424,
+        95.16
+      ],
+      "reuse_ms": [
+        15.161,
+        14.776,
+        14.706
+      ],
+      "full_ids": [
+        30566,
+        151645
+      ],
+      "full_answer": "tokens",
+      "full_capped": false,
+      "reuse_ids": [
+        30566,
+        151645
+      ],
+      "reuse_answer": "tokens",
+      "reuse_capped": false
+    },
+    {
+      "id": "CLI-02",
+      "prompt": "CLI help:\nlimit: Change the time limit or budget of an active training job. Extend or shorten the deadline, adjust the timeout, allow more minutes or hours.\nQ: Which command changes a running job's time limit?\nSubcommand:",
+      "suffix_tokens": 56,
+      "full_ms": [
+        91.306,
+        96.77,
+        91.005
+      ],
+      "reuse_ms": [
+        14.802,
+        15.184,
+        15.206
+      ],
+      "reuse_ids": [
+        9506,
+        151645
+      ],
+      "reuse_answer": "limit",
+      "reuse_capped": false,
+      "full_ids": [
+        9506,
+        151645
+      ],
+      "full_answer": "limit",
+      "full_capped": false
+    },
+    {
+      "id": "CLI-03",
+      "prompt": "CLI help:\nsplit: Divide one dataset into training, practice and test files. Partition examples into three subsets for train, validation and evaluation.\nQ: How can I split one dataset into training, practice and test files?\nSubcommand:",
+      "suffix_tokens": 55,
+      "full_ms": [
+        90.951,
+        91.184,
+        92.984
+      ],
+      "reuse_ms": [
+        15.568,
+        14.779,
+        16.076
+      ],
+      "full_ids": [
+        6960,
+        151645
+      ],
+      "full_answer": "split",
+      "full_capped": false,
+      "reuse_ids": [
+        6960,
+        151645
+      ],
+      "reuse_answer": "split",
+      "reuse_capped": false
+    },
+    {
+      "id": "CLI-04",
+      "prompt": "CLI help:\nstop: Stop training early, cancel, abort, halt, kill or terminate a running job.\nQ: How do I stop a training run?\nSubcommand:",
+      "suffix_tokens": 43,
+      "full_ms": [
+        92.378,
+        92.829,
+        92.595
+      ],
+      "reuse_ms": [
+        14.592,
+        15.268,
+        16.388
+      ],
+      "reuse_ids": [
+        9495,
+        151645
+      ],
+      "reuse_answer": "stop",
+      "reuse_capped": false,
+      "full_ids": [
+        9495,
+        151645
+      ],
+      "full_answer": "stop",
+      "full_capped": false
+    },
+    {
+      "id": "CLI-05",
+      "prompt": "CLI help:\nregression: Compare two agent versions in CI or locally. Catch failures or regressions in a candidate against a baseline, block a pull request if passing cases break.\nQ: How can I compare two agent versions for regressions in CI?\nSubcommand:",
+      "suffix_tokens": 62,
+      "full_ms": [
+        109.181,
+        97.085,
+        98.147
+      ],
+      "reuse_ms": [
+        15.075,
+        15.815,
+        15.954
+      ],
+      "full_ids": [
+        1580,
+        11185,
+        151645
+      ],
+      "full_answer": "regression",
+      "full_capped": false,
+      "reuse_ids": [
+        1580,
+        11185,
+        151645
+      ],
+      "reuse_answer": "regression",
+      "reuse_capped": false
+    },
+    {
+      "id": "CLI-06",
+      "prompt": "CLI help:\nrun: Start training and follow its progress live, launch a job and monitor it.\nQ: Which command starts training and follows its progress?\nSubcommand:",
+      "suffix_tokens": 42,
+      "full_ms": [
+        88.517,
+        93.89,
+        91.38
+      ],
+      "reuse_ms": [
+        16.137,
+        17.145,
+        15.861
+      ],
+      "reuse_ids": [
+        6108,
+        151645
+      ],
+      "reuse_answer": "run",
+      "reuse_capped": false,
+      "full_ids": [
+        6108,
+        151645
+      ],
+      "full_answer": "run",
+      "full_capped": false
+    },
+    {
+      "id": "CLI-07",
+      "prompt": "CLI help:\nmodels: List installed local base models, see available weights already downloaded on disk, register a folder or download a model.\nQ: How do I list the base models on this computer?\nSubcommand:",
+      "suffix_tokens": 51,
+      "full_ms": [
+        92.808,
+        97.246,
+        90.469
+      ],
+      "reuse_ms": [
+        14.952,
+        15.592,
+        15.332
+      ],
+      "full_ids": [
+        6507,
+        151645
+      ],
+      "full_answer": "models",
+      "full_capped": false,
+      "reuse_ids": [
+        6507,
+        151645
+      ],
+      "reuse_answer": "models",
+      "reuse_capped": false
+    },
+    {
+      "id": "CLI-08",
+      "prompt": "CLI help:\ncurves: Export training metrics to TensorBoard, write an event file and show how to plot learning curves.\nQ: How can I export run metrics to TensorBoard?\nSubcommand:",
+      "suffix_tokens": 48,
+      "full_ms": [
+        91.675,
+        147.148,
+        92.054
+      ],
+      "reuse_ms": [
+        14.732,
+        22.03,
+        15.447
+      ],
+      "reuse_ids": [
+        2352,
+        2342,
+        151645
+      ],
+      "reuse_answer": "curves",
+      "reuse_capped": false,
+      "full_ids": [
+        2352,
+        2342,
+        151645
+      ],
+      "full_answer": "curves",
+      "full_capped": false
+    },
+    {
+      "id": "CLI-09",
+      "prompt": "CLI help:\nnotify: Send a local notification or broadcast a message to the Yoomi inbox across all projects on this computer.\nQ: Which command sends a local notification to all my projects?\nSubcommand:",
+      "suffix_tokens": 50,
+      "full_ms": [
+        90.678,
+        92.039,
+        90.62
+      ],
+      "reuse_ms": [
+        14.743,
+        16.347,
+        15.187
+      ],
+      "full_ids": [
+        21948,
+        151645
+      ],
+      "full_answer": "notify",
+      "full_capped": false,
+      "reuse_ids": [
+        21948,
+        151645
+      ],
+      "reuse_answer": "notify",
+      "reuse_capped": false
+    },
+    {
+      "id": "CLI-10",
+      "prompt": "CLI help:\ncheck: Validate, read or sanity-check three input data files for errors without creating a job, dry run before training.\nQ: How do I check three data files without creating a run?\nSubcommand:",
+      "suffix_tokens": 52,
+      "full_ms": [
+        90.18,
+        94.629,
+        91.292
+      ],
+      "reuse_ms": [
+        14.701,
+        16.422,
+        18.276
+      ],
+      "reuse_ids": [
+        2028,
+        151645
+      ],
+      "reuse_answer": "check",
+      "reuse_capped": false,
+      "full_ids": [
+        2028,
+        151645
+      ],
+      "full_answer": "check",
+      "full_capped": false
+    },
+    {
+      "id": "CLI-11",
+      "prompt": "CLI help:\nmerge: Merge a finished run into a single standalone model for Ollama or vLLM. Combine, fold or fuse a trained LoRA adapter into base weights for deployment.\nQ: Which command makes a single model for Ollama or vLLM from a finished run?\nSubcommand:",
+      "suffix_tokens": 71,
+      "full_ms": [
+        93.558,
+        95.545,
+        94.364
+      ],
+      "reuse_ms": [
+        19.34,
+        19.006,
+        19.175
+      ],
+      "full_ids": [
+        19052,
+        151645
+      ],
+      "full_answer": "merge",
+      "full_capped": false,
+      "reuse_ids": [
+        19052,
+        151645
+      ],
+      "reuse_answer": "merge",
+      "reuse_capped": false
+    },
+    {
+      "id": "CLI-12",
+      "prompt": "CLI help:\nopen: Open the desktop window, launch the local graphical interface (GUI) in a browser.\nQ: How do I open the desktop window?\nSubcommand:",
+      "suffix_tokens": 43,
+      "full_ms": [
+        90.337,
+        91.094,
+        93.299
+      ],
+      "reuse_ms": [
+        14.898,
+        14.495,
+        14.862
+      ],
+      "reuse_ids": [
+        2508,
+        151645
+      ],
+      "reuse_answer": "open",
+      "reuse_capped": false,
+      "full_ids": [
+        2508,
+        151645
+      ],
+      "full_answer": "open",
+      "full_capped": false
+    }
+  ],
+  "messages_sha256": "4f9801890a9a95730abb237e372f31939b0a420f420ca7a4779815c060d00bb2"
+}

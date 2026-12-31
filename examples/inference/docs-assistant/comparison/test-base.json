@@ -1,0 +1,1006 @@
+{
+  "model": "mlx-community/Qwen2.5-0.5B-Instruct-4bit",
+  "revision": "a5339a4131f135d0fdc6a5c8b5bbed2753bbe0f3",
+  "weights_sha256": "ddffab9cbc7bf6dde941c6724841eeca8981fcfa81ca20ff8efff1396326d153",
+  "utc": "2026-12-30T23:45:28+00:00",
+  "chip": "Apple M4 Pro",
+  "device": "Metal GPU",
+  "macos": "15.5",
+  "python": "3.12.12",
+  "packages": {
+    "mlx": "0.33.0",
+    "mlx-lm": "0.32.2",
+    "transformers": "5.27.1",
+    "tokenizers": "0.23.3",
+    "huggingface-hub": "2.8.0"
+  },
+  "batch_size": 1,
+  "greedy": true,
+  "max_new_tokens": 8,
+  "warmup_pairs": 4,
+  "rounds": 3,
+  "cases": 36,
+  "prefix_tokens": 834,
+  "prefix_build_ms": 102.533,
+  "rows": [
+    {
+      "id": "TEST-01",
+      "prompt": "I have a trainer_state.json from a Hugging Face job. How can I read its loss history here?",
+      "suffix_tokens": 30,
+      "full_ms": [
+        106.716,
+        105.531,
+        106.154
+      ],
+      "reuse_ms": [
+        12.233,
+        11.813,
+        15.167
+      ],
+      "full_ids": [
+        18948,
+        151645
+      ],
+      "full_answer": "compare",
+      "full_capped": false,
+      "reuse_ids": [
+        18948,
+        151645
+      ],
+      "reuse_answer": "compare",
+      "reuse_capped": false
+    },
+    {
+      "id": "TEST-02",
+      "prompt": "We're switching from adapters to a single checkpoint for deployment. How can I bake the fine-tune into the base?",
+      "suffix_tokens": 32,
+      "full_ms": [
+        109.525,
+        109.459,
+        109.407
+      ],
+      "reuse_ms": [
+        12.465,
+        12.723,
+        13.188
+      ],
+      "reuse_ids": [
+        746,
+        16839,
+        151645
+      ],
+      "reuse_answer": "set-test",
+      "reuse_capped": false,
+      "full_ids": [
+        746,
+        16839,
+        151645
+      ],
+      "full_answer": "set-test",
+      "full_capped": false
+    },
+    {
+      "id": "TEST-03",
+      "prompt": "Which subcommand lets me browse the local inventory of pretrained weights?",
+      "suffix_tokens": 21,
+      "full_ms": [
+        112.683,
+        117.277,
+        111.622
+      ],
+      "reuse_ms": [
+        15.349,
+        18.042,
+        20.648
+      ],
+      "full_ids": [
+        2028,
+        151645
+      ],
+      "full_answer": "check",
+      "full_capped": false,
+      "reuse_ids": [
+        2028,
+        151645
+      ],
+      "reuse_answer": "check",
+      "reuse_capped": false
+    },
+    {
+      "id": "TEST-04",
+      "prompt": "The lab's nightly script should flag any previously passing case that our revised agent gets wrong. What should it call?",
+      "suffix_tokens": 31,
+      "full_ms": [
+        105.511,
+        115.656,
+        115.836
+      ],
+      "reuse_ms": [
+        13.035,
+        37.642,
+        17.967
+      ],
+      "reuse_ids": [
+        21948,
+        151645
+      ],
+      "reuse_answer": "notify",
+      "reuse_capped": false,
+      "full_ids": [
+        21948,
+        151645
+      ],
+      "full_answer": "notify",
+      "full_capped": false
+    },
+    {
+      "id": "TEST-05",
+      "prompt": "I have the three files, a base model and a training method picked out. How do I create just the job directory?",
+      "suffix_tokens": 33,
+      "full_ms": [
+        111.349,
+        115.183,
+        115.975
+      ],
+      "reuse_ms": [
+        13.941,
+        32.014,
+        24.29
+      ],
+      "full_ids": [
+        931,
+        151645
+      ],
+      "full_answer": "new",
+      "full_capped": false,
+      "reuse_ids": [
+        931,
+        151645
+      ],
+      "reuse_answer": "new",
+      "reuse_capped": false
+    },
+    {
+      "id": "TEST-06",
+      "prompt": "The trainer is still warming up. Can I cap the whole job at forty minutes instead of ninety?",
+      "suffix_tokens": 28,
+      "full_ms": [
+        105.514,
+        106.134,
+        107.892
+      ],
+      "reuse_ms": [
+        14.761,
+        14.378,
+        12.018
+      ],
+      "reuse_ids": [
+        9506,
+        151645
+      ],
+      "reuse_answer": "limit",
+      "reuse_capped": false,
+      "full_ids": [
+        9506,
+        151645
+      ],
+      "full_answer": "limit",
+      "full_capped": false
+    },
+    {
+      "id": "TEST-07",
+      "prompt": "Where can I get the size of a question in tokenizer units rather than characters?",
+      "suffix_tokens": 24,
+      "full_ms": [
+        106.905,
+        113.144,
+        113.443
+      ],
+      "reuse_ms": [
+        12.12,
+        13.398,
+        12.761
+      ],
+      "full_ids": [
+        30566,
+        151645
+      ],
+      "full_answer": "tokens",
+      "full_capped": false,
+      "reuse_ids": [
+        30566,
+        151645
+      ],
+      "reuse_answer": "tokens",
+      "reuse_capped": false
+    },
+    {
+      "id": "TEST-08",
+      "prompt": "I trained in Yoomi. Which exporter gives my teammate a file they can point TensorBoard at?",
+      "suffix_tokens": 29,
+      "full_ms": [
+        107.16,
+        106.502,
+        107.422
+      ],
+      "reuse_ms": [
+        15.338,
+        26.257,
+        21.567
+      ],
+      "reuse_ids": [
+        839,
+        151645
+      ],
+      "reuse_answer": "log",
+      "reuse_capped": false,
+      "full_ids": [
+        839,
+        151645
+      ],
+      "full_answer": "log",
+      "full_capped": false
+    },
+    {
+      "id": "TEST-09",
+      "prompt": "What can I use to reconnect to the progress display for a job that's been training all morning?",
+      "suffix_tokens": 28,
+      "full_ms": [
+        106.28,
+        107.194,
+        108.315
+      ],
+      "reuse_ms": [
+        12.02,
+        13.512,
+        12.272
+      ],
+      "full_ids": [
+        2508,
+        151645
+      ],
+      "full_answer": "open",
+      "full_capped": false,
+      "reuse_ids": [
+        2508,
+        151645
+      ],
+      "reuse_answer": "open",
+      "reuse_capped": false
+    },
+    {
+      "id": "TEST-10",
+      "prompt": "I'm at a shell prompt on my laptop. Take me back to the app's point-and-click interface.",
+      "suffix_tokens": 30,
+      "full_ms": [
+        106.55,
+        105.701,
+        107.439
+      ],
+      "reuse_ms": [
+        11.808,
+        12.168,
+        12.414
+      ],
+      "reuse_ids": [
+        2508,
+        151645
+      ],
+      "reuse_answer": "open",
+      "reuse_capped": false,
+      "full_ids": [
+        2508,
+        151645
+      ],
+      "full_answer": "open",
+      "full_capped": false
+    },
+    {
+      "id": "TEST-11",
+      "prompt": "My dataset came out of Argilla as one file. How do I get the three separate subsets Yoomi expects for training and evaluation?",
+      "suffix_tokens": 36,
+      "full_ms": [
+        121.474,
+        122.541,
+        121.55
+      ],
+      "reuse_ms": [
+        15.038,
+        15.002,
+        15.56
+      ],
+      "full_ids": [
+        1073,
+        151645
+      ],
+      "full_answer": "ask",
+      "full_capped": false,
+      "reuse_ids": [
+        1073,
+        151645
+      ],
+      "reuse_answer": "ask",
+      "reuse_capped": false
+    },
+    {
+      "id": "TEST-12",
+      "prompt": "I need to get rid of a training backend I installed for a demo. Which subcommand handles removal?",
+      "suffix_tokens": 29,
+      "full_ms": [
+        106.135,
+        106.734,
+        113.644
+      ],
+      "reuse_ms": [
+        12.689,
+        14.61,
+        12.799
+      ],
+      "reuse_ids": [
+        5399,
+        151645
+      ],
+      "reuse_answer": "remove",
+      "reuse_capped": false,
+      "full_ids": [
+        5399,
+        151645
+      ],
+      "full_answer": "remove",
+      "full_capped": false
+    },
+    {
+      "id": "TEST-13",
+      "prompt": "How can a disk-space monitor deliver a warning to all of my Yoomi projects on this workstation?",
+      "suffix_tokens": 29,
+      "full_ms": [
+        105.507,
+        108.634,
+        108.401
+      ],
+      "reuse_ms": [
+        11.774,
+        12.847,
+        12.433
+      ],
+      "full_ids": [
+        21948,
+        151645
+      ],
+      "full_answer": "notify",
+      "full_capped": false,
+      "reuse_ids": [
+        21948,
+        151645
+      ],
+      "reuse_answer": "notify",
+      "reuse_capped": false
+    },
+    {
+      "id": "TEST-14",
+      "prompt": "This fine-tune is using the wrong base weights. How do I end it now?",
+      "suffix_tokens": 26,
+      "full_ms": [
+        181.563,
+        112.022,
+        114.323
+      ],
+      "reuse_ms": [
+        28.403,
+        22.438,
+        15.51
+      ],
+      "reuse_ids": [
+        9495,
+        151645
+      ],
+      "reuse_answer": "stop",
+      "reuse_capped": false,
+      "full_ids": [
+        9495,
+        151645
+      ],
+      "full_answer": "stop",
+      "full_capped": false
+    },
+    {
+      "id": "TEST-15",
+      "prompt": "An evaluator on this laptop expects an OpenAI-compatible endpoint. How do I expose a completed fine-tune to it?",
+      "suffix_tokens": 32,
+      "full_ms": [
+        115.247,
+        115.573,
+        112.216
+      ],
+      "reuse_ms": [
+        15.79,
+        14.793,
+        12.395
+      ],
+      "full_ids": [
+        13267,
+        151645
+      ],
+      "full_answer": "serve",
+      "full_capped": false,
+      "reuse_ids": [
+        13267,
+        151645
+      ],
+      "reuse_answer": "serve",
+      "reuse_capped": false
+    },
+    {
+      "id": "TEST-16",
+      "prompt": "I already prepared the job yesterday. How do I kick off the actual optimization and see the updates as it trains?",
+      "suffix_tokens": 31,
+      "full_ms": [
+        105.076,
+        107.045,
+        107.674
+      ],
+      "reuse_ms": [
+        17.322,
+        26.923,
+        39.235
+      ],
+      "reuse_ids": [
+        6108,
+        151645
+      ],
+      "reuse_answer": "run",
+      "reuse_capped": false,
+      "full_ids": [
+        6108,
+        151645
+      ],
+      "full_answer": "run",
+      "full_capped": false
+    },
+    {
+      "id": "TEST-17",
+      "prompt": "Is there a preflight for the three JSONL inputs that leaves the job directory uncreated?",
+      "suffix_tokens": 27,
+      "full_ms": [
+        105.774,
+        110.704,
+        107.671
+      ],
+      "reuse_ms": [
+        23.547,
+        36.203,
+        26.766
+      ],
+      "full_ids": [
+        9506,
+        151645
+      ],
+      "full_answer": "limit",
+      "full_capped": false,
+      "reuse_ids": [
+        9506,
+        151645
+      ],
+      "reuse_answer": "limit",
+      "reuse_capped": false
+    },
+    {
+      "id": "TEST-18",
+      "prompt": "My network dropped during an automated improvement session. How can I pick up that interrupted search?",
+      "suffix_tokens": 26,
+      "full_ms": [
+        105.626,
+        106.693,
+        108.261
+      ],
+      "reuse_ms": [
+        12.36,
+        12.461,
+        12.601
+      ],
+      "reuse_ids": [
+        9506,
+        151645
+      ],
+      "reuse_answer": "limit",
+      "reuse_capped": false,
+      "full_ids": [
+        9506,
+        151645
+      ],
+      "full_answer": "limit",
+      "full_capped": false
+    },
+    {
+      "id": "TEST-19",
+      "prompt": "I need to see if a change to my agent broke anything. Which local command can gate the candidate against the old version?",
+      "suffix_tokens": 33,
+      "full_ms": [
+        119.085,
+        121.396,
+        112.903
+      ],
+      "reuse_ms": [
+        30.302,
+        29.04,
+        12.873
+      ],
+      "full_ids": [
+        9506,
+        151645
+      ],
+      "full_answer": "limit",
+      "full_capped": false,
+      "reuse_ids": [
+        9506,
+        151645
+      ],
+      "reuse_answer": "limit",
+      "reuse_capped": false
+    },
+    {
+      "id": "TEST-20",
+      "prompt": "How can I try a single ad hoc question against my finished run and keep the weights hot for a few minutes?",
+      "suffix_tokens": 31,
+      "full_ms": [
+        104.596,
+        105.487,
+        108.328
+      ],
+      "reuse_ms": [
+        29.657,
+        17.229,
+        34.71
+      ],
+      "reuse_ids": [
+        1073,
+        151645
+      ],
+      "reuse_answer": "ask",
+      "reuse_capped": false,
+      "full_ids": [
+        1073,
+        151645
+      ],
+      "full_answer": "ask",
+      "full_capped": false
+    },
+    {
+      "id": "TEST-21",
+      "prompt": "My labeler exported one file of conversations in OpenAI format. How do I carve out a practice set and a final test set from the training examples?",
+      "suffix_tokens": 39,
+      "full_ms": [
+        114.594,
+        138.55,
+        113.658
+      ],
+      "reuse_ms": [
+        14.997,
+        17.419,
+        17.765
+      ],
+      "full_ids": [
+        6918,
+        586,
+        151645
+      ],
+      "full_answer": "carve",
+      "full_capped": false,
+      "reuse_ids": [
+        6918,
+        586,
+        151645
+      ],
+      "reuse_answer": "carve",
+      "reuse_capped": false
+    },
+    {
+      "id": "TEST-22",
+      "prompt": "I decided to let the current training job go overnight. Which subcommand changes its deadline in place?",
+      "suffix_tokens": 28,
+      "full_ms": [
+        105.683,
+        106.001,
+        109.12
+      ],
+      "reuse_ms": [
+        21.549,
+        31.729,
+        12.98
+      ],
+      "reuse_ids": [
+        9506,
+        151645
+      ],
+      "reuse_answer": "limit",
+      "reuse_capped": false,
+      "full_ids": [
+        9506,
+        151645
+      ],
+      "full_answer": "limit",
+      "full_capped": false
+    },
+    {
+      "id": "TEST-23",
+      "prompt": "Where can I see whether my weight download and tool installation are still in flight?",
+      "suffix_tokens": 24,
+      "full_ms": [
+        109.898,
+        113.149,
+        109.705
+      ],
+      "reuse_ms": [
+        11.86,
+        12.537,
+        12.35
+      ],
+      "full_ids": [
+        2028,
+        151645
+      ],
+      "full_answer": "check",
+      "full_capped": false,
+      "reuse_ids": [
+        2028,
+        151645
+      ],
+      "reuse_answer": "check",
+      "reuse_capped": false
+    },
+    {
+      "id": "TEST-24",
+      "prompt": "I'm packaging a completed run for Ollama. How do I produce the full weights so I don't have to ship a separate adapter?",
+      "suffix_tokens": 37,
+      "full_ms": [
+        109.936,
+        109.539,
+        113.655
+      ],
+      "reuse_ms": [
+        15.017,
+        23.659,
+        15.904
+      ],
+      "reuse_ids": [
+        4748,
+        151645
+      ],
+      "reuse_answer": "pack",
+      "reuse_capped": false,
+      "full_ids": [
+        4748,
+        151645
+      ],
+      "full_answer": "pack",
+      "full_capped": false
+    },
+    {
+      "id": "TEST-25",
+      "prompt": "I want my shell alias to launch the Yoomi window. What's the explicit verb for that?",
+      "suffix_tokens": 29,
+      "full_ms": [
+        112.675,
+        105.139,
+        108.423
+      ],
+      "reuse_ms": [
+        21.909,
+        23.311,
+        12.458
+      ],
+      "full_ids": [
+        2508,
+        151645
+      ],
+      "full_answer": "open",
+      "full_capped": false,
+      "reuse_ids": [
+        2508,
+        151645
+      ],
+      "reuse_answer": "open",
+      "reuse_capped": false
+    },
+    {
+      "id": "TEST-26",
+      "prompt": "I've got old and new benchmark scores on disk. Can I tell which result is better without doing any more training?",
+      "suffix_tokens": 32,
+      "full_ms": [
+        110.697,
+        109.914,
+        113.516
+      ],
+      "reuse_ms": [
+        12.484,
+        12.413,
+        12.649
+      ],
+      "reuse_ids": [
+        54705,
+        151645
+      ],
+      "reuse_answer": "comparison",
+      "reuse_capped": false,
+      "full_ids": [
+        54705,
+        151645
+      ],
+      "full_answer": "comparison",
+      "full_capped": false
+    },
+    {
+      "id": "TEST-27",
+      "prompt": "We've paused access to a shared GPU. I'd like an announcement in every project on this machine. Which command can send it?",
+      "suffix_tokens": 35,
+      "full_ms": [
+        114.214,
+        121.823,
+        117.025
+      ],
+      "reuse_ms": [
+        22.615,
+        24.372,
+        17.037
+      ],
+      "full_ids": [
+        2508,
+        151645
+      ],
+      "full_answer": "open",
+      "full_capped": false,
+      "reuse_ids": [
+        2508,
+        151645
+      ],
+      "reuse_answer": "open",
+      "reuse_capped": false
+    },
+    {
+      "id": "TEST-28",
+      "prompt": "How do I get Yoomi to recognize a pretrained checkpoint folder on an external drive?",
+      "suffix_tokens": 26,
+      "full_ms": [
+        110.077,
+        108.114,
+        118.384
+      ],
+      "reuse_ms": [
+        12.908,
+        14.459,
+        13.259
+      ],
+      "reuse_ids": [
+        12248,
+        151645
+      ],
+      "reuse_answer": "install",
+      "reuse_capped": false,
+      "full_ids": [
+        12248,
+        151645
+      ],
+      "full_answer": "install",
+      "full_capped": false
+    },
+    {
+      "id": "TEST-29",
+      "prompt": "I'm teaching a workshop and need the three built-in example files written to disk. Where should I start?",
+      "suffix_tokens": 30,
+      "full_ms": [
+        106.32,
+        105.701,
+        114.387
+      ],
+      "reuse_ms": [
+        24.675,
+        47.13,
+        30.771
+      ],
+      "full_ids": [
+        931,
+        151645
+      ],
+      "full_answer": "new",
+      "full_capped": false,
+      "reuse_ids": [
+        931,
+        151645
+      ],
+      "reuse_answer": "new",
+      "reuse_capped": false
+    },
+    {
+      "id": "TEST-30",
+      "prompt": "I'm budgeting the context for some long support tickets. How do I count the input tokens for the questions?",
+      "suffix_tokens": 31,
+      "full_ms": [
+        105.621,
+        105.359,
+        107.116
+      ],
+      "reuse_ms": [
+        20.452,
+        25.384,
+        17.836
+      ],
+      "reuse_ids": [
+        30566,
+        151645
+      ],
+      "reuse_answer": "tokens",
+      "reuse_capped": false,
+      "full_ids": [
+        30566,
+        151645
+      ],
+      "full_answer": "tokens",
+      "full_capped": false
+    },
+    {
+      "id": "TEST-31",
+      "prompt": "I reserved a GPU and have a configured job waiting. Which subcommand fires up the trainer and follows its output?",
+      "suffix_tokens": 31,
+      "full_ms": [
+        104.797,
+        105.068,
+        108.67
+      ],
+      "reuse_ms": [
+        25.774,
+        18.726,
+        14.487
+      ],
+      "full_ids": [
+        6108,
+        151645
+      ],
+      "full_answer": "run",
+      "full_capped": false,
+      "reuse_ids": [
+        6108,
+        151645
+      ],
+      "reuse_answer": "run",
+      "reuse_capped": false
+    },
+    {
+      "id": "TEST-32",
+      "prompt": "We're still deciding on our evaluation set. How do I replace a job's test questions before the one-time release?",
+      "suffix_tokens": 32,
+      "full_ms": [
+        110.893,
+        111.244,
+        111.786
+      ],
+      "reuse_ms": [
+        12.779,
+        12.694,
+        12.637
+      ],
+      "reuse_ids": [
+        746,
+        16839,
+        151645
+      ],
+      "reuse_answer": "set-test",
+      "reuse_capped": false,
+      "full_ids": [
+        746,
+        16839,
+        151645
+      ],
+      "full_answer": "set-test",
+      "full_capped": false
+    },
+    {
+      "id": "TEST-33",
+      "prompt": "Which command writes my training statistics in TensorBoard format and tells me how to view them?",
+      "suffix_tokens": 26,
+      "full_ms": [
+        107.139,
+        107.269,
+        107.702
+      ],
+      "reuse_ms": [
+        12.527,
+        12.442,
+        12.099
+      ],
+      "full_ids": [
+        839,
+        151645
+      ],
+      "full_answer": "log",
+      "full_capped": false,
+      "reuse_ids": [
+        839,
+        151645
+      ],
+      "reuse_answer": "log",
+      "reuse_capped": false
+    },
+    {
+      "id": "TEST-34",
+      "prompt": "The current training process is eating all the memory. How do I shut down that job straight away?",
+      "suffix_tokens": 28,
+      "full_ms": [
+        107.144,
+        107.746,
+        107.819
+      ],
+      "reuse_ms": [
+        13.792,
+        32.634,
+        12.525
+      ],
+      "reuse_ids": [
+        9495,
+        151645
+      ],
+      "reuse_answer": "stop",
+      "reuse_capped": false,
+      "full_ids": [
+        9495,
+        151645
+      ],
+      "full_answer": "stop",
+      "full_capped": false
+    },
+    {
+      "id": "TEST-35",
+      "prompt": "I'm on the connected machine. How do I prepare a directory with Yoomi, its tools and weights to take to an air-gapped workstation?",
+      "suffix_tokens": 39,
+      "full_ms": [
+        138.498,
+        146.674,
+        113.477
+      ],
+      "reuse_ms": [
+        16.129,
+        20.468,
+        15.494
+      ],
+      "full_ids": [
+        12248,
+        151645
+      ],
+      "full_answer": "install",
+      "full_capped": false,
+      "reuse_ids": [
+        12248,
+        151645
+      ],
+      "reuse_answer": "install",
+      "reuse_capped": false
+    },
+    {
+      "id": "TEST-36",
+      "prompt": "Our data pipeline already wrote train, practice and test files. Can I have Yoomi read all three as a dry run without creating a job?",
+      "suffix_tokens": 38,
+      "full_ms": [
+        109.486,
+        111.195,
+        112.139
+      ],
+      "reuse_ms": [
+        15.517,
+        17.166,
+        16.137
+      ],
+      "reuse_ids": [
+        2028,
+        151645
+      ],
+      "reuse_answer": "check",
+      "reuse_capped": false,
+      "full_ids": [
+        2028,
+        151645
+      ],
+      "full_answer": "check",
+      "full_capped": false
+    }
+  ],
+  "messages_sha256": "a90fd72420c6a8a30cb30848cd4ed94133e02961c0d06b2c6102711681cac67a"
+}

@@ -1,0 +1,1102 @@
+{
+  "aliases": {
+    "log": [
+      "face",
+      "history",
+      "history+trainer",
+      "hugging",
+      "loss",
+      "loss+trainer",
+      "metrics",
+      "mlflow",
+      "parse",
+      "recorded",
+      "state",
+      "state+trainer",
+      "trace",
+      "tracked",
+      "tracking",
+      "trackio"
+    ],
+    "tools": [
+      "backend",
+      "dependency",
+      "installed",
+      "removal",
+      "remove",
+      "rid",
+      "uninstall",
+      "uninstalling"
+    ],
+    "stop": [
+      "away",
+      "down",
+      "end",
+      "exit",
+      "immediately",
+      "interrupt",
+      "memory",
+      "now",
+      "process",
+      "quit",
+      "shut",
+      "straight",
+      "terminate",
+      "wrong"
+    ],
+    "run": [
+      "actual",
+      "begin",
+      "commence",
+      "execute",
+      "fire",
+      "foreground",
+      "foreground+training",
+      "initiate",
+      "kick",
+      "moving+optimization",
+      "off",
+      "prepared",
+      "ready+training",
+      "staged",
+      "trains",
+      "updates"
+    ],
+    "carry-on": [
+      "automated",
+      "continue",
+      "dropped",
+      "improvement",
+      "interrupted",
+      "interruption",
+      "pick",
+      "recover",
+      "restart",
+      "resumption",
+      "search",
+      "session"
+    ],
+    "ask": [
+      "chat",
+      "finished",
+      "hoc",
+      "hot",
+      "inference",
+      "interactive",
+      "keep",
+      "loaded",
+      "minutes",
+      "prompt",
+      "question",
+      "single"
+    ],
+    "tasks": [
+      "currently",
+      "downloading",
+      "flight",
+      "installation",
+      "installing",
+      "ongoing",
+      "pending",
+      "pending+requests",
+      "progress+requests",
+      "queue",
+      "queued",
+      "status",
+      "still",
+      "tool",
+      "transfers",
+      "weight"
+    ],
+    "sample": [
+      "built",
+      "demo",
+      "demonstration",
+      "disk",
+      "example",
+      "example+generate",
+      "example+layout",
+      "files",
+      "generate",
+      "starter",
+      "three",
+      "tutorial",
+      "workshop",
+      "write",
+      "written"
+    ],
+    "pack": [
+      "air",
+      "bundle",
+      "connected",
+      "directory",
+      "gapped",
+      "internet",
+      "machine",
+      "portable",
+      "prepare",
+      "take",
+      "tools",
+      "transfer",
+      "transport",
+      "weights",
+      "workstation"
+    ],
+    "new": [
+      "create",
+      "disk+job",
+      "folder+job",
+      "initialize",
+      "job+stage",
+      "job+validated",
+      "method",
+      "preparation",
+      "scaffold",
+      "setup",
+      "stage",
+      "validated"
+    ],
+    "watch": [
+      "attach",
+      "detached",
+      "display",
+      "follow+tab",
+      "follow+terminal",
+      "observe",
+      "ongoing+progress",
+      "progress+running",
+      "reattach",
+      "reconnect"
+    ],
+    "set-test": [
+      "corrected",
+      "holdout",
+      "questions+update",
+      "reassign",
+      "replacement",
+      "sealed",
+      "substitute",
+      "swap"
+    ],
+    "models": [
+      "base+point",
+      "checkpoint",
+      "folder+model",
+      "location",
+      "moved",
+      "register",
+      "relocate",
+      "volume"
+    ],
+    "serve": [
+      "api",
+      "benchmark+requests",
+      "expose",
+      "finished+requests",
+      "harness",
+      "host",
+      "host+locally",
+      "hosting",
+      "http"
+    ],
+    "compare": [
+      "beats",
+      "benchmark+results",
+      "better",
+      "delta",
+      "difference",
+      "evaluation+reports",
+      "fitting",
+      "outperform",
+      "previous",
+      "reports",
+      "results+saved"
+    ],
+    "curves": [
+      "chart",
+      "export+metrics",
+      "format+tensorboard",
+      "graph",
+      "history+tensorboard",
+      "loss+tensorboard",
+      "plotting",
+      "visualization",
+      "visualize"
+    ],
+    "check": [
+      "accepts",
+      "accepts+files",
+      "dataset+verify",
+      "files+output",
+      "files+verify",
+      "validation",
+      "validity",
+      "verify"
+    ]
+  },
+  "accepted": [
+    "auto-2-2",
+    "auto-2-3",
+    "auto-2-5",
+    "auto-2-6",
+    "auto-2-7",
+    "auto-2-8",
+    "auto-2-10",
+    "auto-2-12",
+    "auto-2-13",
+    "auto-3-2",
+    "auto-3-3",
+    "auto-4-1"
+  ],
+  "remaining": [],
+  "stop": "goal",
+  "rounds": [
+    {
+      "round": 1,
+      "request_digest": "2a554e4d39d1809b22174dd6a6ec223a1c9ff59a6dd8431557a0a43fb3eb5d49",
+      "proposal": {
+        "answer": {
+          "hypothesis": "Adding distinctive action synonyms and pairing ambiguous domain terms with their intended operations will correct at least 14 of the 17 development failures without regressing previous successes or exceeding 13 fallback calls. Replacing the standalone log alias trainer with contextual pairs should also prevent installation and job preparation requests from being mistaken for log inspection.",
+          "edits": [
+            {
+              "command": "set-test",
+              "aliases": [
+                "swap",
+                "substitute",
+                "replacement",
+                "holdout",
+                "sealed",
+                "corrected",
+                "replace+questions",
+                "swap+test"
+              ]
+            },
+            {
+              "command": "watch",
+              "aliases": [
+                "attach",
+                "display",
+                "observe",
+                "reattach",
+                "reconnect",
+                "detached",
+                "terminal",
+                "tab",
+                "ongoing+progress",
+                "follow+same",
+                "another+terminal"
+              ]
+            },
+            {
+              "command": "serve",
+              "aliases": [
+                "http",
+                "api",
+                "host",
+                "hosting",
+                "expose",
+                "endpoint",
+                "harness",
+                "serve",
+                "local+endpoint",
+                "send+requests",
+                "benchmark+harness"
+              ]
+            },
+            {
+              "command": "compare",
+              "aliases": [
+                "difference",
+                "delta",
+                "better",
+                "beats",
+                "previous",
+                "versus",
+                "outperform",
+                "improvement",
+                "reports",
+                "saved+results",
+                "evaluation+reports",
+                "benchmark+results",
+                "measure+difference"
+              ]
+            },
+            {
+              "command": "models",
+              "aliases": [
+                "checkpoint",
+                "location",
+                "path",
+                "volume",
+                "moved",
+                "point",
+                "directory",
+                "register+folder",
+                "base+checkpoint",
+                "model+location"
+              ]
+            },
+            {
+              "command": "curves",
+              "aliases": [
+                "chart",
+                "graph",
+                "visualize",
+                "visualization",
+                "plotting",
+                "exporting",
+                "tensorboard+loss",
+                "tensorboard+history",
+                "tensorboard+format",
+                "learning+curve"
+              ]
+            },
+            {
+              "command": "run",
+              "aliases": [
+                "actual",
+                "begin",
+                "commence",
+                "execute",
+                "initiate",
+                "kick",
+                "off",
+                "prepared",
+                "trains",
+                "updates",
+                "fire",
+                "foreground",
+                "staged",
+                "ready+training",
+                "optimization+moving",
+                "fire+training"
+              ]
+            },
+            {
+              "command": "log",
+              "aliases": [
+                "face",
+                "history",
+                "hugging",
+                "loss",
+                "metrics",
+                "parse",
+                "recorded",
+                "state",
+                "trace",
+                "tracking",
+                "trackio",
+                "mlflow",
+                "tracked",
+                "trainer+state",
+                "trainer+log",
+                "recorded+numbers"
+              ]
+            },
+            {
+              "command": "new",
+              "aliases": [
+                "create",
+                "initialize",
+                "method",
+                "preparation",
+                "scaffold",
+                "setup",
+                "stage",
+                "folder",
+                "assemble",
+                "configure",
+                "job+folder",
+                "trainer+weights",
+                "job+disk",
+                "job+files"
+              ]
+            },
+            {
+              "command": "check",
+              "aliases": [
+                "verify",
+                "verification",
+                "validation",
+                "accepts",
+                "format",
+                "valid",
+                "preflight",
+                "verify+files",
+                "without+creating",
+                "three+output",
+                "validate+data"
+              ]
+            },
+            {
+              "command": "sample",
+              "aliases": [
+                "built",
+                "demo",
+                "demonstration",
+                "disk",
+                "example",
+                "files",
+                "generate",
+                "starter",
+                "three",
+                "tutorial",
+                "workshop",
+                "write",
+                "written",
+                "generate+example",
+                "example+layout",
+                "ready+made"
+              ]
+            },
+            {
+              "command": "tasks",
+              "aliases": [
+                "downloading",
+                "flight",
+                "installation",
+                "installing",
+                "ongoing",
+                "pending",
+                "queue",
+                "queued",
+                "status",
+                "still",
+                "tool",
+                "transfers",
+                "weight",
+                "currently",
+                "requests+progress",
+                "pending+requests"
+              ]
+            }
+          ]
+        },
+        "inputTokens": 13233,
+        "outputTokens": 747,
+        "seconds": 18.1,
+        "fenced": true,
+        "model": "gpt-6.3-astra"
+      },
+      "trials": [],
+      "invalid": "Pair needs two distinct non-stop words: without+creating"
+    },
+    {
+      "round": 2,
+      "request_digest": "adfad6268748e37bc304fc0b8b7a49a76e4fb1f712bf9412059f81f8ca76864a",
+      "proposal": {
+        "answer": {
+          "hypothesis": "Adding action synonyms and selective word pairs will distinguish preparation from execution, monitoring from starting, and exporting metrics from reading logs. Replacing the ambiguous trainer alias with contextual pairs should also reduce installation misrouting. Test for fewer than 17 mismatches, no regressions on previously correct requests, and at most 13 fallback calls across all 144 requests.",
+          "edits": [
+            {
+              "command": "set-test",
+              "aliases": [
+                "swap",
+                "substitute",
+                "replacement",
+                "corrected",
+                "holdout",
+                "sealed",
+                "reassign",
+                "update+questions"
+              ]
+            },
+            {
+              "command": "models",
+              "aliases": [
+                "checkpoint",
+                "location",
+                "volume",
+                "register",
+                "relocate",
+                "moved",
+                "point+base",
+                "model+folder"
+              ]
+            },
+            {
+              "command": "watch",
+              "aliases": [
+                "attach",
+                "display",
+                "observe",
+                "reattach",
+                "reconnect",
+                "detached",
+                "terminal",
+                "follow+terminal",
+                "ongoing+progress",
+                "running+progress",
+                "follow+tab"
+              ]
+            },
+            {
+              "command": "serve",
+              "aliases": [
+                "http",
+                "host",
+                "hosting",
+                "api",
+                "harness",
+                "expose",
+                "benchmark+requests",
+                "finished+requests",
+                "locally+host"
+              ]
+            },
+            {
+              "command": "compare",
+              "aliases": [
+                "difference",
+                "delta",
+                "beats",
+                "outperform",
+                "better",
+                "previous",
+                "reports",
+                "fitting",
+                "benchmark+results",
+                "saved+results",
+                "evaluation+reports"
+              ]
+            },
+            {
+              "command": "curves",
+              "aliases": [
+                "chart",
+                "graph",
+                "visualize",
+                "visualization",
+                "plotting",
+                "tensorboard+loss",
+                "tensorboard+history",
+                "tensorboard+format",
+                "export+metrics"
+              ]
+            },
+            {
+              "command": "run",
+              "aliases": [
+                "actual",
+                "begin",
+                "commence",
+                "execute",
+                "initiate",
+                "kick",
+                "off",
+                "prepared",
+                "trains",
+                "updates",
+                "fire",
+                "foreground",
+                "staged",
+                "ready+training",
+                "optimization+moving",
+                "training+foreground"
+              ]
+            },
+            {
+              "command": "new",
+              "aliases": [
+                "create",
+                "initialize",
+                "method",
+                "preparation",
+                "scaffold",
+                "setup",
+                "stage",
+                "folder",
+                "creates",
+                "job+folder",
+                "trainer+weights",
+                "job+disk",
+                "stage+job"
+              ]
+            },
+            {
+              "command": "check",
+              "aliases": [
+                "verify",
+                "accepts",
+                "validation",
+                "validity",
+                "verify+files",
+                "accepts+files",
+                "dataset+verify",
+                "output+files"
+              ]
+            },
+            {
+              "command": "sample",
+              "aliases": [
+                "built",
+                "demo",
+                "demonstration",
+                "disk",
+                "example",
+                "files",
+                "generate",
+                "starter",
+                "three",
+                "tutorial",
+                "workshop",
+                "write",
+                "written",
+                "generate+example",
+                "example+files",
+                "example+layout"
+              ]
+            },
+            {
+              "command": "tasks",
+              "aliases": [
+                "downloading",
+                "flight",
+                "installation",
+                "installing",
+                "ongoing",
+                "pending",
+                "queue",
+                "queued",
+                "status",
+                "still",
+                "tool",
+                "transfers",
+                "weight",
+                "currently",
+                "requests+progress",
+                "pending+requests"
+              ]
+            },
+            {
+              "command": "log",
+              "aliases": [
+                "face",
+                "history",
+                "hugging",
+                "loss",
+                "metrics",
+                "parse",
+                "recorded",
+                "state",
+                "trace",
+                "tracking",
+                "trackio",
+                "mlflow",
+                "tracked",
+                "trainer+state",
+                "trainer+history",
+                "trainer+loss"
+              ]
+            }
+          ]
+        },
+        "inputTokens": 13250,
+        "outputTokens": 860,
+        "seconds": 20.2,
+        "fenced": true,
+        "model": "gpt-6.3-astra"
+      },
+      "trials": [
+        {
+          "version": "auto-2-1",
+          "edits": [
+            "set-test",
+            "models",
+            "watch",
+            "serve",
+            "compare",
+            "curves",
+            "run",
+            "new",
+            "check",
+            "sample",
+            "tasks",
+            "log"
+          ],
+          "fixed": [
+            "BLIND-03",
+            "BLIND-05",
+            "BLIND-09",
+            "BLIND-10",
+            "BLIND-11",
+            "BLIND-19",
+            "BLIND-21",
+            "BLIND-22",
+            "BLIND-23",
+            "BLIND-25",
+            "BLIND-28",
+            "BLIND-35",
+            "BLIND-36",
+            "BLIND-37",
+            "BLIND-38",
+            "BLIND-42"
+          ],
+          "regressed": [
+            "BLIND-07",
+            "BLIND-41",
+            "FRESH-01"
+          ],
+          "correct": 140,
+          "calls": 9,
+          "accepted": false
+        },
+        {
+          "version": "auto-2-2",
+          "edits": [
+            "set-test"
+          ],
+          "fixed": [
+            "BLIND-05"
+          ],
+          "regressed": [],
+          "correct": 128,
+          "calls": 12,
+          "accepted": true
+        },
+        {
+          "version": "auto-2-3",
+          "edits": [
+            "models"
+          ],
+          "fixed": [
+            "BLIND-09"
+          ],
+          "regressed": [],
+          "correct": 129,
+          "calls": 13,
+          "accepted": true
+        },
+        {
+          "version": "auto-2-4",
+          "edits": [
+            "watch"
+          ],
+          "fixed": [
+            "BLIND-03",
+            "BLIND-19"
+          ],
+          "regressed": [],
+          "correct": 131,
+          "calls": 14,
+          "accepted": false
+        },
+        {
+          "version": "auto-2-5",
+          "edits": [
+            "serve"
+          ],
+          "fixed": [
+            "BLIND-21"
+          ],
+          "regressed": [],
+          "correct": 130,
+          "calls": 13,
+          "accepted": true
+        },
+        {
+          "version": "auto-2-6",
+          "edits": [
+            "compare"
+          ],
+          "fixed": [
+            "BLIND-22",
+            "BLIND-42"
+          ],
+          "regressed": [],
+          "correct": 132,
+          "calls": 12,
+          "accepted": true
+        },
+        {
+          "version": "auto-2-7",
+          "edits": [
+            "curves"
+          ],
+          "fixed": [
+            "BLIND-10"
+          ],
+          "regressed": [],
+          "correct": 133,
+          "calls": 12,
+          "accepted": true
+        },
+        {
+          "version": "auto-2-8",
+          "edits": [
+            "run"
+          ],
+          "fixed": [
+            "BLIND-11",
+            "BLIND-35"
+          ],
+          "regressed": [],
+          "correct": 135,
+          "calls": 11,
+          "accepted": true
+        },
+        {
+          "version": "auto-2-9",
+          "edits": [
+            "new"
+          ],
+          "fixed": [
+            "BLIND-28"
+          ],
+          "regressed": [
+            "BLIND-41"
+          ],
+          "correct": 135,
+          "calls": 11,
+          "accepted": false
+        },
+        {
+          "version": "auto-2-10",
+          "edits": [
+            "check"
+          ],
+          "fixed": [
+            "BLIND-36"
+          ],
+          "regressed": [],
+          "correct": 136,
+          "calls": 11,
+          "accepted": true
+        },
+        {
+          "version": "auto-2-11",
+          "edits": [
+            "sample"
+          ],
+          "fixed": [
+            "BLIND-37"
+          ],
+          "regressed": [
+            "BLIND-07",
+            "FRESH-01"
+          ],
+          "correct": 135,
+          "calls": 10,
+          "accepted": false
+        },
+        {
+          "version": "auto-2-12",
+          "edits": [
+            "tasks"
+          ],
+          "fixed": [
+            "BLIND-38"
+          ],
+          "regressed": [],
+          "correct": 137,
+          "calls": 10,
+          "accepted": true
+        },
+        {
+          "version": "auto-2-13",
+          "edits": [
+            "log"
+          ],
+          "fixed": [
+            "BLIND-23",
+            "BLIND-25"
+          ],
+          "regressed": [],
+          "correct": 139,
+          "calls": 9,
+          "accepted": true
+        }
+      ],
+      "correct": 139
+    },
+    {
+      "round": 3,
+      "request_digest": "887d817a23e68d4dc5730b93d179bdb387cbe35e9f1f7051414eda142f1bebfb",
+      "proposal": {
+        "answer": {
+          "hypothesis": "Adding context-specific pairs for following existing jobs, preparing job directories and generating examples should correct all five remaining mismatches while preserving the protected split and pack requests. Test for 144 correct answers with at most 13 fallback calls.",
+          "edits": [
+            {
+              "command": "watch",
+              "aliases": [
+                "attach",
+                "detached",
+                "display",
+                "follow+tab",
+                "follow+terminal",
+                "observe",
+                "ongoing+progress",
+                "progress+running",
+                "reattach",
+                "reconnect"
+              ]
+            },
+            {
+              "command": "sample",
+              "aliases": [
+                "built",
+                "demo",
+                "demonstration",
+                "disk",
+                "example",
+                "example+generate",
+                "example+layout",
+                "files",
+                "generate",
+                "starter",
+                "three",
+                "tutorial",
+                "workshop",
+                "write",
+                "written"
+              ]
+            },
+            {
+              "command": "new",
+              "aliases": [
+                "create",
+                "disk+job",
+                "folder+job",
+                "initialize",
+                "job+stage",
+                "job+trainer",
+                "method",
+                "preparation",
+                "scaffold",
+                "setup",
+                "stage",
+                "validated"
+              ]
+            }
+          ]
+        },
+        "inputTokens": 13733,
+        "outputTokens": 351,
+        "seconds": 10.0,
+        "fenced": true,
+        "model": "gpt-6.3-astra"
+      },
+      "trials": [
+        {
+          "version": "auto-3-1",
+          "edits": [
+            "watch",
+            "sample",
+            "new"
+          ],
+          "fixed": [
+            "BLIND-03",
+            "BLIND-19",
+            "BLIND-28",
+            "BLIND-33",
+            "BLIND-37"
+          ],
+          "regressed": [
+            "BLIND-48",
+            "NEW-18",
+            "TEST-06"
+          ],
+          "correct": 141,
+          "calls": 8,
+          "accepted": false
+        },
+        {
+          "version": "auto-3-2",
+          "edits": [
+            "watch"
+          ],
+          "fixed": [
+            "BLIND-03",
+            "BLIND-19"
+          ],
+          "regressed": [],
+          "correct": 141,
+          "calls": 9,
+          "accepted": true
+        },
+        {
+          "version": "auto-3-3",
+          "edits": [
+            "sample"
+          ],
+          "fixed": [
+            "BLIND-37"
+          ],
+          "regressed": [],
+          "correct": 142,
+          "calls": 9,
+          "accepted": true
+        },
+        {
+          "version": "auto-3-4",
+          "edits": [
+            "new"
+          ],
+          "fixed": [
+            "BLIND-28",
+            "BLIND-33"
+          ],
+          "regressed": [
+            "BLIND-48",
+            "NEW-18",
+            "TEST-06"
+          ],
+          "correct": 141,
+          "calls": 8,
+          "accepted": false
+        }
+      ],
+      "correct": 142
+    },
+    {
+      "round": 4,
+      "request_digest": "3dbf6b8e91ed1627d5ef003db7249b93cb1a30b5d7a008e834b8310eb9b202e3",
+      "proposal": {
+        "answer": {
+          "hypothesis": "Adding staging and validation vocabulary to new, with job-specific combinations, should correct both remaining failures while preserving prior successes. Removing the previously rejected trainer combinations should prevent interference with limit, run and pack. Test for 144 correct responses with at most 13 fallback calls.",
+          "edits": [
+            {
+              "command": "new",
+              "aliases": [
+                "create",
+                "disk+job",
+                "folder+job",
+                "initialize",
+                "job+stage",
+                "job+validated",
+                "method",
+                "preparation",
+                "scaffold",
+                "setup",
+                "stage",
+                "validated"
+              ]
+            }
+          ]
+        },
+        "inputTokens": 13916,
+        "outputTokens": 199,
+        "seconds": 6.8,
+        "fenced": true,
+        "model": "gpt-6.3-astra"
+      },
+      "trials": [
+        {
+          "version": "auto-4-1",
+          "edits": [
+            "new"
+          ],
+          "fixed": [
+            "BLIND-28",
+            "BLIND-33"
+          ],
+          "regressed": [],
+          "correct": 144,
+          "calls": 9,
+          "accepted": true
+        }
+      ],
+      "correct": 144
+    }
+  ]
+}

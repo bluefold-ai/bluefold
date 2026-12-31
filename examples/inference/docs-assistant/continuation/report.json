@@ -1,0 +1,173 @@
+{
+  "development": {
+    "calls": 9,
+    "vs_router": {
+      "before": 127,
+      "after": 144,
+      "status": "passed",
+      "fixed": [
+        "BLIND-03",
+        "BLIND-05",
+        "BLIND-09",
+        "BLIND-10",
+        "BLIND-11",
+        "BLIND-19",
+        "BLIND-21",
+        "BLIND-22",
+        "BLIND-23",
+        "BLIND-25",
+        "BLIND-28",
+        "BLIND-33",
+        "BLIND-35",
+        "BLIND-36",
+        "BLIND-37",
+        "BLIND-38",
+        "BLIND-42"
+      ],
+      "regressed": []
+    },
+    "vs_model": {
+      "before": 112,
+      "after": 144,
+      "status": "passed",
+      "fixed": [
+        "BLIND-03",
+        "BLIND-05",
+        "BLIND-06",
+        "BLIND-09",
+        "BLIND-11",
+        "BLIND-13",
+        "BLIND-17",
+        "BLIND-19",
+        "BLIND-21",
+        "BLIND-22",
+        "BLIND-23",
+        "BLIND-28",
+        "BLIND-30",
+        "BLIND-31",
+        "BLIND-33",
+        "BLIND-35",
+        "BLIND-36",
+        "BLIND-37",
+        "BLIND-38",
+        "BLIND-41",
+        "BLIND-42",
+        "BLIND-44",
+        "TEST-01",
+        "TEST-05",
+        "TEST-09",
+        "TEST-12",
+        "TEST-14",
+        "TEST-18",
+        "TEST-23",
+        "TEST-29",
+        "TEST-34",
+        "TEST-35"
+      ],
+      "regressed": []
+    }
+  },
+  "unseen": {
+    "calls": {
+      "model": 72,
+      "router": 21,
+      "repair": 18
+    },
+    "cache_disagreements": [],
+    "full": {
+      "vs_router": {
+        "before": 43,
+        "after": 46,
+        "status": "failed",
+        "fixed": [
+          "VALID-30",
+          "VALID-48",
+          "VALID-70"
+        ],
+        "regressed": []
+      },
+      "vs_model": {
+        "before": 34,
+        "after": 46,
+        "status": "failed",
+        "fixed": [
+          "VALID-22",
+          "VALID-26",
+          "VALID-30",
+          "VALID-42",
+          "VALID-45",
+          "VALID-48",
+          "VALID-56",
+          "VALID-59",
+          "VALID-61",
+          "VALID-64",
+          "VALID-70",
+          "VALID-72"
+        ],
+        "regressed": []
+      }
+    },
+    "reuse": {
+      "vs_router": {
+        "before": 43,
+        "after": 46,
+        "status": "failed",
+        "fixed": [
+          "VALID-30",
+          "VALID-48",
+          "VALID-70"
+        ],
+        "regressed": []
+      },
+      "vs_model": {
+        "before": 34,
+        "after": 46,
+        "status": "failed",
+        "fixed": [
+          "VALID-22",
+          "VALID-26",
+          "VALID-30",
+          "VALID-42",
+          "VALID-45",
+          "VALID-48",
+          "VALID-56",
+          "VALID-59",
+          "VALID-61",
+          "VALID-64",
+          "VALID-70",
+          "VALID-72"
+        ],
+        "regressed": []
+      }
+    }
+  },
+  "next_failures": [
+    "VALID-04",
+    "VALID-07",
+    "VALID-09",
+    "VALID-11",
+    "VALID-12",
+    "VALID-18",
+    "VALID-19",
+    "VALID-21",
+    "VALID-23",
+    "VALID-27",
+    "VALID-28",
+    "VALID-29",
+    "VALID-33",
+    "VALID-34",
+    "VALID-36",
+    "VALID-38",
+    "VALID-43",
+    "VALID-50",
+    "VALID-52",
+    "VALID-54",
+    "VALID-55",
+    "VALID-57",
+    "VALID-62",
+    "VALID-65",
+    "VALID-68",
+    "VALID-69"
+  ],
+  "decision": "blocked"
+}
