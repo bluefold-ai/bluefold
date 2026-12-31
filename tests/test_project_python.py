@@ -47,6 +47,66 @@ app = builder.compile()
     assert links(rows, "call") == {("answer", "load_model"): 6, ("answer", "model.ainvoke"): 7,
                                   ("Module", "StateGraph"): 9, ("Module", "ToolNode"): 11}
     assert any(e["label"] == "Compile graph" and e["line"] == 21 for e in rows)
+    assert {(e["toName"], e["condition"]) for e in rows if "condition" in e} == {
+        ("tools", "if not state.done"), ("END", "if state.done"),
+    }
+
+
+def routed(body, mapping=""):
+    return events(f'''from langgraph.graph import StateGraph, END
+g = StateGraph(State)
+g.add_node(answer)
+g.add_node(lookup)
+def route(state):
+    {body}
+g.add_conditional_edges("answer", route{mapping})
+''')
+
+
+def test_react_branch_labels_keep_decision_and_registration_lines_separate():
+    rows = routed('''last_message = state.messages[-1]
+    if not isinstance(last_message, AIMessage):
+        raise ValueError("PRIVATE")
+    if not last_message.tool_calls:
+        return "__end__"
+    return "lookup"''')
+    assert links(rows, "flow") == {("answer", "END"): 12, ("answer", "lookup"): 12}
+    assert {(e["toName"], e["condition"], e["conditionLine"]) for e in rows if "condition" in e} == {
+        ("END", "No tool calls", 9), ("lookup", "Has tool calls", 9),
+    }
+    assert "PRIVATE" not in json.dumps(rows)
+
+
+def test_ternary_and_reordered_path_map_respect_the_return_value():
+    rows = routed('return "lookup" if state else END')
+    assert {(e["toName"], e["condition"], e["conditionLine"]) for e in rows if "condition" in e} == {
+        ("END", "if not state", 6), ("lookup", "if state", 6),
+    }
+    rows = routed('''if message.tool_calls:
+        return "PRIVATE_yes"
+    else:
+        return "PRIVATE_no"''', ', {"PRIVATE_no": END, "PRIVATE_yes": "lookup"}')
+    assert {(e["toName"], e["condition"]) for e in rows if "condition" in e} == {
+        ("END", "No tool calls"), ("lookup", "Has tool calls"),
+    }
+    assert "PRIVATE" not in json.dumps(rows)
+
+
+def test_ambiguous_and_private_tests_have_no_condition_labels():
+    for predicate in ("api_key", "PRIVATE", "state.secret", 'state["PRIVATE"]', "PRIVATE.tool_calls",
+                      "state and retry", "state.done == 1"):
+        rows = routed(f'return "lookup" if {predicate} else END')
+        assert links(rows, "flow")
+        assert "PRIVATE" not in json.dumps(rows)
+        assert all("condition" not in e and "conditionLine" not in e for e in rows)
+    for rows in [
+        routed('return "lookup" if state else "lookup"'),
+        routed('if retry:\n        return "lookup"\n    return "lookup" if state else END'),
+        routed('return "lookup" if state else END\nroute = other_router'),
+        routed('return "lookup" if state else END', ', {"other": "lookup", "stop": END}'),
+    ]:
+        assert links(rows, "flow")
+        assert all("condition" not in e and "conditionLine" not in e for e in rows)
 
 
 def test_private_graph_keys_are_never_copied_and_unknown_edges_are_not_invented():

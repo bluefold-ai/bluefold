@@ -11,13 +11,14 @@ export type ModuleEvent = {
   kind: "function" | "class" | "import" | "call" | "flow" | "tool" | "setting"
   line: number; label: string; detail: string; component?: string
   value?: string; fromName?: string; toName?: string
+  condition?: string; conditionLine?: number
 }
 export type ProjectModule = {
   path: string; language: string; entry: boolean; recipe: boolean
   components: { kind: ProjectNode["kind"]; label: string; relation: string; facts: ProjectNode["facts"] }[]
   references: string[]; events: ModuleEvent[]; partial: boolean
 }
-export type ProjectEdge = { source: string; target: string; label: string }
+export type ProjectEdge = { source: string; target: string; label: string; condition?: string }
 export type ProjectSource =
   | { kind: "local"; path: string }
   | { kind: "github"; repo: string }

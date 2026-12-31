@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input"
 import { SectionHeader } from "@/components/ui/page-header"
 import { SegmentedControl, SegmentedControlItem } from "@/components/ui/segmented-control"
 import { fileNode, inspectNode, modes, stepSummary, type Evidence, type Mode } from "@/lib/project-insights"
+import { mapNotes } from "@/lib/project-map-notes"
 import type { ProjectModule, ProjectNode, ProjectOverview } from "@/lib/project-overview"
 import { count } from "@/lib/words"
 import { useCodeLaunch } from "@/parts/code-launch"
@@ -40,16 +41,17 @@ function LocalPreview({ root, location, close }: { root: string; location: Locat
   </Dialog>
 }
 
-function Citation({ report, location, open }: { report: ProjectOverview; location: Location; open: Open }) {
+function Citation({ report, location, open, brief }: { report: ProjectOverview; location: Location; open: Open; brief?: boolean }) {
   const { path, line } = location
   const { source, revision } = report
   const ref = path + (line ? ":" + line : "")
-  const label = <span className="truncate font-mono text-xs" title={ref}>{ref}</span>
-  if (source.kind === "local") return <button className={actionLink} onClick={() => open(location)}>{label}<FileCode2 className="size-3.5 shrink-0" /></button>
+  const label = <span className="truncate font-mono text-xs" title={ref}>{brief ? "L" + line : ref}</span>
+  if (source.kind === "local") return <button className={actionLink} aria-label={brief ? ref : undefined} onClick={() => open(location)}>
+    {label}{!brief && <FileCode2 className="size-3.5 shrink-0" />}</button>
   if (source.kind === "github" && /^[a-f0-9]{40}$/.test(revision)) {
     const url = "https://github.com/" + source.repo + "/blob/" + revision + "/" + path.split("/").map(encodeURIComponent).join("/")
-    return <a className={actionLink} target="_blank" rel="noopener noreferrer" href={url + (line ? "#L" + line : "")}>
-      {label}<ArrowUpRight className="size-3.5 shrink-0" /></a>
+    return <a className={actionLink} aria-label={brief ? ref : undefined} target="_blank" rel="noopener noreferrer" href={url + (line ? "#L" + line : "")}>
+      {label}{!brief && <ArrowUpRight className="size-3.5 shrink-0" />}</a>
   }
   return label
 }
@@ -60,7 +62,7 @@ function Details({ report, events, open, jump, analysis }: {
 }) {
   const [query, setQuery] = useState("")
   const [limit, setLimit] = useState(18)
-  const matches = query.trim() ? events.filter(e => [e.path, e.label, e.detail, e.value, e.fromName, e.toName, e.component]
+  const matches = query.trim() ? events.filter(e => [e.path, e.label, e.detail, e.value, e.fromName, e.toName, e.component, e.condition]
     .some(s => s?.toLowerCase().includes(query.trim().toLowerCase()))) : events
   return <>
     {events.length > 18 && <div className="relative">
@@ -80,6 +82,10 @@ function Details({ report, events, open, jump, analysis }: {
             <span>{title}</span><GitBranch className="size-3.5 shrink-0" /></button> : <span className="font-medium">{title}</span>}
           {e.value && <span className="shrink-0 font-medium tabular-nums">{e.value}</span>}
         </div>
+        {e.condition && <div className="flex flex-wrap items-center gap-2">
+          <span>{e.condition}</span>
+          {e.conditionLine && <Citation report={report} location={{ path: e.path, line: e.conditionLine }} open={open} />}
+        </div>}
         <p className="text-muted-foreground">{e.detail}</p>
         <div className="flex min-w-0"><Citation report={report} location={e} open={open} /></div>
       </div>
@@ -116,6 +122,9 @@ function Facts({ facts }: { facts: ProjectNode["facts"] }) {
 
 type Props = { report: ProjectOverview; node: ProjectNode; select: (id: string) => void; review: (node: ProjectNode) => void }
 export function ProjectInspector({ report, node, select, review }: Props) {
+  const [wide, setWide] = useState(false)
+  const [expanded, expand] = useState(new Set<string>())
+  const [detailed, setDetailed] = useState(true)
   const [mode, setMode] = useState<Mode>("overview")
   const [symbol, setSymbol] = useState<string>()
   const [tab, chooseTab] = useState("analysis")
@@ -130,6 +139,7 @@ export function ProjectInspector({ report, node, select, review }: Props) {
   const subject = useMemo(() => extra ? fileNode(extra) : node, [extra, node])
   const analysis = useMemo(() => inspectNode(report, subject), [report, subject])
   const graph = analysis.views[mode]
+  const notes = useMemo(() => mapNotes(report, graph, mode), [report, graph, mode])
   const current = graph?.nodes.find(n => n.id === symbol)
     ?? graph?.nodes.find(n => mode === "flow" && n.detail === "Function") ?? graph?.nodes[0] ?? subject
   const links = graph?.edges.filter(e => e.target === current.id || e.source === current.id) ?? analysis.links
@@ -143,11 +153,11 @@ export function ProjectInspector({ report, node, select, review }: Props) {
   const others = graph || !localFile ? [] : modules?.filter(m => extra || !onMap.has(m.path)) ?? []
   const parents = others.filter(m => m.references.includes(localFile!.path))
   const children = others.filter(m => localFile!.references.includes(m.path))
-  const reset = () => { setSymbol(undefined); setMode("overview"); chooseTab("analysis") }
-  const focus = (id: string) => {
+  const reset = () => { if (graph) expand(new Set()); setSymbol(undefined); setMode("overview"); chooseTab("analysis") }
+  const focus = (id: string, inPlace = false) => {
     if (graph) { setSymbol(id); chooseTab("analysis") }
     else { reset(); setExtra(undefined); select(id) }
-    if (frame.current && frame.current.clientWidth < 880) inspector.current?.scrollIntoView({ block: "start" })
+    if (!inPlace && !wide && frame.current && frame.current.clientWidth < 880) inspector.current?.scrollIntoView({ block: "start" })
   }
   function chooseFile(file: ProjectModule) {
     const visible = report.nodes.find(n => n.kind === "source" && n.id !== "source" && n.files[0] === file.path)
@@ -159,34 +169,55 @@ export function ProjectInspector({ report, node, select, review }: Props) {
     const view = analysis.views[next]
     const target = view?.nodes.find(n => n.label === (event?.toName ?? event?.label) && view.evidence.get(n.id)?.includes(event!))
       ?? view?.nodes.find(n => event && view.evidence.get(n.id)?.includes(event))
+    if (mode !== next) expand(new Set())
     setSymbol(target?.id)
     setMode(next)
     chooseTab("analysis")
-    if (frame.current && frame.current.getBoundingClientRect().top < 0) frame.current.scrollIntoView({ block: "start" })
+    if (!wide && frame.current && frame.current.getBoundingClientRect().top < 0) frame.current.scrollIntoView({ block: "start" })
   }
   const inner = graph || extra
   const summary = selected ? stepSummary(current, selected, mode) : analysis.summary
   const connections = (graph?.nodes ?? report.nodes)
   const allFiles = analysis.files.length
   const primary = current.files[0]
-  return <div ref={frame} className="grid min-w-0 gap-3">
-    <SectionHeader title={inner ? "Inside " + subject.label : "Architecture"}
-      description={graph ? (mode === "flow" ? "Declared routes, including conditional branches and return paths." :
+  function drill(id: string, view: Mode) {
+    select(id)
+    setExtra(undefined)
+    setSymbol(undefined)
+    expand(new Set())
+    setMode(view)
+    chooseTab("analysis")
+  }
+  const header = <SectionHeader title={inner ? "Inside " + subject.label : "Architecture"}
+      description={graph ? (mode === "flow" ? "Dashed arrows mark conditional branches. Line numbers point to their declarations." :
         mode === "call" ? "Static calls within each file. Select a symbol to inspect its callers and targets." :
         "Each setting links to its declaration. Compare values across files.") :
         live ? "One runtime sample. Select the engine or a device to inspect its measurements."
-          : "Select a component to inspect its behavior, dependencies and source locations."}
+          : "Expand a node for more evidence or follow its workflow, calls and settings."}
       actions={!!views.length && <SegmentedControl aria-label="Architecture view" value={mode} onValueChange={v => jump(v as Mode)}>
         {(["overview" as const, ...views]).map(v => <SegmentedControlItem key={v} value={v}>{modes[v]}</SegmentedControlItem>)}
       </SegmentedControl>} />
+  const map = <div className="grid min-w-0 gap-2">
+    <ProjectMap key={mode + (graph ? subject.id : "")} nodes={graph?.nodes ?? report.nodes}
+      edges={graph?.edges ?? report.edges} selected={graph ? current.id : node.id} onSelect={focus}
+      mode={mode} notes={notes} drill={drill} wide={wide} setWide={setWide} detailed={detailed} setDetailed={setDetailed}
+      expanded={expanded} expand={expand}
+      citation={e => <Citation report={report} location={e} open={show} brief />} />
+    {graph?.limited && <p className="text-xs text-muted-foreground">Showing the first 22 nodes or 36 links. Select an individual file to narrow the map.</p>}
+  </div>
+  return <div ref={frame} className="project-inspector grid min-w-0 gap-3">
+    {!wide && header}
     {!live && !modules && <p role="status" className="rounded-md bg-muted p-3">This report predates detailed analysis. Rescan to see calls, settings and line numbers.</p>}
+    {wide && <Dialog open onOpenChange={setWide}>
+      <DialogContent showCloseButton={false} className="project-map-wide gap-3 p-3 sm:max-w-[calc(100%-2rem)]">
+        <DialogTitle className="sr-only">Expanded architecture map</DialogTitle>
+        <DialogDescription className="sr-only">Press Escape to restore the inspector.</DialogDescription>
+        {header}{map}
+      </DialogContent>
+    </Dialog>}
     <div className="grid min-w-0 grid-cols-1 items-start gap-3 @min-[880px]:grid-cols-[minmax(0,1fr)_minmax(20rem,33%)]">
-      <div className="grid min-w-0 gap-2">
-        <ProjectMap key={mode + (graph ? subject.id : "")} nodes={graph?.nodes ?? report.nodes}
-          edges={graph?.edges ?? report.edges} selected={graph ? current.id : node.id} onSelect={focus} inner={!!graph} />
-        {graph?.limited && <p className="text-xs text-muted-foreground">Showing the first 22 nodes or 36 links. Select an individual file to narrow the map.</p>}
-      </div>
-      <section ref={inspector} aria-label="Component details" className="flex min-w-0 flex-col overflow-hidden rounded-(--radius-panel) border [overflow-wrap:anywhere] @min-[880px]:h-[calc(clamp(330px,49vh,410px)+80px)]">
+      {!wide && map}
+      <section ref={inspector} aria-label="Component details" className="flex min-w-0 flex-col overflow-hidden rounded-(--radius-panel) border [overflow-wrap:anywhere] @min-[880px]:h-[calc(var(--map-height)+80px)]">
         <div className="grid gap-2.5 border-b p-3">
           <button className={actionLink + " text-xs @min-[880px]:hidden!"} onClick={() => frame.current?.scrollIntoView({ block: "start" })}>
             <ArrowLeft className="size-3.5" />View map</button>
