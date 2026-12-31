@@ -17,7 +17,7 @@ from threading import Lock
 
 from bluefold.engine import Problem
 
-from . import routing_gain, routing_recall
+from . import routing_gain, routing_joint, routing_recall
 from . import routing_verification as verification
 from .improvement import _finite
 from .routing_recall import Expansion as Expansion
@@ -95,9 +95,11 @@ def _check_expansion(row):
 
 
 class _Splits:
-    def __init__(self, reliability, recall):
+    def __init__(self, reliability, recall, *, joint=False):
         self.reliability = reliability
         self.recall = recall
+        self.joint = joint
+        self.variants = None
         self.names = None
         self.ids, self.inputs = set(), set()
 
@@ -110,8 +112,10 @@ class _Splits:
             raise Problem(
                 "Provide nonempty routing splits with at most 5,000 cases in total."
             )
-        diagnose = self.recall or any(
-            isinstance(r, dict) and "candidates" in r for r in rows
+        diagnose = (
+            self.recall
+            or self.joint
+            or any(isinstance(r, dict) and "candidates" in r for r in rows)
         )
         allowed = _FIELDS | {
             "cost",
@@ -122,6 +126,8 @@ class _Splits:
         }
         if self.recall:
             allowed.add("expanded")
+        if self.joint:
+            allowed.update(("variants", "fastMs", "elapsedMs", "live"))
         for row in rows:
             if (
                 not isinstance(row, dict)
@@ -145,6 +151,8 @@ class _Splits:
                 _check_candidates(row)
             if self.recall:
                 _check_expansion(row)
+            if self.joint:
+                self.variants = routing_joint.validate(row, self.variants)
             if self.names is not None and names != self.names:
                 raise Problem("Use the same signal names on every case and split.")
             self.names = names
@@ -171,6 +179,7 @@ class Fast:
     cost: int | float = 1
     confidence: int | float | None = None
     expansion: Expansion | None = None
+    variants: Mapping[str, Expansion] | None = None
 
 
 def _plan(score, quick, cutoff):
@@ -252,9 +261,14 @@ def estimate(policy, quick):
     """Estimate benefit, risk and the decision without calling either model."""
     if not isinstance(quick, Fast) or not _text(quick.response):
         raise Problem("Supply a fast prediction with a text label.")
+    policy, variant = routing_joint.unpack(policy)
+    quick = routing_joint.select(quick, variant)
     policy, cutoff = routing_recall.unpack(policy)
     route, _ = verification.unpack(policy)
-    return _plan(_gain_scorer(route), quick, cutoff)
+    plan = _plan(_gain_scorer(route), quick, cutoff)
+    if variant is not None:
+        plan.update(variant=variant, cost=quick.cost if plan["call"] else 0)
+    return plan
 
 
 def _uses_gain(policy):
@@ -270,6 +284,7 @@ def bind(policy, fast, rerank, *, max_calls=None, max_cost=None):
     Reserve each call before dispatch. A failed dispatch may have incurred cost,
     so it still consumes the reservation. Bypasses never evaluate the reranker.
     """
+    policy, variant = routing_joint.unpack(policy)
     policy, cutoff = routing_recall.unpack(policy)
     policy, threshold = verification.unpack(policy)
     gain = _gain_scorer(policy) if _uses_gain(policy) else None
@@ -303,6 +318,7 @@ def bind(policy, fast, rerank, *, max_calls=None, max_cost=None):
             raise Problem(
                 "Return a Fast prediction with a text label and numeric signals."
             )
+        result = routing_joint.select(result, variant)
         if gain:
             plan = _plan(gain, result, cutoff)
             call = plan["call"]
@@ -633,6 +649,8 @@ def run(
     reliability=False,
     recall=False,
     max_extra_cost_pct=25,
+    max_p95_ms=None,
+    measure=None,
 ):
     """Fit once, optionally check known regressions, then open fresh validation once.
 
@@ -649,9 +667,31 @@ def run(
         raise Problem("Use callable loaders and a selection callback.")
     if type(verify) is not bool:
         raise Problem("Choose whether to verify reranked answers.")
-    if strategy not in ("rules", "gain"):
-        raise Problem("Choose rules or gain for reranking.")
     routing_gain.weights(loss_weight, cost_weight)
+    if type(max_extra_cost_pct) is not int or not 0 <= max_extra_cost_pct <= 100:
+        raise Problem("Set a whole extra cost percentage from 0 to 100.")
+    if strategy == "joint":
+        if recall is not False or type(reliability) is not bool or evidence is None:
+            raise Problem("Use separate evidence and named variants for joint routing.")
+        return routing_joint.run(
+            development,
+            evidence,
+            regression,
+            validation,
+            on_selected,
+            measure,
+            max_p95_ms,
+            max_call_pct,
+            max_extra_cost_pct,
+            loss_weight,
+            cost_weight,
+            verify,
+            reliability,
+        )
+    if max_p95_ms is not None or measure is not None:
+        raise Problem("Use joint routing to enforce a P95 limit.")
+    if strategy not in ("rules", "gain"):
+        raise Problem("Choose rules, gain or joint routing for reranking.")
     if strategy != "gain" and evidence is not None:
         raise Problem("Use separate evidence only for gain estimation.")
     if type(reliability) is not bool:
@@ -662,8 +702,6 @@ def run(
         )
     if type(recall) is not bool or recall and (strategy != "gain" or evidence is None):
         raise Problem("Dynamic recall requires gain estimation and separate evidence.")
-    if type(max_extra_cost_pct) is not int or not 0 <= max_extra_cost_pct <= 100:
-        raise Problem("Set a whole extra cost percentage from 0 to 100.")
     splits = _Splits(reliability, recall)
     rows = splits.read(development)
     rates = splits.read(evidence) if evidence is not None else ()

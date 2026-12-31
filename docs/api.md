@@ -331,7 +331,7 @@ When history is enabled, pass the same optional `policy` to preview and run. Def
 
 ### Selective reranking
 
-`route_example()` returns synthetic support requests as JSON text in `data` and a 50% call limit in `maxCallPct`. Pass both fields to `run_routing(data, maxCallPct=50, strategy="rules", lossWeight=2, costWeight=0, verify=False, reliability=False, recall=False, maxExtraCostPct=25)`. This replays recorded predictions locally without calling a model, writing to a project or deploying a policy. The default strategy learns rules directly from signal thresholds. Choose `strategy="gain"` to [estimate the benefit of a call](#expected-gain). Gain routing can also [adjust estimates for low confidence](#confidence-reliability) and [expand uncertain shortlists](#dynamic-candidate-recall). Both strategies support [verification after reranking](#verify-reranked-answers).
+`route_example()` returns synthetic support requests as JSON text in `data` and a 50% call limit in `maxCallPct`. Pass both fields to `run_routing(data, maxCallPct=50, strategy="rules", lossWeight=2, costWeight=0, verify=False, reliability=False, recall=False, maxExtraCostPct=25, maxP95Ms=None)`. This replays recorded predictions locally without calling a model, writing to a project or deploying a policy. The default strategy learns rules directly from signal thresholds. Choose `strategy="gain"` to [estimate the benefit of a call](#expected-gain). Gain routing can also [adjust estimates for low confidence](#confidence-reliability) and [expand uncertain shortlists](#dynamic-candidate-recall). Use [joint search](#joint-candidate-and-routing-search) to choose a candidate generator under a P95 limit. All three strategies support [verification after reranking](#verify-reranked-answers).
 
 Supply up to 4 MiB of UTF-8 JSON with a nonempty `development` array, optional `regression` and `validation` arrays and an optional boolean `example` flag. The gain strategy also accepts an optional `evidence` array. Use at most 5,000 cases across all arrays. Each case records the fast prediction, the prediction obtained by reranking and the expected label.
 
@@ -460,6 +460,55 @@ quick = routing.Fast(
 ```
 
 `routing.estimate(policy, quick)` reports the original dispatch estimate plus `expand` and the planned total `cost` (zero when skipped). `routing.bind` passes the chosen context and cost to the reranker. Use `max_calls` and `max_cost` for absolute live budgets. They reserve the full selected cost before dispatch. The replay percentages apply to the measured splits only.
+
+#### Joint candidate and routing search
+
+Use `strategy="joint"` with a positive `maxP95Ms` and a separate `evidence` array. Each row describes a fixed shortlist plus one to four alternatives. Variants may replace or remove candidates. Each list must include its own prediction and the fast answer. Use the same variant names on all rows, including evidence. Reserve `fixed` for the original list. Other names start with an ASCII letter and use at most 40 letters, digits, underscores or hyphens.
+
+```json
+{
+  "id": "d1", "input": "I forgot my PIN", "expected": "access",
+  "fast": "orders", "signals": {"margin": 0.1}, "confidence": 0.1,
+  "fastMs": 2, "elapsedMs": 73, "cost": 3,
+  "candidates": ["orders", "billing", "shipping"], "reranked": "billing", "advantage": 1,
+  "variants": {
+    "compact": {
+      "candidates": ["orders", "access"], "cost": 2, "elapsedMs": 49,
+      "reranked": "access", "advantage": 2
+    }
+  }
+}
+```
+
+Record both paths offline. `fastMs` measures the fast prediction including routing features. Each `elapsedMs` is the full time including fast prediction and reranking on that list. Supply finite nonnegative milliseconds. Keep timings, ground truth and post-call values outside `signals`. Use total reranking cost for each list in the same units. The predictions and recorded costs may be different for each variant.
+
+Yoomi fits a separate gain rule for each generator with additional gain thresholds near zero. With verification it tries the highest supported development floor first, then 90%, 75% and 50% of that floor if needed. The first qualifying floor per generator is retained. Known cases can veto a route. Among survivors Yoomi prefers higher development net gain, more correct answers, lower P95, lower cost, then fewer calls. The trials for rejected alternatives show development references without the P95 and incremental cost constraints. They cannot qualify for export.
+
+Each split must separately meet the call limit and the extra cost limit (`maxExtraCostPct`, default 25) relative to fixed lists on exactly the same calls. P95 is the 95th percentile by nearest rank including bypasses. A time exactly on the limit passes. A rejected answer still costs the full call. The usual protections for fast and required answers apply. A live failure blocks the selection without retrying on the validation set.
+
+```python
+from yoomi import routing
+
+report = routing.run(
+    development, strategy="joint", evidence=evidence,
+    regression=lambda: known, validation=lambda: fresh,
+    verify=True, reliability=True, max_p95_ms=120,
+    max_call_pct=50, max_extra_cost_pct=25, cost_weight=0.01,
+)
+if report["decision"] == "review":
+    quick = routing.Fast(
+        "orders", {"margin": 0.1}, cost=3, confidence=0.1,
+        context=["orders", "billing", "shipping"],
+        variants={"compact": routing.Expansion(2, ["orders", "access"])},
+    )
+    print(routing.estimate(report["policy"], quick))
+```
+
+For live inference, return the same variants from your fast predictor. Each `Expansion` carries the replacement cost and context. `routing.bind` reserves the selected cost and passes the selected context to the reranker at most once. `estimate` also gives `variant` and planned `cost`. The P95 check covers a batch of requests and cannot enforce an individual request deadline.
+
+For independent timing, pass `measure(split, policy)` to `routing.run`. It receives a copy of the selected policy and returns a mapping from case IDs to `{"variant": "compact", "response": "access", "called": true, "cost": 2, "elapsedMs": 49}` observations. Use the same rows for that split. Development and known checks run before validation opens. For desktop replay save the observation as `live` on every scored row, omitting evidence. Use one measurement source. Every response, dispatch, strategy and cost must match. Both measured and replay P95 must pass. Without live observations the result uses recorded path times alone.
+
+Inspect `report["joint"]["trials"]` for development comparisons and the selected name. Each split's `joint` section shows fixed and selected label coverage, gains and losses in coverage, fixed cost on the same calls, `replayP95Ms`, `measured` and `p95Ms`. Coverage includes generated lists for bypassed requests. The [CLI Assistant example](../examples/improvement/#optimize-candidates-and-p95) includes both timing paths.
 
 ### Train models
 

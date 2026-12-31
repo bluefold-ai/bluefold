@@ -388,3 +388,30 @@ The selected policy widens a planned call at a ridge gap of 0.11409 or lower (ro
 **Blocked on one required case.** On the fresh check the expected command appeared in 110 shortlists, up from 109. Expansion recovered `log` for a request about a third-party trainer's error output (`recall-check-032`). No fast or fixed-list pass was lost. Four remaining errors lacked the correct candidate and three had a wrong ranking. On `recall-check-014`, a request for training history, the original list already included `runs`. The estimated gain of 0.18581 fell below 0.20, so the router kept `log`. Full reranking picked `runs`, which made the case required. No policy was exported.
 
 Expanding 15 of 39 calls cost 21.6% more candidate scores than the fixed route and 22.1% fewer than expanding every call. In one Apple M4 Pro run the fixed route averaged 34.20 ms with p95 of 116.99 ms. Dynamic recall averaged 40.85 ms with p95 of 158.78 ms. Unconditionally reranking the original lists on all 114 requests averaged 93.26 ms with p95 of 117.76 ms. These are single-run timings. The always-wider comparison replays paired recordings on the same 39 calls. Use new validation cases after any further tuning.
+
+### Optimize candidates and P95
+
+Use [joint search](../../docs/api.md#joint-candidate-and-routing-search) to fit a dispatch rule and an answer verification threshold for each candidate generator. The CLI example uses a local MLX snapshot of Qwen3-Reranker-0.6B. Set `RERANKER_PATH` to its directory. Omit `--validate` to leave the independent check closed.
+
+```sh
+python -m examples.improvement.cli_joint --reranker "$RERANKER_PATH" --validate \
+  --max-p95-ms 120 --max-call-pct 50 --max-extra-cost-pct 25 \
+  --cost-weight 0.01 --loss-weight 2 \
+  --output dist/p28/cli.json --replay dist/p28/recordings.json
+```
+
+To replay offline, import `recordings.json` in **Route requests**. Enable **Estimate reranking gain**, **Check confidence reliability**, **Optimize candidates and P95** and **Verify reranked answers**. Set the limits and weights above. The replay includes the original requests and measured timings. It does not rerun the model.
+
+The search compared the original fixed and dynamic lists with two alternatives that reuse the model's instruction prefix. Neither caches user text. Both fill short lists to four when the normalized ridge gap is at most 0.12. The hybrid adds another distinct TF-IDF prediction at that point. The compact generator reserves that fifth slot for gaps up to 0.05. Above 0.30, both can prune the list to the fast answer, runner-up and catalog match. We measured each backend because prefix reuse can change scores.
+
+On one Apple M4 Pro run, only compact passed development and known checks. It dispatched above an estimated net gain of 0.12 and required a score advantage of at least 0.5625 to switch answers. The 228 out-of-fold examples supplied gain estimates. The 646 known checks included the previous 114 validation cases. After selection we opened [114 new synthetic requests](cli-joint-check.json) once.
+
+| Split | Fast correct | Joint correct | Calls | Scores fixed / wide / compact | Replay P95 | Live P95 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Development (216) | 165 | 213 | 80 | 272 / 308 / 265 | 101.93 ms | 95.04 ms |
+| Known checks (646) | 506 | 621 | 256 | 893 / 1,079 / 937 | 107.37 ms | 104.32 ms |
+| Fresh check (114) | 92 | 106 | 40 | 142 / 174 / 149 | 109.25 ms | 104.07 ms |
+
+The three score counts hold dispatch constant. On the fresh set, fixed and wide replay each got 106 correct at P95 of 123.02 and 170.19 ms. Separately, replaying the previous policy with its own gate got 105 correct in 36 calls and 158 scores. The joint route preserved all of those passes and recovered `recall-check-014` on the known set. These timings include bypasses and depend on the device and workload.
+
+**Blocked despite meeting the speed target.** Six errors lacked the correct command and one had a ranking error. On required case `joint-check-108` the fast model returned `split`. The compact list included `check`, which won the full rerank, but the router skipped that call. No evidence row matched this combination of signals. No policy was exported. Reserve new questions for any subsequent tuning.

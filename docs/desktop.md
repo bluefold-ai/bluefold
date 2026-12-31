@@ -252,6 +252,10 @@ If the correct option is often missing, enable **Expand uncertain shortlists** u
 
 Check **Candidate recall** to see whether the expected label entered more lists. Open the case IDs to distinguish recovered labels from fixed answers. Validation must keep all answers the fixed route got right and earn a positive gain after expansion cost. A blocked policy cannot be exported.
 
+To compare different ways of generating candidates, enable **Optimize candidates and P95** under **Estimate reranking gain**. Supply [timed alternatives](api.md#joint-candidate-and-routing-search) and separate evidence. Set the maximum P95 in milliseconds and the extra cost allowed over the original lists on the same calls. This mode replaces the single expansion switch. It works with both verification and confidence reliability.
+
+Check **Candidate and routing trials** for the development results. Each split must keep at least 95% of requests within the time limit, including skipped calls. A measured P95 comes from a separate run of the selected route. Replay P95 combines each recorded fast or reranked path. Where both are present, both must pass. The results also show which lists gained or lost the correct option. Future traffic may have different latency.
+
 Enable **Verify reranked answers** to require evidence before replacing a fast answer. Include an [`advantage` score](api.md#verify-reranked-answers) beside the pre-call `signals` in each recording. For example, subtract the fast answer’s reranker score from the proposed answer’s score. Yoomi keeps the fast answer if the advantage is missing, nonpositive or below the threshold learned on development cases.
 
 Check how many proposed changes were accepted and rejected. Compare protected answers with missed fixes to see the effect on quality. The reranker has already run, so rejecting its answer still uses the call and its full cost. You can use this check with either routing strategy. When estimating gain from a separate `evidence` array, include the scores there too. A missing score counts as keeping the fast answer.

@@ -412,7 +412,37 @@ try {
   await button("Load example").click()
   await gain.click()
   assert.equal(await recall.isChecked(), false)
-  await gain.click()
+
+  // A faster variant can qualify on development but exceed the validation tail.
+  const joint = page.getByRole("switch", { name: "Optimize candidates and P95" })
+  await recall.click()
+  await joint.click()
+  assert.equal(await recall.isChecked(), false)
+  assert.ok(await recall.isDisabled())
+  const tailLimit = page.getByRole("spinbutton", { name: "Maximum P95 (ms)" })
+  assert.equal(await tailLimit.inputValue(), "120")
+  const profiled = prefix => expansionCases(prefix).map(({ expanded, ...row }, i) => ({
+    ...row, fastMs: 2, elapsedMs: 180, variants: {
+      compact: { candidates: ["orders", row.expected], cost: 2, reranked: row.expected,
+        elapsedMs: prefix === "v" && i === 0 ? 121 : 45 },
+    },
+  }))
+  await cap.fill("100")
+  await routingData.fill(JSON.stringify({
+    example: true, evidence: profiled("e"), development: profiled("d"), validation: profiled("v"),
+  }))
+  await button("Run routing").click()
+  await heading("Change blocked").waitFor()
+  await heading("Candidate and routing trials").waitFor()
+  await page.getByText("P95 limit exceeded on validation", { exact: true }).waitFor()
+  assert.equal(await button(/Export .*policy/).count(), 0)
+  await shot("goal-routing-joint-narrow")
+  await button("Edit routing").click()
+  await tailLimit.fill("121")
+  await button("Run routing").click()
+  await heading("Ready for review").waitFor()
+  await button("Edit routing").click()
+  await button("Load example").click()
 
   // Reranking still costs two calls when a weak change gets rejected.
   const verify = page.getByRole("switch", { name: "Verify reranked answers" })

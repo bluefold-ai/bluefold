@@ -12,6 +12,10 @@ import { ProblemNote } from "@/parts/state"
 
 type Setup = { data: string; maxCallPct: number }
 type Point = { calls: number; correct: number; cost: number }
+type JointSearch = {
+  maxP95Ms: number; maxExtraCostPct: number; selected: string | null
+  trials: (Point & { name: string; p95Ms: number; eligible: boolean })[]
+}
 type RecallEffects = { expanded: string[]; fixed: string[]; regressed: string[]; extraCost: number; net: number }
 type Stage = Point & {
   total: number; fastCorrect: number; rerankCorrect: number; fullCost: number
@@ -22,6 +26,11 @@ type Stage = Point & {
   recall?: RecallEffects & {
     fixedCorrect: number; fixedCost: number; wideCorrect: number; wideCost: number
     fixedHits: number; hits: number; recovered: string[]
+  }
+  joint?: {
+    p95Ms: number; replayP95Ms: number; measured: boolean
+    fixedCost: number
+    fixedHits: number; hits: number; recovered: string[]; lost: string[]
   }
   verification?: { beforeCorrect: number; accepted: string[]; rejected: string[]; protected: string[]; missed: string[]; missing: string[] }
 }
@@ -34,11 +43,33 @@ type Report = {
   gain?: { lossWeight: number; costWeight: number; threshold: number | null }
   reliability?: { minSupport: number; cutoff: number | null }
   recall?: { cutoff: number | null; maxExtraCostPct: number; evidence: RecallEffects | null }
+  joint?: JointSearch
   verification?: { threshold: number | null }
 }
 
-function Comparison({ title, stage }: { title: string; stage: Stage }) {
-  const { total, calls, fastCorrect, rerankCorrect, correct, cost, fullCost, fixed, regressed, requiredFailed, diagnosis, gain, reliability, verification, recall } = stage
+function JointTrials({ search, total }: { search: JointSearch; total: number }) {
+  const { maxP95Ms, selected, trials } = search
+  return <section className="min-w-0 space-y-2">
+    <SectionHeader title="Candidate and routing trials" description={<>Each split allows a P95 of {number(maxP95Ms)} ms and up to {search.maxExtraCostPct}% more cost than fixed lists on the same calls. The trials below use development cases.</>} />
+    {selected == null && <p>No candidate strategy qualified.</p>}
+    <ul className="divide-y border-y text-xs tabular-nums">
+      {trials.map(trial => <li key={trial.name} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 py-2">
+        <span className="min-w-0 [overflow-wrap:anywhere]">
+          <strong className="font-medium">{trial.name}</strong> · {selected === trial.name ? "Selected" : trial.eligible ? "Eligible" : "Ruled out"}
+        </span>
+        <span className="flex flex-wrap gap-x-3">
+          <span>{trial.correct}/{total} correct</span>
+          <span>{count(trial.calls, "call")}</span>
+          <span>{number(trial.cost)} extra cost</span>
+          <span className={trial.p95Ms > maxP95Ms ? "text-warning" : undefined}>P95 {number(trial.p95Ms)} ms</span>
+        </span>
+      </li>)}
+    </ul>
+  </section>
+}
+
+function Comparison({ title, stage, maxP95Ms }: { title: string; stage: Stage; maxP95Ms?: number }) {
+  const { total, calls, fastCorrect, rerankCorrect, correct, cost, fullCost, fixed, regressed, requiredFailed, diagnosis, gain, reliability, verification, recall, joint } = stage
   const groups: [string, string[]][] = [["Fixed", fixed], ["Regressed", regressed], ["Required failures", requiredFailed]]
   if (diagnosis) groups.push(
     ["Answer absent from shortlist", diagnosis.absent], ["Skipped fixes", diagnosis.skipped],
@@ -52,6 +83,7 @@ function Comparison({ title, stage }: { title: string; stage: Stage }) {
     ["Expanded shortlists", recall.expanded], ["Expected label recovered", recall.recovered],
     ["Fixed by expansion", recall.fixed], ["Regressed after expansion", recall.regressed],
   )
+  if (joint) groups.push(["Expected label recovered", joint.recovered], ["Expected label lost", joint.lost])
   if (verification) groups.push(
     ["Accepted changes", verification.accepted], ["Rejected changes", verification.rejected],
     ["Protected answers", verification.protected], ["Missed fixes", verification.missed], ["Missing advantage", verification.missing],
@@ -59,6 +91,17 @@ function Comparison({ title, stage }: { title: string; stage: Stage }) {
   return <section className="min-w-0 space-y-2">
     <SectionHeader title={title} />
     <p className="tabular-nums"><strong className="text-lg font-semibold">{correct}/{total} correct</strong> · {count(total - calls, "call")} saved vs. reranking all</p>
+    {joint && maxP95Ms != null && <div className="space-y-1 text-xs tabular-nums">
+      <p className={joint.p95Ms > maxP95Ms ? "text-warning" : undefined}>
+        <strong className="font-medium">{joint.measured ? "Measured" : "Replay"} P95 {number(joint.p95Ms)} ms</strong> · {number(maxP95Ms)} ms limit
+        {joint.p95Ms > maxP95Ms && " · Over limit"}
+      </p>
+      <p className={joint.replayP95Ms > maxP95Ms ? "text-warning" : "text-muted-foreground"}>{joint.measured
+        ? <>Replay estimated {number(joint.replayP95Ms)} ms from the saved timings.</>
+        : "Estimated from saved timings. No separate measurement supplied."}</p>
+      <p>Lists containing the expected answer · {joint.fixedHits}/{total} → {joint.hits}/{total} · {joint.recovered.length} recovered · {joint.lost.length} lost</p>
+      <p>Cost on the same calls · {number(joint.fixedCost)} fixed → {number(cost)} selected</p>
+    </div>}
     <table aria-label={title + " routing comparison"} className="w-full table-fixed text-right text-xs tabular-nums">
       <thead className="border-b text-muted-foreground [&_th]:pb-1.5 [&_th]:font-medium"><tr>
         <th scope="col" className="w-1/3 text-left">Strategy</th><th scope="col">Correct</th><th scope="col">Calls</th><th scope="col">Extra cost</th>
@@ -107,7 +150,7 @@ function Comparison({ title, stage }: { title: string; stage: Stage }) {
 }
 
 function Results({ report, edit }: { report: Report; edit: () => void }) {
-  const { decision, example, reasons, validation, development, regression, rules, frontier, gain, reliability, verification, recall } = report
+  const { decision, example, reasons, validation, development, regression, rules, frontier, gain, reliability, verification, recall, joint } = report
   const policy = decision === "review" ? report.policy : null
   const prefix = example ? "yoomi-example-routing-" : "yoomi-routing-"
   return <>
@@ -120,6 +163,7 @@ function Results({ report, edit }: { report: Report; edit: () => void }) {
         <Button onClick={() => download(prefix + "report.json", JSON.stringify({ ...report, policy }, null, 2))}><Download />Export report</Button>
       </>} />
     {reasons.length > 0 && <p className="text-warning">{reasons.join(" · ")}</p>}
+    {joint && <JointTrials search={joint} total={development.total} />}
     {gain && gain.threshold != null && <section className="space-y-1">
       <SectionHeader title="Expected gain per request" />
       <p className="tabular-nums">Estimated fixes − {number(gain.lossWeight)} × estimated losses − {number(gain.costWeight)} × extra cost</p>
@@ -145,12 +189,13 @@ function Results({ report, edit }: { report: Report; edit: () => void }) {
       <p className="text-xs text-muted-foreground">Missing evidence keeps the fast answer. The before and after counts cover the same calls, including rejected changes.</p>
     </section>}
     <div className="grid min-w-0 gap-5 border-y py-4 @2xl:grid-cols-2 @4xl:gap-10">
-      <Comparison title="Development" stage={development} />
-      {validation ? <Comparison title="Validation" stage={validation} /> :
+      <Comparison title="Development" stage={development} maxP95Ms={joint?.maxP95Ms} />
+      {validation ? <Comparison title="Validation" stage={validation} maxP95Ms={joint?.maxP95Ms} /> :
         <SectionHeader title="Validation skipped" description={decision === "needs_validation"
-          ? "Add independent validation cases before exporting a policy." : decision === "blocked" && regression
+          ? "Add independent validation cases before exporting a policy." : decision === "blocked" && joint
+          ? "The selected route failed a check before validation." : decision === "blocked" && regression
           ? "The policy failed the check on known regressions." : "No change qualified for validation."} />}
-      {regression && <Comparison title="Known regressions" stage={regression} />}
+      {regression && <Comparison title="Known regressions" stage={regression} maxP95Ms={joint?.maxP95Ms} />}
     </div>
     <p className="text-xs text-muted-foreground">Calls and extra cost count only reranking. Fixes and regressions compare routed answers with the fast answers.</p>
     <div className="grid min-w-0 items-start gap-5 @2xl:grid-cols-2 @4xl:gap-10">
@@ -201,6 +246,8 @@ function Editor({ example }: { example: Setup }) {
   const [reliability, setReliability] = useState(false)
   const [recall, setRecall] = useState(false)
   const [extraLimit, setExtraLimit] = useState("25")
+  const [joint, setJoint] = useState(false)
+  const [maxP95, setMaxP95] = useState("120")
   const [verify, setVerify] = useState(false)
   const [lossWeight, setLossWeight] = useState("2")
   const [costWeight, setCostWeight] = useState("0")
@@ -209,6 +256,7 @@ function Editor({ example }: { example: Setup }) {
   const action = useAction()
   const sizes = useMemo(() => splitSizes(data), [data])
   const maxCallPct = Number(limit)
+  const invalidP95 = joint && !(Number(maxP95) > 0)
   const allowance = (total: number) => Math.floor(total * maxCallPct / 100) + " of " + total
   function select(file?: File) {
     if (!file) return
@@ -222,9 +270,10 @@ function Editor({ example }: { example: Setup }) {
     <PageHeader title="Route requests" description="Learn when to rerank a fast answer. Yoomi replays saved responses locally without calling either model." />
     <form onSubmit={event => {
       event.preventDefault()
-      if (!action.going) void action.run(async () => {
+      if (!action.going && !invalidP95) void action.run(async () => {
         const options = gain ? {
-          strategy: "gain", lossWeight: Number(lossWeight), costWeight: Number(costWeight),
+          strategy: joint ? "joint" : "gain", lossWeight: Number(lossWeight), costWeight: Number(costWeight),
+          ...(joint && { maxP95Ms: Number(maxP95), maxExtraCostPct: Number(extraLimit) }),
           ...(reliability && { reliability: true }),
           ...(recall && { recall: true, maxExtraCostPct: Number(extraLimit) }),
         } : {}
@@ -240,7 +289,8 @@ function Editor({ example }: { example: Setup }) {
             <Button type="button" variant="secondary" onClick={() => upload.current?.click()}><Upload />Open JSON</Button>
             <Button type="button" variant="ghost" onClick={() => {
               action.clear(); setData(example.data); setLimit(String(example.maxCallPct))
-              setGain(false); setReliability(false); setRecall(false); setExtraLimit("25"); setVerify(false); setLossWeight("2"); setCostWeight("0")
+              setGain(false); setReliability(false); setRecall(false); setExtraLimit("25"); setJoint(false); setMaxP95("120")
+              setVerify(false); setLossWeight("2"); setCostWeight("0")
             }}>Load example</Button>
           </>} />
           <Textarea aria-label="Routing JSON" required spellCheck={false} value={data} onChange={event => { action.clear(); setData(event.target.value) }}
@@ -265,7 +315,10 @@ function Editor({ example }: { example: Setup }) {
           <div className="grid min-w-0 gap-2 border-t pt-3">
             <label className="flex items-center justify-between gap-2 font-medium">
               Estimate reranking gain
-              <Switch checked={gain} onCheckedChange={checked => { action.clear(); setGain(checked); if (!checked) { setReliability(false); setRecall(false) } }} />
+              <Switch checked={gain} onCheckedChange={checked => {
+                action.clear(); setGain(checked)
+                if (!checked) { setReliability(false); setRecall(false); setJoint(false) }
+              }} />
             </label>
             <p className="text-xs text-muted-foreground">For each request, weigh the chance of a fix against the risk of losing a correct answer and the extra cost.</p>
             {gain && <>
@@ -284,17 +337,36 @@ function Editor({ example }: { example: Setup }) {
               </label>
               <p className="text-xs text-muted-foreground">When a group has little evidence and the fast answer has low confidence, Yoomi also uses fix and loss rates from other low-confidence cases.</p>
               <label className="flex items-center justify-between gap-2 font-medium">
-                Expand uncertain shortlists
-                <Switch checked={recall} onCheckedChange={checked => { action.clear(); setRecall(checked) }} />
+                Optimize candidates and P95
+                <Switch checked={joint} onCheckedChange={checked => {
+                  action.clear(); setJoint(checked)
+                  if (checked) setRecall(false)
+                }} />
               </label>
-              {recall && <>
+              <p className="text-xs text-muted-foreground">Compare shortlist strategies and learn when to rerank. At least 95% of requests in each split must finish within your time limit.</p>
+              {joint && <>
+                <label className="grid gap-1.5">Maximum P95 (ms)
+                  <Input type="number" min={0} step="any" required value={maxP95} aria-invalid={invalidP95}
+                    onChange={event => { action.clear(); setMaxP95(event.target.value) }} />
+                </label>
+                {invalidP95 && <p role="alert" className="text-xs text-warning">Enter a P95 limit above zero.</p>}
+                <p className="text-xs text-muted-foreground">On every case, record <code>fastMs</code> for the fast answer and <code>elapsedMs</code> for the full request with reranking. Include the original <code>candidates</code> and <code>cost</code>.</p>
+                <p className="text-xs text-muted-foreground">Add a <code>variants</code> object keyed by strategy name. Each variant needs <code>candidates</code>, <code>cost</code>, <code>reranked</code>, total <code>elapsedMs</code> and an optional <code>advantage</code>.</p>
+              </>}
+              <label className="flex items-center justify-between gap-2 font-medium has-disabled:text-muted-foreground">
+                Expand uncertain shortlists
+                <Switch disabled={joint} checked={recall} onCheckedChange={checked => { action.clear(); setRecall(checked) }} />
+              </label>
+              {(recall || joint) && <>
                 <label className="grid gap-1.5">Maximum extra candidate cost (%)
                   <Input type="number" min={0} max={100} required value={extraLimit} onChange={event => { action.clear(); setExtraLimit(event.target.value) }} />
                 </label>
-                <p className="text-xs text-muted-foreground">For each request, provide <code>candidates</code> and <code>cost</code>. Add an <code>expanded</code> object with a larger candidate list, total cost, reranked label and optional advantage. Each rerank uses just one list.</p>
+                {joint ? <p className="text-xs text-muted-foreground">Limit extra cost compared with the original lists on the same calls.</p> :
+                  <p className="text-xs text-muted-foreground">For each request, provide <code>candidates</code> and <code>cost</code>. Add an <code>expanded</code> object with a larger candidate list, total cost, reranked label and optional advantage. Each rerank uses just one list.</p>}
               </>}
               <p className="text-xs text-muted-foreground">{reliability || recall
                 ? <>Supply a separate <code>evidence</code> array. Add <code>confidence</code> beside <code>signals</code> on every case, including evidence. Use a score from 0 to 1 available before reranking. Higher values favor the fast answer.</>
+                : joint ? <>Supply a separate <code>evidence</code> array with the same strategies and timings.</>
                 : <>Use optional <code>evidence</code> records to estimate rates separately from development.</>}</p>
             </>}
           </div>
@@ -312,7 +384,7 @@ function Editor({ example }: { example: Setup }) {
             <p>Every correct fast answer must stay correct. Mark a case <code>"required": true</code> if it must pass even when the fast answer is wrong.</p>
           </div>
           <ProblemNote problem={action.problem} />
-          <Button type="submit" loading={action.going} disabled={!data.trim()}><Play />Run routing</Button>
+          <Button type="submit" loading={action.going} disabled={!data.trim() || invalidP95}><Play />Run routing</Button>
         </section>
       </fieldset>
     </form>

@@ -41,7 +41,7 @@ def route_example():
 
 @call
 def run_routing(data, maxCallPct=50, strategy="rules", lossWeight=2, costWeight=0, verify=False,
-                reliability=False, recall=False, maxExtraCostPct=25):
+                reliability=False, recall=False, maxExtraCostPct=25, maxP95Ms=None):
     """Replay routing, candidate expansion and answer verification locally."""
     payload = _load(data)
     if not isinstance(payload, dict) or payload.keys() - {"development", "regression", "validation", "evidence", "example"}:
@@ -49,7 +49,7 @@ def run_routing(data, maxCallPct=50, strategy="rules", lossWeight=2, costWeight=
     example = payload.get("example", False)
     if type(example) is not bool:
         raise Problem("Use a boolean example flag.")
-    if "evidence" in payload and strategy != "gain":
+    if "evidence" in payload and strategy not in ("gain", "joint"):
         raise Problem("Use the gain strategy to supply separate evidence.")
     development = payload.get("development")
     regression = payload.get("regression", [])
@@ -71,5 +71,6 @@ def run_routing(data, maxCallPct=50, strategy="rules", lossWeight=2, costWeight=
         reliability=reliability,
         recall=recall,
         max_extra_cost_pct=maxExtraCostPct,
+        max_p95_ms=maxP95Ms,
     )
     return {**report, "example": example}

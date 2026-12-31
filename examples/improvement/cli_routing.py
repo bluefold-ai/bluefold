@@ -35,7 +35,15 @@ _RECALL_DIGEST = "8eff258dc5577869d447f6da9996fa37ab1c6050aa45e14b1121dd0a62199d
 
 
 def predictors(
-    training, base, scorer, *, gain=False, verify=False, reliability=False, recall=False
+    training,
+    base,
+    scorer,
+    *,
+    gain=False,
+    verify=False,
+    reliability=False,
+    recall=False,
+    variants=None,
 ):
     """Expose the same shortlist to the always-on control and the learned route."""
     docs = cli._documents(training)
@@ -73,6 +81,9 @@ def predictors(
             cost=len(choices),
             confidence=confidence,
             expansion=expansion,
+            variants=variants(text, choices, ordered, extra, confidence)
+            if variants
+            else None,
         )
 
     def slow(text, result):
