@@ -1,0 +1,35 @@
+{
+  "utc": "2026-12-31T00:40:04+00:00",
+  "chip": "Apple M4 Pro",
+  "workload": "development.json, in recorded order, no refit abstentions",
+  "method": "Resident MLX, one request at a time, alternating order by request and pass. Includes routing, tokenization and final answers. Excludes loading and prefix setup.",
+  "cases": 216,
+  "warmup_passes": 1,
+  "rounds": 3,
+  "selected": "qwen3+smol-task-mean-0.01-0.1",
+  "verified_predictions_per_method": 864,
+  "incumbent": {
+    "calls_per_pass": 27,
+    "p50_ms": 0.0642,
+    "p95_ms": 25.3742,
+    "mean_ms": 3.1998,
+    "totals_ms": [
+      696.309,
+      688.111,
+      689.033
+    ],
+    "mean_total_ms": 691.151
+  },
+  "refit": {
+    "calls_per_pass": 432,
+    "p50_ms": 22.5985,
+    "p95_ms": 24.2629,
+    "mean_ms": 22.1601,
+    "totals_ms": [
+      4731.732,
+      4765.779,
+      4862.216
+    ],
+    "mean_total_ms": 4786.576
+  }
+}

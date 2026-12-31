@@ -1,12 +1,13 @@
 """Learn linear command classifiers on frozen local MLX language models."""
 
 import argparse
+import hashlib
+import json
 from itertools import combinations
 from pathlib import Path
 
 import assistant
 import bench
-import numpy as np
 from continue_repair import checked
 
 DATA = bench.HERE / "model-study"
@@ -51,6 +52,7 @@ def load(name, model_dir):
 def features(runtime, style, questions):
     """Pool request tokens only. Encode one at a time, as for an interactive request."""
     import mlx.core as mx
+    import numpy as np
 
     model, tokenizer = runtime
     prefix = tokenizer.encode(PREFIX[style], add_special_tokens=False)
@@ -66,7 +68,32 @@ def features(runtime, style, questions):
     return np.stack(rows)
 
 
+def manifest(folder, questions):
+    digest = hashlib.sha256(json.dumps(questions).encode()).hexdigest()
+    return dict(
+        inputs=digest,
+        revisions=REVISIONS,
+        prefix=PREFIX,
+        files={
+            p.name: hashlib.sha256(p.read_bytes()).hexdigest()
+            for p in (
+                folder / f"{m}-{style}.npy" for m in REVISIONS for style in PREFIX
+            )
+        },
+    )
+
+
+def verify(folder, train, dev):
+    questions = [q for q, _ in train] + [r["prompt"] for r in dev]
+    if manifest(folder, questions) != json.loads(
+        (folder / "manifest.json").read_text()
+    ):
+        raise ValueError("Feature inputs or arrays changed")
+
+
 def extract(folder, model_dir):
+    import numpy as np
+
     train, dev = datasets()
     questions = [q for q, _ in train] + [r["prompt"] for r in dev]
     folder.mkdir(parents=True, exist_ok=True)
@@ -77,9 +104,14 @@ def extract(folder, model_dir):
             np.save(folder / f"{name}-{style}.npy", x)
             print(name, style, x.shape, flush=True)
         del runtime
+    (folder / "manifest.json").write_text(
+        json.dumps(manifest(folder, questions), indent=2) + "\n"
+    )
 
 
 def folds(labels):
+    import numpy as np
+
     rng = np.random.default_rng(42)
     assignment = np.full(len(labels), -1)
     for name in sorted(set(labels)):
@@ -90,6 +122,8 @@ def folds(labels):
 
 def design(features, pooling, center=None):
     """Learn centering on training requests only. Normalize each pool separately."""
+    import numpy as np
+
     cols = {"mean": [0], "last": [1], "both": [0, 1]}[pooling]
     x = features[:, cols].astype(np.float64)
     if center is None:
@@ -101,6 +135,8 @@ def design(features, pooling, center=None):
 
 
 def targets(train, dev):
+    import numpy as np
+
     labels = [y for _, y in train] + [r["expected"] for r in dev]
     return np.eye(len(LABELS))[[LABELS.index(y) for y in labels]]
 
@@ -110,6 +146,8 @@ PENALTIES = (0.01, 0.1, 1.0)
 
 def cross_validate(data, y, assignment, pooling):
     """Negative fold IDs denote synthetic training rows. No estimates on those."""
+    import numpy as np
+
     scores = {penalty: np.zeros_like(y) for penalty in PENALTIES}
     for fold in range(6):
         test = assignment == fold
@@ -124,6 +162,8 @@ def cross_validate(data, y, assignment, pooling):
 
 
 def decide(scores, cutoff):
+    import numpy as np
+
     if not np.isfinite(scores).all():
         raise ValueError("Invalid class scores")
     top = np.partition(scores, -2, axis=1)[:, -2:]
@@ -132,6 +172,9 @@ def decide(scores, cutoff):
 
 def grid(folder, train, dev):
     """Share the held-out scores across cutoffs and equal-weight combinations."""
+    import numpy as np
+
+    verify(folder, train, dev)
     y = targets(train, dev)
     assignment = np.r_[np.full(len(train), -1), folds([r["expected"] for r in dev])]
     for style in PREFIX:
@@ -157,6 +200,9 @@ def grid(folder, train, dev):
 
 def fit(folder, spec, train, dev):
     """Fit deployable linear weights. Never save examples in the model."""
+    import numpy as np
+
+    verify(folder, train, dev)
     y = targets(train, dev)
     params = {}
     for name in spec["models"]:
@@ -168,10 +214,13 @@ def fit(folder, spec, train, dev):
     return params
 
 
-def infer(spec, params, questions, model_dir):
+def infer(spec, params, questions, model_dir, *, runtimes=None):
+    import numpy as np
+
     outputs = []
     for name in spec["models"]:
-        raw = features(load(name, model_dir), spec["style"], questions)
+        runtime = runtimes[name] if runtimes is not None else load(name, model_dir)
+        raw = features(runtime, spec["style"], questions)
         x, _ = design(raw, spec["pooling"], params[name + "_center"])
         outputs.append(x @ params[name + "_weight"])
     picks = decide(np.mean(outputs, axis=0), spec["cutoff"])

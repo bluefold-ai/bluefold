@@ -52,7 +52,8 @@ def predict(runtime, questions):
         predictions.append(
             {
                 "answer": tok.decode([t for t in cached if t not in tok.eos_token_ids]),
-                "capped": cached[-1] not in tok.eos_token_ids,
+                "capped": cached[-1] not in tok.eos_token_ids
+                or full[-1] not in tok.eos_token_ids,
                 "mismatch": cached != full,
                 **detail,
             }
@@ -66,6 +67,8 @@ def main():
     args = parser.parse_args()
     rows = json.loads((STUDY / "development.json").read_text(encoding="utf-8"))
     predictions = predict(bench.load_model(args.model_dir), [r["prompt"] for r in rows])
+    for row, prediction in zip(rows, predictions, strict=True):
+        prediction["id"] = row["id"]
     (STUDY / "prompt.json").write_text(
         json.dumps(predictions, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
     )

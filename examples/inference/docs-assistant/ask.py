@@ -36,16 +36,34 @@ def main():
             "lookup",
             "repaired",
             "repair-144",
+            "model-216",
         ),
         default="explicit",
     )
     parser.add_argument("--model-dir", type=Path)
+    parser.add_argument(
+        "--weights", type=Path, help="Trained command-head.npz for model-216"
+    )
     parser.add_argument(
         "--inspect",
         action="store_true",
         help="also show full vs cached answers and first-token logits",
     )
     args = parser.parse_args()
+    if (args.variant == "model-216") != bool(args.weights):
+        parser.error("Use --variant model-216 and --weights together")
+    if args.variant == "model-216":
+        import check_model
+
+        answer = check_model.classify(args.weights, args.model_dir, [args.question])[0]
+        if answer is not None:
+            print(
+                json.dumps(dict(source="head", reply=answer))
+                if args.inspect
+                else answer
+            )
+            return
+        args.variant = "repair-144"
     if args.variant == "lookup":
         print(assistant.lookup(args.question).partition(":")[0] or "(no match)")
         return

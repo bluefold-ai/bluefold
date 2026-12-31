@@ -32,6 +32,10 @@ Reusing the prefix reduced median first-token latency by **88.6%** on this workl
 
 [Continue from those 17 remaining errors](continuation/). Yoomi recovered all 17 while keeping the earlier passes. On 72 independent questions it improved from 43 to 46 correct with no regressions. The 26 remaining failures kept the release check closed.
 
+## Can a learned classifier handle the next 26?
+
+[Compare the prompt, two LoRA runs and learned classifiers](model-study/). The selected pair recovered 21 of 26 in six-fold development testing. On 96 fresh requests it improved from 61 to 84 correct, with one regression. The previous route remains available and the candidate is opt-in.
+
 ## Verify the recording on a CPU
 
 From the repository root, use a virtual environment with Yoomi installed (`python -m pip install .`). The following command recomputes medians and token agreement from [the recording](results.json), then reruns `yoomi regression` on the decoded replies. It exits successfully when the recorded figures and gate result reproduce, even when that gate rejects the candidate.

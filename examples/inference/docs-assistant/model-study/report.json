@@ -1,0 +1,94 @@
+{
+  "independent": {
+    "full": {
+      "router_calls": 17,
+      "head_calls": 197,
+      "deferred": 16,
+      "before": 61,
+      "after": 84,
+      "status": "failed",
+      "fixed": [
+        "MODEL-01",
+        "MODEL-07",
+        "MODEL-13",
+        "MODEL-16",
+        "MODEL-29",
+        "MODEL-34",
+        "MODEL-36",
+        "MODEL-42",
+        "MODEL-48",
+        "MODEL-53",
+        "MODEL-56",
+        "MODEL-57",
+        "MODEL-63",
+        "MODEL-72",
+        "MODEL-73",
+        "MODEL-75",
+        "MODEL-76",
+        "MODEL-82",
+        "MODEL-83",
+        "MODEL-86",
+        "MODEL-88",
+        "MODEL-92",
+        "MODEL-93",
+        "MODEL-96"
+      ],
+      "regressed": [
+        "MODEL-69"
+      ]
+    },
+    "reuse": {
+      "router_calls": 17,
+      "head_calls": 197,
+      "deferred": 16,
+      "before": 61,
+      "after": 84,
+      "status": "failed",
+      "fixed": [
+        "MODEL-01",
+        "MODEL-07",
+        "MODEL-13",
+        "MODEL-16",
+        "MODEL-29",
+        "MODEL-34",
+        "MODEL-36",
+        "MODEL-42",
+        "MODEL-48",
+        "MODEL-53",
+        "MODEL-56",
+        "MODEL-57",
+        "MODEL-63",
+        "MODEL-72",
+        "MODEL-73",
+        "MODEL-75",
+        "MODEL-76",
+        "MODEL-82",
+        "MODEL-83",
+        "MODEL-86",
+        "MODEL-88",
+        "MODEL-92",
+        "MODEL-93",
+        "MODEL-96"
+      ],
+      "regressed": [
+        "MODEL-69"
+      ]
+    },
+    "cache_disagreements": []
+  },
+  "next_failures": [
+    "MODEL-12",
+    "MODEL-25",
+    "MODEL-27",
+    "MODEL-31",
+    "MODEL-39",
+    "MODEL-44",
+    "MODEL-49",
+    "MODEL-50",
+    "MODEL-62",
+    "MODEL-69",
+    "MODEL-84",
+    "MODEL-89"
+  ],
+  "decision": "blocked"
+}

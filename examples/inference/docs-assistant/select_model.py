@@ -8,7 +8,6 @@ from pathlib import Path
 import auto_repair
 import command_head as head
 import continue_repair
-import numpy as np
 import repair_checks
 from command_head import DATA
 
@@ -57,10 +56,7 @@ def search(folder):
     trials, winners = [], {}
     for spec, indices in head.grid(folder, train, rows):
         picks = [head.LABELS[i] if i >= 0 else None for i in indices]
-        predictions = [p or r["after"] for p, r in zip(picks, rows, strict=True)]
-        calls = len(spec["models"]) * len(rows) + sum(
-            p is None and r["afterCall"] for p, r in zip(picks, rows, strict=True)
-        )
+        predictions, calls = routed(rows, picks, spec["models"])
         trial = dict(name=name(spec), **evaluate(rows, predictions, calls))
         trials.append(trial)
         key = "+".join(spec["models"])
@@ -76,8 +72,8 @@ def search(folder):
 
 def alternatives(rows):
     prompt = json.loads((DATA / "prompt.json").read_text())
-    if len(prompt) != len(rows):
-        raise ValueError("Wrong number of prompt answers")
+    if [q["id"] for q in prompt] != [r["id"] for r in rows]:
+        raise ValueError("Prompt answer IDs changed")
     for mode in ("reuse", "full"):
         answers = [
             r.get("full_answer", r["answer"]) if mode == "full" else r["answer"]
@@ -188,9 +184,13 @@ def choose(project, rows, heads):
 
 
 def fit_final(project, folder, model_dir):
+    import numpy as np
+
     train, rows = head.datasets()
     heads = search(folder)
     winner, reports = choose(project, rows, heads)
+    if not winner["fixes"] or winner["regressions"]:
+        raise RuntimeError("Development check rejected all candidates.")
     if "spec" not in winner:
         raise RuntimeError("No head selected. Leave the incumbent in place.")
     spec = winner["spec"]
