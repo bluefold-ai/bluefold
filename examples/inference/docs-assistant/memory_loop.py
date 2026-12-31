@@ -14,10 +14,15 @@ from bluefold.auto_improve import key
 from bluefold.engine.files import write_json
 from yoomi import classifier_architecture as architecture
 from yoomi import classifier_memory as memory
-from yoomi import pair_experts
 from yoomi.auto_improve import _compare, _measure
 from yoomi.generalization import cross_validate
-from yoomi.research_program import compile_model, emit, fit, track_reviews
+from yoomi.research_program import (
+    EXPERT_METHODS,
+    compile_model,
+    emit,
+    fit,
+    track_reviews,
+)
 
 DATA = p5.DATA.parent / "memory-loop"
 FRESH = "440da39b07f9a2a1d8ada37614d44333a93defda999946328d1c4097f75a765f"
@@ -126,14 +131,14 @@ def select(
         else:
             extra = supplements[name] if supplements else ()
         training = [*seed, *extra, *pairs]
-        if set(programs[name]).intersection(pair_experts.METHODS):
+        if set(programs[name]).intersection(EXPERT_METHODS):
             return fit(training, programs[name], expert_plan=expert_plans[tuple(pairs)])
         return fit(training, programs[name])
 
     events = {
         n: {}
         for n in names
-        if set(programs[n]).intersection((*architecture.REVIEWS, *pair_experts.METHODS))
+        if set(programs[n]).intersection((*architecture.REVIEWS, *EXPERT_METHODS))
     }
 
     def build(pairs, *, name):

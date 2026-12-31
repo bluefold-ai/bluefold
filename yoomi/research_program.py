@@ -9,7 +9,9 @@ from itertools import combinations
 from bluefold.engine import Problem
 
 from . import classifier_architecture as architecture
-from . import pair_experts
+from . import intent_experts, pair_experts
+
+EXPERT_METHODS = frozenset((*pair_experts.METHODS, *intent_experts.METHODS))
 
 # Short method notes written for this project. These aren't author abstracts.
 SOURCES = (
@@ -103,15 +105,15 @@ def _check(ops):
                 "class_vectors",
                 "lsa",
                 *architecture.REVIEWS,
-                *pair_experts.METHODS,
+                *EXPERT_METHODS,
             )
             for op in ops
         )
         or (
-            set(ops).intersection(pair_experts.METHODS)
+            set(ops).intersection(EXPERT_METHODS)
             and (
                 len(ops) < 2
-                or len(set(ops).intersection(pair_experts.METHODS)) != 1
+                or len(set(ops).intersection(EXPERT_METHODS)) != 1
                 or set(ops).intersection(
                     (*architecture.REVIEWS, "lsa", "class_vectors")
                 )
@@ -154,16 +156,33 @@ def discover_gaps(rows, group, primary_ops, *, seed=(), actions=None, exclude=()
     )
 
 
+def discover_intents(rows, group, primary_ops, *, seed=(), actions=None, exclude=()):
+    plan = discover_gaps(
+        rows, group, primary_ops, seed=seed, actions=actions, exclude=exclude
+    )
+    return intent_experts.contrasts(
+        plan, [*seed, *exclude, *((r["prompt"], r["expected"]) for r in rows)]
+    )
+
+
 def fit(pairs, ops, *, expert_plan=None):
     """Adapt the paper ideas to a multiclass linear update, not a paper reproduction."""
     _check(ops)
     labels = sorted({y for _, y in pairs})
     if not 1 <= len(labels) <= 128:
         raise Problem("Use 1–128 distinct classifier labels.")
-    expert = set(ops).intersection(pair_experts.METHODS)
+    expert = set(ops).intersection(EXPERT_METHODS)
     if expert:
         method = expert.pop()
         primary = fit(pairs, tuple(t for t in ops if t != method))
+        if method in intent_experts.METHODS:
+            return dict(
+                schema="research-1",
+                ops=list(ops),
+                labels=labels,
+                primary=primary,
+                **intent_experts.train(pairs, labels, expert_plan, method),
+            )
         experts = pair_experts.train(pairs, labels, expert_plan, method)
         return dict(
             schema="research-1",
@@ -324,10 +343,12 @@ def review_capacity(model, rows):
     )
 
 
-def track_reviews(model, events):
+def track_reviews(model, events, *, audit=None):
     """Record held-out routes separately from timed prediction."""
     labels = []
-    classify = compile_model(model, on_review=lambda a, b: labels.append((a, b)))
+    classify = compile_model(
+        model, on_review=lambda a, b: labels.append((a, b)), audit=audit
+    )
 
     def classify_and_record(prompt):
         answer = classify(prompt)
@@ -338,13 +359,13 @@ def track_reviews(model, events):
     return classify_and_record
 
 
-def compile_model(model, *, on_review=None):
+def compile_model(model, *, on_review=None, audit=None):
     """Compile a prompt-only classifier. The optional observer sees only labels."""
     if model.get("schema") != "research-1":
         raise Problem("Unknown classifier schema.")
     ops = tuple(model["ops"])
     _check(ops)
-    expert = set(ops).intersection(pair_experts.METHODS)
+    expert = set(ops).intersection(EXPERT_METHODS)
     if expert:
         method = expert.pop()
         primary = model.get("primary", {})
@@ -352,6 +373,10 @@ def compile_model(model, *, on_review=None):
             primary.get("ops", ())
         ) != tuple(t for t in ops if t != method):
             raise Problem("Pair expert primary classifier changed.")
+        if method in intent_experts.METHODS:
+            return intent_experts.compile_intents(
+                model, _packed(primary, True), method, on_review, audit=audit
+            )
         return pair_experts.compile_experts(
             model["labels"],
             _packed(primary, True),
@@ -440,9 +465,7 @@ def _packed(model, scores_only):
 def emit(ops):
     """Materialize a Python training module using only names from the finite grammar."""
     _check(ops)
-    parameters = (
-        ", *, expert_plan" if set(ops).intersection(pair_experts.METHODS) else ""
-    )
+    parameters = ", *, expert_plan" if set(ops).intersection(EXPERT_METHODS) else ""
     keyword = ", expert_plan=expert_plan" if parameters else ""
     return (
         '"""Generated Yoomi classifier. Supply training pairs, never reserved examples."""\n'
