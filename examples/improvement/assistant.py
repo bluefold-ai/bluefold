@@ -80,7 +80,7 @@ def desktop_cases():
     )
 
 
-def training_cases():
+def training_cases(*, include_validation=True):
     """Use the original study splits to train new text classifiers on CPU."""
     root = Path(__file__).resolve().parents[1] / "inference/docs-assistant/model-study"
 
@@ -109,7 +109,7 @@ def training_cases():
             dict(id=r["id"], input=r["prompt"], expected=r["expected"])
             for r in read("development")
         ],
-        validation=pairs("independent"),
+        validation=pairs("independent") if include_validation else [],
     )
 
 

@@ -5,6 +5,7 @@ import { CopyButton } from "@/components/ui/copy-button"
 import { PageHeader, SectionHeader } from "@/components/ui/page-header"
 import { cn } from "@/lib/utils"
 import { count, number } from "@/lib/words"
+import { ResearchSummary, type Research } from "@/parts/goal-research"
 
 type Source = { similarity: number | null; ageDays: number | null; matched: string[]; reason: string }
 type Evidence = {
@@ -35,6 +36,7 @@ export type Report = {
     trials: { name: string; config: object; generated: boolean; reason: string }[]
   }
   plan?: Plan; fallback?: { method: string; reasons: string[]; remaining: string[] }
+  research?: Research
 }
 
 const explanations: Record<string, string> = {
@@ -195,6 +197,8 @@ export function GoalResults({ report, example, edit, modelButton }: { report: Re
           </div>}
         </div>}
     </div>
+    {report.research && <ResearchSummary research={report.research} builtin={training?.trainer === "text-classifier-v1"}
+      history={history} selected={selected} />}
     <div className="grid items-start gap-6 @3xl:grid-cols-[1.3fr_1fr]">
       <section className="min-w-0 space-y-3">
         <SectionHeader title="Development trials" description={history.length + " of " + report.budget + " used · " + stop} />

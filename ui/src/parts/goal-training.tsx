@@ -15,7 +15,9 @@ import { ProblemNote, TaskLine } from "@/parts/state"
 import { useNativeWindows } from "@/platform"
 
 type TrainingSetup = Setup & { dynamic: boolean; timeout: number; starter: string }
-type TrainingRequest = Request & { trainer: string; dynamic: boolean; timeout: number }
+type TrainingRequest = Request & {
+  trainer: string; dynamic: boolean; timeout: number; autoResearch?: boolean; library?: boolean
+}
 type TrainingPreview = Omit<Preview, "baseline"> & {
   training: number; stamp: string
   trainer: { path: string; interpreter: string; source: string; canPropose: boolean; canExport: boolean } | null
@@ -146,7 +148,7 @@ function TrainingEditor({ project, example }: { project: string | null; example:
   const [problem, setProblem] = useState<Problem | null>(null)
   const [id, setId] = useState<string>()
   const action = useAction()
-  const { data, goal, budget, dynamic, trainer, history, policy, timeout } = request
+  const { data, goal, budget, dynamic, trainer, history, policy, timeout, autoResearch, library } = request
   const waitingForPath = custom && !trainer.trim()
   const canRepair = dynamic && !custom && !goal.maxRegressions && goal.direction === "maximize" && ["accuracy", "correct"].includes(goal.metric)
 
@@ -191,7 +193,7 @@ function TrainingEditor({ project, example }: { project: string | null; example:
       actions={<Button variant="secondary" disabled={action.going} onClick={() => setEditing(true)}><FileJson />Edit or import JSON</Button>} />
     {editing && <CaseEditor current={data} example={example} training close={() => setEditing(false)} apply={async setup => {
       if (waitingForPath) throw new Error("Enter a project trainer path before loading its training data.")
-      const patch = { data: setup.data, budget: setup.budget, goal: setup.goal, history: false, policy: undefined }
+      const patch = { data: setup.data, budget: setup.budget, goal: setup.goal, history: false, policy: undefined, autoResearch: false, library: false }
       const next = await call<TrainingPreview>("preview_goal_training", { ...request, ...patch })
       setSource(next)
       update(patch)
@@ -216,7 +218,7 @@ function TrainingEditor({ project, example }: { project: string | null; example:
             <SectionHeader title="Trainer" />
             <SegmentedControl aria-label="Model trainer" value={custom ? "python" : "builtin"} onValueChange={value => {
               setCustom(value === "python")
-              update({ trainer: "", history: false, policy: undefined })
+              update({ trainer: "", history: false, policy: undefined, autoResearch: false, library: false })
             }}>
               <SegmentedControlItem value="builtin">Text classifier</SegmentedControlItem>
               <SegmentedControlItem value="python" disabled={!project || windows}>Custom Python</SegmentedControlItem>
@@ -248,13 +250,27 @@ function TrainingEditor({ project, example }: { project: string | null; example:
           <div className="space-y-1.5">
             <label className="flex items-center justify-between gap-2 font-medium">
               Generate candidates
-              <Switch checked={dynamic} onCheckedChange={dynamic => update({ dynamic })} />
+              <Switch checked={dynamic} onCheckedChange={dynamic => update({ dynamic, autoResearch: false, library: false })} />
             </label>
             <p className="text-xs text-muted-foreground">{dynamic ?
               "Yoomi proposes new configurations from development results. Each trial counts toward your budget." :
               "Train only the baseline and the candidates you supply."}</p>
             {canRepair && <p className="text-xs text-muted-foreground">If a higher-scoring candidate loses passing cases, Yoomi can try to recover them while keeping its fixes.</p>}
           </div>
+          {!custom && dynamic && <div className="grid gap-1.5 border-t pt-3">
+            <label className="flex items-center justify-between gap-2 font-medium">
+              Auto research
+              <Switch checked={!!autoResearch} onCheckedChange={autoResearch => update({ autoResearch, library: false })} />
+            </label>
+            <p className="text-xs text-muted-foreground">When progress stalls on development cases, Yoomi can test up to two new approaches within your trial budget.</p>
+            {autoResearch && <>
+              <label className="mt-1 flex items-center justify-between gap-2">
+                Search local Research library
+                <Switch size="sm" checked={!!library} onCheckedChange={library => update({ library })} />
+              </label>
+              <p className="text-xs text-muted-foreground">Use {library ? "bundled sources and saved research" : "bundled sources only"}. Research stays on this computer.</p>
+            </>}
+          </div>}
           <label className="flex items-center justify-between gap-3">Time limit (seconds)
             <Input className="w-24" type="number" min={1} max={86400} required value={timeout || ""} onChange={e => update({ timeout: +e.target.value })} />
           </label>

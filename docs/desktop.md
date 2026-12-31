@@ -232,6 +232,26 @@ The replay example uses simulated support tickets and three fictional projects. 
 
 Export the replay report before leaving the page. It contains case IDs, metrics, decisions and the order actually tried. The project list does not store the full replay report. The optional history keeps a separate development summary.
 
+### Route requests
+
+Open **Experiments → New experiment → Goal-based experiment → Route requests**. Yoomi learns when a fast answer needs a second opinion. Start with the example or load [paired predictions](api.md#selective-reranking) from your own agent. Record signals that are cheap to compute before the second model runs, such as a score margin or agreement between two fast predictors. Desktop replay runs locally with no model calls.
+
+Choose the maximum percentage of requests to rerank on each split. **Run routing** compares using only the fast model, reranking everything and following the learned rule. The search protects every correct fast answer. Mark other cases you must preserve as required. Known regression cases can rule out a candidate before the single independent check. Compare the number correct, extra cost and calls saved. Only a policy that passes fresh validation can be exported for use with [your predictors](../examples/improvement/#learn-when-to-rerank). Check the call rate on live traffic separately.
+
+Enable **Estimate reranking gain** to weigh the chance of fixing a mistake against the risk of losing a correct answer and the cost of another model call. The default loss weight counts one loss as two fixes. Leave the cost weight at zero to use the call limit alone for budgeting, or raise it to penalize more expensive requests. The [gain score](api.md#expected-gain) must exceed a learned threshold before Yoomi recommends a call. The same protections still apply.
+
+If you have separate paired predictions for estimating these rates, include them in the optional `evidence` array in your JSON file. Keep them distinct from all three scored sets. Compare predicted fixes and losses with the actual changes on fresh cases. Also check what happened when Yoomi kept the fast answer. A skipped fix means reranking would have corrected the answer. An avoided loss means reranking would have spoiled it.
+
+When a group has few examples, enable **Check confidence reliability** under **Estimate reranking gain**. Supply separate `evidence` and add [`confidence`](api.md#confidence-reliability) beside `signals` on every case, including evidence. Use a score from 0 to 1 available before reranking. Higher values mean more confidence in the fast answer.
+
+Yoomi can adjust estimates for a group with fewer than 32 evidence cases and no observed losses. It needs at least 32 low-confidence cases from other groups. Check **Extra calls** in the case IDs to see which requests the same policy would otherwise have skipped. Compare their fixes and regressions on fresh validation cases. These calls count toward the usual limit and cost.
+
+To see **Remaining errors**, include the [candidate labels](api.md#diagnose-remaining-errors) on every case of a split. If the correct answer was missing from the shortlist, consider changing how candidates are retrieved. If the reranker would have fixed it, check whether routing skipped the call or verification rejected the fix. A ranking error means the full reranker had the correct option and chose another.
+
+Enable **Verify reranked answers** to require evidence before replacing a fast answer. Include an [`advantage` score](api.md#verify-reranked-answers) beside the pre-call `signals` in each recording. For example, subtract the fast answer’s reranker score from the proposed answer’s score. Yoomi keeps the fast answer if the advantage is missing, nonpositive or below the threshold learned on development cases.
+
+Check how many proposed changes were accepted and rejected. Compare protected answers with missed fixes to see the effect on quality. The reranker has already run, so rejecting its answer still uses the call and its full cost. You can use this check with either routing strategy. When estimating gain from a separate `evidence` array, include the scores there too. A missing score counts as keeping the fast answer.
+
 ### Train models
 
 Choose **Experiments → New experiment → Goal-based experiment → Train models**. Start with **Text classifier**. No account, GPU or download is needed. The example trains a baseline on four labeled tickets. The first candidate still misses a development case. **Generate candidates** lets Yoomi use those results to suggest a model that matches three-character fragments. Choose **Start training** and inspect the configuration and reason for each trial.
@@ -245,6 +265,12 @@ Choose **Experiments → New experiment → Goal-based experiment → Train mode
 **Recover lost passes.** When you maximize accuracy or the correct count with zero regressions allowed, **Generate candidates** can spend a trial repairing a higher-scoring text classifier that lost previous passes. Yoomi compares it with the original baseline. On disagreements, it checks which answer has stronger support from the training terms, giving common terms less weight. Ties keep the baseline answer. The model stores both classifiers and a term table. The `features` metric counts entries across all three tables, so a tight feature limit can rule out a repair.
 
 Expand **Repair case IDs** in a trial to see what changed. A repair must recover every lost baseline pass, retain every fix from the rejected trial, avoid new regressions and satisfy the ordinary checks. A high total alone cannot replace lost passes. Only the selected model receives an independent validation check. See the [CLI Assistant example](../examples/improvement/#train-a-new-cli-classifier-on-desktop).
+
+**When progress stalls.** The development diagnosis counts consecutive rejections and shows how many remaining mistakes another trial or the original baseline got right. These are possible opportunities for routing. A router still needs to identify the right answer without seeing the label. If most trials miss the same cases, start with features, training or a different model. When timing or cost limits block progress, measure each stage first. Replay and custom training also show this diagnosis.
+
+For the built-in classifier, enable **Generate candidates → Auto research** to try a different approach after three consecutive rejections or when ordinary proposals run out. Pending regression repairs get priority. Within the remaining budget, Yoomi can train word and character TF-IDF centroids and, if NumPy is installed, a ridge classifier. Leave room in your feature limit for these larger vocabularies. **Search local Research library** adds related sources from your saved reading. Both switches start off. Desktop research runs locally.
+
+Expand an alternative to see the hypothesis, test, risk and sources. **Proposed only** means no trial ran. Each executed alternative links to a named development trial and has to pass the same checks. For other workloads, [connect local builders and run the CLI Assistant study](../examples/improvement/#research-a-plateau).
 
 Training requests are stored locally while a task runs and removed on normal completion, failure or cancellation. An abrupt process exit can leave the request behind. Reports and exported models stay under `tasks/<task-id>` in the Yoomi data folder. Reports include case IDs, metrics, settings and proposal reasons. Models can contain labels or other information learned from training. Keep both private. The list shows the 12 most recent tasks for the current project or the workspace without a project.
 

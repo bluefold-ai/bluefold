@@ -4,9 +4,10 @@ import json
 import re
 import time
 from contextlib import nullcontext
+from functools import partial
 from pathlib import Path
 
-from yoomi import experiment, text_trainer
+from yoomi import auto_research, experiment, text_trainer
 
 from . import trainer_bridge
 from .engine import Problem, tasks
@@ -90,11 +91,16 @@ def _candidate(row, configs, *, builtin, generated=False):
 class _Experiment:
     """Validate the complete request without importing or fitting a selected trainer."""
 
-    def __init__(self, *, data, goal, budget, dynamic, timeout, project, trainer, history, policy):
+    def __init__(self, *, data, goal, budget, dynamic, timeout, project, trainer, history, policy,
+                 autoResearch=False, library=False):
         self.goal = _options(goal, budget, history)
         if type(dynamic) is not bool or type(timeout) is not int or not 1 <= timeout <= 86400:
             raise Problem("Choose whether to generate candidates and set a time limit of 1–86,400 seconds.")
         self.budget, self.dynamic, self.timeout = budget, dynamic, timeout
+        if (type(autoResearch) is not bool or type(library) is not bool
+                or library and not autoResearch or autoResearch and (not dynamic or trainer)):
+            raise Problem("Use automatic research with the built-in classifier and candidate generation.")
+        self.research, self.library = autoResearch, library
         self.project = _project(project) if project is not None else None
         if trainer is not None and not isinstance(trainer, str):
             raise Problem("Select a project trainer or use the built-in classifier.")
@@ -155,7 +161,7 @@ class _Experiment:
         self.plan = self.history.plan(self.methods, goal=self.goal) if self.history else None
         self.stamp = digest([
             "goal-training-v1", self.project, payload, goal, budget, dynamic, timeout,
-            self.trainer["stamp"] if self.trainer else _BUILTIN, self.plan,
+            self.trainer["stamp"] if self.trainer else _BUILTIN, self.plan, self.research, self.library,
         ])
 
     def preview(self):
@@ -165,6 +171,7 @@ class _Experiment:
             methods=self.methods, metrics=["accuracy", *self.reducers], reducers=self.reducers,
             context=self.context, protocol=self.protocol, plan=self.plan, trainer=self.trainer,
             dynamic=self.dynamic, timeout=self.timeout, stamp=self.stamp,
+            autoResearch=self.research, library=self.library,
         )
 
 
@@ -177,18 +184,20 @@ def _verified(args, stamp):
 
 @call
 def preview_goal_training(data, goal, budget, dynamic=True, timeout=300, project=None, trainer=None,
-                          history=False, policy=None):
+                          history=False, policy=None, autoResearch=False, library=False):
     return _Experiment(data=data, goal=goal, budget=budget, dynamic=dynamic, timeout=timeout,
-                       project=project, trainer=trainer, history=history, policy=policy).preview()
+                       project=project, trainer=trainer, history=history, policy=policy,
+                       autoResearch=autoResearch, library=library).preview()
 
 
 @call
 def start_goal_training(data, goal, budget, stamp, dynamic=True, timeout=300, project=None, trainer=None,
-                        history=False, policy=None, approved=False):
+                        history=False, policy=None, approved=False, autoResearch=False, library=False):
     if trainer and approved is not True:
         raise Problem("Review and approve your trusted Python trainer before starting.", "not_ready")
     args = dict(data=data, goal=goal, budget=budget, dynamic=dynamic, timeout=timeout,
-                project=project, trainer=trainer, history=history, policy=policy)
+                project=project, trainer=trainer, history=history, policy=policy,
+                autoResearch=autoResearch, library=library)
     job = _verified(args, stamp)
     about = dict(projectId=digest(job.project), example=job.example, custom=bool(job.trainer), dynamic=job.dynamic)
     return tasks.begin(_KIND, about, dict(args=args, stamp=stamp), total=budget, unit="trials")
@@ -237,6 +246,7 @@ class _Run:
         self.task, self.job, self.trainer, self.check = task, job, trainer, check
         self.configs = dict(job.configs)
         self.trials = []
+        self.research = None
         self.winner = self.pending = None
 
     def fit(self, name, *, reason=None):
@@ -248,7 +258,11 @@ class _Run:
             self.trials.append(dict(name=name, config=config, generated=reason is not None, reason=reason or "Initial candidate"))
             stage = "a generated candidate" if reason else "an initial candidate"
             self.task.tell(f"Training {stage} · trial {len(self.trials)}", done=len(self.trials)-1)
-        model = self.trainer.train(self.job.training, config)
+        if not self.job.trainer and "research" in config:
+            from yoomi import research_text
+            model = research_text.train(self.job.training, config["research"])
+        else:
+            model = self.trainer.train(self.job.training, config)
         self.check()
         if name != "baseline":
             self.pending = model
@@ -275,11 +289,37 @@ class _Run:
             self.trainer.release(discarded)
         self.task.tell("Scored development cases", done=len(self.trials))
 
+    def _research_trial(self):
+        from yoomi import research_text
+
+        available = research_text.available()
+        if "ridge" not in available and not any("NumPy" in w for w in self.research["warnings"]):
+            self.research["warnings"].append("Ridge training is unavailable without NumPy.")
+        for idea in self.research["proposals"]:
+            method = idea["method"]
+            if "trial" in idea or method not in available:
+                continue
+            name = f"research-{method}"
+            while name in self.configs:
+                name += "-2"
+            self.configs[name] = {"research": method}
+            idea["trial"] = name
+            return name, partial(self.fit, name, reason=idea["hypothesis"])
+        return None
+
     def propose(self, feedback):
         self.check()
+        if self.research is not None:
+            return self._research_trial()
         self.task.tell("Generating a candidate from development results")
         row = self.trainer.propose({**feedback, "configs": dict(self.configs)})
         self.check()
+        if self.job.research and (row is None or "repairOf" not in row):
+            plan = auto_research.plan(feedback, exhausted=row is None, library=self.job.library)
+            self.check()
+            if plan["diagnosis"]["status"] == "research":
+                self.research = plan
+                return self._research_trial()
         if row is None:
             return None
         name, config = _candidate(row, self.configs, generated=True, builtin=not self.job.trainer)
@@ -312,7 +352,13 @@ class _Run:
             dynamic=job.dynamic, trainingCases=len(job.training), hasModel=False,
             baseline=self.configs["baseline"], trials=self.trials, timeout=job.timeout,
         )
-        report.update(training=meta, example=job.example)
+        # The saved diagnosis describes the trigger, before the first research
+        # trial. Never launch a lookup after the budget or validation closes.
+        research = self.research or auto_research.plan(report, enabled=False)
+        research["enabled"] = job.research
+        if not self.research and job.research and research["diagnosis"]["status"] == "research":
+            research["warnings"].append("No trials remained for research. Allow more trials in the next run.")
+        report.update(training=meta, example=job.example, research=research)
         # A failed export must never turn a completed check into a retried run.
         if report["decision"] == "review" and (not job.trainer or job.trainer["canExport"]):
             self.task.tell("Saving the validated model")

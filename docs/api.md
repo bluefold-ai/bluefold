@@ -329,15 +329,116 @@ History is off by default. For real work remove the sample's `"example":true`, s
 
 When history is enabled, pass the same optional `policy` to preview and run. Defaults are `{"minProjects":2,"minSimilarity":0.6,"minAgreement":0.75,"maxAgeDays":90}`. The project count must be a positive integer. Similarity must exceed zero and agreement must exceed 0.5. Both are fractions up to 1. Use a nonnegative whole number of days. Raising `minProjects` to 3 in the example leaves too few comparable projects, so Yoomi starts with the original order. These settings apply only to the current request and stay out of stored experience.
 
+### Selective reranking
+
+`route_example()` returns synthetic support requests as JSON text in `data` and a 50% call limit in `maxCallPct`. Pass both fields to `run_routing(data, maxCallPct=50, strategy="rules", lossWeight=2, costWeight=0, verify=False, reliability=False)`. This replays recorded predictions locally without calling a model, writing to a project or deploying a policy. The default strategy learns rules directly from signal thresholds. Choose `strategy="gain"` to [estimate the benefit of a call](#expected-gain). Gain routing can also [adjust estimates for low confidence](#confidence-reliability). Both strategies support [verification after reranking](#verify-reranked-answers).
+
+Supply up to 4 MiB of UTF-8 JSON with a nonempty `development` array, optional `regression` and `validation` arrays and an optional boolean `example` flag. The gain strategy also accepts an optional `evidence` array. Use at most 5,000 cases across all arrays. Each case records the fast prediction, the prediction obtained by reranking and the expected label.
+
+```json
+{
+  "development": [{
+    "id": "d1", "input": "I paid for this twice", "expected": "billing",
+    "fast": "orders", "reranked": "billing", "signals": {"margin": 0.2}, "advantage": 1,
+    "cost": 0.02, "required": false
+  }]
+}
+```
+
+Use distinct text IDs and distinct non-null JSON inputs within and across splits. IDs and labels must be nonblank strings of up to 4,096 characters. Optional `cost` is the extra cost of reranking this case in consistent units, from 0 to 10¹² (default 1). Set `required` to true for any case that must pass.
+
+Include the same 1–12 finite numeric `signals` on every case. Use only values available **before** reranking, such as the gap between the top two fast scores. Never use the expected label, the reranked result or a value derived from either. Signal names start with an ASCII letter and contain up to 40 ASCII letters, digits or underscores. The reserved names are `id`, `input`, `expected`, `fast`, `reranked`, `signals`, `advantage`, `cost`, `required` and `validation`, regardless of case.
+
+`maxCallPct` is a whole percentage from 0 to 100. On each split the policy must keep the share of requests reranked within this limit, preserve every correct fast prediction and pass all required cases. Development and validation must each improve the number correct. The default strategy selects the most correct development answers, breaking ties by lower cost and then fewer calls. Gain routing ranks by observed net gain, then accuracy, cost and calls. It checks known regressions before opening validation. If no rule survives, validation stays closed. Use fresh cases for another independent check. Future requests may exceed the replay limit.
+
+The report gives the learned `rules`, the development `frontier` of call counts, correct counts and costs, and a `decision` with `reasons`. When a known regression rules out the development leader, Yoomi can select another rule from the same search. The `vetoed` entry records the original rule and the failed checks. Fresh validation cannot trigger another selection. `keep_baseline` means no policy qualified, `needs_validation` means no independent cases were supplied, `blocked` means a check prevented approval and `review` means the policy passed. Only `review` includes a non-null `policy` for use with [`yoomi.routing.bind`](../examples/improvement/#learn-when-to-rerank).
+
+Each evaluated split reports `total`, `fastCorrect`, `rerankCorrect`, routed `correct`, `calls`, `cost`, `fullCost` for reranking every case and the IDs in `fixed`, `regressed` and `requiredFailed`. In the example the rule `margin <= 0.5` reranks two of four validation requests and gets all four answers right.
+
+#### Diagnose remaining errors
+
+To check where correct answers were lost, add a top-level `candidates` list to each case of any scored split. Record the actual shortlist presented to the reranker. Include both predictions and use 1–256 distinct text labels. For example, a row with `"fast": "orders"` and `"reranked": "billing"` might have `"candidates": ["orders", "billing", "access"]`. Each split can opt in independently. The list only affects reporting.
+
+The split's `diagnosis` assigns each final error to exactly one list of IDs.
+
+| Field | What the paired recording shows |
+| --- | --- |
+| `absent` | The shortlist omitted the expected label. |
+| `ranking` | The shortlist contained the expected label but the full reranker chose another, even if the route skipped the call. |
+| `skipped` | The route skipped a call that would have corrected the answer. |
+| `rejected` | The route called the reranker and verification rejected a correct replacement. |
+
+#### Verify reranked answers
+
+Set `verify=True` to check a proposed replacement after a call. Record `advantage` separately from `signals`. Use a finite number where higher values give stronger support for the new answer, such as its reranker score minus the fast answer’s score from the same call. Keep the scoring scale consistent across recordings and live requests. Never derive this value from the expected answer.
+
+Yoomi learns the smallest positive advantage among successful development corrections. If no development fix has positive support, Yoomi keeps the baseline. A different answer must have a positive advantage at least as large as the learned minimum. A missing, null or insufficient advantage keeps the fast answer. A rejected replacement still counts toward calls and cost. Verification is off by default.
+
+When combining gain routing and verification, record `advantage` on the optional `evidence` rows too. The gain model learns from outcomes after applying the development threshold. A proposal without a score counts as keeping the fast answer. The `gain.threshold` governs whether to call the reranker. The separate `verification.threshold` governs whether to use its answer.
+
+```python
+from yoomi import api
+
+report = api.run_routing(**api.route_example(), verify=True)
+if report["decision"] == "review":
+    print(report["verification"]["threshold"])
+    print(report["validation"]["verification"])
+```
+
+For a verified policy passed to `routing.bind`, have the reranker return `routing.Reranked(response, advantage)`. A plain string supplies no evidence for replacing the fast answer. Only a policy that passes fresh validation is returned for review.
+
+The report’s `verification.threshold` gives the learned minimum when available. Each split’s `verification.beforeCorrect` counts correct answers using the same calls before checking proposed changes. Compare it with the split’s final `correct`. The `accepted` and `rejected` lists contain IDs of proposed changes only. Among rejected changes, `protected` lists losses prevented, `missed` lists fixes forgone and `missing` lists proposals without an advantage.
+
+#### Expected gain
+
+With `strategy="gain"`, Yoomi estimates two outcomes from paired predictions. A fix changes a wrong fast answer to a correct answer. A loss changes a correct fast answer to a wrong one. Both other outcomes contribute zero. Reranking requires a score strictly above the learned nonnegative threshold.
+
+```text
+net = P(fix) - lossWeight * P(loss) - costWeight * cost
+```
+
+`lossWeight` (1–100, default 2) sets how many fixes offset one loss in the estimate. `costWeight` (0–100, default 0) prices each extra unit of reranking cost in equivalent correct answers. For example, a weight of 0.1 and a cost of 3 reduce the score by 0.3. These preferences never relax the call limit or the protection of correct and required answers.
+
+To estimate rates from separate data, supply a nonempty array of paired records in `evidence`, for example predictions for each training fold made by models fitted on the other folds. Use the same signals and distinct IDs and inputs across all arrays. Yoomi does not score this array as a split. Without separate evidence Yoomi uses development outcomes to estimate rates. Keep regression and fresh validation cases out of the estimates.
+
+Yoomi divides records into at most 16 groups using up to four pre-call signals. Development values supply the candidate boundaries. Each group counts fixes, losses and unchanged correctness. Adding half a count per outcome smooths small groups. By default, a group with no observations never triggers a call. The search tests minimum net gains from 0 through 0.95 in steps of 0.05. A qualifying policy must show positive observed net gain on both development and fresh validation, in addition to all the usual protections.
+
+```python
+from yoomi import api, routing
+
+report = api.run_routing(**api.route_example(), strategy="gain")
+if report["decision"] == "review":
+    quick = routing.Fast("orders", {"margin": 0.2}, cost=0.02)
+    print(routing.estimate(report["policy"], quick))
+```
+
+`estimate` returns `fix`, `loss`, `net` and the boolean `call` without invoking the reranker or spending any budget. Use the same signal definitions and cost units at prediction time. A predictor created with `routing.bind` can still bypass a recommended call if its absolute budget would be exceeded.
+
+For a selected gain policy, `report["gain"]` includes `threshold`, `lossWeight` and `costWeight`. Each split's `gain` gives estimated totals for the requests selected for reranking in `expectedFixes`, `expectedLosses` and `net`. Compare those estimates with the observed `fixed` and `regressed` lists on fresh data. The `observedNet` score subtracts weighted losses and the weighted cost of all calls from the actual fix count. For skipped requests, `skippedFixes` and `avoidedLosses` count actual changes in the paired recordings. Estimates may be unreliable with few examples or a change in traffic.
+
+#### Confidence reliability
+
+Enable `reliability=True` with `strategy="gain"` to adjust estimates when a signal group has few examples. Supply a separate, nonempty `evidence` array. Include a top-level `confidence` beside `signals` on every case in every array, including evidence. Use a finite number from 0 to 1 available before reranking. Higher values mean more confidence in the fast answer. Leave this option off when you lack independent evidence or a consistent confidence score.
+
+`report["reliability"]` gives `minSupport` (32 evidence cases) and a `cutoff`. Yoomi tries cutoffs covering the lowest 5%, 10% and 20% of development confidence scores, keeping tied scores together and skipping cutoffs that include all cases. A null cutoff leaves estimates unchanged. Only requests at or below the cutoff qualify for an adjustment.
+
+If a group has fewer than 32 evidence cases and no observed losses, Yoomi can borrow fix and loss rates from other groups. This requires at least 32 low-confidence evidence cases outside the group. For a group of size *n*, Yoomi uses the other groups’ smoothed rates for the missing 32 − *n* observations and smooths the combined counts. An empty group can qualify. Yoomi uses the adjusted estimate only if net gain increases. A call still requires net gain strictly above the selected threshold. The call limit and protections for correct and required answers stay in effect. You can also enable [answer verification](#verify-reranked-answers).
+
+For live use, supply `confidence` on every `routing.Fast` prediction even if the cutoff is null, for example `routing.Fast("orders", {"margin": 0.2}, cost=0.02, confidence=0.4)`. With this option enabled, `routing.estimate` also returns `support` (the number of evidence cases in the group), `adjusted` (whether the estimate used the additional evidence) and `baseNet` (the net gain before adjustment).
+
+Each split’s `reliability` lists case IDs in `adjusted` and `extraCalls`. An extra call is one the same policy would have skipped using `baseNet` at the same threshold. The nested `fixed` and `regressed` lists cover only those extra calls. Their outcomes already count toward the split totals.
+
 ### Train models
 
 The training entry points run [goal-based training](desktop.md#train-models) on this computer. Start with `goal_training_example()`. It returns UTF-8 JSON in `data`, the default `goal`, trial `budget`, `dynamic` switch and `timeout` in seconds. Save the optional `starter` string separately as a project Python file.
 
-- `preview_goal_training(data, goal, budget, dynamic=True, timeout=300, project=None, trainer=None, history=False, policy=None)` checks the request and returns split counts, metric names, the initial method order, an optional history plan and a `stamp`. For a project-relative Python `trainer` it includes the entry source, interpreter and available hooks for review. Preview does not execute project code or train a baseline.
-- `start_goal_training(data, goal, budget, stamp, dynamic=True, timeout=300, project=None, trainer=None, history=False, policy=None, approved=False)` starts a background task. Use the same request and the stamp returned by preview. Custom code requires explicit approval after reviewing the trainer, project dependencies and interpreter. The worker checks the source and interpreter again before launch. Reopen the preview if they or the settings change.
+- `preview_goal_training(data, goal, budget, dynamic=True, timeout=300, project=None, trainer=None, history=False, policy=None, autoResearch=False, library=False)` checks the request and returns split counts, metric names, the initial method order, an optional history plan and a `stamp`. For a project-relative Python `trainer` it includes the entry source, interpreter and available hooks for review. Preview does not execute project code or train a baseline.
+- `start_goal_training(data, goal, budget, stamp, dynamic=True, timeout=300, project=None, trainer=None, history=False, policy=None, approved=False, autoResearch=False, library=False)` starts a background task. Use the same request and the stamp returned by preview. Custom code requires explicit approval after reviewing the trainer, project dependencies and interpreter. The worker checks the source and interpreter again before launch. Reopen the preview if they or the settings change.
 - `goal_training_runs(project=None)` lists up to 12 recent tasks in that project or in the no-project workspace. Use `task(id)` for progress and `cancel(id)` to stop the worker. A baseline fit and one qualifying final check are additional to the trial budget of 1–64. The time limit is 1–86,400 seconds.
 - `goal_training_result(id, project=None)` returns a completed experiment report. The `training` section includes baseline settings, the exact configuration of each trial, whether it was generated, the reason and `hasModel`. Read `decision` before using a model. If an export fails after validation the report can include `training.exportWarning`.
 - `goal_training_model(id, project=None)` returns a JSON model only after a successful independent check and export. The built-in classifier can be loaded with `yoomi.text_trainer.load_model(model)`. Custom artifacts use the trainer's own format.
+
+Use `autoResearch=True` with the built-in trainer and `dynamic=True` for up to two additional approaches within the same budget. Add `library=True` to match saved Research excerpts. The report includes `research.diagnosis` based on development results. When research runs, each proposal includes a test, risk, references and an optional `trial` matching an entry in `history`. The local classifier uses up to 16,384 mixed features, fewer for large ridge fits. NumPy is optional and only needed to fit ridge. The [Python interface](../examples/improvement/#research-a-plateau) supports other local builders and opt-in public paper search.
 
 Use a separate `data` object for training. Supply a baseline configuration and up to 64 named initial candidates. With generation enabled the initial list may be empty. Candidate names must be distinct and cannot be `baseline`. Each new configuration must differ from those already registered. This minimal example uses the built-in text classifier.
 

@@ -47,6 +47,17 @@ def test_desktop_demo_explains_history_and_switches_within_budget():
     assert not (home() / "goal-experiments.json").exists()
 
 
+def test_replay_diagnoses_a_latency_limit_without_running_research():
+    request = _request()
+    request.update(goal={"maximums": {"latency": 7}}, budget=3)
+    report = api.run_goal_experiment(**request)
+    result = report["research"]
+    assert not result["enabled"] and not result["queries"]
+    assert result["diagnosis"]["status"] == "research"
+    assert "systems" in result["diagnosis"]["layers"]
+    assert "private prompt" not in json.dumps(result)
+
+
 def test_demo_policy_adjusts_preview_and_run_without_changing_sources():
     request = api.goal_experiment_example()
     policy = dict(minProjects=3, minSimilarity=1, minAgreement=1, maxAgeDays=0)

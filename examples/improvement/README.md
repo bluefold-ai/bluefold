@@ -131,6 +131,190 @@ To actually refit the CLI Assistant’s lexical classifier on CPU, install the d
 python -m pytest -q tests/test_improvement_assistant.py -k refit
 ```
 
+## Research a plateau
+
+`yoomi.auto_research.diagnose(report)` looks at development results only. It counts consecutive rejections, checks binding limits and separates remaining failures another trial solved from those every trial missed. If most misses were solved somewhere, test whether a router or a different workflow can recover them. For persistent misses, consider representations, training or the base model. A resource constraint suggests measuring the inference path before profiling kernels.
+
+`auto_research.plan(report)` lists the hypothesis, test, risk and supporting references for each method after three consecutive rejections or exhaustion of ordinary candidates. You can also pass `Search.feedback()` and set `exhausted=True` when the proposer runs out. Set `library=True` to match the local Research library or `public=True` to search the paper index with fixed topic phrases. Search never sends the case data or the report. The sources provide context for a fixed set of experiments. A match says nothing about whether an approach works on your cases.
+
+For a new round, register just the local builders you trust. Use the current development winner as the new reference. The [CLI Assistant study](cli_research.py) uses this pattern.
+
+```python
+from yoomi import auto_research
+
+report = auto_research.run(
+    current_predictor,
+    {"selective": build_disagreement_router, "rerank": build_reranker},
+    previous=previous_report,
+    development=development_cases,
+    validation=load_fresh_cases,
+    budget=2,
+)
+```
+
+The allowed method names are `tfidf`, `ridge`, `selective`, `rerank`, `catalog`, `encoder` and `profile`. The runner intersects the plan with your builders, skips previously attempted research methods and respects the mapping order and budget. For structured outputs supply the same `check` and `metrics` as before. The new round uses the same goal settings, with relative limits measured against the new reference. The independent check opens at most once, after selection. A passing decision still needs human review.
+
+Keep the grading protocol and development set fixed. New experiment reports contain a development fingerprint and hashed validation IDs and inputs. Research checks these against the supplied report and carries previous exclusions forward. Treat the report as private. For non-JSON references the fingerprint omits the expected values. Older reports and native feedback without fingerprints only support comparing case counts and failures. Start a new study if an older report already used validation without recording its split. Independent runs cannot detect overlap with reports you omit. Never reuse a published test set as fresh evidence.
+
+### Run the CLI Assistant study
+
+From the repository root, run the CPU control or the full local study. The CPU path fits TF-IDF centroids and adds ridge when NumPy is available.
+
+```sh
+python -m examples.improvement.cli_research --output dist/cli-controls.json
+python -m examples.improvement.cli_research --reranker "$RERANKER_PATH" --public --validate --output dist/cli-study.json
+```
+
+For the second command use an Apple silicon Mac with NumPy, MLX, mlx-lm and tokenizers. Set `RERANKER_PATH` to a trusted local [Qwen3-Reranker-0.6B snapshot](https://huggingface.co/Qwen/Qwen3-Reranker-0.6B/tree/6e9e69830b95c52b5fd889b7690dda3329508de3). Omit `--public` to work offline. Add `--library` to look for related saved excerpts. Without `--validate` the runner leaves the [reserved requests](cli-unseen.json) closed.
+
+The study fits on 228 requests and reconstructs eight ordinary trials on 216 development requests. The research round protects every pass of the selected classifier. For each prompt the shortlist contains its prediction plus the two highest-ranked different ridge labels. A local reranker compares each candidate's six training examples with the request. Selective routing only reranks disagreements. The catalog variant also considers one extra label from the live [CLI help retriever](../inference/docs-assistant/assistant.py). No generated command runs. The script ignores archived predictions.
+
+**Result on one Apple M4 Pro.** Five rejections followed the last ordinary gain. Other trials had passed 32 of the remaining 51 errors. The study tried five methods using the same development set. The two CPU controls lost previous passes and were rejected. Every accepted method preserved all previous gains.
+
+| Method | Correct / 216 | Fixed | Regressed | Reranker calls | Mean ms | p95 ms |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Repaired classifier | 165 | — | — | 0 | 0.015 | 0.019 |
+| TF-IDF centroids | 199 | 41 | 7 | 0 | 0.43 | 0.60 |
+| Ridge | 200 | 41 | 6 | 0 | 0.47 | 0.63 |
+| Rerank disagreements | 207 | 42 | 0 | 52 | 21.90 | 90.94 |
+| Rerank every shortlist | 210 | 45 | 0 | 216 | 89.65 | 98.03 |
+| Add live catalog lookup | 213 | 48 | 0 | 216 | 95.41 | 119.26 |
+
+Only the catalog variant reached the final check. On 76 separately authored synthetic requests, two per command, it improved from 66 to 73 correct. It fixed nine, lost `u028` (offline installation) and `u042` (remote server management), and still missed `u010` (training logs). **Yoomi blocked the change** under the zero-regression rule. Keep the repaired classifier. These questions are now public and should be treated as regression cases.
+
+Timing covers warm single-request prediction including retrieval and scoring, with MLX 0.33.0, mlx-lm 0.32.2 and a 128 MiB cache for unused MLX buffers. An earlier uncapped run was stopped during development under memory pressure. The table reports the complete capped run. Latency was measured, with no speed threshold in this study. The winner's validation p95 rose from 0.019 to 118.64 ms.
+
+## Learn when to rerank
+
+Start with [paired predictions](../../docs/api.md#selective-reranking) for the same requests. Record the fast answer, the answer after reranking, the expected label and cheap signals available before calling the reranker. Mark any additional cases that must pass with `required`. Try the built-in synthetic support example without a model.
+
+```python
+from yoomi import api
+
+report = api.run_routing(**api.route_example())
+print(report["rules"], report["decision"])
+```
+
+For your own predictor, supply a list of development records and loaders for known regressions and fresh cases. The search compares one or two signal thresholds. Within the call limit it maximizes correct answers, then minimizes extra cost and calls. Only development determines thresholds. Known failures can disqualify a rule before one final policy faces fresh validation. Every correct fast answer must stay correct on all three splits.
+
+```python
+from yoomi import routing
+
+report = routing.run(development, regression=load_known, validation=load_fresh,
+                     max_call_pct=50)
+if report["decision"] == "review":
+    # After reviewing the results, bind the approved rule to trusted callbacks.
+    predict = routing.bind(report["policy"], fast, rerank, max_calls=50, max_cost=150)
+```
+
+Return `routing.Fast(response, signals, context=shortlist, cost=len(shortlist))` from `fast(value)` if each candidate scored costs one unit. The optional `context` travels to `rerank(value, quick)`, which returns a label. On a bypass the reranker never runs. Keep the signals and cost units consistent with your recordings.
+
+The percentage checks each replay split separately. Future traffic can differ. Optional absolute budgets apply across all threads sharing one bound predictor. Each attempt reserves a call and its declared cost before dispatch, including failed attempts. If either budget would be exceeded, the predictor returns the fast answer with `called=False` and `limited=True`. Test any such fallback on your workload before rollout.
+
+### Replay the CLI routing study
+
+Use the local snapshot and Apple silicon setup from the [CLI study](#run-the-cli-assistant-study). The [routing runner](cli_routing.py) measures full reranking and separately times a live predictor that skips the expensive call. Omit `--validate` to keep the final split closed. Import the recordings into [Route requests](../../docs/desktop.md#route-requests) for a local replay. Recordings include the request text.
+
+```sh
+python -m examples.improvement.cli_routing --reranker "$RERANKER_PATH" --validate --output dist/p23/cli.json --replay dist/p23/recordings.json
+```
+
+After fitting on 228 requests, Yoomi compared 152 ways to route the development requests. The cheapest rule preserving all 213 development passes used 94 calls but missed three required answers on the 76 previous checks. The next eligible rule kept the fast answer when both ridge and catalog lookup agreed with it. Otherwise it reranked three or four candidates. It recovered both earlier losses, `u028` and `u042`.
+
+| Split | Fast correct | Always rerank correct | Routed correct | Reranked requests | Pairs scored / full |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Development | 165 | 213 | 213 | 105/216 | 362/695 |
+| Known checks | 66 | 73 | 75 | 32/76 | 112/244 |
+| Fresh synthetic check | 90 | 104 | 107 | 68/114 | 239/377 |
+
+**Blocked.** On the [114 new requests](cli-routing-check.json), three per command, routing fixed 19 fast errors but lost two correct answers, `route-check-046` and `route-check-097`. The default 50% limit allowed 57 calls. The live measurement used no absolute budget. Against full reranking the mean fell from 101.54 to 63.27 ms and p95 rose from 127.84 to 128.97 ms in one M4 Pro run. Pair counts measure extra scoring work. No policy was exported. Treat these published requests as regression checks and use new ones for any further validation.
+
+### Estimate the benefit of a call
+
+Enable [expected gain](../../docs/api.md#expected-gain) with `routing.run(..., strategy="gain", evidence=paired_folds, loss_weight=2, cost_weight=0.01)`. Omit `evidence` to learn rates on development. For an approved gain policy, `routing.estimate(policy, quick)` gives the estimated chances of a fix and a loss, the net score and the proposed call before live budget checks. Use the same pre-call signals and units as in training.
+
+The [CLI adapter](cli_gain.py) rebuilds the fast classifier, retrieval features and shortlist documents for each of six folds. Each practice request is scored once with the other five examples per command available. The 228 recordings contain 89 fixes and three losses. Without those folds there are no examples of losses in the 216 development cases. The model uses how many cheap predictors agree with the fast answer, its word score margin, the joint margin when ridge agrees, and training similarity between the top two ridge labels when either is the fast answer.
+
+```sh
+python -m examples.improvement.cli_routing --gain --loss-weight 2 --cost-weight 0.01 --max-call-pct 50 --reranker "$RERANKER_PATH" --validate --output dist/p24/cli.json --replay dist/p24/recordings.json
+```
+
+This example charges two points per lost pass and 0.01 per candidate scored. The 50% call limit, every fast pass and every correct full-reranking answer remain hard requirements. The 76 and 114 earlier checks now form a single 190-case regression set. They ruled out the leading two-signal model. The selected four-signal model required a net score above 0.10. The new [114 synthetic requests](cli-gain-check.json) were checked once after selection.
+
+| Split | Fast correct | All correct | Previous rule correct / calls | Gain correct / calls | Pairs scored / full |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Development (216) | 165 | 213 | 213 / 105 | 213 / 77 | 263 / 695 |
+| Known checks (190) | 156 | 177 | 182 / 100 | 184 / 68 | 234 / 621 |
+| Fresh check (114) | 99 | 108 | 109 / 68 | 109 / 31 | 109 / 383 |
+
+**Blocked by one regression.** On the new requests the previous disagreement rule and the gain policy produced identical answers. The previous rule was replayed on the paired recordings. The gain policy made 37 fewer calls and kept every full-reranking pass. It fixed 11 fast errors and changed one correct `carry-on` to `improve` on `gain-check-020`. It estimated 13.74 fixes and 0.79 losses. The measured net gain was 7.91 points. A positive total cannot override the lost pass.
+
+In one Apple M4 Pro run, warm mean latency was 29.61 ms for gain routing and 99.16 ms for full reranking. P95 was 120.29 and 125.23 ms respectively. To replay the decisions without the model, import the recordings under **Route requests**, enable **Estimate reranking gain** and set **Cost weight** to 0.01. Use fresh cases for any new independent check.
+
+### Verify a proposed replacement
+
+Turn on [answer verification](../../docs/api.md#verify-reranked-answers) with `verify=True` in `routing.run` or `api.run_routing`. For each paired recording, including any separate gain evidence, supply the score of the proposed answer minus the score of the fast answer in `advantage`. Use scores from the same reranker pass. Keep this number out of the pre-call signals.
+
+Yoomi chooses the highest score floor that preserves every positive-margin correction on development. It then evaluates call policies using the outcomes after verification. At prediction time, only the cheap signals and cost can trigger a call. A different answer needs a score advantage at least as large as the learned floor. A missing score, tie or smaller advantage keeps the original answer and still uses one call.
+
+```python
+from yoomi import routing
+
+def rerank(value, quick):
+    scores = score_candidates(value, quick.context)
+    winner = max(scores, key=scores.get)
+    return routing.Reranked(winner, scores[winner] - scores[quick.response])
+
+report = routing.run(development, regression=load_known, validation=load_fresh,
+                     strategy="gain", evidence=paired_folds, verify=True,
+                     max_call_pct=50, loss_weight=2, cost_weight=0.01)
+if report["decision"] == "review":
+    # Review before using the combined policy on live requests.
+    predict = routing.bind(report["policy"], fast, rerank, max_calls=50)
+```
+
+The CLI always includes the fast answer first on the shortlist. A single scoring pass supplies the best answer and its advantage over that first entry. The runner compares the same calls before and after verification and checks the live result against each recording.
+
+```sh
+python -m examples.improvement.cli_routing --gain --verify --loss-weight 2 --cost-weight 0.01 --max-call-pct 50 --reranker "$RERANKER_PATH" --validate --output dist/p25/cli.json --replay dist/p25/recordings.json
+```
+
+To replay the recordings locally in **Route requests**, enable both **Estimate reranking gain** and **Verify reranked answers**. Use a loss weight of 2, a cost weight of 0.01 and the 50% call limit. Omit `--validate` to keep the [new synthetic cases](cli-acceptance-check.json) closed when developing a policy.
+
+The new study learned an advantage floor of 0.6875 from 216 development requests and a separate pre-call net gain threshold of 0.20. The 304 previous checks vetoed an earlier routing candidate. The table isolates the post-call check by keeping calls identical within each row.
+
+| Split | Fast correct | All reranked correct | Before check | After check | Calls | Candidate pairs scored / full |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Development (216) | 165 | 213 | 213 | 213 | 70 | 238 / 695 |
+| Known checks (304) | 255 | 285 | 293 | 294 | 91 | 316 / 1,004 |
+| Fresh check (114) | 78 | 104 | 106 | 106 | 50 | 182 / 390 |
+
+**Blocked by two missed calls.** Verification preserved `carry-on` on the previous failure `gain-check-020`. The proposed `improve` led by only 0.3125. On the fresh synthetic requests the policy fixed 28 fast errors, lost no fast passes and met the 50% call budget. All 32 proposed changes passed verification. Two requests, `accept-check-058` and `accept-check-110`, skipped reranking even though the full control answered correctly. Both were required. The policy stayed blocked. Both requests fell in the same gain group. The fast classifier had passed all eight evidence cases in that group. The two new requests had agreement between predictors but very small score margins.
+
+In one Apple M4 Pro run, the combined policy averaged 46.56 ms per fresh request with p95 of 118.90 ms. Reranking all averaged 102.67 ms with p95 of 127.68 ms. Future studies should keep these cases for regression checks and validate on new inputs.
+
+### Check confidence when evidence is scarce
+
+Use [confidence reliability](../../docs/api.md#confidence-reliability) with gain routing and separate evidence. Supply a pre-call `confidence` between 0 and 1 on every recording and live `routing.Fast` prediction. The CLI example uses the ridge classifier's top-two gap divided by the sum of the absolute scores (zero when both scores are zero). This measures ambiguity in the ridge ranking. A large gap can favor a different answer from the fast classifier. Agreement is a separate signal.
+
+```sh
+python -m examples.improvement.cli_routing --gain --verify --reliability --record-candidates --loss-weight 2 --cost-weight 0.01 --max-call-pct 50 --reranker "$RERANKER_PATH" --validate --output dist/p26/cli.json --replay dist/p26/recordings.json
+```
+
+For desktop replay, open the recordings in **Route requests**. Enable **Estimate reranking gain**, **Check confidence reliability** and **Verify reranked answers**. Set the cost weight to 0.01. The optional `--record-candidates` flag adds the shortlists for [error diagnosis](../../docs/api.md#diagnose-remaining-errors) with any strategy.
+
+The study used 228 out-of-fold predictions to estimate rates. It selected a confidence cutoff of 0.06556 (rounded), a net gain threshold of 0.20 and a verification floor of 0.6875. The previous policy is replayed on the same inputs. Both columns show correct answers and reranker calls.
+
+| Split | Fast correct | All reranked correct | Previous correct / calls | New correct / calls | Candidate pairs scored / full |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Development (216) | 165 | 213 | 213 / 70 | 213 / 71 | 241 / 695 |
+| Known checks (418) | 333 | 389 | 400 / 141 | 402 / 149 | 522 / 1,394 |
+| Fresh check (114) | 82 | 104 | 105 / 42 | 105 / 42 | 142 / 375 |
+
+**Blocked on two required cases.** Eight extra calls recovered both previous misses without losing a pass. On [114 new synthetic requests](cli-reliability-check.json), three per command, two estimates changed but neither changed a call. The policy preserved all 82 fast passes and fixed 23 errors. It skipped two useful calls, `reliable-check-006` and `reliable-check-019`. Both belonged to a group with a previous loss. The other seven errors lacked the expected command in the shortlist. Shortlists reconstructed after evaluation reproduced the same decisions. Use these cases as regression checks from now on.
+
+In one Apple M4 Pro run, mean latency was 39.42 ms for the new route and 102.55 ms for full reranking. P95 was 123.59 and 127.69 ms respectively. No policy was exported.
+
 ## Use your own evaluator
 
 This small example uses synthetic timings. Replace each callback with a benchmark, a training job or an agent run that returns a `Measurement`. The objective can be any measured number. The engine computes `correct`, `total` and `accuracy` (percent) from boolean case results.

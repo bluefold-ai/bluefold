@@ -1,5 +1,6 @@
 """Run a goal-driven comparison with trusted, local prediction functions."""
 
+import hashlib
 import json
 from collections import Counter
 from collections.abc import Callable, Mapping
@@ -137,6 +138,27 @@ def _measure(predict, cases, check, metrics):
     return Measurement(outcomes, {**values, "requiredFailures": failed})
 
 
+def _fingerprint(value):
+    return hashlib.sha256(json.dumps(value, sort_keys=True).encode()).hexdigest()
+
+
+def _development_key(cases):
+    rows = sorted((c.id, c.input, c.required, c.expected) for c in cases)
+    try:
+        return _fingerprint(rows)
+    except (TypeError, ValueError):
+        # Custom graders may use arbitrary, non-JSON reference objects.
+        return _fingerprint([row[:3] for row in rows])
+
+
+def _validation_keys(cases):
+    return {
+        _fingerprint((field, getattr(c, field)))
+        for c in cases
+        for field in ("id", "input")
+    }
+
+
 def _instance(predict):
     """Recognize a reused callable model or two bound methods of one model."""
     owner = getattr(predict, "__self__", predict)
@@ -225,6 +247,7 @@ def run(
     goal = _guarded(goal)
     ids, inputs = set(), set()
     cases = _cases(development, ids, inputs)
+    splits = dict(development=_development_key(cases), validation=[])
     reference = _measure(baseline, cases, check, metrics)
     search = Search(reference, goal=goal, budget=budget)
     current = reference
@@ -284,12 +307,14 @@ def run(
                 "Validation requires a selected predictor and independent cases."
             )
         held_out = _cases(validation(), ids, inputs)
+        splits["validation"] = sorted(_validation_keys(held_out))
         before = _measure(baseline, held_out, check, metrics)
         verified = _measure(winner, held_out, check, metrics)
         verification = (before, verified, held_out)
         return before, verified
 
     report = search.finish(validate if validation is not None else None)
+    report["splits"] = splits
     report["progress"] = dict(
         metric=goal.metric,
         development=_stage(goal, reference, current, cases),

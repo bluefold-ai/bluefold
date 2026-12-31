@@ -1,0 +1,572 @@
+[
+  {
+    "id": "accept-check-001",
+    "input": "Can I turn this recipe into a tagged job folder now and leave the actual fitting for tomorrow?",
+    "expected": "new"
+  },
+  {
+    "id": "accept-check-002",
+    "input": "Can I see the full list of past score differences without supplying the two input files again?",
+    "expected": "comparisons"
+  },
+  {
+    "id": "accept-check-003",
+    "input": "Print the configuration choices Yoomi exposes for DPO training.",
+    "expected": "settings"
+  },
+  {
+    "id": "accept-check-004",
+    "input": "What's still happening in the background while I'm waiting for my training package to finish installing?",
+    "expected": "tasks"
+  },
+  {
+    "id": "accept-check-005",
+    "input": "What exact message did we send the planner for round three of last night's tuning campaign?",
+    "expected": "improvements"
+  },
+  {
+    "id": "accept-check-006",
+    "input": "This fine-tune needs a bit more than the original half hour. Change its allowed duration to ninety minutes.",
+    "expected": "limit"
+  },
+  {
+    "id": "accept-check-007",
+    "input": "My colleague sent me adapter weights and trainer metrics from another framework. Register the experiment here.",
+    "expected": "import"
+  },
+  {
+    "id": "accept-check-008",
+    "input": "List the optimization plans we've tried for this project so I can look up their IDs.",
+    "expected": "improvements"
+  },
+  {
+    "id": "accept-check-009",
+    "input": "Feed my own JSONL of chat messages to the model with a custom system instruction.",
+    "expected": "ask"
+  },
+  {
+    "id": "accept-check-010",
+    "input": "Make a portable installation kit for the offline classroom while I can still download the dependencies.",
+    "expected": "pack"
+  },
+  {
+    "id": "accept-check-011",
+    "input": "Can a shell script post a disk space warning across my local workspaces?",
+    "expected": "notify"
+  },
+  {
+    "id": "accept-check-012",
+    "input": "One of my three JSONL files might have a bad row. Can I catch it before allocating a job ID?",
+    "expected": "check"
+  },
+  {
+    "id": "accept-check-013",
+    "input": "Create a job folder for CPU training with these files. I'll launch it myself tomorrow.",
+    "expected": "new"
+  },
+  {
+    "id": "accept-check-014",
+    "input": "Disk cleanup day. Get rid of the older copy of my fine-tuning software.",
+    "expected": "tools"
+  },
+  {
+    "id": "accept-check-015",
+    "input": "Ollama needs a self-contained checkpoint. Build one from my adapter and the original base weights.",
+    "expected": "merge"
+  },
+  {
+    "id": "accept-check-016",
+    "input": "Could you write a working set of illustrative datasets so I can see the layout on disk?",
+    "expected": "sample"
+  },
+  {
+    "id": "accept-check-017",
+    "input": "Write a TensorBoard event file for this Yoomi training job in the shared dashboard folder.",
+    "expected": "curves"
+  },
+  {
+    "id": "accept-check-018",
+    "input": "I'd like to graph the loss over time. Export the metrics from my completed fine-tune and tell me how to plot them.",
+    "expected": "curves"
+  },
+  {
+    "id": "accept-check-019",
+    "input": "Which packages does Yoomi offer specifically for evaluation?",
+    "expected": "tools"
+  },
+  {
+    "id": "accept-check-020",
+    "input": "The exam questions are already unlocked. Generate the predictions so I can grade them myself.",
+    "expected": "answer"
+  },
+  {
+    "id": "accept-check-021",
+    "input": "The loss has gone to infinity. How do I shut down just this training process?",
+    "expected": "stop"
+  },
+  {
+    "id": "accept-check-022",
+    "input": "Summarize the output JSON from yesterday's benchmark. I only have this one file.",
+    "expected": "results"
+  },
+  {
+    "id": "accept-check-023",
+    "input": "Before the flight I'd like to fetch a particular revision of the base checkpoint.",
+    "expected": "models"
+  },
+  {
+    "id": "accept-check-024",
+    "input": "This lab doesn't have Wi-Fi. Use the offline kit on my flash drive to install Yoomi's dependencies here.",
+    "expected": "unpack"
+  },
+  {
+    "id": "accept-check-025",
+    "input": "Bring these predictions generated outside Yoomi into an existing job as its practice responses.",
+    "expected": "import"
+  },
+  {
+    "id": "accept-check-026",
+    "input": "We have to give the GPU back earlier than planned. Shorten the training budget on the job that's underway.",
+    "expected": "limit"
+  },
+  {
+    "id": "accept-check-027",
+    "input": "Our deployment runtime expects full weights in one piece. Fold the trained LoRA delta into its base.",
+    "expected": "merge"
+  },
+  {
+    "id": "accept-check-028",
+    "input": "Can we enforce a per-request deadline when testing a candidate agent against a baseline in CI?",
+    "expected": "regression"
+  },
+  {
+    "id": "accept-check-029",
+    "input": "How much of the input budget will that long system instruction consume with this checkpoint?",
+    "expected": "tokens"
+  },
+  {
+    "id": "accept-check-030",
+    "input": "My laptop slept during an automated tuning campaign. Pick up the remaining trials under the same plan ID.",
+    "expected": "carry-on"
+  },
+  {
+    "id": "accept-check-031",
+    "input": "I need to unlock the final questions for the chosen checkpoint before producing responses.",
+    "expected": "release"
+  },
+  {
+    "id": "accept-check-032",
+    "input": "Can I get the official before-and-after count of correct responses on the sealed test set for this job?",
+    "expected": "verdict"
+  },
+  {
+    "id": "accept-check-033",
+    "input": "Take the checkpoint that just finished and automatically plan and train three more trials with a one-hour budget.",
+    "expected": "improve"
+  },
+  {
+    "id": "accept-check-034",
+    "input": "Port 8000 is taken. Bring up the project dashboard on a different port.",
+    "expected": "open"
+  },
+  {
+    "id": "accept-check-035",
+    "input": "Do these training, practice and exam files meet Yoomi's input requirements? I'd like a dry pass only.",
+    "expected": "check"
+  },
+  {
+    "id": "accept-check-036",
+    "input": "Can you test whether my signed-in planner will accept a request before I let it choose experiments?",
+    "expected": "agents"
+  },
+  {
+    "id": "accept-check-037",
+    "input": "We have a pair of recorded agent versions. Locally flag any formerly passing case that now fails.",
+    "expected": "regression"
+  },
+  {
+    "id": "accept-check-038",
+    "input": "I'm on the computer with internet. Assemble a USB folder with Yoomi, the trainer and a checkpoint to take into our isolated network.",
+    "expected": "pack"
+  },
+  {
+    "id": "accept-check-039",
+    "input": "Which experiments have we trained in this project, including the ones that ended badly?",
+    "expected": "runs"
+  },
+  {
+    "id": "accept-check-040",
+    "input": "For each practice prompt on this job, collect a response from the model as it was before training.",
+    "expected": "answer"
+  },
+  {
+    "id": "accept-check-041",
+    "input": "Is there a way to print the trainer's available options for my chosen method?",
+    "expected": "settings"
+  },
+  {
+    "id": "accept-check-042",
+    "input": "The practice score looks great. Use our one shot at the final exam to see if the fine-tune really helped.",
+    "expected": "verdict"
+  },
+  {
+    "id": "accept-check-043",
+    "input": "Give me a single snapshot of all the metrics for the training process still going on the other screen.",
+    "expected": "watch"
+  },
+  {
+    "id": "accept-check-044",
+    "input": "I picked the wrong base checkpoint and the first epoch is underway. Abort that job.",
+    "expected": "stop"
+  },
+  {
+    "id": "accept-check-045",
+    "input": "The offline installation directory is mounted locally. Which action uses it to install everything without a download?",
+    "expected": "unpack"
+  },
+  {
+    "id": "accept-check-046",
+    "input": "I've got one CSV of labeled tickets. Make separate files for fitting, tuning and final scoring.",
+    "expected": "split"
+  },
+  {
+    "id": "accept-check-047",
+    "input": "The current training job is about to time out. Can I remove its deadline altogether?",
+    "expected": "limit"
+  },
+  {
+    "id": "accept-check-048",
+    "input": "Set up the trainer and weights on this air-gapped workstation from the kit my teammate made.",
+    "expected": "unpack"
+  },
+  {
+    "id": "accept-check-049",
+    "input": "Which planning assistants can Yoomi find on this machine, and who pays for each?",
+    "expected": "agents"
+  },
+  {
+    "id": "accept-check-050",
+    "input": "I'd like to send a single made-up customer complaint to the local base model and read its reply.",
+    "expected": "ask"
+  },
+  {
+    "id": "accept-check-051",
+    "input": "I'm waiting on several large model transfers. Give me an inventory of any active downloads.",
+    "expected": "tasks"
+  },
+  {
+    "id": "accept-check-052",
+    "input": "Carve out practice and exam groups from this batch of preference pairs and leave the rest for training.",
+    "expected": "split"
+  },
+  {
+    "id": "accept-check-053",
+    "input": "Which remote GPU inference connections are on file? Please don't send any requests to them.",
+    "expected": "servers"
+  },
+  {
+    "id": "accept-check-054",
+    "input": "I need the exact version of the training toolkit used for last week's experiment. How can I install that one?",
+    "expected": "tools"
+  },
+  {
+    "id": "accept-check-055",
+    "input": "Read the learning rate history from another trainer's trainer_state.json without adding it to this project.",
+    "expected": "log"
+  },
+  {
+    "id": "accept-check-056",
+    "input": "Forget the cloud model endpoint we used before we changed providers.",
+    "expected": "servers"
+  },
+  {
+    "id": "accept-check-057",
+    "input": "Continue the suspended optimization in the background so I can close this terminal.",
+    "expected": "carry-on"
+  },
+  {
+    "id": "accept-check-058",
+    "input": "That detached download is eating my bandwidth. Can I cancel it by ID?",
+    "expected": "tasks"
+  },
+  {
+    "id": "accept-check-059",
+    "input": "All my annotations are in a single Label Studio export. Can Yoomi turn that into the three sets it expects?",
+    "expected": "split"
+  },
+  {
+    "id": "accept-check-060",
+    "input": "Show me just the loss column from the CSV that my external training script wrote.",
+    "expected": "log"
+  },
+  {
+    "id": "accept-check-061",
+    "input": "The held-out questions weren't ready when I prepared the experiment. Where do I supply them now?",
+    "expected": "set-test"
+  },
+  {
+    "id": "accept-check-062",
+    "input": "Can I inspect metrics in a TensorBoard event directory produced by a different framework without modifying it?",
+    "expected": "log"
+  },
+  {
+    "id": "accept-check-063",
+    "input": "Put a reminder about tonight's maintenance in the app for every project on this laptop.",
+    "expected": "notify"
+  },
+  {
+    "id": "accept-check-064",
+    "input": "It's time to start training job 17. Keep printing the loss here as it goes.",
+    "expected": "run"
+  },
+  {
+    "id": "accept-check-065",
+    "input": "Remove the saved SSH entry for the old rendering tower from my training host list.",
+    "expected": "computers"
+  },
+  {
+    "id": "accept-check-066",
+    "input": "Find out how much of my coding assistant subscription I've used for planning.",
+    "expected": "agents"
+  },
+  {
+    "id": "accept-check-067",
+    "input": "Will these questions fit the context window? I'd like the tokenizer's count for each line of this file.",
+    "expected": "tokens"
+  },
+  {
+    "id": "accept-check-068",
+    "input": "Combine the original weights with the fine-tuned adapter before handing the model to the vLLM team.",
+    "expected": "merge"
+  },
+  {
+    "id": "accept-check-069",
+    "input": "Our last two benchmark reports use different names for the accuracy metric. Find the score change between them.",
+    "expected": "compare"
+  },
+  {
+    "id": "accept-check-070",
+    "input": "Show the contents of this evaluation artifact from Inspect so I know what it measured.",
+    "expected": "results"
+  },
+  {
+    "id": "accept-check-071",
+    "input": "Try the fine-tune on this sentence I just typed and let me see its reply.",
+    "expected": "ask"
+  },
+  {
+    "id": "accept-check-072",
+    "input": "I copied a completed job directory over from the cluster. Add that experiment to the project on my laptop.",
+    "expected": "import"
+  },
+  {
+    "id": "accept-check-073",
+    "input": "Register the lab workstation under a short nickname using my SSH username and host address.",
+    "expected": "computers"
+  },
+  {
+    "id": "accept-check-074",
+    "input": "Fail the pull request if the proposed assistant breaks even one ticket that the previous version handled correctly.",
+    "expected": "regression"
+  },
+  {
+    "id": "accept-check-075",
+    "input": "I want a fresh optimization campaign with a fixed plan starting from yesterday's fine-tune.",
+    "expected": "improve"
+  },
+  {
+    "id": "accept-check-076",
+    "input": "For a workshop tomorrow, how do I give each student the built-in starter files in a folder called lesson?",
+    "expected": "sample"
+  },
+  {
+    "id": "accept-check-077",
+    "input": "I want a full batch of responses from the fine-tune on its own practice questions.",
+    "expected": "answer"
+  },
+  {
+    "id": "accept-check-078",
+    "input": "The training process is halfway through epoch two. I'd like to see the remaining steps scroll by.",
+    "expected": "watch"
+  },
+  {
+    "id": "accept-check-079",
+    "input": "Let a local evaluation program send OpenAI-style chat requests to my finished checkpoints.",
+    "expected": "serve"
+  },
+  {
+    "id": "accept-check-080",
+    "input": "Estimate the prompt length for these support conversations using the base model's tokenizer.",
+    "expected": "tokens"
+  },
+  {
+    "id": "accept-check-081",
+    "input": "A coworker sent me a promptfoo report. Can I see what scores are inside that one file?",
+    "expected": "results"
+  },
+  {
+    "id": "accept-check-082",
+    "input": "Launch the prepared training job in the background so I can get my shell back.",
+    "expected": "run"
+  },
+  {
+    "id": "accept-check-083",
+    "input": "We converted our three datasets to the preference format by hand. Make sure Yoomi can parse them before we go any further.",
+    "expected": "check"
+  },
+  {
+    "id": "accept-check-084",
+    "input": "What are the default hyperparameters for supervised fine-tuning with TRL?",
+    "expected": "settings"
+  },
+  {
+    "id": "accept-check-085",
+    "input": "I need to free the card immediately. Cancel the fine-tune that's currently occupying it.",
+    "expected": "stop"
+  },
+  {
+    "id": "accept-check-086",
+    "input": "Have we done any head-to-head score analyses here before? I'd like the complete list.",
+    "expected": "comparisons"
+  },
+  {
+    "id": "accept-check-087",
+    "input": "Print a JSON inventory of this project's training jobs so I can find my old notes.",
+    "expected": "runs"
+  },
+  {
+    "id": "accept-check-088",
+    "input": "I already have a job ID and an idle GPU. Start fitting the weights and keep the terminal attached.",
+    "expected": "run"
+  },
+  {
+    "id": "accept-check-089",
+    "input": "I need a history of the benchmark matchups we recorded last month.",
+    "expected": "comparisons"
+  },
+  {
+    "id": "accept-check-090",
+    "input": "I want to inspect an earlier assistant proposal and the information it received at the time.",
+    "expected": "improvements"
+  },
+  {
+    "id": "accept-check-091",
+    "input": "Use the coding assistant to pick the next training recipe using the errors from this job, then try it.",
+    "expected": "improve"
+  },
+  {
+    "id": "accept-check-092",
+    "input": "Start listening on port 9002 so another process can query the fine-tune through an OpenAI-compatible API.",
+    "expected": "serve"
+  },
+  {
+    "id": "accept-check-093",
+    "input": "Is the smaller Qwen checkpoint already in my local collection?",
+    "expected": "models"
+  },
+  {
+    "id": "accept-check-094",
+    "input": "Save these training choices and data paths as a job I can launch after the maintenance window.",
+    "expected": "new"
+  },
+  {
+    "id": "accept-check-095",
+    "input": "My browser's blocking automatic launches. Can Yoomi print the link to its desktop interface so I can paste it myself?",
+    "expected": "open"
+  },
+  {
+    "id": "accept-check-096",
+    "input": "Quantify the difference in math scores between the original checkpoint and the tuned one using the saved reports.",
+    "expected": "compare"
+  },
+  {
+    "id": "accept-check-097",
+    "input": "Our reviewers picked a winner. Grant that job access to the sealed exam questions, just the authorization step.",
+    "expected": "release"
+  },
+  {
+    "id": "accept-check-098",
+    "input": "I installed Yoomi through pip. Where do I go from the command line to get the app window?",
+    "expected": "open"
+  },
+  {
+    "id": "accept-check-099",
+    "input": "I've lost the identifier for the job I tagged last week. Can I browse our entire training history?",
+    "expected": "runs"
+  },
+  {
+    "id": "accept-check-100",
+    "input": "How can I gather two different training packages and the model weights for a machine that can't get online?",
+    "expected": "pack"
+  },
+  {
+    "id": "accept-check-101",
+    "input": "We found duplicates in the exam questions before unsealing them. Attach the corrected file to this job.",
+    "expected": "set-test"
+  },
+  {
+    "id": "accept-check-102",
+    "input": "We paused the search for better hyperparameters after round two. How do I get that same search moving again?",
+    "expected": "carry-on"
+  },
+  {
+    "id": "accept-check-103",
+    "input": "I need a local HTTP endpoint for the model I trained. My client already speaks the chat completions protocol.",
+    "expected": "serve"
+  },
+  {
+    "id": "accept-check-104",
+    "input": "We already have the two evaluation files. Which model did better on perplexity, where smaller wins?",
+    "expected": "compare"
+  },
+  {
+    "id": "accept-check-105",
+    "input": "How do I get this job's training history into TensorBoard for visualization?",
+    "expected": "curves"
+  },
+  {
+    "id": "accept-check-106",
+    "input": "Show me the final test judgment Yoomi already made about this checkpoint.",
+    "expected": "verdict"
+  },
+  {
+    "id": "accept-check-107",
+    "input": "Save the HTTPS base URL and model ID of our rented GPU endpoint in Yoomi.",
+    "expected": "servers"
+  },
+  {
+    "id": "accept-check-108",
+    "input": "Once my backup succeeds, have the script send a success notification to Yoomi's inbox across projects.",
+    "expected": "notify"
+  },
+  {
+    "id": "accept-check-109",
+    "input": "My weights live on an external SSD. I'd like Yoomi to know that directory by the name Atlas.",
+    "expected": "models"
+  },
+  {
+    "id": "accept-check-110",
+    "input": "I started fitting in the background and kept the job number. Can I follow it from this terminal now?",
+    "expected": "watch"
+  },
+  {
+    "id": "accept-check-111",
+    "input": "I've got a blank project and no data. Let me try the tiny demo training job first.",
+    "expected": "sample"
+  },
+  {
+    "id": "accept-check-112",
+    "input": "Point the existing training job at a different final question bank while it's still locked.",
+    "expected": "set-test"
+  },
+  {
+    "id": "accept-check-113",
+    "input": "The held-out set is already attached. Which action spends the one-time permission to see it?",
+    "expected": "release"
+  },
+  {
+    "id": "accept-check-114",
+    "input": "Can Yoomi inspect the graphics card on a training machine I've already connected over SSH?",
+    "expected": "computers"
+  }
+]
