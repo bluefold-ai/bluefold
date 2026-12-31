@@ -10,6 +10,7 @@ from bluefold import home_stream, traces
 from bluefold.auto_improve import diagnose, guard
 from bluefold.engine import Problem
 
+from . import classifier_memory as memory
 from . import research_program as programs
 from .generalization import contrasts, cross_validate
 from .research_planner import plan
@@ -106,7 +107,7 @@ def _classifier(model):
     return lambda q: predict(model, q)
 
 
-def _research(previous, max_ms, trials):
+def _research(previous, max_ms):
     if not isinstance(previous, dict) or previous.get("decision") not in (
         "blocked",
         "keep_baseline",
@@ -118,7 +119,7 @@ def _research(previous, max_ms, trials):
         programs.SOURCES,
         library=True,
         max_ms=max_ms,
-        max_methods=min(trials, 4),
+        max_methods=4,
     )
     methods = [
         dict(
@@ -129,7 +130,7 @@ def _research(previous, max_ms, trials):
         )
         for p in proposal["proposals"]
     ]
-    return programs.synthesize(proposal, trials), dict(
+    return programs.synthesize(proposal, 15), dict(
         question=proposal["question"],
         methods=methods,
         stop=proposal["reason"] if not methods else "",
@@ -149,6 +150,7 @@ def train(
     *,
     research=False,
     previous=None,
+    share_memory=False,
 ):
     if (
         type(research) is not bool
@@ -174,7 +176,12 @@ def train(
     if sum(len(r["prompt"]) for r in dev.values()) > 250000:
         raise Problem("Use up to 250,000 development characters for local training.")
     rows = [
-        dict(id=n, prompt=dev[n]["prompt"], expected=dev[n]["expected"])
+        dict(
+            id=n,
+            prompt=dev[n]["prompt"],
+            expected=dev[n]["expected"],
+            response=dev[n]["actual"],
+        )
         for n in sorted(dev)
     ]
     pairs = tuple((r["prompt"], r["expected"]) for r in rows)
@@ -187,7 +194,19 @@ def train(
     }
     details = {}
     if research:
-        specs, evidence = _research(previous, max_ms, trials)
+        specs, evidence = _research(previous, max_ms)
+        ctx = memory.context(
+            rows,
+            "desktop-group-v1" if grouped else "desktop-case-v1",
+            goal,
+            max_ms,
+            validation=stamps[1],
+        )
+        schedule = memory.recall(project, ctx, specs, trials, shared=share_memory)
+        details["memory"] = schedule
+        specs = {name: specs[name] for name in schedule["recommended"]}
+        if not specs and not evidence["stop"]:
+            evidence["stop"] = schedule["reason"]
         details["research"] = evidence
         if not specs:
             return dict(
@@ -242,6 +261,7 @@ def train(
                 name=name,
                 correct=score["correct"],
                 lost=len(score["regressed"]),
+                fixed=len(score["fixed"]),
                 p95Ms=score["p95Ms"],
                 meanMs=score["meanMs"],
                 extra=candidate["extra"],
@@ -273,7 +293,21 @@ def train(
             reasons.append("Validation latency exceeded the limit.")
     if research and model is not None:
         evidence["source"] = programs.emit(specs[chosen])
-    if [traces.suite_stamp(t) for t in _read(project, baseline, validation)] != stamps:
+    if research:
+        schedule["saved"] = memory.remember(
+            project,
+            ctx,
+            specs,
+            cv,
+            history,
+            chosen,
+            check,
+            shared=share_memory,
+            expected={baseline: stamps[0], validation: stamps[1]},
+        )
+    elif [
+        traces.suite_stamp(t) for t in _read(project, baseline, validation)
+    ] != stamps:
         raise Problem("Inputs changed while training. Run again.")
     return dict(
         **details,

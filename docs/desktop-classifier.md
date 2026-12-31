@@ -30,6 +30,14 @@ if report.get("model"):
 
 If the first report is blocked or no strategy qualifies, choose **Research alternatives**. Yoomi matches the previous outcome against saved local reading and bundled paper notes. It displays hypotheses and links, builds up to eight new combinations of supported methods, and tests them with the same time and accuracy limits. This desktop step uses local resources only. No remote code is downloaded or executed.
 
+If Yoomi blocks the candidate or keeps the baseline and untried methods remain, choose **Continue research**. Each round keeps the same limits. Stop when a candidate is ready for review or the available methods run out.
+
 The validation set has now influenced the research question. Treat any gains as exploratory. Check new inputs before adoption. The exported research report includes `research.plan` and, if selected, a Python training module in `research.source`. To inspect repeated predictions efficiently, load `report["model"]` once with `yoomi.research_program.compile_model` and call the resulting function on each prompt.
 
 The [CLI Assistant experiment](../examples/inference/docs-assistant/research-loop/) also demonstrates public paper search, a second training round with a ridge control and evaluation on a new set.
+
+## Experiment memory
+
+Yoomi saves research trial summaries in the project's `eval/traces.sqlite3`. Open **Strategy history** to inspect skipped methods, cross-validation results, fixes, losses, and p95 latency. Only the selected candidate has validation results. Exact matches skip repeat trials. Results from similar workloads can change the order of testing. Every selected method still has to pass the current checks.
+
+**Share method scores locally** is off by default. Turn it on before a research round to use and contribute summaries across projects sharing the same [Yoomi home](desktop.md#local-files) on this computer. The file `classifier-methods.json` holds up to 512 entries with the method name, a hashed workload profile, cross-validation accuracy, development regression rate, and mean and p95 latency. It contains no project IDs, prompts, labels, answers or weights. Turning sharing off stops reads and writes to this file and keeps existing summaries.

@@ -1059,10 +1059,17 @@ def import_agent_run(project, version, answers):
 
 
 @call
-def train_agent_classifier(project, baseline, validation, goal=100, trials=8, max_ms=1, stamp=None, research=False, previous=None):
+def train_agent_classifier(project, baseline, validation, goal=100, trials=8, max_ms=1, stamp=None, research=False, previous=None, share_memory=False):
     """Train and benchmark local label classifiers on independent recorded inputs."""
     from yoomi.local_classifier import train
 
+    if type(share_memory) is not bool or (share_memory and research is not True):
+        raise Problem("Use local sharing only for a research run.")
+    if research is True:
+        from yoomi.classifier_memory import session
+
+        with session(project):
+            return train(project, baseline, validation, goal, trials, max_ms, stamp, research=True, previous=previous, share_memory=share_memory)
     return train(project, baseline, validation, goal, trials, max_ms, stamp, research=research, previous=previous)
 
 

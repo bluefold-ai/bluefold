@@ -3,10 +3,11 @@ import { ExternalLink } from "lucide-react"
 import { call, useAction, useCall } from "@/api"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
-import { Field, FieldLabel } from "@/components/ui/field"
+import { Field, FieldContent, FieldDescription, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { SegmentedControl, SegmentedControlItem } from "@/components/ui/segmented-control"
+import { Switch } from "@/components/ui/switch"
 import { at } from "@/route"
 import { ProblemNote } from "@/parts/state"
 
@@ -30,12 +31,21 @@ type Research = {
   methods: { id: string; title: string; url: string; hypothesis: string }[]
   stop: string
 }
+type ExperimentMemory = {
+  saved: number; skipped: string[]; prior: number; remaining: number
+  scope: "project" | "shared"; recommended: string[]; reason: string
+  previous?: (Timing & {
+    name: string; correct: number; total: number; fixed: number; lost: number
+    validation: { after: number; total: number; regressed: number } | null
+  })[]
+}
 type Training = {
   decision: "review" | "blocked" | "keep_baseline"; chosen: string | null; reasons: string[]; grouped: boolean
   development: Evaluation | null; validation: Evaluation | null
   cv: { rounds: { name: string; correct: number }[]; sizes: number[] }
   history: (Timing & { name: string; correct: number; lost: number; extra: number })[]
   research?: Research
+  memory?: ExperimentMemory
 }
 
 function paperLink(url: string) {
@@ -49,8 +59,8 @@ function ResearchEvidence({ research }: { research: Research }) {
   return <div className="grid min-w-0 gap-2">
     <p className="font-medium">{research.question}</p>
     {research.stop && <p>{research.stop}</p>}
-    {research.methods.length > 0 && <>
-      <p className="text-xs text-warning">Exploratory results only. This run reused validation cases. Check the selected model on unseen inputs before adopting it.</p>
+    {!research.stop && research.methods.length > 0 && <>
+      <p className="text-xs text-warning">Exploratory results only. Check any selected model on unseen inputs before adopting it.</p>
       <details>
         <summary className="w-fit cursor-pointer rounded-sm focus-ring">Methods and sources · {research.methods.length}</summary>
         <ul className="max-h-56 divide-y divide-border overflow-auto">
@@ -72,11 +82,33 @@ function ResearchEvidence({ research }: { research: Research }) {
   </div>
 }
 
+function MemorySummary({ memory }: { memory: ExperimentMemory }) {
+  const { scope, prior, saved, skipped, previous, remaining, reason } = memory
+  return <div className="grid gap-1 rounded-md bg-muted p-2 text-xs">
+    <p className="font-medium">Experiment memory · {scope === "shared" ? "Across local projects" : "This project"}</p>
+    <p>{saved} saved · {skipped.length} skipped · {remaining} remaining</p>
+    {prior > 0 && <p>Used {prior} {prior === 1 ? "result" : "results"} from similar workloads to plan this round.</p>}
+    {saved > 0 && reason && <p>{reason}</p>}
+    {previous && previous.length > 0 && <details>
+      <summary className="w-fit cursor-pointer rounded-sm focus-ring">Strategy history</summary>
+      <ul className="mt-1 max-h-40 divide-y divide-border overflow-auto">
+        {previous.map(t => <li className="grid gap-0.5 py-2" key={t.name}>
+          <p className="font-medium">{t.name.replaceAll("_", " ")}</p>
+          <p>{t.correct}/{t.total} cross-validation · P95 {t.p95Ms.toFixed(4)} ms</p>
+          <p>Development · {t.fixed} fixed · {t.lost} lost</p>
+          <p>{t.validation ? `Validation · ${t.validation.after}/${t.validation.total} correct · ${t.validation.regressed} lost` : "Validation not run"}</p>
+        </li>)}
+      </ul>
+    </details>}
+  </div>
+}
+
 function TrainingReport({ report }: { report: Training }) {
   const reviewed = report.research ? "New validation needed" : "Ready for review"
   const total = report.cv.sizes.reduce((sum, n) => sum + n, 0)
   return <section role="status" className="grid gap-2 rounded-md border border-border p-3 text-sm tabular-nums [overflow-wrap:anywhere]">
     <h3 className="font-medium">{report.decision === "review" ? reviewed : decisions[report.decision]}{report.chosen && " · " + report.chosen}</h3>
+    {report.memory && <MemorySummary memory={report.memory} />}
     {report.research && <ResearchEvidence research={report.research} />}
     {[report.development, report.validation].map((s, i) => s && <div key={i}>
       <p>{i ? "Validation" : "Development"} · {s.before} → {s.correct} of {s.total} correct · {s.fixed.length} fixed · {s.regressed.length} regressed</p>
@@ -114,6 +146,7 @@ export function LabelImprovement({ project, initial, versions, close }: {
   const [trials, setTrials] = useState("8")
   const [result, setResult] = useState<Result>()
   const [training, setTraining] = useState<Training>()
+  const [shareMemory, setShareMemory] = useState(false)
   const [mode, setMode] = useState("train")
   const [speed, setSpeed] = useState("1")
   const [progress, setProgress] = useState("")
@@ -123,16 +156,16 @@ export function LabelImprovement({ project, initial, versions, close }: {
   const data = diagnosis.data
   const failed = data?.groups.reduce((n, g) => n + g.cases.length, 0)
   const valid = Number.isInteger(+trials) && +trials >= 1 && +trials <= (train ? 8 : 32) && (!train || (!!validation && +speed > 0 && +speed <= 60000)) && +goal > 0 && +goal <= 100
-  const reset = () => { act.clear(); setResult(undefined); setTraining(undefined); setProgress("") }
+  const reset = () => { act.clear(); setResult(undefined); setTraining(undefined); setProgress(""); setShareMemory(false) }
   async function trainClassifier(prior?: Training) {
     const args = { project, baseline, validation, goal: +goal, trials: +trials, max_ms: +speed, stamp: data?.stamp }
     let previous
     if (prior) {
       const { decision, chosen, reasons, history, development, validation } = prior
       previous = { decision, chosen, reasons, history, development, validation }
-      setProgress("Looking for methods in local sources…")
+      setProgress("Checking past experiments and local sources…")
     }
-    setTraining(await call<Training>("train_agent_classifier", previous ? { ...args, research: true, previous } : args, frame => {
+    setTraining(await call<Training>("train_agent_classifier", previous ? { ...args, research: true, previous, ...(shareMemory && { share_memory: true }) } : args, frame => {
       if (frame.type === "delta") setProgress(frame.text)
     }))
   }
@@ -183,9 +216,20 @@ export function LabelImprovement({ project, initial, versions, close }: {
         </div>
       </section>}
       {training && <TrainingReport report={training} />}
-      {training && !training.research && training.decision !== "review" && <div className="grid gap-2 sm:grid-cols-[1fr_auto] sm:items-center">
-        <p className="text-xs leading-5 text-muted-foreground">Try methods from saved sources and built-in paper summaries under the same limits. Reusing validation cases makes this an exploratory run.</p>
-        <Button variant="secondary" loading={act.going} disabled={!data || !valid} onClick={() => void act.run(() => trainClassifier(training))}>Research alternatives</Button>
+      {training && training.decision !== "review" && (!training.research || (training.memory?.remaining ?? 0) > 0) && <div className="grid gap-3">
+        <div className="grid gap-2 sm:grid-cols-[1fr_auto] sm:items-center">
+          <p className="text-xs leading-5 text-muted-foreground">{training.research
+            ? "Test the next untried strategies under the same limits."
+            : "Try methods from saved sources and built-in paper summaries under the same limits. Reusing validation cases makes this an exploratory run."}</p>
+          <Button variant="secondary" loading={act.going} disabled={!data || !valid || act.going} onClick={() => void act.run(() => trainClassifier(training))}>{training.research ? "Continue research" : "Research alternatives"}</Button>
+        </div>
+        <Field orientation="horizontal">
+          <Switch id="auto-share" size="sm" aria-describedby="auto-share-hint" checked={shareMemory} disabled={act.going} onCheckedChange={setShareMemory} />
+          <FieldContent>
+            <FieldLabel htmlFor="auto-share">Share method scores locally</FieldLabel>
+            <FieldDescription id="auto-share-hint">Use and share aggregate scores and timings across projects on this computer. Prompts stay private.</FieldDescription>
+          </FieldContent>
+        </Field>
       </div>}
       {act.going && train && <p role="status" className="text-sm">{progress || "Preparing local training…"}</p>}
       <ProblemNote problem={act.problem} />
