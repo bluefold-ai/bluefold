@@ -173,6 +173,7 @@ def select(
             and not lost
             and max(timing["meanMs"], timing["p95Ms"]) <= LIMIT
             and (name not in events or bool(events[name]))
+            and ("experts" not in model or bool(model["experts"]))
             and (name != incumbent if challenger else scores[name] >= scores[incumbent])
         )
         history.append(

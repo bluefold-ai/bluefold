@@ -17,6 +17,12 @@ from . import research_program as programs
 from .generalization import contrasts, cross_validate
 from .research_planner import plan
 
+EXPERT_STRATEGIES = {
+    arch.TEXT: arch.DESKTOP[arch.TEXT],
+    "Word experts": (*arch.DESKTOP[arch.TEXT], "expert_words"),
+    "Fragment experts": (*arch.DESKTOP[arch.TEXT], "expert_fragments"),
+}
+
 
 def _features(q, kind):
     words = re.findall(r"\w+", q.casefold())
@@ -141,6 +147,43 @@ def _research(previous, max_ms):
     )
 
 
+def _expert_summary(names, correct, routes, rows, pairs, chosen):
+    comparisons = []
+    for name in names:
+        events = routes.get(name, {})
+        review = arch.review_summary(events, rows)
+        comparisons.append(
+            dict(
+                name=name,
+                correct=correct[name],
+                routed=len(events) if name in routes else None,
+                fixed=len(review["fixed"]),
+                lost=len(review["regressed"]),
+                experts=len(pairs) if name in routes else 0,
+            )
+        )
+    return dict(
+        control=arch.TEXT,
+        comparisons=comparisons,
+        pairs=pairs,
+        selected=chosen if chosen in routes else None,
+    )
+
+
+def _expert_validation(model, fresh, check):
+    """Collect review counts outside the timed passes."""
+    events = {}
+    predict = programs.track_reviews(model, events)
+    failed = {n for n, r in fresh.items() if predict(r["prompt"]) != r["expected"]}
+    if failed != set(check["failed"]):
+        raise Problem("Expert predictions changed when checking review counts.")
+    rows = [
+        dict(id=n, prompt=r["prompt"], expected=r["expected"]) for n, r in fresh.items()
+    ]
+    review = arch.review_summary(events, rows)
+    return dict(routed=len(events), fixed=len(review["fixed"]))
+
+
 def train(
     project,
     baseline,
@@ -155,6 +198,7 @@ def train(
     share_memory=False,
     paired=False,
     architectures=False,
+    experts=False,
 ):
     if (
         type(research) is not bool
@@ -167,6 +211,19 @@ def train(
     ):
         raise Problem(
             "Choose 1–8 strategies, a positive accuracy up to 100% and a latency limit up to 60,000 ms."
+        )
+    if type(experts) is not bool or (
+        experts
+        and (
+            paired
+            or architectures
+            or research
+            or share_memory
+            or trials < len(EXPERT_STRATEGIES)
+        )
+    ):
+        raise Problem(
+            "Train pair experts separately with a budget of at least three strategies."
         )
     if type(architectures) is not bool or (
         architectures and (paired or research or trials < len(arch.DESKTOP))
@@ -199,6 +256,7 @@ def train(
     pairs = tuple((r["prompt"], r["expected"]) for r in rows)
     groups = {n: n.rsplit("-", 1)[0] for n in dev}
     grouped = len(set(groups.values())) >= 4 and len(set(groups.values())) < len(dev)
+    group = groups.get if grouped else str
     specs = {
         kind + (" + contrasts" if aug else ""): (kind, aug)
         for aug in (False, True)
@@ -207,8 +265,24 @@ def train(
     details = {}
     controls = {}
     routes = {}
-    if architectures:
-        controls = {name: arch.TEXT for name in arch.DESKTOP if name != arch.TEXT}
+    if architectures or experts:
+        methods = EXPERT_STRATEGIES if experts else arch.DESKTOP
+        controls = {name: arch.TEXT for name in methods if name != arch.TEXT}
+        routes = {name: {} for name in controls if experts or name == arch.CASCADE}
+    if experts:
+        home_stream.progress("Finding label pairs from training folds")
+        by_prompt = {r["prompt"]: r for r in rows}
+        plans = {}
+
+        def expert_plan(data):
+            split = tuple(data)
+            if split not in plans:
+                training = [by_prompt[q] for q, _ in split]
+                plans[split] = programs.discover_experts(
+                    training, group, arch.DESKTOP[arch.TEXT]
+                )
+            return plans[split]
+
     if paired:
         home_stream.progress("Finding confused labels and checking contrast pairs")
         by_prompt = {r["prompt"]: r for r in rows}
@@ -262,14 +336,16 @@ def train(
                 grouped=grouped,
                 **details,
             )
-    if architectures:
-        names = list(arch.DESKTOP)
+    if architectures or experts:
+        names = list(methods)
     else:
         names = [*kinds, *controls] if paired else list(specs)[:trials]
 
     def fit(data, name):
-        if architectures and name in arch.DESKTOP:
-            return programs.fit(data, arch.DESKTOP[name])
+        if (architectures or experts) and name in methods:
+            if experts and name in controls:
+                return programs.fit(data, methods[name], expert_plan=expert_plan(data))
+            return programs.fit(data, methods[name])
         if research:
             return programs.fit(data, specs[name])
         if name in controls:
@@ -282,8 +358,8 @@ def train(
     def trainer(name):
         def build(data):
             model = fit(data, name)
-            if architectures and name == arch.CASCADE:
-                return programs.track_reviews(model, routes)
+            if name in routes:
+                return programs.track_reviews(model, routes[name])
             return _classifier(model)
 
         return build
@@ -293,7 +369,7 @@ def train(
 
     cv = cross_validate(
         rows,
-        groups.get if grouped else str,
+        group,
         {name: trainer(name) for name in names},
         progress=progress,
     )
@@ -324,12 +400,17 @@ def train(
         if (
             chosen is None
             and (name not in controls or correct[name] > correct[controls[name]])
-            and (name != arch.CASCADE or bool(routes))
+            and (name not in routes or bool(routes[name]))
+            and (not experts or name not in controls or bool(candidate["experts"]))
             and not score["regressed"]
             and score["fixed"]
             and max(score["meanMs"], score["p95Ms"]) <= max_ms
         ):
             chosen, model, development = name, candidate, score
+    if experts:
+        details["expertStudy"] = _expert_summary(
+            names, correct, routes, rows, expert_plan(pairs), chosen
+        )
     if architectures:
         details["architectureStudy"] = dict(
             control=arch.TEXT,
@@ -337,11 +418,11 @@ def train(
                 dict(
                     name=name,
                     correct=correct[name],
-                    routed=len(routes) if name == arch.CASCADE else None,
+                    routed=len(routes[name]) if name in routes else None,
                 )
                 for name in names
             ],
-            review=arch.review_summary(routes, rows),
+            review=arch.review_summary(routes[arch.CASCADE], rows),
         )
     if paired:
         control = controls.get(chosen, chosen)
@@ -360,7 +441,7 @@ def train(
     if model is None:
         reasons.append(
             "No strategy met all development, comparison and latency checks."
-            if paired or architectures
+            if paired or architectures or experts
             else "No strategy improved development accuracy without regressions inside the time limit."
         )
     else:
@@ -369,9 +450,15 @@ def train(
         if chosen in controls:
             plain = _measure(matched, fresh)
             lost = sorted(set(check["failed"]) - set(plain["failed"]))
-            study = details["architectureStudy" if architectures else "pairStudy"]
             scores = dict(plain=plain["correct"], total=check["total"], regressed=lost)
-            scores["candidate" if architectures else "paired"] = check["correct"]
+            scores["paired" if paired else "candidate"] = check["correct"]
+            if experts:
+                study, subject = details["expertStudy"], "Pair experts"
+                scores.update(_expert_validation(model, fresh, check))
+            elif architectures:
+                study, subject = details["architectureStudy"], "The new architecture"
+            else:
+                study, subject = details["pairStudy"], "Generated pairs"
             if chosen == arch.CASCADE:
                 # Separate this audit from the measured inference path.
                 misses = [
@@ -380,7 +467,6 @@ def train(
                 ]
                 scores["review"] = programs.review_capacity(model, misses)
             study["validation"] = scores
-            subject = "The new architecture" if architectures else "Generated pairs"
             if check["correct"] <= plain["correct"]:
                 reasons.append(
                     f"{subject} did not beat the matching refit on validation."
@@ -403,7 +489,7 @@ def train(
         )
         details["bottleneck"] = classifier_diagnosis.diagnose(
             rows,
-            groups.get if grouped else str,
+            group,
             trainer("words"),
             trainer("mixed"),
         )

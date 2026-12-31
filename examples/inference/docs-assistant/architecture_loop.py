@@ -12,8 +12,10 @@ import pair_loop as p8
 from bluefold.engine.files import digest, write_json
 from yoomi import classifier_architecture as arch
 from yoomi import classifier_memory as memory
+from yoomi.auto_improve import _measure
 from yoomi.generalization import fold_assignment
 from yoomi.research_program import (
+    _packed,
     compile_model,
     discover_experts,
     fit,
@@ -300,6 +302,72 @@ def run(folder, *, select_only=False, study=DEFAULT):
         return {k: v for k, v in report.items() if k != "answers"}
 
 
+def expert_audit(candidate, fresh, report, prefix):
+    """Explain misses and time the routed subset separately after evaluation."""
+    labels = candidate["labels"]
+    score = _packed(candidate["primary"], True)
+    experts = candidate["experts"]
+    known = {tuple(item["labels"]) for item in experts}
+    decisions, routed = [], []
+    for i, ((prompt, expected), original, answer) in enumerate(
+        zip(fresh, report["answers"]["refit"], report["answers"]["after"], strict=True),
+        1,
+    ):
+        name = f"{prefix}-{i:03}"
+        invoked = name in report["review"]["routed"]
+        if not invoked and original == expected:
+            continue
+        scores, bias = score(prompt)
+        first, second = sorted(
+            range(len(labels)), key=scores.__getitem__, reverse=True
+        )[:2]
+        edge = (labels[first], labels[second])
+        gap = (
+            (scores[first] - scores[second]) / (scores[first] - bias)
+            if scores[first] > bias
+            else None
+        )
+        if invoked:
+            routed.append(dict(id=name, prompt=prompt, expected=expected))
+        decisions.append(
+            dict(
+                id=name,
+                expected=expected,
+                first=edge[0],
+                second=edge[1],
+                gap=round(gap, 5) if gap is not None else None,
+                hasExpert=tuple(sorted(edge)) in known,
+                routed=invoked,
+                answer=answer,
+            )
+        )
+    timing = None
+    if routed:
+        _, timing = _measure(
+            compile_model(candidate["primary"]),
+            None,
+            routed,
+            10,
+            compile_model(candidate),
+        )
+    return dict(
+        experts=[
+            dict(
+                labels=item["labels"],
+                mistakes=item["mistakes"],
+                support=item["support"],
+                cues=len(item["weights"]),
+            )
+            for item in experts
+        ],
+        expertBytes=len(json.dumps(experts, separators=(",", ":")).encode()),
+        review=report["review"],
+        samePrimary=True,
+        cases=decisions,
+        routedTiming=timing,
+    )
+
+
 def replay(folder, *, study=DEFAULT):
     source = folder if (folder / "selection.json").is_file() else study.data
     selection = frozen(source, study=study)
@@ -343,7 +411,7 @@ def replay(folder, *, study=DEFAULT):
         audit = review_capacity(
             candidate,
             [
-                dict(id=f"ARCH-{i:03}", prompt=q, expected=y)
+                dict(id=f"{study.prefix}-{i:03}", prompt=q, expected=y)
                 for i, (q, y) in enumerate(fresh, 1)
             ],
         )
@@ -352,20 +420,9 @@ def replay(folder, *, study=DEFAULT):
         )
         write_json(folder / "review.json", audit)
     if study.experts:
-        audit = dict(
-            experts=[
-                dict(
-                    labels=item["labels"],
-                    mistakes=item["mistakes"],
-                    support=item["support"],
-                    cues=len(item["weights"]),
-                )
-                for item in candidate["experts"]
-            ],
-            review=report["review"],
-            samePrimary=True,
+        write_json(
+            folder / "review.json", expert_audit(candidate, fresh, report, study.prefix)
         )
-        write_json(folder / "review.json", audit)
     verified = dict(
         selected=chosen,
         samePredictions=True,

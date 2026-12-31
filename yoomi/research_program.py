@@ -344,6 +344,7 @@ def compile_model(model, *, on_review=None):
             model.get("experts"),
             method,
             on_review,
+            vocabulary=primary["weights"],
         )
     if set(ops).intersection(architecture.REVIEWS):
         primary, reviewer = architecture.checked_stages(model, ops)

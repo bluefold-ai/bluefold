@@ -46,6 +46,18 @@ To qualify, a new architecture must beat the text control in cross-validation an
 
 The [CLI Assistant experiment](../examples/inference/docs-assistant/architecture-loop/) uses a ridge text classifier and additionally tests latent semantic analysis. Its Python runner requires NumPy.
 
+## Train pair experts
+
+In **Train classifier**, enable **Train pair experts**. This runs three local strategies on the same four folds. The control is a text classifier. The other two add binary experts trained on words and adjacent word pairs, or on words and character fragments. The three optional comparison modes are mutually exclusive.
+
+Within each training split, three inner folds identify mistakes where the correct label came second. Yoomi keeps the 24 most frequently confused pairs with at least three examples per label. Each expert learns from only its own two labels. **Training label pairs** lists the full fit's pairs, example counts and inner-fold mistakes. Outer folds discover their own lists.
+
+At prediction time the leading score must be positive, and the gap to second place must be at most 25% of the leading score. Only an expert for those two labels can change the answer. It needs a net vote for the runner-up worth at least 25% of the total absolute evidence. If no expert qualifies, the original prediction stands.
+
+**Reviewed**, **Fixed** and **Lost** count held-out decisions relative to the text control. A challenger must actually run experts in cross-validation, beat the text control there and on independent validation, and preserve its validation passes. The usual recorded-agent, accuracy and latency checks still apply. The text control can qualify on its own. The report includes training terms and labels. Keep it private.
+
+See the [CLI Assistant experiment](../examples/inference/docs-assistant/expert-loop/) for additional routing limits, a ridge text classifier and timings on reviewed cases.
+
 ## Bottleneck analysis
 
 When initial training is blocked or no strategy qualifies, open **Compare training data and features**. Yoomi runs four additional diagnostic fits per development fold. It splits each training fold into complementary halves by label, then compares a word classifier on each half and the full fold. A fourth fit adds character trigrams and word pairs to the full fold. All four predict the same held-out cases. Independent validation prompts and labels stay outside these probes.

@@ -62,6 +62,13 @@ type ArchitectureStudy = {
     review?: { primaryMisses: string[]; correctable: string[] }
   }
 }
+type ExpertStudy = {
+  control: string
+  comparisons: { name: string; correct: number; routed: number | null; fixed: number; lost: number; experts: number }[]
+  pairs: { labels: string[]; mistakes: number; support: number[] }[]
+  selected: string | null
+  validation?: { plain: number; candidate: number; total: number; regressed: string[]; routed: number; fixed: number }
+}
 type Training = {
   decision: "review" | "blocked" | "keep_baseline"; chosen: string | null; reasons: string[]; grouped: boolean
   development: Evaluation | null; validation: Evaluation | null
@@ -72,6 +79,7 @@ type Training = {
   bottleneck?: Bottleneck
   pairStudy?: PairStudy
   architectureStudy?: ArchitectureStudy
+  expertStudy?: ExpertStudy
 }
 
 function paperLink(url: string) {
@@ -219,6 +227,47 @@ function ArchitectureSummary({ study, total }: { study: ArchitectureStudy; total
   </div>
 }
 
+function ExpertSummary({ study, total }: { study: ExpertStudy; total: number }) {
+  const { control, comparisons, pairs, selected, validation } = study
+  return <div className="grid min-w-0 gap-1 rounded-md bg-muted p-2 text-xs tabular-nums">
+    <h4 className="font-medium">Pair experts</h4>
+    <p className="text-muted-foreground">{total} held-out cases across four folds. Fixes and lost passes are relative to the control.</p>
+    <table className="w-full">
+      <caption className="sr-only">Cross-validation scores with pair experts</caption>
+      <thead><tr>
+        <th scope="col" className="text-left font-medium">Classifier</th>
+        {["Correct", "Reviewed", "Fixed", "Lost"].map(title =>
+          <th scope="col" key={title} className="pl-1 text-right font-medium whitespace-nowrap sm:pl-2">{title}</th>)}
+      </tr></thead>
+      <tbody>{comparisons.map(row => <tr key={row.name} className="align-top">
+        <th scope="row" className="py-1 text-left font-normal">
+          <span className={row.name === selected ? "font-medium" : undefined}>{row.name}</span>
+          {row.name === control && <span className="block text-muted-foreground">Control</span>}
+        </th>
+        <td className="pt-1 text-right">{row.correct}</td>
+        <td className="pt-1 text-right">{row.routed ?? "—"}</td>
+        <td className="pt-1 text-right">{row.name === control ? "—" : row.fixed}</td>
+        <td className="pt-1 text-right">{row.name === control ? "—" : row.lost}</td>
+      </tr>)}</tbody>
+    </table>
+    {validation && <>
+      <p>Validation · <span className="whitespace-nowrap">Control {validation.plain}/{validation.total}</span> · <span className="whitespace-nowrap">Candidate {validation.candidate}/{validation.total}</span></p>
+      <p>{validation.routed} reviewed · {validation.fixed} fixed · {validation.regressed.length} lost</p>
+      {validation.regressed.length > 0 && <p className="text-warning">Lost control passes · {validation.regressed.join(", ")}</p>}
+    </>}
+    {pairs.length > 0 ? <details>
+      <summary className="w-fit cursor-pointer rounded-sm focus-ring">Training label pairs · {pairs.length} in final fit</summary>
+      <ul className="mt-1 max-h-44 divide-y divide-border overflow-auto">
+        {pairs.map(({ labels, support, mistakes }) => <li key={JSON.stringify(labels)} className="flex flex-wrap items-baseline justify-between gap-x-2 py-1.5">
+          <span>{labels.map((label, i) => <span key={label}>{i > 0 && " ↔ "}<code>{label}</code> ({support[i]})</span>)}</span>
+          <span className="text-muted-foreground">{mistakes} {mistakes === 1 ? "mistake" : "mistakes"}</span>
+        </li>)}
+      </ul>
+      <p className="text-muted-foreground">Counts show examples per label in the final fit. Each fold discovers its own pairs.</p>
+    </details> : <p className="text-muted-foreground">No label pair qualified for an expert.</p>}
+  </div>
+}
+
 function TrainingReport({ report }: { report: Training }) {
   const reviewed = report.research ? "New validation needed" : "Ready for review"
   const total = report.cv.sizes.reduce((sum, n) => sum + n, 0)
@@ -226,6 +275,7 @@ function TrainingReport({ report }: { report: Training }) {
     <h3 className="font-medium">{report.decision === "review" ? reviewed : decisions[report.decision]}{report.chosen && " · " + report.chosen}</h3>
     {report.pairStudy && <PairSummary study={report.pairStudy} total={total} />}
     {report.architectureStudy && <ArchitectureSummary study={report.architectureStudy} total={total} />}
+    {report.expertStudy && <ExpertSummary study={report.expertStudy} total={total} />}
     {report.bottleneck && <BottleneckSummary finding={report.bottleneck} />}
     {report.memory && <MemorySummary memory={report.memory} />}
     {report.research && <ResearchEvidence research={report.research} />}
@@ -256,6 +306,12 @@ function save(result: Result | Training) {
   setTimeout(() => URL.revokeObjectURL(a.href), 30000)
 }
 
+const trainingVariants = [
+  { id: "paired", title: "Generate contrast pairs", hint: "Compare each strategy with and without pairs generated from its training fold." },
+  { id: "architectures", title: "Compare architectures", hint: "Compare a text classifier, local semantic vectors and a two-stage classifier on the same folds." },
+  { id: "experts", title: "Train pair experts", hint: "Train small binary classifiers for easily confused labels. Consult at most one expert when the top two scores are close." },
+] as const
+
 export function LabelImprovement({ project, initial, versions, close }: {
   project: string; initial: string; versions: string[]; close: () => void
 }) {
@@ -265,9 +321,9 @@ export function LabelImprovement({ project, initial, versions, close }: {
   const [trials, setTrials] = useState("8")
   const [result, setResult] = useState<Result>()
   const [training, setTraining] = useState<Training>()
-  const [variant, setVariant] = useState<"plain" | "paired" | "architectures">("plain")
+  const [variant, setVariant] = useState<"plain" | typeof trainingVariants[number]["id"]>("plain")
   const paired = variant === "paired"
-  const architectures = variant === "architectures"
+  const fixedBudget = variant === "architectures" || variant === "experts"
   const [shareMemory, setShareMemory] = useState(false)
   const [mode, setMode] = useState("train")
   const [speed, setSpeed] = useState("1")
@@ -283,9 +339,10 @@ export function LabelImprovement({ project, initial, versions, close }: {
   const reset = () => { act.clear(); setResult(undefined); setTraining(undefined); setProgress(""); setShareMemory(false) }
   async function trainClassifier(prior?: Training) {
     const args = {
-      project, baseline, validation, goal: +goal, trials: architectures ? 3 : +trials, max_ms: +speed, stamp: data?.stamp,
+      project, baseline, validation, goal: +goal, trials: fixedBudget ? 3 : +trials, max_ms: +speed, stamp: data?.stamp,
       ...(!prior && paired && { paired: true }),
-      ...(!prior && architectures && { architectures: true }),
+      ...(!prior && variant === "architectures" && { architectures: true }),
+      ...(!prior && variant === "experts" && { experts: true }),
     }
     let previous
     if (prior) {
@@ -326,8 +383,8 @@ export function LabelImprovement({ project, initial, versions, close }: {
         </Field>
         <Field><FieldLabel htmlFor="auto-goal">Target accuracy (%)</FieldLabel><Input disabled={act.going} id="auto-goal" type="number" step="any" min="0" max="100" value={goal} onChange={e => { reset(); setGoal(e.target.value) }} /></Field>
         <Field>
-          <FieldLabel htmlFor="auto-trials">{!train ? "Trial budget (1–32)" : architectures ? "Strategies (fixed)" : paired ? "Strategies (2, 4, 6 or 8)" : "Strategies (1–8)"}</FieldLabel>
-          <Input disabled={act.going || architectures} id="auto-trials" type="number" min={paired ? 2 : 1} step={paired ? 2 : 1} max={train ? 8 : 32} value={architectures ? "3" : trials} aria-invalid={invalidPairBudget} aria-describedby={invalidPairBudget ? "auto-budget-error" : undefined} onChange={e => { reset(); setTrials(e.target.value) }} />
+          <FieldLabel htmlFor="auto-trials">{!train ? "Trial budget (1–32)" : fixedBudget ? "Strategies (fixed)" : paired ? "Strategies (2, 4, 6 or 8)" : "Strategies (1–8)"}</FieldLabel>
+          <Input disabled={act.going || fixedBudget} id="auto-trials" type="number" min={paired ? 2 : 1} step={paired ? 2 : 1} max={train ? 8 : 32} value={fixedBudget ? "3" : trials} aria-invalid={invalidPairBudget} aria-describedby={invalidPairBudget ? "auto-budget-error" : undefined} onChange={e => { reset(); setTrials(e.target.value) }} />
           {invalidPairBudget && <FieldError id="auto-budget-error">Choose 2, 4, 6 or 8 strategies to compare matched runs.</FieldError>}
         </Field>
       </div>
@@ -335,24 +392,19 @@ export function LabelImprovement({ project, initial, versions, close }: {
         <Field><FieldLabel htmlFor="auto-speed">Latency limit (ms)</FieldLabel><Input id="auto-speed" type="number" disabled={act.going} value={speed} step="any" min="0" max="60000" onChange={e => { reset(); setSpeed(e.target.value) }} /></Field>
         <p className="text-xs text-muted-foreground">Applies to local classifier mean and P95 over three warm passes. Original agent latency is unknown.</p>
       </div>}
-      {train && <Field orientation="horizontal">
-        <Switch id="auto-paired" size="sm" aria-describedby="auto-paired-hint" checked={paired} disabled={act.going} onCheckedChange={v => { reset(); setVariant(v ? "paired" : "plain") }} />
-        <FieldContent>
-          <FieldLabel htmlFor="auto-paired">Generate contrast pairs</FieldLabel>
-          <FieldDescription id="auto-paired-hint">Half the strategies use original examples. The other half add pairs generated from each fold’s training examples.</FieldDescription>
-        </FieldContent>
-      </Field>}
-      {train && <Field orientation="horizontal">
-        <Switch id="auto-architectures" size="sm" aria-describedby="auto-architectures-hint" checked={architectures} disabled={act.going} onCheckedChange={v => {
-          reset()
-          setVariant(v ? "architectures" : "plain")
-          if (v && (!validBudget || invalidPairBudget)) setTrials("8")
-        }} />
-        <FieldContent>
-          <FieldLabel htmlFor="auto-architectures">Compare architectures</FieldLabel>
-          <FieldDescription id="auto-architectures-hint">Compare a text classifier, semantic vectors learned from local training text and a two-stage classifier on the same folds.</FieldDescription>
-        </FieldContent>
-      </Field>}
+      {train && <div className="grid gap-2" role="group" aria-label="Optional training comparisons">
+        {trainingVariants.map(({ id, title, hint }) => <Field key={id} orientation="horizontal">
+          <Switch id={`auto-${id}`} size="sm" aria-describedby={`auto-${id}-hint`} checked={variant === id} disabled={act.going} onCheckedChange={enabled => {
+            reset()
+            setVariant(enabled ? id : "plain")
+            if (enabled && id !== "paired" && (!validBudget || invalidPairBudget)) setTrials("8")
+          }} />
+          <FieldContent>
+            <FieldLabel htmlFor={`auto-${id}`}>{title}</FieldLabel>
+            <FieldDescription id={`auto-${id}-hint`}>{hint}</FieldDescription>
+          </FieldContent>
+        </Field>)}
+      </div>}
       {train && !validation && !act.going && <p className="text-sm">Use distinct IDs and prompts for validation. <a className="underline" href={at("baseline", "improve")}>Import another version</a></p>}
       <ProblemNote problem={diagnosis.problem} />
       {data && <section className="grid gap-2 text-sm [overflow-wrap:anywhere]">

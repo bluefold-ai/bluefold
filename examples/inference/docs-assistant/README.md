@@ -8,6 +8,8 @@
 
 [Comparing classifier architectures](architecture-loop/) found that a second stage improved all four development folds. On a separate 120 questions it tied a plain refit at 110 correct and lost one previous pass. Yoomi blocked the change.
 
+[Training small experts](expert-loop/) identified 24 confusing command pairs. On the next 120 requests, experts reviewed four and changed two. One fix and one regression left the score tied with plain retraining at 113/120.
+
 A developer asks how to export metrics to TensorBoard. Yoomi's command for this is `curves`. Our small language model suggested `log` in both trials. The cached version returned its first token sooner, and the same mistake survived.
 
 We used [Qwen2.5-0.5B-Instruct 4-bit](https://huggingface.co/mlx-community/Qwen2.5-0.5B-Instruct-4bit/tree/a5339a4131f135d0fdc6a5c8b5bbed2753bbe0f3) on one Apple M4 Pro to answer [12 questions](questions.json) about the [actual Yoomi CLI](help.txt). The model chose a single subcommand. The benchmark never executed a generated command.

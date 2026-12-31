@@ -1,0 +1,438 @@
+{
+  "experts": [
+    {
+      "labels": [
+        "curves",
+        "log"
+      ],
+      "mistakes": 5,
+      "support": [
+        62,
+        56
+      ],
+      "cues": 256
+    },
+    {
+      "labels": [
+        "ask",
+        "tokens"
+      ],
+      "mistakes": 3,
+      "support": [
+        56,
+        62
+      ],
+      "cues": 256
+    },
+    {
+      "labels": [
+        "limit",
+        "stop"
+      ],
+      "mistakes": 3,
+      "support": [
+        62,
+        62
+      ],
+      "cues": 256
+    },
+    {
+      "labels": [
+        "models",
+        "tasks"
+      ],
+      "mistakes": 3,
+      "support": [
+        62,
+        56
+      ],
+      "cues": 256
+    },
+    {
+      "labels": [
+        "new",
+        "run"
+      ],
+      "mistakes": 3,
+      "support": [
+        56,
+        62
+      ],
+      "cues": 256
+    },
+    {
+      "labels": [
+        "pack",
+        "tools"
+      ],
+      "mistakes": 3,
+      "support": [
+        56,
+        56
+      ],
+      "cues": 256
+    },
+    {
+      "labels": [
+        "ask",
+        "merge"
+      ],
+      "mistakes": 2,
+      "support": [
+        56,
+        62
+      ],
+      "cues": 256
+    },
+    {
+      "labels": [
+        "ask",
+        "models"
+      ],
+      "mistakes": 2,
+      "support": [
+        56,
+        62
+      ],
+      "cues": 256
+    },
+    {
+      "labels": [
+        "ask",
+        "serve"
+      ],
+      "mistakes": 2,
+      "support": [
+        56,
+        56
+      ],
+      "cues": 256
+    },
+    {
+      "labels": [
+        "check",
+        "split"
+      ],
+      "mistakes": 2,
+      "support": [
+        62,
+        62
+      ],
+      "cues": 256
+    },
+    {
+      "labels": [
+        "merge",
+        "pack"
+      ],
+      "mistakes": 2,
+      "support": [
+        62,
+        56
+      ],
+      "cues": 256
+    },
+    {
+      "labels": [
+        "stop",
+        "tasks"
+      ],
+      "mistakes": 2,
+      "support": [
+        62,
+        56
+      ],
+      "cues": 256
+    },
+    {
+      "labels": [
+        "ask",
+        "new"
+      ],
+      "mistakes": 1,
+      "support": [
+        56,
+        56
+      ],
+      "cues": 256
+    },
+    {
+      "labels": [
+        "ask",
+        "tasks"
+      ],
+      "mistakes": 1,
+      "support": [
+        56,
+        56
+      ],
+      "cues": 256
+    },
+    {
+      "labels": [
+        "ask",
+        "watch"
+      ],
+      "mistakes": 1,
+      "support": [
+        56,
+        56
+      ],
+      "cues": 256
+    },
+    {
+      "labels": [
+        "carry-on",
+        "watch"
+      ],
+      "mistakes": 1,
+      "support": [
+        56,
+        56
+      ],
+      "cues": 256
+    },
+    {
+      "labels": [
+        "check",
+        "run"
+      ],
+      "mistakes": 1,
+      "support": [
+        62,
+        62
+      ],
+      "cues": 256
+    },
+    {
+      "labels": [
+        "compare",
+        "tokens"
+      ],
+      "mistakes": 1,
+      "support": [
+        56,
+        62
+      ],
+      "cues": 256
+    },
+    {
+      "labels": [
+        "limit",
+        "watch"
+      ],
+      "mistakes": 1,
+      "support": [
+        62,
+        56
+      ],
+      "cues": 256
+    },
+    {
+      "labels": [
+        "merge",
+        "models"
+      ],
+      "mistakes": 1,
+      "support": [
+        62,
+        62
+      ],
+      "cues": 256
+    },
+    {
+      "labels": [
+        "models",
+        "tools"
+      ],
+      "mistakes": 1,
+      "support": [
+        62,
+        56
+      ],
+      "cues": 256
+    },
+    {
+      "labels": [
+        "new",
+        "split"
+      ],
+      "mistakes": 1,
+      "support": [
+        56,
+        62
+      ],
+      "cues": 256
+    },
+    {
+      "labels": [
+        "open",
+        "serve"
+      ],
+      "mistakes": 1,
+      "support": [
+        62,
+        56
+      ],
+      "cues": 256
+    },
+    {
+      "labels": [
+        "run",
+        "set-test"
+      ],
+      "mistakes": 1,
+      "support": [
+        62,
+        56
+      ],
+      "cues": 256
+    }
+  ],
+  "expertBytes": 81032,
+  "review": {
+    "routed": [
+      "EXPERT-022",
+      "EXPERT-025",
+      "EXPERT-047",
+      "EXPERT-060"
+    ],
+    "changed": [
+      "EXPERT-025",
+      "EXPERT-060"
+    ],
+    "fixed": [
+      "EXPERT-025"
+    ],
+    "regressed": [
+      "EXPERT-060"
+    ]
+  },
+  "samePrimary": true,
+  "cases": [
+    {
+      "id": "EXPERT-016",
+      "expected": "models",
+      "first": "sample",
+      "second": "models",
+      "gap": 0.13658,
+      "hasExpert": false,
+      "routed": false,
+      "answer": "sample"
+    },
+    {
+      "id": "EXPERT-021",
+      "expected": "tasks",
+      "first": "watch",
+      "second": "tasks",
+      "gap": 0.32507,
+      "hasExpert": false,
+      "routed": false,
+      "answer": "watch"
+    },
+    {
+      "id": "EXPERT-022",
+      "expected": "tasks",
+      "first": "stop",
+      "second": "tasks",
+      "gap": 0.22669,
+      "hasExpert": true,
+      "routed": true,
+      "answer": "stop"
+    },
+    {
+      "id": "EXPERT-025",
+      "expected": "tasks",
+      "first": "stop",
+      "second": "tasks",
+      "gap": 0.01478,
+      "hasExpert": true,
+      "routed": true,
+      "answer": "tasks"
+    },
+    {
+      "id": "EXPERT-044",
+      "expected": "sample",
+      "first": "models",
+      "second": "sample",
+      "gap": 0.12779,
+      "hasExpert": false,
+      "routed": false,
+      "answer": "models"
+    },
+    {
+      "id": "EXPERT-047",
+      "expected": "new",
+      "first": "new",
+      "second": "ask",
+      "gap": 0.18766,
+      "hasExpert": true,
+      "routed": true,
+      "answer": "new"
+    },
+    {
+      "id": "EXPERT-059",
+      "expected": "watch",
+      "first": "run",
+      "second": "watch",
+      "gap": 0.41492,
+      "hasExpert": false,
+      "routed": false,
+      "answer": "run"
+    },
+    {
+      "id": "EXPERT-060",
+      "expected": "watch",
+      "first": "watch",
+      "second": "limit",
+      "gap": 0.18648,
+      "hasExpert": true,
+      "routed": true,
+      "answer": "limit"
+    },
+    {
+      "id": "EXPERT-114",
+      "expected": "log",
+      "first": "curves",
+      "second": "tools",
+      "gap": 0.61963,
+      "hasExpert": false,
+      "routed": false,
+      "answer": "curves"
+    }
+  ],
+  "routedTiming": {
+    "before": {
+      "meanMs": 0.0069,
+      "p95Ms": 0.0092,
+      "totalsMs": [
+        0.028,
+        0.026,
+        0.026,
+        0.026,
+        0.028,
+        0.028,
+        0.029,
+        0.029,
+        0.029,
+        0.026
+      ]
+    },
+    "after": {
+      "meanMs": 0.0117,
+      "p95Ms": 0.0157,
+      "totalsMs": [
+        0.05,
+        0.045,
+        0.045,
+        0.045,
+        0.046,
+        0.048,
+        0.048,
+        0.049,
+        0.048,
+        0.043
+      ]
+    }
+  }
+}

@@ -1,12 +1,14 @@
 """Training-only pair discovery and sparse binary expert routing."""
 
 import json
+import runpy
 from collections import Counter
 
 import pytest
 
 from bluefold.engine import Problem
 from yoomi import pair_experts as experts
+from yoomi import research_program as programs
 
 LABELS = ["a", "b", "c"]
 
@@ -242,3 +244,66 @@ def test_only_the_matching_expert_runs_and_unsupported_pairs_skip_feature_work(
 def test_malformed_bank_is_rejected_before_inference(bank):
     with pytest.raises(Problem):
         experts.compile_experts(LABELS, scorer((2, 2, 1)), bank, "expert_words", None)
+
+
+def test_precomputed_words_count_shared_fragments_once_and_keep_unknown_terms():
+    words = ["calling", "call", "foo", "résumé"]
+    vocabulary = {word: experts._features(word, True) for word in words}
+    table = {
+        ":<ca": 5,
+        ":all": 2,
+        ":ing": -3,
+        "calling": -7,
+        "call": 3,
+        "recalled": 1,
+        ":led": -2,
+        ":rés": 1,
+    }
+    index = {w: tuple(table.keys() & parts) for w, parts in vocabulary.items()}
+    for prompt in [
+        "Call calling calling.",
+        "recalled foo",
+        "réSumé CALLING",
+        "calling recalled",
+        "123",
+        "",
+        "Call! CALL",
+    ]:
+        assert experts._active_cues(
+            prompt, index, table
+        ) == table.keys() & experts._features(prompt, True)
+
+
+@pytest.mark.parametrize("method", list(experts.METHODS))
+def test_generated_expert_module_round_trip(method, tmp_path):
+    ops = ("word_ngrams", "averaged_perceptron", method)
+    pairs = [
+        (f"{verb} the ticket {i}", y)
+        for i in range(4)
+        for verb, y in (("book", "a"), ("refund", "b"))
+    ]
+    script = tmp_path / "candidate.py"
+    script.write_text(programs.emit(ops))
+    generated = runpy.run_path(str(script))
+    model = generated["train"](pairs, expert_plan=[edge()])
+    assert model["primary"] == programs.fit(pairs, ops[:-1])
+    classify = generated["classifier"](json.loads(json.dumps(model)))
+    assert all(classify(q) == y for q, y in pairs)
+    model["primary"]["labels"].reverse()
+    with pytest.raises(Problem, match="primary"):
+        programs.compile_model(model)
+
+
+@pytest.mark.parametrize(
+    "ops",
+    [
+        ("expert_words",),
+        ("ridge", "lsa", "expert_words"),
+        ("word_ngrams", "review_vectors", "expert_fragments"),
+        ("word_ngrams", "expert_words", "expert_fragments_wide"),
+        ("char_ngrams", "expert_unknown"),
+    ],
+)
+def test_no_nested_or_unknown_experts(ops):
+    with pytest.raises(Problem):
+        programs.emit(ops)

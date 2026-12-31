@@ -3,6 +3,7 @@
 import math
 import re
 from collections import Counter
+from itertools import islice
 
 from bluefold.engine import Problem
 
@@ -53,13 +54,17 @@ def discover(rows, group, build):
     ]
 
 
+def _fragments(word):
+    marked = "<" + word + ">"
+    return {":" + marked[i : i + 3] for i in range(len(word))}
+
+
 def _features(text, fragments):
     words = re.findall(r"\w+", text.casefold())
     terms = set(words)
     if fragments:
         for word in set(words):
-            marked = "<" + word + ">"
-            terms.update(":" + marked[i : i + 3] for i in range(len(word)))
+            terms.update(_fragments(word))
     else:
         terms.update(a + " " + b for a, b in zip(words, words[1:], strict=False))
     return terms
@@ -133,9 +138,26 @@ def train(pairs, labels, plan, method):
     return experts
 
 
-def compile_experts(labels, primary, experts, method, on_review):
+def _active_cues(text, indexed, table):
+    """Take the union so a shared fragment still contributes only once."""
+    active = set()
+    for word in re.findall(r"\w+", text.casefold()):
+        known = indexed.get(word)
+        if known is None:
+            active.update(table.keys() & (_fragments(word) | {word}))
+        elif known:
+            active.update(known)
+    return active
+
+
+def compile_experts(labels, primary, experts, method, on_review, *, vocabulary=()):
     _check(experts, labels)
     fragments, factor = METHODS[method]
+    # Index words already in the primary model. Never cache evaluation inputs.
+    words = {}
+    if fragments and experts:
+        tokens = (w for w in vocabulary if " " not in w and not w.startswith(":"))
+        words = {w: _fragments(w) | {w} for w in islice(tokens, 4096)}
     lookup = {}
     for item in experts:
         a, b = item["labels"]
@@ -150,8 +172,9 @@ def compile_experts(labels, primary, experts, method, on_review):
         ):
             raise Problem("Invalid binary expert weights.")
         i, j = labels.index(a), labels.index(b)
-        lookup[i, j] = weights, 1
-        lookup[j, i] = weights, -1
+        indexed = {w: tuple(weights.keys() & terms) for w, terms in words.items()}
+        lookup[i, j] = weights, indexed, 1
+        lookup[j, i] = weights, indexed, -1
 
     def predict(prompt):
         scores, offset = primary(prompt)
@@ -166,9 +189,14 @@ def compile_experts(labels, primary, experts, method, on_review):
         expert = lookup.get((i, j))
         if expert is None:
             return labels[i]
-        table, direction = expert
+        table, indexed, direction = expert
+        active = (
+            _active_cues(prompt, indexed, table)
+            if fragments
+            else _features(prompt, False)
+        )
         vote = mass = 0
-        for term in _features(prompt, fragments):
+        for term in active:
             w = table.get(term, 0)
             vote += w
             mass += abs(w)
