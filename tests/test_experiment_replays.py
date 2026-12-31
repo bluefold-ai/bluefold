@@ -49,6 +49,17 @@ def assert_same_report(actual, original):
     assert actual == original
 
 
+def test_desktop_replay_reproduces_the_entire_cli_decision():
+    from yoomi import api
+
+    report = api.run_goal_experiment(
+        data=json.dumps(assistant.desktop_cases()),
+        goal={"target": 100, "maxIncreasePct": {"calls": 0}},
+        budget=1,
+    )
+    assert_same_report(report, assistant.assistant())
+
+
 def test_cli_search_still_blocked_on_reserved_questions():
     data = json.loads(assistant.DATA.read_text(encoding="utf-8"))
     report = replay(

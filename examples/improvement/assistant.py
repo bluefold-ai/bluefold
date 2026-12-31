@@ -1,5 +1,6 @@
 """Replay the recorded CLI Assistant search change without running a model."""
 
+import argparse
 import json
 from pathlib import Path
 
@@ -53,7 +54,40 @@ def _summary(label, before, result):
     )
 
 
+def desktop_cases():
+    """Translate the public study to the desktop's recorded prediction format."""
+    study = json.loads(DATA.read_text(encoding="utf-8"))
+
+    def case(row):
+        def reading(version):
+            return dict(response=row[version], calls=int(row[version + "Call"]))
+
+        return dict(
+            id=row["id"],
+            input=row["prompt"],
+            expected=row["expected"],
+            baseline=reading("before"),
+            candidates={"revised-search": reading("after")},
+        )
+
+    return dict(
+        protocol="cli-command-exact-v1",
+        context={"task": "command routing", "language": "en"},
+        methods=["revised-search"],
+        metrics={"calls": "sum"},
+        development=[case(row) for row in study["known"]],
+        validation=[case(row) for row in study["fresh"]],
+    )
+
+
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--desktop", action="store_true", help="Print importable JSON cases."
+    )
+    if parser.parse_args().desktop:
+        print(json.dumps(desktop_cases(), indent=2))
+        return
     report = assistant()
     _summary("Development", report["baseline"], report["history"][0])
     if fresh := report.get("validation"):

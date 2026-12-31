@@ -1,6 +1,22 @@
 # Learn from earlier experiments
 
-Yoomi rebuilds experiment memory from the open project's saved runs and benchmarks. Reopening a project restores the evidence. No additional service, embedding index or account is required. Reading the history does not launch a job, contact a model server or send a prompt.
+Yoomi uses local evidence to decide what to try next. Post-training and inference views read the open project's saved runs and benchmarks. Goal-based experiments can also use summaries from other projects when you opt in. No additional service, embedding index or account is required.
+
+## Goal-based experiments
+
+In [a goal-based experiment](desktop.md#goal-based-experiments), turn on **Use local project history** to compare your workload with other projects on this computer. The example uses a temporary history of its own. The desktop and [Python runner](../examples/improvement/#when-to-reuse-experience) apply the same rules.
+
+| Question | Default rule |
+| --- | --- |
+| Are the results comparable? | The protocol, objective, target and all limits must match. The desktop includes the metric reducers in the protocol. Change the protocol when the grader, units, required-case policy, method meaning or essential hardware assumptions change. |
+| How similar are the projects? | At least 60% of the attribute names across both projects must have equal values. Missing attributes count as differences. The desktop adds a development baseline accuracy band to the text attributes you supply. |
+| Is the evidence recent? | Use the last 90 days, including the boundary day, by UTC date. Future dates and undated summaries cannot contribute. |
+| Is there enough agreement? | A method needs decisive results from at least two other projects. At least 75% of comparable attempts must qualify. A gain short of the target counts as an attempt but adds no vote. Closer matches carry more weight and the weighted balance must also favor the method. |
+| When does Yoomi explore? | With no qualifying recommendation, Yoomi keeps your original order. A recent rejection or missed target in the same project and exact context vetoes a recommendation. If a recommendation falls short during development, other local methods take priority over further recommendations within the original budget. |
+
+Adjust the similarity, agreement, project count and age limits in the trial plan to see how they affect the recommendation. Similarity measures shared attributes. Agreement describes development outcomes. Neither estimates the probability of passing validation. Independent validation cannot trigger another trial or contribute to history.
+
+For real data, only an opted-in run with development trials updates `goal-experiments.json` in the Yoomi data folder. Each project contributes one current summary per goal and protocol. The file holds up to 512 summaries with dates, hashed identifiers and attributes, and development votes. Keep it private because predictable values can be guessed. It excludes raw inputs, outputs, case IDs and validation results. [Storage and compatibility details](../examples/transfer/#what-gets-remembered).
 
 ## Post-training
 

@@ -72,9 +72,9 @@ Once you have results for the same case, [record your decision](eval.md#record-a
 
 ### Run a custom experiment in Python
 
-The desktop app offers built-in strategies. To test your own predictor, use [`yoomi.experiment.run`](../examples/improvement/#start-with-a-predictor) in a separate environment with Python 3.11 or later. Set a [`Goal`](../examples/improvement/#choose-what-counts-as-success) and a trial budget. You can require specific cases to pass and use development feedback to propose more candidates. Supply a validation loader to check the selected candidate once on fresh inputs. A training job or batch benchmark can also [provide measurements directly](../examples/improvement/#use-your-own-evaluator).
+The [desktop experiment](#goal-based-experiments) replays recorded predictions. To call your own predictor, use [`yoomi.experiment.run`](../examples/improvement/#start-with-a-predictor) in a separate environment with Python 3.11 or later. Set a [`Goal`](../examples/improvement/#choose-what-counts-as-success) and a trial budget. You can require specific cases to pass and use development feedback to propose more candidates. Supply a validation loader to check the selected candidate once on fresh inputs. A training job or batch benchmark can also [provide measurements directly](../examples/improvement/#use-your-own-evaluator).
 
-Desktop [**Strategy history**](desktop-classifier.md#experiment-memory) tracks classifier research. Python's optional [`History`](../examples/transfer/#what-gets-remembered) uses a separate file you choose. Preview the order with `history.plan` before running any trials. Version 1 Python summaries remain in the file under the 512-record limit. They lack the evidence needed for current ranking, so Yoomi skips their votes.
+Desktop [**Strategy history**](desktop-classifier.md#experiment-memory) tracks classifier research. Python's optional [`History`](../examples/improvement/#when-to-reuse-experience) uses a separate file you choose. Pass `context` to compare projects and preview the order with `history.plan` before running any trials.
 
 <a name="updating-bluefold"></a>
 
@@ -214,6 +214,17 @@ Open **Experiments** to see the active work in this project. Existing projects p
 - Saved training reviews show the decision at the time of review. Open one to recheck the practice evidence. Training status uses the latest local information, including previously synchronized remote jobs. The list opens without connecting to a training computer.
 
 The [project API](api.md#project-experiments) exposes the same list and organization controls.
+
+### Goal-based experiments
+
+In a source build, choose **Experiments → New experiment → Goal-based experiment**. The example uses simulated support tickets and three fictional projects. Open **Project similarity** to see why only two projects count. Both favor `full`. Choose **Run experiment** to see what happens on the current tickets. At 200 ms, `full` exceeds the 150 ms limit. With one trial left, Yoomi tries `compact`. Its p95 latency is 100 ms on development and 90 ms on separate validation cases. It gets both validation answers right.
+
+1. **Bring your own results.** Choose **Edit or import JSON**. Use the [case format](api.md#goal-based-experiments) for recorded outputs from an agent, model or inference configuration. Remove `"example": true` for your own data. The desktop runs the comparison locally without executing code from the file.
+2. **Define success.** Choose the metric, direction and trial budget. Set a target or leave it blank to search for improvements. Add limits such as a maximum latency or minimum accuracy. Required cases must pass. The budget counts development trials, regardless of the cost of generating the recorded outputs.
+3. **Review the order.** For real data, history starts off. To enable it, open a project before importing and provide a protocol and comparable text attributes. Review the proposed order and [adjust the criteria](experiment-memory.md#goal-based-experiments). Switching history off restores the original order and prevents a history write.
+4. **Check the decision.** Only the development winner can reach validation. Without separate cases a qualifying change still needs validation. If you tune again after seeing validation results, use fresh cases. **Ready for review** leaves deployment to you.
+
+Export the report before leaving the page. It contains case IDs, metrics, decisions and the order actually tried. The project list does not store the full report. The optional history keeps a separate development summary.
 
 ### Benchmark a model server
 

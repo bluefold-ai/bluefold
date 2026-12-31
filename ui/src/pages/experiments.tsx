@@ -2,7 +2,7 @@ import { experimentIntent, PlanWithTeam } from "@/parts/team-launch"
 import { ReadingReuse } from "@/parts/reading-reuse"
 import { ProjectResearch } from "@/parts/project-research"
 import { useEffect, useRef, useState } from "react"
-import { Archive, ArchiveRestore, ArrowUpRight, ChevronDown, ChevronUp, X, ChevronRight, FlaskConical, Gauge, Layers, Pin, PinOff, Plus, RefreshCw, Search, Upload } from "lucide-react"
+import { Archive, ArchiveRestore, ArrowUpRight, ChevronDown, ChevronUp, X, ChevronRight, FlaskConical, Gauge, Layers, Pin, PinOff, Plus, RefreshCw, Search, Target, Upload } from "lucide-react"
 import { call, useAction, useCall } from "@/api"
 import { Button } from "@/components/ui/button"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
@@ -45,6 +45,7 @@ function NewExperiment({ project }: { project: string | null }) {
       <Plus /><span>New<span className="hidden @md:inline"> experiment</span></span>
     </Button></DropdownMenuTrigger>
     <DropdownMenuContent align="end">
+      <DropdownMenuItem asChild><a href={at("experiments", "goal")}><Target />Goal-based experiment</a></DropdownMenuItem>
       <DropdownMenuItem asChild><a href={project ? at(windows ? "prepare" : "new") : at("home", "training")}>
         <Layers />{windows ? "Prepare training data" : "New training run"}
       </a></DropdownMenuItem>
@@ -215,6 +216,7 @@ export default function ExperimentsPage({ project, scope, focus }: Props) {
       <h2 className="font-medium">Open a project to see its experiments</h2>
       <p className="text-muted-foreground">Choose a project in the title bar or import results to get started.</p>
       <div className="flex flex-wrap gap-2">
+        <Button size="sm" variant="outline" asChild><a href={at("experiments", "goal")}><Target />Try a goal-based experiment</a></Button>
         {(scope === "all" || scope === "training") && <Button size="sm" variant="outline" asChild><a href={at("home", "training")}>Open post-training</a></Button>}
         {(scope === "all" || scope === "inference") && <Button size="sm" variant="outline" asChild><a href={at("baseline", "inference")}>Import inference results</a></Button>}
         {(scope === "all" || scope === "agent") && <Button size="sm" variant="outline" asChild><a href={at("baseline")}>Import agent results</a></Button>}

@@ -290,6 +290,39 @@ Projects and windows sharing one Yoomi home share a local inbox. Entries contain
 
 `create_run` needs no `revision` here if exactly one model of that name is on this computer.
 
+## Goal-based experiments
+
+- `goal_experiment_example()` returns `data`, `goal` and `budget` for a local support-routing example. With `history=True`, it uses three synthetic source projects in a temporary directory. Two comparable projects favor the larger model, which misses the local latency limit.
+- `preview_goal_experiment(data, goal, budget, project=None, history=False, policy=None)` returns development and validation counts, development baseline metrics, the required development case count, methods, reducers, context, protocol and an optional history plan. It does not score validation cases or update the profile.
+- `run_goal_experiment(data, goal, budget, project=None, history=False, policy=None)` calls `yoomi.experiment.run` on the recorded predictions. The report includes development trials, actual order, stop reason, selection, optional validation and a decision. With history, inspect `plan.applicability` and any `fallback`. A recommendation that fails locally leaves only the remaining trial budget for exploration. No code from the file runs, no model is trained and nothing is deployed.
+
+Pass `data` as UTF-8 JSON text up to 4 MiB. Use one object with an ordered `methods` array of 1–64 distinct names, optional `metrics`, `development` and optional `validation` arrays, up to 5,000 cases combined. Supply at least one development case. For example, this single case compares two versions on exact JSON answers and measured latency.
+
+```json
+{
+  "protocol": "label-v1",
+  "context": {"task": "routing", "domain": "support"},
+  "methods": ["compact", "full"],
+  "metrics": {"ms": "p95"},
+  "development": [{
+    "id": "d1", "input": "Reset my PIN", "expected": "access", "required": true,
+    "baseline": {"response": "support", "ms": 90},
+    "candidates": {
+      "compact": {"response": "access", "ms": 70},
+      "full": {"response": "access", "ms": 130}
+    }
+  }]
+}
+```
+
+Use unique text IDs and distinct inputs across both splits. Inputs, expected answers and responses can be any non-null JSON value. Object key order is ignored. Development rows need a baseline and one prediction per method. Validation rows need only the baseline and the selected method. Each prediction contains a response and every declared numeric metric. Use up to 16 custom metrics with `mean`, nearest-rank `p95`, `min`, `max` or `sum`. Set `required` to protect a case even when regressions are allowed. Only a qualifying winner is checked against the baseline on validation. Supply fresh independent cases for subsequent decisions.
+
+Pass `goal` as an object, for example `{"metric":"accuracy","target":100,"maximums":{"ms":150}}`. The default `{}` maximizes accuracy as a percentage. Other fields are `direction` (`maximize` or `minimize`), `minimums`, `maxIncreasePct`, `maxRegressions`, `minGain` and `satisfy`. See [goal semantics](../examples/improvement/#choose-what-counts-as-success). Set `budget` to 1–64 trials.
+
+History is off by default. For real work remove the sample's `"example":true`, supply your own predictions, and select an open project. To use history, include a versioned `protocol` and 1–31 text `context` attributes. Keep method names stable across comparable projects. The desktop adds a development accuracy band and includes metric reducers in protocol matching. Only development summaries with hashed identifiers and context are kept in `goal-experiments.json` under the local profile. This file excludes case data and validation outcomes. The example always uses isolated temporary history, even with a project open.
+
+When history is enabled, pass the same optional `policy` to preview and run. Defaults are `{"minProjects":2,"minSimilarity":0.6,"minAgreement":0.75,"maxAgeDays":90}`. The project count must be a positive integer. Similarity must exceed zero and agreement must exceed 0.5. Both are fractions up to 1. Use a nonnegative whole number of days. Raising `minProjects` to 3 in the example leaves too few comparable projects, so Yoomi starts with the original order. These settings apply only to the current request and stay out of stored experience.
+
 ## Project experiments
 
 Use `project_experiments(project)` to read the local experiment list, with pinned entries first. Each entry has an opaque `id`, a `stamp`, `workspace`, `kind`, `status`, `title`, `subtitle`, `updatedAt`, `detail`, `ref`, `pinned`, `archived` and optionally `metric`. The reference identifies the original case, run, decision or saved comparison. The index omits prompts, replies, change text, decision notes and training log text.
@@ -464,7 +497,7 @@ Yoomi uses the `ssh` program and settings you already have. It never asks for a 
 
 ## Agents and improvements
 
-For your own Python workflow in this source checkout, [start with a predictor and cases](../examples/improvement/#start-with-a-predictor). `yoomi.experiment.run` evaluates trusted local functions, calls an optional planner with development feedback and returns a JSON report. The desktop service runs its built-in strategies only.
+For your own Python workflow in this source checkout, [start with a predictor and cases](../examples/improvement/#start-with-a-predictor). `yoomi.experiment.run` evaluates trusted local functions, calls an optional planner with development feedback and returns a JSON report. The desktop service can also [replay recorded predictions](#goal-based-experiments) without loading user code.
 
 Already have a batch benchmark or trainer? [Pass measurements directly](../examples/improvement/#use-your-own-evaluator) to `yoomi.improvement.optimize`. Both interfaces use [the same goals and limits](../examples/improvement/#choose-what-counts-as-success) and support [optional local history](../examples/transfer/).
 

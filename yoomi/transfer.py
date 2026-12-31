@@ -7,14 +7,15 @@ evaluator, baseline, constraint and independent check.
 import re
 from collections.abc import Iterable, Mapping
 from contextlib import nullcontext
+from datetime import date
 from fractions import Fraction
 from pathlib import Path
 
 from bluefold.engine import Problem
 from bluefold.engine.files import digest, locked, read_json, write_json
 
+from . import applicability
 from .improvement import Goal, Search
-from .improvement import optimize as _optimize
 
 _LEGACY = "yoomi-transfer-v1"
 _SCHEMA = "yoomi-transfer-v2"
@@ -82,7 +83,7 @@ def _vote(goal, trial):
     return "accepted"
 
 
-def summarize(report, *, project, protocol):
+def summarize(report, *, project, protocol, context=None, recorded_on=None):
     """Extract one JSON-safe source record without consulting validation."""
     if not isinstance(report, dict) or not isinstance(report.get("history"), list):
         raise Problem("Supply a completed development search.")
@@ -106,16 +107,36 @@ def summarize(report, *, project, protocol):
         key = _id("method", selected)
         if votes[key] == "accepted":
             votes[key] = "selected"
-    return dict(
+    row = dict(
         schema=_SCHEMA, project=_id("project", project), profile=profile, votes=votes
     )
+    if context is not None:
+        if recorded_on is None:
+            recorded_on = applicability.today()
+        if type(recorded_on) is not date:
+            raise Problem("Supply the UTC date of the development experiment.")
+        row.update(
+            schema=applicability.SCHEMA,
+            context=applicability.attributes(context),
+            recordedOn=recorded_on.isoformat(),
+        )
+    elif recorded_on is not None:
+        raise Problem("Supply context to record a dated experiment.")
+    return row
 
 
 def _check(source):
+    fields = {"schema", "profile", "project", "votes"}
+    contextual = (
+        isinstance(source, dict) and source.get("schema") == applicability.SCHEMA
+    )
+    if contextual:
+        fields.update(("context", "recordedOn"))
     if (
         not isinstance(source, dict)
-        or set(source) != {"schema", "profile", "project", "votes"}
-        or source["schema"] not in (_SCHEMA, _LEGACY)
+        or set(source) != fields
+        or source["schema"] not in (_SCHEMA, _LEGACY, applicability.SCHEMA)
+        or (contextual and not applicability.valid_record(source, _HASH))
         or not isinstance(source["votes"], dict)
         or any(
             not isinstance(s, str) or not _HASH.fullmatch(s)
@@ -149,7 +170,7 @@ def _memory(path, new=None):
         if (
             not isinstance(data, dict)
             or set(data) != {"schema", "records"}
-            or data["schema"] not in (_SCHEMA, _LEGACY)
+            or data["schema"] not in (_SCHEMA, _LEGACY, applicability.SCHEMA)
             or not isinstance(data["records"], list)
         ):
             raise Problem("Expected a Yoomi transfer memory file.")
@@ -164,12 +185,36 @@ def _memory(path, new=None):
             ]
             records.append(new)
             del records[:-512]
-            write_json(path, dict(schema=_SCHEMA, records=records))
+            schema = (
+                applicability.SCHEMA
+                if any(r["schema"] == applicability.SCHEMA for r in records)
+                else _SCHEMA
+            )
+            write_json(path, dict(schema=schema, records=records))
         return records
 
 
-def plan(methods, *, goal, project, protocol, sources=(), memory=None, min_projects=1):
-    """Preview local priorities without running evaluators or writing history."""
+def plan(
+    methods,
+    *,
+    goal,
+    project,
+    protocol,
+    sources=(),
+    memory=None,
+    min_projects=None,
+    context=None,
+    min_similarity=applicability.MIN_SIMILARITY,
+    min_agreement=applicability.MIN_AGREEMENT,
+    max_age_days=applicability.MAX_AGE_DAYS,
+):
+    """Preview priorities without running evaluators or writing history.
+
+    Supply comparable categorical context on both source and target to use
+    dated evidence from similar projects. Omitting it keeps the v2 protocol.
+    """
+    if min_projects is None:
+        min_projects = 2 if context is not None else 1
     if type(min_projects) is not int or min_projects < 1:
         raise Problem("Choose a positive integer minimum number of projects.")
     profile, target = _profile(protocol, goal), _id("project", project)
@@ -181,13 +226,35 @@ def plan(methods, *, goal, project, protocol, sources=(), memory=None, min_proje
     keys = {_id("method", name): name for name in names}
     if len(keys) != len(names):
         raise Problem("Choose distinct local candidates.")
-    if memory is not None:
-        sources = [*sources, *_memory(memory)]
-    matched = {}
+    sources = list(sources)
     for source in sources:
         _check(source)
-        # v1 cannot distinguish a missed target or an incumbent-only rejection.
-        if source["schema"] == _LEGACY:
+    if memory is not None:
+        sources.extend(_memory(memory))
+    if context is not None:
+        return applicability.assess(
+            keys,
+            sources,
+            profile=profile,
+            target=target,
+            context=context,
+            min_projects=min_projects,
+            min_similarity=min_similarity,
+            min_agreement=min_agreement,
+            max_age_days=max_age_days,
+        )
+    if (min_similarity, min_agreement, max_age_days) != (
+        applicability.MIN_SIMILARITY,
+        applicability.MIN_AGREEMENT,
+        applicability.MAX_AGE_DAYS,
+    ):
+        raise Problem(
+            "Supply project context to filter experience by similarity, agreement or age."
+        )
+    matched = {}
+    for source in sources:
+        # Never bypass v3 applicability checks by reading its votes as v2.
+        if source["schema"] != _SCHEMA:
             continue
         origin = source["project"]
         if origin == target or source["profile"] != profile:
@@ -238,7 +305,11 @@ def optimize(
     protocol,
     sources=(),
     memory=None,
-    min_projects=1,
+    min_projects=None,
+    context=None,
+    min_similarity=applicability.MIN_SIMILARITY,
+    min_agreement=applicability.MIN_AGREEMENT,
+    max_age_days=applicability.MAX_AGE_DAYS,
     budget=8,
     validate=None,
 ):
@@ -249,6 +320,11 @@ def optimize(
     """
     if not isinstance(candidates, Mapping) or not candidates:
         raise Problem("Provide a local mapping of method names to evaluators.")
+    if validate is not None and not callable(validate):
+        raise Problem("Supply a callable validator.")
+    if isinstance(context, Mapping):
+        context = dict(context)
+    candidates = dict(candidates)
     order = plan(
         candidates,
         goal=goal,
@@ -257,20 +333,42 @@ def optimize(
         sources=sources,
         memory=memory,
         min_projects=min_projects,
+        context=context,
+        min_similarity=min_similarity,
+        min_agreement=min_agreement,
+        max_age_days=max_age_days,
     )
-    ranked = {key: candidates[key] for key in order["transfer"]}
-    result = _optimize(baseline, ranked, goal=goal, budget=budget, validate=validate)
+    search = Search(baseline, goal=goal, budget=budget)
+    schedule = applicability.Schedule(order, goal)
+    while not search.stop:
+        name = schedule.next()
+        if name is None:
+            break
+        evaluate = candidates[name]
+        if not callable(evaluate):
+            raise Problem("Supply each candidate as a name and a callable evaluator.")
+        schedule.observe(search.consider(name, evaluate()))
+    result = search.finish(validate)
+    if schedule.fallback:
+        result["fallback"] = schedule.fallback
     return _remember(
-        dict(result, plan=order), project=project, protocol=protocol, memory=memory
+        dict(result, plan=order),
+        project=project,
+        protocol=protocol,
+        memory=memory,
+        context=context,
     )
 
 
-def _remember(result, *, project, protocol, memory):
+def _remember(result, *, project, protocol, memory, context=None):
     """Save the completed development summary without risking a repeated check."""
     if memory is not None:
         # Never lose a completed independent check to a storage error.
         try:
-            _memory(memory, summarize(result, project=project, protocol=protocol))
+            _memory(
+                memory,
+                summarize(result, project=project, protocol=protocol, context=context),
+            )
         except (OSError, Problem):
             result["memoryWarning"] = (
                 "Could not save transfer memory. Keep this report without repeating validation."
@@ -287,7 +385,11 @@ def compare_one(
     protocol,
     sources=(),
     memory=None,
-    min_projects=1,
+    min_projects=None,
+    context=None,
+    min_similarity=applicability.MIN_SIMILARITY,
+    min_agreement=applicability.MIN_AGREEMENT,
+    max_age_days=applicability.MAX_AGE_DAYS,
 ):
     """Paired experiment with one challenger per arm and a shared reference.
 
@@ -304,6 +406,10 @@ def compare_one(
         sources=sources,
         memory=memory,
         min_projects=min_projects,
+        context=context,
+        min_similarity=min_similarity,
+        min_agreement=min_agreement,
+        max_age_days=max_age_days,
     )
     if not order["cold"]:
         raise Problem("Provide at least one method for the paired experiment.")

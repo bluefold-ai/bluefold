@@ -1,7 +1,7 @@
 // Run after npm run build. Synthetic training and refund records share one offline project.
 import assert from "node:assert/strict"
 import { spawn, execFileSync } from "node:child_process"
-import { mkdirSync, mkdtempSync, realpathSync, rmSync } from "node:fs"
+import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { fileURLToPath } from "node:url"
@@ -238,6 +238,50 @@ try {
   await workspace.click()
   await choose("Agent")
   await link("Experiments").click()
+  await button("New experiment").click()
+  await page.getByRole("menuitem", { name: "Goal-based experiment" }).click()
+  await heading("Goal-based experiment").waitFor()
+  const priorities = page.getByRole("list", { name: "Planned trial order" })
+  await priorities.waitFor()
+  assert.match(await priorities.innerText(), /1\. full[\s\S]*Recommended[\s\S]*2\. compact/)
+  const settings = page.getByText("History settings", { exact: true })
+  await settings.click()
+  await page.getByRole("spinbutton", { name: "Minimum projects" }).fill("3")
+  await page.getByText("Explore in the original order", { exact: true }).waitFor()
+  assert.match(await priorities.innerText(), /1\. compact/)
+  await button("Reset history settings").click()
+  await page.getByText("Recommended", { exact: true }).waitFor()
+  await settings.click()
+  await page.getByText(/Project similarity · /).click()
+  await page.getByText(/Too different/).waitFor()
+  await shot("goal-experiment")
+  await button("Run experiment").click()
+  await heading("Ready for review").waitFor()
+  const trials = page.getByRole("list", { name: "Development trials" })
+  assert.match(await trials.innerText(), /200 ms \(max 150 ms\)[\s\S]*2\. compact/)
+  await page.setViewportSize({ width: 390, height: 810 })
+  await shot("goal-results")
+  const exported = page.waitForEvent("download")
+  await button("Export report").click()
+  const report = JSON.parse(readFileSync(await (await exported).path(), "utf8"))
+  assert.equal(report.example, true)
+  assert.equal(report.fallback.method, "full")
+  assert.equal(report.validation.accepted, true)
+  assert.equal(report.selected, "compact")
+  await button("Edit experiment").click()
+  await button("Edit or import JSON").click()
+  const json = page.getByRole("textbox", { name: "Experiment JSON" })
+  const caseData = JSON.parse(await json.inputValue())
+  delete caseData.example
+  delete caseData.validation
+  await json.fill(JSON.stringify(caseData))
+  await button("Use cases").click()
+  assert.equal(await page.getByRole("switch", { name: "Use local project history" }).isChecked(), false)
+  await page.getByLabel("Trial budget", { exact: true }).fill("1")
+  await button("Run experiment").click()
+  await heading("Needs validation").waitFor()
+  await page.setViewportSize({ width: 1250, height: 820 })
+  await page.goBack()
   await button("New experiment").click()
   await page.getByRole("menuitem", { name: "Compare inference" }).click()
   await table.waitFor()

@@ -86,6 +86,11 @@ from .engine.models import find_model
 from .engine.project import Project
 from .experiments import experiment_preview, run_experiment
 from .flow_advisor import flow_agent_preview, review_flow
+from .goal_experiments import (
+    goal_experiment_example,
+    preview_goal_experiment,
+    run_goal_experiment,
+)
 from .gpu_hardware import gpu_architectures
 from .home_agent import (
     ask_home_agent,
@@ -349,6 +354,7 @@ __all__ = [
     "read_post", "save_post", "saved_posts", "update_post", "remove_post",
     "train_agent_classifier", "auto_improve_agent", "agent_failure_analysis", "import_agent_run", "agent_efficiency", "case_contrast", "decision_report", "agent_scorecard", "trace_reliability", "plan_trace_change", "research_experiments", "record_iteration", "iterations", "delete_iteration",
     "automatic_diagnosis", "diagnosis_groups", "diagnosis_preview", "diagnose_traces", "prompt_preview", "run_prompt_trial",
+    "goal_experiment_example", "preview_goal_experiment", "run_goal_experiment",
     "draft_preview", "draft_prompt", "experiment_preview", "run_experiment", "prompt_experiments", "experiment_result",
     "discover_sessions", "preview_session", "import_sessions", "link_trace",
     "preview_trace", "import_trace", "poll_trace", "save_trace_snapshot", "traces", "monitor_insights", "trace", "example_traces", "remove_trace", "label_trace", "trace_message", "review_trace", "compare_traces", "regression_suite", "regression_memory", "score_traces", "trace_training_data",

@@ -8,11 +8,11 @@ from dataclasses import dataclass, replace
 from inspect import isroutine
 from operator import eq
 from pathlib import Path
-from types import ModuleType
+from types import MappingProxyType, ModuleType
 
 from bluefold.engine import Problem
 
-from . import transfer
+from . import applicability, transfer
 from .improvement import Goal, Measurement, Search
 
 _DEFAULT = Goal()
@@ -39,12 +39,25 @@ class Case:
 
 @dataclass(frozen=True)
 class History:
-    """Opt into local method ordering within a versioned evaluation protocol."""
+    """Opt into development history for a versioned evaluation protocol.
+
+    Pass comparable context labels on every project for similarity, support,
+    age and conflict checks. Without labels, only legacy v2 ordering is used.
+    """
 
     project: str
     protocol: str
     memory: str | Path
-    min_projects: int = 1
+    min_projects: int | None = None
+    context: Mapping[str, str] | None = None
+    min_similarity: float = applicability.MIN_SIMILARITY
+    min_agreement: float = applicability.MIN_AGREEMENT
+    max_age_days: int = applicability.MAX_AGE_DAYS
+
+    def __post_init__(self):
+        if self.context is not None:
+            applicability.attributes(self.context)
+            object.__setattr__(self, "context", MappingProxyType(dict(self.context)))
 
     def plan(self, methods, *, goal=_DEFAULT):
         """Preview the order for run() without building candidates or writing files."""
@@ -55,6 +68,10 @@ class History:
             protocol=self.protocol,
             memory=self.memory,
             min_projects=self.min_projects,
+            context=self.context,
+            min_similarity=self.min_similarity,
+            min_agreement=self.min_agreement,
+            max_age_days=self.max_age_days,
         )
 
 
@@ -153,6 +170,8 @@ def run(
     Each predictor receives only a copy of a case input. check(prediction,
     expected) returns a bool. metrics(predictions) returns named numbers.
     After the initial list, propose(feedback) may return (name, builder) or None.
+    When local evidence contradicts history, remaining recommendations wait
+    until other builders and fresh proposals have had a chance.
     Only a qualifying winner opens validation(), using the original fitted
     predictor. The returned report contains no predictors or raw predictions.
     """
@@ -188,13 +207,16 @@ def run(
     search = Search(reference, goal=goal, budget=budget)
     current = reference
     winner = None
-    pending = iter(order["transfer"] if order else builders)
+    schedule = applicability.Schedule(
+        order or dict(cold=builders, transfer=builders), goal
+    )
     while not search.stop:
-        name = next(pending, None)
-        if name is None:
-            proposal = propose(search.feedback()) if propose is not None else None
+        name = schedule.next(allow_deferred=propose is None)
+        if name is None and propose is not None:
+            proposal = propose(search.feedback())
             if proposal is None:
-                break
+                propose = None
+                continue
             if (
                 not isinstance(proposal, tuple)
                 or len(proposal) != 2
@@ -203,8 +225,10 @@ def run(
                 raise Problem("Propose a (name, builder) pair or return None.")
             name, build = proposal
             search._allow(name)
-            if name != name.strip():
-                raise Problem("Use method names without surrounding whitespace.")
+            if name in builders or name != name.strip():
+                raise Problem("Use a new method name without surrounding whitespace.")
+        elif name is None:
+            break
         else:
             build = builders[name]
         predict = build()
@@ -215,7 +239,9 @@ def run(
             raise Problem("Build an independent model for each candidate.")
         del owner
         measured = _measure(predict, cases, check, metrics)
-        if search.consider(name, measured)["accepted"]:
+        trial = search.consider(name, measured)
+        schedule.observe(trial)
+        if trial["accepted"]:
             winner, current = predict, measured
         del predict
 
@@ -240,10 +266,13 @@ def run(
     )
     if history is not None:
         report["plan"] = order
+        if schedule.fallback:
+            report["fallback"] = schedule.fallback
         return transfer._remember(
             report,
             project=history.project,
             protocol=history.protocol,
             memory=history.memory,
+            context=history.context,
         )
     return report
