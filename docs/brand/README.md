@@ -2,12 +2,12 @@
 
 Use **Your own AI research team.** on the banner, homepage and share images. Introduce Yoomi first. Codex and Claude Code are tools people can use inside Yoomi.
 
-> Yoomi is an open-source agent that fine-tunes models, benchmarks inference and checks each answer for regressions.
-> Give it one GPU and a night to train. In the morning, see what improved, what broke and which settings to keep.
+> Yoomi is an open-source agent that fine-tunes models, benchmarks inference and checks AI agents for regressions.
+> Set a goal and a budget. Yoomi runs the trials and shows you which answers got better and which got worse.
 
 **GitHub repository About**
 
-> Your own AI research team. Yoomi runs fine-tuning experiments on your GPU, benchmarks inference and checks each answer for regressions. Plan trials with Codex or Claude Code.
+> An open-source agent to evaluate and optimize your LLMs, inference, and agents.
 
 **Organization bio**
 
@@ -18,6 +18,8 @@ Show what carries over when a user changes coding agents. [Experiment memory](..
 The overnight example describes [auto training](../post-training.md#auto-training) on a prepared job with a reviewed budget. An improvement is never guaranteed. For inference, distinguish an approved benchmark from a separate verification run. Present the two M4 Pro recordings separately from the overnight example. Name the model and hardware alongside any speed claim. Show regressions even when the score improves. Label simulations wherever they appear.
 
 The [Banking77 trial](../../examples/post-training/banking77/) and [CLI assistant benchmark](../../examples/inference/docs-assistant/) supply the homepage examples. The site serves a copy of each recording in `site/assets/runs/` so readers can download exactly what the charts use. After replacing a recording, update its summary and run `pytest tests/test_site.py` to check the numbers and file copies.
+
+The [CLI assistant study](../cli-assistant-study.md) follows the timing experiment through search changes and a fresh evaluation. Always show the 96 known questions separately from the 48 held back. Treat the automated search as an experiment. Never imply that the release shipped that search or that fewer model calls guarantee lower latency. The [interactive comparison](../../site/cli-assistant/) and the [offline check](../../examples/inference/docs-assistant/recheck.py) use the same [144 answers](../../site/assets/cli-study.json).
 
 ## Product screenshots
 

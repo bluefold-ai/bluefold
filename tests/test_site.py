@@ -185,6 +185,41 @@ def test_homepage_measured_runs():
     assert 'href="#routing"' in replay and 'href="#latency"' in replay
 
 
+def test_cli_assistant_study():
+    """Bind the two public verdicts to the individual recorded commands."""
+    import sys
+
+    root = Path(__file__).resolve().parents[1]
+    study = root / "examples/inference/docs-assistant"
+    data = json.loads((root / "site/assets/cli-study.json").read_text())
+    report = json.loads((study / "autopilot/report.json").read_text())
+    search = json.loads((study / "autopilot/search.json").read_text())
+    assert len(search["rounds"]) == 2 and sum(len(r["trials"]) for r in search["rounds"]) == 13
+    assert report["decision"] == "blocked"
+    assert report["unseen"]["full"] == report["unseen"]["reuse"]
+    assert not report["unseen"]["cache_disagreements"]
+    assert [(row["prompt"], row["expected"]) for row in data["fresh"]] == [
+        tuple(pair) for pair in json.loads((study / "autopilot/unseen.json").read_text())
+    ]
+    assert [r["model"] for r in data["fresh"]] == [
+        row["reuse_answer"] for row in json.loads((study / "autopilot/unseen-explicit.json").read_text())["rows"]
+    ]
+    for key, summary in [("known", report["development"]), ("fresh", report["unseen"]["reuse"])]:
+        for group, source in (("vs_router", "before"), ("vs_model", "model")):
+            fixed = {r["id"] for r in data[key] if r[source] != r["expected"] == r["after"]}
+            broken = {r["id"] for r in data[key] if r[source] == r["expected"] != r["after"]}
+            assert fixed == set(summary[group]["fixed"])
+            assert broken == set(summary[group]["regressed"])
+    assert {r["id"] for r in data["fresh"] if r["expected"] != r["after"]} == set(report["next_failures"])
+    for name in ("README.md", "docs/brand/organization.md"):
+        text = (root / name).read_text()
+        assert "https://yoomi-labs.github.io/yoomi/cli-assistant/" in text and "96/96" in text
+    home = (root / "site/index.html").read_text()
+    assert 'href="cli-assistant/"' in home and "84 → 96" in home and "26 → 31" in home
+    assert "../assets/cli-study.json" in read_page(root / "site/cli-assistant/index.html").links
+    subprocess.run([sys.executable, str(study / "recheck.py")], cwd=root, timeout=30, check=True)
+
+
 def test_workbench_examples():
     """Bind the interactive training plot, estimated prefix totals and profiling demo to their source data."""
     import re
@@ -300,7 +335,7 @@ def test_workspace_tour():
     assert f'content="{desktop_title} {package_description}"' in (root / "ui/index.html").read_text(encoding="utf-8")
     assert json.loads((root / "desktop/package.json").read_text(encoding="utf-8"))["description"] == package_description
     assert (root / "site/icon.svg").read_bytes() == (root / "ui/public/icon.svg").read_bytes()
-    tagline = "Yoomi is an open-source agent that fine-tunes models, benchmarks inference and checks each answer for regressions."
+    tagline = "Yoomi is an open-source agent that fine-tunes models, benchmarks inference and checks AI agents for regressions."
     assert f'<meta name="description" content="{tagline}">' in home
     assert f'<meta property="og:description" content="{tagline}">' in home
     assert f"<p>{tagline}</p>" in home
@@ -309,7 +344,7 @@ def test_workspace_tour():
     assert 'src="docs/brand/readme.png"' in readme
     profile = (root / "docs/brand/organization.md").read_text(encoding="utf-8")
     assert title in profile and tagline in profile
-    promise = "Give it one GPU and a night to train. In the morning, see what improved, what broke and which settings to keep."
+    promise = "Set a goal and a budget. Yoomi runs the trials and shows you which answers got better and which got worse."
     assert f'<p class="promise">{promise}</p>' in home
     assert f'<p align="center">{promise}</p>' in readme
     assert promise in profile
@@ -506,12 +541,13 @@ def test_site_discovery():
 
 
 def test_labs_links():
-    """Both experiments and their local reproduction guides have static links."""
+    """Each lab and its reproduction guide have static links."""
     root = Path(__file__).resolve().parents[1]
     home = read_page(root / "site/index.html")
     labs = read_page(root / "site/labs/index.html")
     assert {"#labs", "labs/", "paper/?k=3", "labs/template-overlap/"} <= home.links
-    assert {"../paper/?k=3", "template-overlap/", "../#download"} <= labs.links
+    assert {"../cli-assistant/", "../paper/?k=3", "template-overlap/", "../#download"} <= labs.links
+    assert "https://github.com/yoomi-labs/yoomi/blob/main/docs/cli-assistant-study.md" in labs.links
     for example in ("paper-to-experiment", "template-overlap"):
         assert f"https://github.com/yoomi-labs/yoomi/tree/main/examples/{example}" in labs.links
         assert (root / "examples" / example / "README.md").is_file()
@@ -519,7 +555,7 @@ def test_labs_links():
 
 @pytest.mark.skipif(not shutil.which("node"), reason="Browser scoring runs in JavaScript")
 def test_labs_recorded_results():
-    """Check the public table against the same votes and tie breaks as the interactive replay."""
+    """Check the lab tables against the recorded command comparisons and voting replay."""
     site = Path(__file__).resolve().parents[1] / "site"
     script = """
         global.window = {}
@@ -534,7 +570,14 @@ def test_labs_recorded_results():
         })))
     """
     expected = json.loads(subprocess.check_output(["node", "-e", script], cwd=site, timeout=10))
-    assert read_page(site / "labs/index.html").table_rows == expected
+    study = json.loads((site / "assets/cli-study.json").read_text())
+    commands = []
+    for label, key in [("Known", "known"), ("Fresh", "fresh")]:
+        rows = study[key]
+        correct = [sum(r[k] == r["expected"] for r in rows) for k in ("before", "after")]
+        lost = sum(r["before"] == r["expected"] != r["after"] for r in rows)
+        commands.append([label, *(f"{n}/{len(rows)}" for n in correct), str(lost)])
+    assert read_page(site / "labs/index.html").table_rows == commands + expected
 
 
 @pytest.mark.skipif(not shutil.which("node"), reason="Browser scoring runs in JavaScript")

@@ -7,11 +7,11 @@
   <meta name="site-kind" content="software">
   <meta name="theme-color" content="#0c0d0f">
   <title>Yoomi — Your own AI research team.</title>
-  <meta name="description" content="Yoomi is an open-source agent that fine-tunes models, benchmarks inference and checks each answer for regressions.">
+  <meta name="description" content="Yoomi is an open-source agent that fine-tunes models, benchmarks inference and checks AI agents for regressions.">
   <link rel="canonical" href="https://yoomi-labs.github.io/yoomi/">
   <meta property="og:title" content="Yoomi — Your own AI research team.">
   <meta property="og:type" content="website">
-  <meta property="og:description" content="Yoomi is an open-source agent that fine-tunes models, benchmarks inference and checks each answer for regressions.">
+  <meta property="og:description" content="Yoomi is an open-source agent that fine-tunes models, benchmarks inference and checks AI agents for regressions.">
   <meta property="og:image" content="https://yoomi-labs.github.io/yoomi/assets/yoomi.png">
   <meta property="og:image:alt" content="Yoomi’s blue and green loop beside the words “Your own AI research team.”">
   <meta property="og:image:width" content="1200">
@@ -28,7 +28,7 @@
       "url": "https://yoomi-labs.github.io/yoomi/",
       "codeRepository": "https://github.com/yoomi-labs/yoomi",
       "license": "https://github.com/yoomi-labs/yoomi/blob/main/LICENSE",
-      "description": "Yoomi is an open-source agent that fine-tunes models, benchmarks inference and checks each answer for regressions.",
+      "description": "Yoomi is an open-source agent that fine-tunes models, benchmarks inference and checks AI agents for regressions.",
       "image": "https://yoomi-labs.github.io/yoomi/assets/yoomi.png",
       "isAccessibleForFree": true,
       "runtimePlatform": [
@@ -75,8 +75,8 @@
         <div class="opening">
           <div class="pitch">
             <h1 id="headline">Your own AI <span>research team.</span></h1>
-            <p>Yoomi is an open-source agent that fine-tunes models, benchmarks inference and checks each answer for regressions.</p>
-            <p class="promise">Give it one GPU and a night to train. In the morning, see what improved, what broke and which settings to keep.</p>
+            <p>Yoomi is an open-source agent that fine-tunes models, benchmarks inference and checks AI agents for regressions.</p>
+            <p class="promise">Set a goal and a budget. Yoomi runs the trials and shows you which answers got better and which got worse.</p>
             <dialog id="install" aria-labelledby="install-title" aria-describedby="install-note">
               <form method="dialog"><button aria-label="Close installer list">×</button></form>
               <h2 id="install-title">Download Yoomi</h2>
@@ -97,11 +97,25 @@
           <fieldset class="replay">
             <legend class="sr">Compare recorded experiments on an Apple M4 Pro</legend>
             <span class="recorded" aria-hidden="true">Recorded runs</span>
-            <input class="sr" type="radio" id="speed-run" name="recording" checked>
+            <input class="sr" type="radio" id="agent-run" name="recording" checked>
+            <label for="agent-run">Agent eval</label>
+            <input class="sr" type="radio" id="speed-run" name="recording">
             <label for="speed-run">Inference</label>
             <input class="sr" type="radio" id="training-run" name="recording">
             <label for="training-run">Fine-tuning</label>
             <div class="reports">
+              <div class="report repair">
+                <h2>Our CLI assistant scored 96/96. Why didn’t we ship it?</h2>
+                <p class="machine">Qwen2.5 0.5B · Apple M4 Pro · 13 comparisons</p>
+                <div class="measurement">
+                  <div class="comparison-line">Known questions <strong>84 → 96 <small>/ 96</small></strong></div>
+                  <div class="comparison-line">New questions <strong>26 → 31 <small>/ 48</small></strong></div>
+                  <div class="answer-strip" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+                  <p class="breakdown"><span>24 still right</span> · <b>7 fixed</b> · <b>2 broke</b> · <span>15 still wrong</span></p>
+                </div>
+                <p class="outcome">New search terms fixed all 12 known mistakes. Yoomi caught two new errors when the assistant sent a chart export and a tool installation to the log reader.</p>
+                <a href="cli-assistant/">Inspect the two regressions <span aria-hidden="true">→</span></a>
+              </div>
               <div class="report speed">
                 <h2>Can we speed up a CLI assistant without changing its answers?</h2>
                 <p class="machine">Qwen2.5 0.5B · Apple M4 Pro · MLX</p>
@@ -170,8 +184,9 @@
     </section>
     <section id="runs" aria-labelledby="runs-title">
       <div class="wrap">
-        <h2 id="runs-title">Two experiments you can reproduce</h2>
-        <p>We ran these tests with MLX on an Apple M4 Pro. Check the recordings on a CPU or rerun the experiments on Apple silicon.</p>
+        <h2 id="runs-title">What the scores missed</h2>
+        <p>We used MLX on an Apple M4 Pro. You can check the recorded answers on a CPU.</p>
+        <p class="study-link"><a href="cli-assistant/">Follow our CLI assistant from 12 mistakes to a fresh test of 48 questions →</a></p>
         <template id="inspect-case">
           <div class="inspection">
             <button type="button" aria-label="Previous case">‹</button>
@@ -227,7 +242,7 @@
               <h3>The faster assistant still missed three commands</h3>
               <p>We asked Qwen2.5 for the right Yoomi command on 12 tasks. Every prompt shared the same 834 tokens of instructions and CLI help.</p>
               <p><strong>We cached that prefix once.</strong> MLX measured three rounds per mode. Median time to first token fell from 109.3 to 12.5 ms, excluding the 104.4 ms cache build.</p>
-              <p><strong>Yoomi caught 3 wrong commands.</strong> All 12 answers were identical in both modes. Each run scored 9/12, short of the 12/12 required for release.</p>
+              <p><strong>Yoomi caught 3 wrong commands.</strong> All 12 answers were identical in both modes. Each run scored 9/12, short of the 12/12 required for release. <a href="cli-assistant/#method">See what we tried next →</a></p>
               <details>
                 <summary>Which commands did it miss?</summary>
                 <ul>
