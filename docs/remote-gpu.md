@@ -145,6 +145,8 @@ The converter links CUDA correlation IDs to runtime or driver calls, then reads 
 
 ## Monitor a running server
 
+Use [Inference co-design](inference-codesign.md) to compare a service poll with GPU counters, inspect a launch setting in its source file and draft a controlled change.
+
 Open **Inference → Live monitor**. No project or traffic generator is required.
 
 1. Select **This computer** and the local server port, a saved model server, or a saved SSH computer and its remote loopback port. Use the exact model label if the endpoint serves several models. A saved profile uses its model ID. For an SSH connection use a known host with non-interactive login and port forwarding enabled.

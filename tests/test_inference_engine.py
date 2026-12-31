@@ -284,3 +284,29 @@ vllm:num_preemptions{suffix}{{model_name="tiny",worker="{worker}"}} {preemptions
         assert inspect_metrics(data, previous=before, seconds=2)["metrics"]["prefixCacheHitPct"] is None
     reset = inspect_metrics(sample(40, 140, 1), previous=before, seconds=2)
     assert reset["state"]["counterReset"] and reset["metrics"]["prefixCacheHitPct"] is None
+
+
+def test_serving_hints_are_bounded_and_only_use_public_fields():
+    shape = dict(num_hidden_layers=32, num_attention_heads=32, num_key_value_heads=8,
+                 hidden_size=4096, name_or_path="PRIVATE")
+    config = dict(model_config=dict(hf_config=dict(text_config=shape), enforce_eager=False),
+                  attention_config=dict(backend="FLASH_ATTN", other="PRIVATE"),
+                  cache_config=dict(gpu_memory_utilization="0.85"),
+                  scheduler_config=dict(enable_chunked_prefill="True"))
+
+    def read():
+        result = inspect_metrics("", metadata={"/server_info": dict(vllm_config=config, system_env="PRIVATE")})
+        assert "PRIVATE" not in json.dumps(result)
+        return result["settings"]
+
+    assert read() == dict(layers=32, queryHeads=32, kvHeads=8, headDim=128, attentionBackend="flash_attn",
+                          enforceEager=False, gpuMemoryUtilization=.85, chunkedPrefill=True)
+    for key, value in (("kv_lora_rank", 512), ("layer_types", ["sliding_attention"]), ("num_hidden_layers", True),
+                       ("num_key_value_heads", 7), ("hidden_size", 4097), ("head_dim", -1), ("num_attention_heads", 0)):
+        config["model_config"]["hf_config"] = {**shape, key: value}
+        assert not {"kvHeads", "layers", "headDim", "queryHeads"}.intersection(read())
+    config["attention_config"]["backend"] = "PRIVATE"
+    config["model_config"]["enforce_eager"] = 1
+    config["cache_config"]["gpu_memory_utilization"] = 1.01
+    config["scheduler_config"]["enable_chunked_prefill"] = "PRIVATE"
+    assert read() == {}

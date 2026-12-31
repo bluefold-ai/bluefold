@@ -35,7 +35,7 @@ export function placement(plan: TpPlan) {
     (plan.weakest ? " · Weakest path " + plan.weakest : "")
 }
 
-function Matrix({ matrix, ids, active }: { matrix: string[][]; ids: string[]; active?: string }) {
+export function GpuPathMatrix({ matrix, ids, active }: { matrix: string[][]; ids: string[]; active?: string }) {
   const [selected, set] = useState<[number, number]>()
   const start = Math.max(0, ids.indexOf(active ?? ""))
   const [row, col] = selected ?? [start, start === 0 ? 1 : 0]
@@ -97,7 +97,7 @@ export function GpuTopology({ data, active, dcgm, compare }: {
     <SectionHeader title="GPU topology" description={"Host inventory · " + indices.length + " visible · Matrix checked " +
       new Date(data.sampledAt).toLocaleTimeString("en-GB")} />
     <div className="grid min-w-0 gap-4 @3xl/fabric:grid-cols-2">
-      {matrix && <Matrix key={indices.join(",")} matrix={matrix} ids={indices} active={active} />}
+      {matrix && <GpuPathMatrix key={indices.join(",")} matrix={matrix} ids={indices} active={active} />}
       <Transfers traffic={data.traffic} dcgm={dcgm} />
     </div>
     {trend && <div className="grid gap-1 border-l-2 border-warning pl-3">

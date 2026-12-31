@@ -162,11 +162,46 @@ def _settings(data):
             value = value.removeprefix("torch.")
         if isinstance(value, str) and value.lower() in choices:
             result[field] = value.lower()
+    for key, field in (("enable_chunked_prefill", "chunkedPrefill"), ("enforce_eager", "enforceEager")):
+        value = data.get(key)
+        if isinstance(value, (str, bool)) and str(value).lower() in ("true", "false"):
+            result[field] = str(value).lower() == "true"
+    backend = data.get("attention_backend")
+    if isinstance(backend, str) and backend.lower() in {
+        "flash_attn", "flashinfer", "triton_attn", "torch_sdpa", "xformers", "flashmla", "fa3", "fa2", "triton",
+    }:
+        result["attentionBackend"] = backend.lower()
+    fraction = data.get("gpu_memory_utilization")
+    if isinstance(fraction, str) and re.fullmatch(r"(?:0?\.[0-9]{1,12}|1(?:\.0{1,12})?)", fraction):
+        fraction = float(fraction)
+    if type(fraction) in (float, int) and 0 < fraction <= 1:
+        result["gpuMemoryUtilization"] = fraction
     for key in ("enable_prefix_caching", "disable_radix_cache"):
         value = data.get(key)
         if isinstance(value, (str, bool)) and str(value).lower() in ("true", "false"):
             result["prefixCaching"] = (str(value).lower() == "true") != (key == "disable_radix_cache")
     return result
+
+
+def _attention_shape(info):
+    """Hints for uniform full attention only. Never return arbitrary model configuration."""
+    model = info.get("hf_config")
+    if not isinstance(model, dict):
+        return {}
+    if isinstance(model.get("text_config"), dict):
+        model = model["text_config"]
+    if any(model.get(k) for k in ("sliding_window", "layer_types", "kv_lora_rank", "attention_chunk_size",
+                                  "is_encoder_decoder", "use_mla", "mamba_d_state")):
+        return {}
+    layers, query, kv = (model.get(k) for k in ("num_hidden_layers", "num_attention_heads", "num_key_value_heads"))
+    if not all(type(v) is int and 0 < v <= 4096 for v in (layers, query, kv)) or query % kv:
+        return {}
+    dim, hidden = model.get("head_dim"), model.get("hidden_size")
+    if dim is None and type(hidden) is int and hidden % query == 0:
+        dim = hidden // query
+    if type(dim) is not int or not 0 < dim <= 4096:
+        return {}
+    return dict(layers=layers, queryHeads=query, kvHeads=kv, headDim=dim)
 
 
 def _identify(scraped, metadata):
@@ -184,12 +219,15 @@ def _identify(scraped, metadata):
         config = data.get("vllm_config")
         if path.startswith("/server_info") and isinstance(config, dict):
             # The structured response also contains system_env and vllm_env.
-            # Only consult these four sections of the resolved runtime config.
+            # Use model, parallel, scheduler and cache fields plus the named attention backend.
             sections = ("model_config", "parallel_config", "scheduler_config", "cache_config")
             parts = [config[name] for name in sections if isinstance(config.get(name), dict)]
             if parts:
                 explicit.add("vLLM")
                 fields = {"version": data.get("version"), **{k: v for part in parts for k, v in part.items()}}
+                attention = config.get("attention_config")
+                if isinstance(attention, dict) and "backend" in attention:
+                    fields["attention_backend"] = attention["backend"]
         elif path.startswith("/server_info") and isinstance(config, str) and isinstance(data.get("vllm_env"), dict):
             # Some releases provide a free-form configuration string only.
             explicit.add("vLLM")
@@ -366,6 +404,8 @@ def inspect_samples(samples, model=None, *, previous=None, seconds=None, metadat
         notes.append("No live measurements. Check that the engine exposes Prometheus metrics.")
     settings = result["settings"]
     settings.update(_settings(info))
+    if framework == "vLLM":
+        settings.update(_attention_shape(info))
     models = metadata.get("/v1/models")
     if isinstance(models, dict) and isinstance(models.get("data"), list):
         matches = [item for item in models["data"] if isinstance(item, dict) and (not model or model == item.get("id"))]

@@ -6,10 +6,11 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { planSweep, proposedLevels, type SweepSuggestion } from "@/lib/diagnosis-sweep"
 import { liveFlow, openLiveFlow } from "@/lib/inference-flow-live"
-import { GpuTopology, placement, type Topology } from "./gpu-topology"
+import { CoDesign } from "./inference-codesign"
+import { GpuTopology, placement, type Topology, type TpPlan } from "./gpu-topology"
 import { FlowMap } from "./inference-flow-map"
 import { MetricDiagnosis, type Analysis } from "./metric-diagnosis"
-import { GpuArchitecture, type GpuDevice as Device } from "./gpu-architecture"
+import { GpuArchitecture, type Bottleneck, type GpuDevice as Device } from "./gpu-architecture"
 import { useNativeWindows } from "@/platform"
 import { at } from "@/route"
 
@@ -138,7 +139,8 @@ function Devices({ devices, uuid, select }: { devices: Device[]; uuid?: string; 
   </section>
 }
 
-export function LiveDashboard({ samples, scope, interval, analysis, session, stopped, target, selectDevice }: {
+export function LiveDashboard({ project, samples, scope, interval, analysis, session, stopped, target, selectDevice }: {
+  project: string | null
   samples: LiveSample[]; scope: Scope; interval: number; analysis?: Analysis; session: string; stopped: boolean
   target: SweepSuggestion["target"]; selectDevice: (uuid: string) => void
 }) {
@@ -183,6 +185,28 @@ export function LiveDashboard({ samples, scope, interval, analysis, session, sto
   const settings = engine?.settings
   const triton = engine?.framework === "Triton"
   const canReplay = !!last.engine?.framework && last.engine.framework !== "Triton" && !windows
+  const compareTP = canReplay && latest ? (plan: TpPlan) => planSweep({
+    ...destination, gpuReference: undefined, tp: { before: plan.current, after: plan.candidate },
+    title: "Tensor parallel experiment", evidence: placement(plan), experiment: plan.experiment,
+    guardrail: plan.verification, running: latest.running, waiting: latest.waiting, goal: "latency",
+  }) : undefined
+  function reviewDiagnosis(finding: Bottleneck, m: Engine["metrics"]) {
+    planSweep({
+      ...destination, title: finding.title, gpuHypothesis: finding.code, gpuSignals: finding.signals.map(s => s.key),
+      evidence: finding.n + " polls · " +
+        finding.signals.map(s => s.label + " " + show(s.before, s.unit) + " → " + show(s.after, s.unit)).join(" · "),
+      experiment: finding.experiment, guardrail: finding.verification,
+      running: m.running, waiting: m.waiting, goal: "latency",
+    })
+  }
+  const capture = (point: LiveSample) => {
+    const device = read(point)
+    return { at: point.at, s: liveFlow(point, device, scope.model),
+      topology: device && point.host?.topology,
+      finding: point === last && device?.uuid === active?.uuid ? diagnosis : undefined,
+      traffic: device && point.host?.topology?.traffic.find(t => t.index === device.index) }
+  }
+  const tp = last.host?.topology?.plan
   const time = (key: string) => show(m?.[key], " ms")
   const notes = [...sample.notes, ...(engine?.notes ?? []), host?.note].filter(Boolean)
   const trend = (title: string, unit: string, color: string, value: (s: LiveSample) => Point["value"]) =>
@@ -216,6 +240,19 @@ export function LiveDashboard({ samples, scope, interval, analysis, session, sto
         <Button size="icon-xs" variant="ghost" aria-label="Next sample" disabled={index === samples.length - 1}
           onClick={() => setCursor(samples[index + 1].at)}><ChevronRight /></Button>
         {cursor != null && <Button size="xs" variant="outline" onClick={() => setCursor(undefined)}>Latest</Button>}
+        <CoDesign key={track} project={project} point={capture(sample)} monitor={() => ({
+          history: samples.map(capture), interval, stopped,
+          placement: tp && compareTP ? { text: placement(tp), plan: () => compareTP(tp) } : undefined,
+          plan: canReplay ? (s, path, finding) => {
+            if (finding?.test === "concurrency" && s.metrics && destination.gpuReference)
+              return reviewDiagnosis(finding, s.metrics)
+            planSweep({
+              ...destination, title: path.title + " and " + path.resource, evidence: "Inspect a fixed workload across client loads.",
+              experiment: path.change, guardrail: path.check, running: s.metrics?.running ?? null,
+              waiting: s.metrics?.waiting ?? null, goal: "latency",
+            })
+          } : undefined,
+        })}/>
         <Button size="xs" variant="outline" aria-expanded={showFlow} aria-controls={showFlow ? "live-flow" : undefined}
           disabled={!showFlow && !hasReadings} onClick={() => setShowFlow(!showFlow)}>
           <Workflow />{showFlow ? "Hide flow" : "View flow"}
@@ -267,20 +304,10 @@ export function LiveDashboard({ samples, scope, interval, analysis, session, sto
       </aside>
     </section>
     {host?.topology && <GpuTopology data={host.topology} active={gpu?.index} dcgm={!!scope.dcgmPort}
-      compare={canReplay && index === samples.length - 1 && latest ? plan => planSweep({
-        ...destination, gpuReference: undefined, tp: { before: plan.current, after: plan.candidate },
-        title: "Tensor parallel experiment", evidence: placement(plan), experiment: plan.experiment,
-        guardrail: plan.verification, running: latest.running, waiting: latest.waiting, goal: "latency",
-      }) : undefined} />}
+      compare={index === samples.length - 1 ? compareTP : undefined} />}
     {gpu?.architecture && <GpuArchitecture key={"architecture:" + gpu.uuid} gpu={gpu} engine={m} time={clock(sample.at)}
       historical={index !== samples.length - 1} diagnosis={diagnosis} dcgm={!!scope.dcgmPort}
-      plan={canReplay && diagnosis && latest ? () => planSweep({
-        ...destination, title: diagnosis.title, gpuHypothesis: diagnosis.code, gpuSignals: diagnosis.signals.map(s => s.key),
-        evidence: diagnosis.n + " polls · " +
-          diagnosis.signals.map(s => s.label + " " + show(s.before, s.unit) + " → " + show(s.after, s.unit)).join(" · "),
-        experiment: diagnosis.experiment, guardrail: diagnosis.verification,
-        running: latest.running, waiting: latest.waiting, goal: "latency",
-      }) : undefined} />}
+      plan={canReplay && diagnosis && latest ? () => reviewDiagnosis(diagnosis, latest) : undefined} />}
     {changingGpu ? <p className="text-xs text-muted-foreground">Updating diagnosis for this GPU on the next sample. Any previous agent watch ended.</p> :
       analysis && <MetricDiagnosis key={"diagnosis:" + analysis.device} live watchable={!stopped} device={active ? "GPU " + active.index : undefined} analysis={{ ...analysis, packet }}
       source={{ session, stamp: packet?.stamp }} locate={ts => {

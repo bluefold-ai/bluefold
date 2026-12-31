@@ -33,7 +33,10 @@ _HINTS = {
     "maxLength": ("Training context", "Sets the training sequence limit to {} tokens. Check longer examples for truncation."),
     "evalEvery": ("Evaluation interval", "Sets a step-based evaluation interval of {} when step evaluation is enabled."),
     "accumulation": ("Gradient accumulation", "Accumulates {} microbatches per optimizer update."),
-    "memoryFraction": ("GPU memory fraction", "Targets {:.1%} of GPU memory for the serving engine."),
+    "gpuMemoryUtilization": ("GPU memory fraction", "Targets {:.1%} of GPU memory for the serving engine."),
+    "chunkedPrefill": ("Chunked prefill", "Processing long prompts in chunks is {}."),
+    "enforceEager": ("Eager execution", "Forcing eager execution is {}."),
+    "attentionBackend": ("Attention backend", "Requests the {} attention implementation."),
 }
 _SINGLE = {
     "tensorParallel": "Uses one tensor-parallel rank, so this setting does not shard tensors across ranks.",
@@ -70,7 +73,7 @@ def _setting(component, line, field, value):
         label, detail = "Tuning", _TUNING[value]
     else:
         label, template = _HINTS[field]
-        if field == "prefixCaching":
+        if field in {"prefixCaching", "chunkedPrefill", "enforceEager"}:
             value = "enabled" if value else "disabled"
         detail = _SINGLE[field] if value == 1 and field in _SINGLE else template.format(value)
     return dict(kind="setting", label=label, component=component, value=str(value), line=line, detail=detail)
@@ -79,11 +82,8 @@ def _setting(component, line, field, value):
 def _normalized(component, fields, *, inference):
     for key, value, line in fields:
         if inference:
-            if key == "gpu_memory_utilization" and component == "vLLM":
-                if isinstance(value, str) and re.fullmatch(r"(?:0?\.[0-9]{1,12}|1(?:\.0{1,12})?)", value):
-                    value = float(value)
-                if type(value) in (int, float) and 0 < value <= 1:
-                    yield _setting(component, line, "memoryFraction", value)
+            if key == "gpu_memory_utilization" and component not in {"vLLM", "Serving settings"}:
+                continue
             for field, normalized in serving._settings({key: value}).items():
                 if field in _HINTS:
                     yield _setting(component, line, field, normalized)
