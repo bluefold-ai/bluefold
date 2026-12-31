@@ -82,6 +82,7 @@ Run these checks in `ui/` with the same Playwright setup. They use isolated proj
 | `node cycle.mjs` | Suite goals, scoring limits, saved decisions and follow-up diagnosis |
 | `node assistant.mjs` | Agent consent, editable proposals, prompt trials and research handoff |
 | `node connect.mjs` | Session discovery, private preview, import and comparison |
+| `node project-overview.mjs` | Import a local project, browse its architecture, approve one loopback service sample and verify workspace handoffs without external requests. |
 | `node connect-app.mjs` | Local capture, live steps, saved run, responsive layout and OTLP. For the [LangGraph example](docs/connect.md), set `BLUEFOLD_TEST_ENV` to a test virtual environment with LangGraph, langchain-core, openinference-instrumentation-langchain and opentelemetry-sdk installed. |
 | `node workspaces.mjs` | Switch workspaces, inspect experiments, filter JSONL previews, import complete versions and save a comparison |
 | `node inference-benchmark.mjs` | SSH preview, approved streaming and non-streaming benchmarks, server timings, GPU sampling, goodput and local re-ranking |

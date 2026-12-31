@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/input"
 import { PageHeader, SectionHeader } from "@/components/ui/page-header"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { type SweepSuggestion } from "@/lib/diagnosis-sweep"
+import type { ProjectSource } from "@/lib/project-overview"
 import { type Analysis } from "@/parts/metric-diagnosis"
 import { GpuCatalog } from "@/parts/gpu-architecture"
 import { CudaProfile } from "@/parts/cuda-profile"
@@ -20,6 +21,7 @@ type Options = {
 }
 type Review = { scope: Scope; args: {target: SweepSuggestion["target"]}; interval: number }
 type Monitor = Review & { id: string }
+export type LiveService = Extract<ProjectSource, { kind: "service" }>
 const closeSession = (id: string) => { void call("stop_inference_live", { id }).catch(() => {}) }
 
 function Check({ label, checked, change }: { label: string; checked: boolean; change: (value: boolean) => void }) {
@@ -28,15 +30,16 @@ function Check({ label, checked, change }: { label: string; checked: boolean; ch
   </label>
 }
 
-function Connect({ start }: { start: (monitor: Monitor) => void }) {
+function Connect({ start, initial }: { start: (monitor: Monitor) => void; initial?: LiveService }) {
   const windows = useNativeWindows()
   const { data, problem } = useCall<Options>("inference_live_options")
-  const [destination, choose] = useState("local")
-  const [port, setPort] = useState("8000")
+  const target = initial?.target ?? { localPort: 8000 }
+  const [destination, choose] = useState("server" in target ? target.server : "computer" in target ? "ssh:" + target.computer : "local")
+  const [port, setPort] = useState(String("localPort" in target ? target.localPort : "port" in target ? target.port : 8000))
   const [model, setModel] = useState("")
   const [variable, setVariable] = useState("")
   const [auth, setAuth] = useState(false)
-  const [gpu, setGpu] = useState(false)
+  const [readGpu, setGpu] = useState(initial?.gpu ?? false)
   const [only, setOnly] = useState(false)
   const [topology, setTopology] = useState(false)
   const [dcgm, setDcgm] = useState(false)
@@ -46,6 +49,8 @@ function Connect({ start }: { start: (monitor: Monitor) => void }) {
   const action = useAction()
   const server = data?.servers.find(s => s.id === destination)
   const ssh = destination.startsWith("ssh:")
+  const available = destination === "local" || !!server || (ssh && data?.computers.some(c => "ssh:" + c.name === destination))
+  const gpu = readGpu && (!server || server.local)
   const gpuOnly = gpu && only
   const keyEnv = ssh ? variable.trim() : server?.keyEnv
   const alive = useRef(true)
@@ -55,6 +60,7 @@ function Connect({ start }: { start: (monitor: Monitor) => void }) {
   }, [])
 
   function preview() {
+    if (!available) return
     const filter = !gpuOnly && model.trim() ? { model: model.trim() } : {}
     const target = server ? { server: server.id } : ssh
       ? { computer: destination.slice(4), port: gpuOnly ? 8000 : Number(port), ...filter, keyEnv: !gpuOnly && keyEnv || undefined }
@@ -113,13 +119,14 @@ function Connect({ start }: { start: (monitor: Monitor) => void }) {
           }}>
             <SelectTrigger aria-label="Connection"><SelectValue /></SelectTrigger>
             <SelectContent>
+              {!available && <SelectItem value={destination} disabled>{data || problem ? "Unavailable connection" : "Loading connection…"}</SelectItem>}
               <SelectItem value="local">This computer</SelectItem>
               {data?.servers.map(s => <SelectItem key={s.id} value={s.id}>{s.name} · Saved server</SelectItem>)}
               {data?.computers.map(c => <SelectItem key={c.name} value={"ssh:" + c.name}>{c.name} · SSH</SelectItem>)}
             </SelectContent>
           </Select>
         </div>
-        {!server && !gpuOnly && <>
+        {available && !server && !gpuOnly && <>
           <label className="grid w-28 gap-1">Server port<Input type="number" min="1" max="65535" value={port} onChange={e => setPort(e.target.value)} /></label>
           <label className="grid min-w-0 flex-1 basis-44 gap-1">Model filter<Input placeholder="Auto" value={model} onChange={e => setModel(e.target.value)} /></label>
         </>}
@@ -131,6 +138,7 @@ function Connect({ start }: { start: (monitor: Monitor) => void }) {
           </Select>
         </div>
       </div>
+      {data && !available && <p role="alert" className="text-warning">The imported connection is no longer available. Choose another server or computer.</p>}
       {server && !gpuOnly && <p>{server.address} · {server.model}</p>}
       {ssh && !gpuOnly && <label className="grid max-w-sm gap-1">Key variable (optional)
         <Input placeholder="YOOMI_GPU_KEY" autoComplete="off" value={variable} onChange={e => { setVariable(e.target.value); setAuth(false) }} />
@@ -154,7 +162,7 @@ function Connect({ start }: { start: (monitor: Monitor) => void }) {
     </fieldset>
     <ProblemNote problem={action.problem} />
     <div className="flex flex-wrap items-center gap-3">
-      <Button size="sm" onClick={preview} disabled={action.going}>Review connection</Button>
+      <Button size="sm" onClick={preview} disabled={action.going || !available}>Review connection</Button>
       {!windows && <>
         <Button size="sm" variant="ghost" asChild><a href={at("agents")}>Model servers</a></Button>
         <Button size="sm" variant="ghost" asChild><a href={at("computers")}>SSH computers</a></Button>
@@ -215,13 +223,13 @@ function Monitoring({ monitor, edit }: { monitor: Monitor; edit: () => void }) {
   </>
 }
 
-export function LiveInference() {
+export function LiveInference({ initialService }: { initialService?: LiveService }) {
   const [monitor, setMonitor] = useState<Monitor>()
   return <>
     {monitor ? <Monitoring monitor={monitor} edit={() => setMonitor(undefined)} /> : <>
       <PageHeader title="Live monitor" description="Follow requests from the serving engine to the GPU, or inspect a saved CUDA profile."
         actions={<Button variant="ghost" size="sm" asChild><a href={at("inference")}><ArrowLeft />Inference</a></Button>} />
-      <Connect start={setMonitor} />
+      <Connect start={setMonitor} initial={initialService} />
       <Button className="justify-self-start" asChild size="sm" variant="outline"><a href={at("tools", "prometheus", "inference")}>Prometheus history</a></Button>
       <GpuCatalog />
     </>}

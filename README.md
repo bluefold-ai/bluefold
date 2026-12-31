@@ -107,6 +107,8 @@ Open the [notification bell](docs/desktop.md#notifications) for local messages a
 
 ## Try it on your project
 
+Choose **Home → Import project** to [map your code or a running service](docs/project-overview.md). Select a component to see its evidence and choose the next measurement.
+
 <a name="what-can-you-test"></a>
 
 | Explore | Try it on your workload |

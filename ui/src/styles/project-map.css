@@ -1,0 +1,79 @@
+.project-map {
+  --wire: color-mix(in srgb, var(--foreground) 56%, var(--background));
+  container: project-map / inline-size;
+  min-width: 0;
+  align-self: start;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-panel);
+  background: var(--background);
+}
+.project-map-viewport {
+  display: flex;
+  position: relative;
+  height: clamp(330px, 49vh, 410px);
+  border-block: 1px solid var(--border);
+  overflow: auto;
+  overscroll-behavior-inline: contain;
+  scrollbar-width: thin;
+  user-select: none;
+  outline-offset: -2px;
+  background-color: var(--surface);
+  background-image: radial-gradient(var(--gray-alpha-200) .8px, transparent .9px);
+  background-size: 18px 18px;
+  &[data-pan="true"] {
+    cursor: grab;
+    &:active { cursor: grabbing; }
+  }
+}
+.project-map-node {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 11px;
+  font-size: max(14px, var(--text-body));
+  line-height: 18px;
+  text-align: left;
+  cursor: pointer;
+  border-radius: 8px;
+  background: var(--background);
+  border: 1px solid var(--outline-border);
+  box-shadow: 0 1px 2px var(--gray-alpha-100);
+  > svg { width: 18px; height: 18px; flex: none; color: var(--muted-foreground); }
+  &[data-kind="agent"] > svg, &[data-kind="inference"] > svg { color: var(--action-ink); }
+  &[data-kind="training"] > svg, &[data-kind="model"] > svg { color: var(--success); }
+  &[data-kind="infra"] > svg, &[data-kind="data"] > svg { color: var(--warning); }
+  &[data-linked="true"] { border-color: color-mix(in srgb, var(--action-ink) 50%, var(--border)); }
+  &:hover { border-color: var(--action-ink); }
+  &[aria-pressed="true"] {
+    background: color-mix(in srgb, var(--action-ink) 6%, var(--background));
+    border-color: var(--action-ink);
+    box-shadow: inset 0 0 0 .5px var(--action-ink), 0 0 0 3px color-mix(in srgb, var(--action-ink) 9%, transparent);
+    > svg { color: var(--action-ink); }
+  }
+}
+.project-map-tools, .project-map-relationships, .project-map-link {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--text-caption);
+  color: var(--muted-foreground);
+}
+.project-map-tools, .project-map-relationships {
+  justify-content: space-between;
+  padding: 6px 8px 6px 12px;
+  min-height: 38px;
+  flex-wrap: wrap;
+}
+.project-map-link {
+  min-width: 0;
+  gap: 5px;
+  button { cursor: pointer; color: var(--action-ink); font-weight: 500; }
+  button:hover { text-decoration: underline; text-underline-offset: 3px; }
+  svg { width: 14px; height: 14px; flex: none; }
+  span { overflow-wrap: anywhere; }
+}
+@container project-map (width < 440px) {
+  .project-map-relationships { row-gap: 4px; }
+  .project-map-relationships > :last-child:not(:first-child) { margin-left: auto; }
+}

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { Activity, ArrowRight, Bot, ChevronRight, FolderOpen, Plug, Radio, Square } from "lucide-react"
 import { call, useAction, useCall, type Project } from "@/api"
 import { Button } from "@/components/ui/button"
@@ -144,7 +144,7 @@ function Plan({ info, path, destination, started, receive, improve }: {
   </div>
 }
 
-type Selection = { path: string; info: ProjectInfo }
+type Selection = { path: string; info?: ProjectInfo }
 function Source({ destination, started, receive, improve, initial }: {
   destination: Destination; started: Started; improve: Improve; receive: () => void; initial?: Selection
 }) {
@@ -157,6 +157,14 @@ function Source({ destination, started, receive, improve, initial }: {
     setText(path)
     setInfo(await call<ProjectInfo>("inspect_agent_project", { path }))
   }
+  // Only a handoff from the project overview supplies a path without a detection.
+  const pendingPath = useRef(initial?.info ? undefined : initial?.path)
+  useEffect(() => {
+    const path = pendingPath.current
+    if (!path) return
+    pendingPath.current = undefined
+    void action.run(() => detect(path))
+  }, [action.run])
   return <>
     <form className="grid min-w-0 gap-1.5" onSubmit={e => { e.preventDefault(); if (!action.going && text.trim()) void action.run(() => detect(text.trim())) }}>
       <label htmlFor="agent-folder">Source folder or Python script</label>
@@ -251,12 +259,12 @@ function Results({ run, onSaved, done, symbols, retry, improve }: {
   </section>
 }
 
-export function AgentConnection({ project, onSaved, onCreated }: Props & { onCreated: () => void }) {
+export function AgentConnection({ project, onSaved, onCreated, initialSource }: Props & { onCreated: () => void; initialSource?: string }) {
   const [source, setSource] = useState("app")
   const [version,setVersion] = useState("Local")
   const [active, setActive] = useState<{ id: string; path?: string; symbols?: Symbols; target?: Target }>()
   const [target, setTarget] = useState<Target>()
-  const [selection, setSelection] = useState<Selection>()
+  const [selection, setSelection] = useState<Selection | undefined>(initialSource ? { path: initialSource } : undefined)
   const [dismissed,setDismissed] = useState("")
   const action = useAction()
   const { data: run, problem, reload } = useCall<Capture | null>("agent_capture", {}, r =>
@@ -275,7 +283,8 @@ export function AgentConnection({ project, onSaved, onCreated }: Props & { onCre
   return <div className="grid min-w-0 gap-3 border-t border-border pt-4 text-xm">
     <ProblemNote problem={problem} />
     {problem ? <Button variant="outline" className="justify-self-start" onClick={reload}>Refresh capture</Button> :
-    run && run.id !== dismissed && (run.phase !== "finished" || run.project === destination.project || session || !project) ?
+    initialSource && run === undefined ? <p role="status">Checking for an active capture…</p> :
+    run && run.id !== dismissed && (run.phase !== "finished" || session || (!initialSource && (run.project === destination.project || !project))) ?
       <Results run={run} onSaved={onSaved}
         improve={session?.target ? () => improve({ ...session.target!, project: run.project ?? session.target!.project }) : undefined} symbols={session?.symbols} retry={session?.path} done={next => {
         setSelection(next)

@@ -12,7 +12,7 @@ export type CodeExperiment = { name: string; instruction: string } & (
   | { workspace: "inference"; kernel?: Kernel; serving?: ServingRun }
   | { workspace: "training"; baseline?: TrainingBaseline; rollouts?: boolean }
 )
-export type CodeIntent = { setting?: { path: string; instruction: string }; experiment?: CodeExperiment; source?: string; plan?: { id: string; name: string; instruction: string; regression: boolean } }
+export type CodeIntent = { setting?: { path: string; instruction: string }; experiment?: CodeExperiment; source?: string; previewFile?: string; plan?: { id: string; name: string; instruction: string; regression: boolean } }
 
 // Keep source paths and private change plans out of the URL.
 export const CodeLaunch = createContext<(intent: CodeIntent) => void>(() => {})

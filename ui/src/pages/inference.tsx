@@ -1,6 +1,6 @@
 import { PlanWithTeam } from "@/parts/team-launch"
 import { reports, reportRoute } from "@/lib/tool-reports"
-import { LiveInference } from "./live-inference"
+import { LiveInference, type LiveService } from "./live-inference"
 import { matching, NoMatches, RecordSearch } from "@/parts/model-review"
 import { useState, type ReactNode } from "react"
 import { ArrowLeftRight, ArrowUpRight, ChevronRight, RefreshCw } from "lucide-react"
@@ -318,8 +318,8 @@ function Saved({ project, id }: { project: string | null; id: string }) {
   </>
 }
 
-export default function InferencePage({ project, id }: { project: string | null; id?: string }) {
+export default function InferencePage({ project, id, initialService }: { project: string | null; id?: string; initialService?: LiveService }) {
   return <div className="@container/results mx-auto grid min-w-0 max-w-workspace grid-cols-1 gap-5 text-xm [overflow-wrap:anywhere]">
-    {id === "live" ? <LiveInference /> : id ? <Saved project={project} id={id} /> : <Choose project={project} />}
+    {id === "live" ? <LiveInference initialService={initialService} /> : id ? <Saved project={project} id={id} /> : <Choose project={project} />}
   </div>
 }
