@@ -1,8 +1,9 @@
 """Project discovery snapshots. Source trees are never used as Yoomi data folders."""
 
 import re
-from collections import Counter
+from collections import Counter, OrderedDict
 from pathlib import Path
+from threading import Lock
 
 from . import (
     code_files,
@@ -17,6 +18,20 @@ from . import (
 from .engine import Problem
 from .engine.api import call
 from .engine.files import digest, home, locked, now, read_json, write_json
+
+# Only filtered, successfully inspected remote sources. At most three 8 MiB snapshots.
+# Never put source bytes in the report or agent review packet.
+_files = OrderedDict()
+_files_lock = Lock()
+
+
+def _remember_files(report, contents):
+    project = report["project"]
+    with _files_lock:
+        _files[project] = (report["revision"], contents)
+        _files.move_to_end(project)
+        while len(_files) > 3:
+            _files.popitem(last=False)
 
 
 def _field(value, label):
@@ -40,7 +55,8 @@ def _plan(source):
         name = repo.split("/")[1]
         destination = f"https://codeload.github.com/{repo}/zip/HEAD"
         operation = ("Download the public default branch to temporary storage (32 MiB download limit). "
-                     "No credentials or submodules. The temporary files are removed after analysis.")
+                     "No credentials or submodules. Temporary files are removed after analysis. "
+                     "You can read scanned files in memory during this session.")
     elif kind == "ssh":
         computer = _field(source.get("computer"), "a saved computer")
         path = _field(source.get("path"), "a remote folder").removesuffix("/")
@@ -52,7 +68,8 @@ def _plan(source):
         destination = f"{scope}:{path}"
         operation = ("Run a read-only Python 3 scanner over SSH. Copy up to 256 source and configuration files "
                      "(8 MiB total) to temporary local storage. Only filenames are collected for recognized data "
-                     "and logs. No project code runs. Temporary copies are removed after analysis.")
+                     "and logs. No project code runs. Temporary copies are removed after analysis. "
+                     "You can read scanned files in memory during this session.")
     elif kind == "service":
         target = source.get("target")
         if not isinstance(target, dict) or set(target) not in ({"localPort"}, {"server"}, {"computer", "port"}):
@@ -143,6 +160,60 @@ def project_overview(project):
     return read_json(_record(_field(project, "a project")))
 
 
+def _remote_tree(source, scope, commit=None):
+    if source["kind"] == "github":
+        return project_sources.github_source(source["repo"], commit=commit)
+    return project_sources.ssh_source(source["computer"], source["path"], host=scope)
+
+
+@call
+def project_file(project, path, revision, stamp=None, approved=False):
+    """Read one source in this report. Missing remote bytes require a reviewed restore."""
+    report = project_overview(project)
+    if not report or report["project"] != project or report["revision"] != revision:
+        raise Problem("This project changed. Reopen the current project overview.", "not_ready")
+    source = report["source"]
+    if (not project_scan.source_file(path) or
+            not any(module["path"] == path for module in report.get("modules", []))):
+        raise Problem("Choose a scanned source file. Dataset and log contents are excluded.", "not_found")
+    if source["kind"] == "local":
+        return dict(content=project_scan.read_local(source["path"], path))
+    if source["kind"] not in {"github", "ssh"} or not revision:
+        raise Problem("No source is available for this project.", "not_ready")
+    with _files_lock:
+        version, contents = _files.get(project, (None, {}))
+        if version == revision and path in contents:
+            _files.move_to_end(project)
+            return dict(content=contents[path].decode("utf-8-sig"))
+
+    plan, scope, _ = _plan(source)
+    if plan["destination"] != report["destination"]:
+        raise Problem("The source address changed. Review a new import first.", "needs_permission")
+    commit = revision if source["kind"] == "github" and re.fullmatch("[a-f0-9]{40}", revision) else None
+    destination = plan["destination"]
+    operation = plan["operation"]
+    if commit:
+        destination = destination.removesuffix("HEAD") + commit
+        operation = operation.replace("public default branch", "imported public commit")
+    review = dict(destination=destination, operation=operation)
+    expected = digest([project, path, revision, plan["stamp"], review])
+    if approved is not True:
+        return dict(restore=dict(review, stamp=expected))
+    if stamp != expected:
+        raise Problem("Review the current source before loading it.", "needs_permission")
+    with _remote_tree(source, scope, commit) as (root, version, _):
+        if version != revision:
+            raise Problem("The source has changed. Rescan the project to read its new files.", "not_ready")
+        contents = {}
+        project_scan.scan(root, contents=contents)
+    if path not in contents:
+        raise Problem("The file is no longer available in this scan.", "not_found")
+    if project_overview(project) != report:
+        raise Problem("The project changed while loading. Reopen its overview.", "not_ready")
+    _remember_files(report, contents)
+    return dict(content=contents[path].decode("utf-8-sig"))
+
+
 def _save(plan, name, result, revision):
     source = plan["source"]
     base = re.sub(r"[^\w .-]", "-", name).strip(" .-")[:50] or "Imported project"
@@ -174,6 +245,7 @@ def import_project(source, stamp=None, approved=False):
     if kind != "local" and (approved is not True or stamp != plan["stamp"]):
         raise Problem("Review the source and approve this import first.", "needs_permission")
     revision = ""
+    contents = None
     if kind == "local":
         root = Path(source["path"])
         result = project_scan.scan(root)
@@ -182,13 +254,15 @@ def import_project(source, stamp=None, approved=False):
     elif kind == "service":
         result = _service(source, scope)
     else:
-        context = (project_sources.github_source(source["repo"]) if kind == "github" else
-                   project_sources.ssh_source(source["computer"], source["path"], host=scope))
-        with context as (root, revision, partial):
-            result = project_scan.scan(root)
+        contents = {}
+        with _remote_tree(source, scope) as (root, revision, partial):
+            result = project_scan.scan(root, contents=contents)
             result["truncated"] |= partial
             result.pop("trainingPath", None)
-    return _save(plan, name, result, revision)
+    report = _save(plan, name, result, revision)
+    if contents is not None:
+        _remember_files(report, contents)
+    return report
 
 
 def _focus(report, component, ids):

@@ -70,7 +70,42 @@ def _priority(path):
     return path.count("/"), name not in {"pyproject.toml", "package.json", "requirements.txt"}, path
 
 
-def _inspect(root):
+def source_file(path):
+    """The viewer can only open files whose contents pass the scan's scope."""
+    if not isinstance(path, str):
+        return False
+    parts = path.split("/")
+    return (len(parts) <= reader._DEPTH + 1 and all(reader.allowed(p, _RULES) for p in parts)
+            and reader.selection(parts[-1], _RULES) == "source")
+
+
+def _content(root, path, info):
+    if not code_files._regular(info) or info.st_size > _RULES["size"]:
+        raise ValueError
+    if info.st_size == 0:
+        return b"", ""
+    with _snapshot(root.anchor, (*root.parts[1:], *path.split("/")), info) as stream:
+        data = stream.read(info.st_size)
+    text = data.decode("utf-8-sig")
+    if len(data) != info.st_size or code_files.unsafe_text(text):
+        raise ValueError
+    return data, text
+
+
+def read_local(root, path):
+    if not source_file(path):
+        raise Problem("Choose a scanned source file.")
+    root = code_files._root(root)
+    parts = path.split("/")
+    try:
+        with code_files._parent(root, parts[:-1]) as parent:
+            info = code_files._stat(parent, parts[-1])
+        return _content(root, path, info)[1]
+    except (OSError, ValueError):
+        raise Problem("This file is unavailable or no longer eligible. Rescan the project to refresh the map.", "not_ready") from None
+
+
+def _inspect(root, contents=None):
     files, truncated = _candidates(root)
     remaining = _RULES["total"]
     rows = []
@@ -80,17 +115,16 @@ def _inspect(root):
             break
         info, mode = files[path]
         try:
-            text = ""
-            if mode != "metadata" and info.st_size:
+            data, text = b"", ""
+            if mode == "source" and info.st_size:
                 if info.st_size > remaining:
                     truncated = True
                     continue
                 remaining -= info.st_size
-                with _snapshot(root.anchor, (*root.parts[1:], *path.split("/")), info) as stream:
-                    text = stream.read(info.st_size).decode("utf-8-sig")
-                if code_files.unsafe_text(text):
-                    raise ValueError
+                data, text = _content(root, path, info)
             rows.append(signals.inspect(path, text, files))
+            if contents is not None and mode == "source":
+                contents[path] = data
         except (OSError, SyntaxError, RecursionError, ValueError, OverflowError, AttributeError, TypeError, yaml.YAMLError):
             truncated = True
     return rows, truncated
@@ -287,12 +321,12 @@ def _modules(rows):
     return modules
 
 
-def scan(root: Path) -> dict:
+def scan(root: Path, *, contents=None) -> dict:
     """Inspect an original directory or a temporary, filtered import snapshot."""
     root, single = agents._selection(root)
     if single or root in (root.parent, Path.home().resolve()):
         raise Problem("Choose a project folder of its own.")
-    rows, truncated = _inspect(root)
+    rows, truncated = _inspect(root, contents)
     languages = sorted({row.language for row in rows if row.language})
     nodes, edges = _graph(rows, languages)
     areas, training_path, findings = _analysis(nodes, rows)

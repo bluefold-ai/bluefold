@@ -4,6 +4,7 @@ import io
 import json
 import sys
 import zipfile
+from collections import OrderedDict
 from pathlib import Path
 
 import pytest
@@ -41,10 +42,10 @@ def transport(place, monkeypatch):
                 repo.writestr("pipeline-HEAD/oversize.py", b"x" * (sources._RULES["size"] + 1))
         return buffer.getvalue()
 
-    def observe(root):
+    def observe(root, **options):
         roots.append(root)
         assert not (root / ".env").exists()
-        result = scan(root)
+        result = scan(root, **options)
         assert result["trainingPath"] == "trainer_state.json"
         return result
 
@@ -120,7 +121,7 @@ def test_failed_rescan_cleans_up_and_preserves_the_last_report(source, transport
     stamp = api.project_import_preview(source)["stamp"]
     report = api.import_project(source, stamp, approved=True)
 
-    def fail(root):
+    def fail(root, **options):
         roots.append(root)
         raise Problem("scan failed")
 
@@ -129,3 +130,73 @@ def test_failed_rescan_cleans_up_and_preserves_the_last_report(source, transport
         api.import_project(source, stamp, approved=True)
     assert api.project_overview(report["project"]) == report
     assert len(requests) == len(roots) == 2 and not any(root.exists() for root in roots)
+
+
+def test_reader_uses_only_in_memory_sources_from_an_approved_import(source, transport):
+    requests, roots, _ = transport
+    report = api.import_project(source, api.project_import_preview(source)["stamp"], approved=True)
+    project, revision = report["project"], report["revision"]
+    content = api.project_file(project, "src/main.py", revision)
+    assert "raw-source-marker" in content["content"]
+    assert "raw-source-marker" not in api._record(project).read_text()
+    assert "raw-source-marker" not in str(api.project_review_preview(project))
+    assert "tensor-parallel-size 1" in api.project_file(project, "serve.sh", revision)["content"]
+    for path in ("trainer_state.json", ".env", "oversize.py", "src/../serve.sh", "no.py"):
+        with pytest.raises(Problem):
+            api.project_file(project, path, revision)
+    assert len(requests) == 1 and not roots[0].exists()
+    changed = api.import_project(source, api.project_import_preview(source)["stamp"], approved=True)
+    with pytest.raises(Problem):
+        api.project_file(project, "src/main.py", revision)
+    assert "tensor-parallel-size 2" in api.project_file(project, "serve.sh", changed["revision"])["content"]
+    assert len(requests) == 2
+
+
+def test_reader_restore_is_previewed_and_checks_the_exact_source(source, transport):
+    requests, _, hosts = transport
+    report = api.import_project(source, api.project_import_preview(source)["stamp"], approved=True)
+    project, revision = report["project"], report["revision"]
+    api._files.pop(project)
+    preview = api.project_file(project, "src/main.py", revision)["restore"]
+    stamp = preview["stamp"]
+    if source["kind"] == "github":
+        assert preview["destination"].endswith("/zip/" + revision)
+    assert "restore" in api.project_file(project, "src/main.py", revision, stamp, approved=1)
+    for name, proof in (("src/main.py", None), ("serve.sh", stamp)):
+        with pytest.raises(Problem) as failed:
+            api.project_file(project, name, revision, proof, approved=True)
+        assert failed.value.code == "needs_permission"
+    if source["kind"] == "ssh":
+        hosts["lab"]["host"] = "me@changed"
+        with pytest.raises(Problem):
+            api.project_file(project, "src/main.py", revision, stamp, approved=True)
+        hosts["lab"]["host"] = "me@trusted"
+    assert len(requests) == 1
+    with pytest.raises(Problem, match="changed"):
+        api.project_file(project, "src/main.py", revision, stamp, approved=True)
+    assert len(requests) == 2
+    if source["kind"] == "github":
+        assert requests[-1] == ("owner/pipeline", revision)
+    assert "restore" in api.project_file(project, "src/main.py", revision)
+    requests.clear()  # Fixture returns the original revision on its first read.
+    assert "raw-source-marker" in api.project_file(project, "src/main.py", revision, stamp, approved=True)["content"]
+    assert "content" in api.project_file(project, "serve.sh", revision)
+    assert len(requests) == 1 and api.project_overview(project) == report
+
+
+def test_remote_reader_cache_is_bounded_and_isolated(transport, monkeypatch):
+    requests, _, _ = transport
+    monkeypatch.setattr(api, "_files", OrderedDict())
+    projects = []
+    for index in range(4):
+        source = dict(kind="github", repo=f"owner/pipeline-{index}")
+        report = api.import_project(source, api.project_import_preview(source)["stamp"], approved=True)
+        projects.append((report["project"], report["revision"]))
+    assert len(api._files) == 3
+    for index, (project, revision) in enumerate(projects):
+        result = api.project_file(project, "serve.sh", revision)
+        if index:
+            assert f"tensor-parallel-size {index + 1}" in result["content"]
+        else:
+            assert "restore" in result
+    assert len(requests) == 4

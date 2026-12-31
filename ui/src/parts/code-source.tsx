@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react"
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react"
 import { ChevronDown, ChevronUp, Search, WrapText, X } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { CopyButton } from "@/components/ui/copy-button"
@@ -37,33 +37,41 @@ function highlight(line: string, tokens?: RegExp) {
   return parts.length ? [...parts, line.slice(at)] : line
 }
 
-type Props = { path: string; content: string; line?: number }
+export type SourcePosition = { top: number; left: number }
+type Props = {
+  path: string; content: string; line?: number; defaultWrap?: boolean
+  position?: RefObject<SourcePosition | null>
+}
 export function CodeSource(props: Props) {
   return <Source key={props.path} {...props} />
 }
 
-function Source({ path, content, line }: Props) {
+function Source({ path, content, line, position, defaultWrap }: Props) {
   const box = useRef<HTMLPreElement>(null)
   const input = useRef<HTMLInputElement>(null)
-  const [wrap, setWrap] = useState(false)
+  const [wrap, setWrap] = useState(defaultWrap ?? false)
   const [finding, setFinding] = useState(false)
   const [term, setTerm] = useState("")
   const [index, setIndex] = useState(0)
   const language = extensions[path.split(".").pop()!.toLowerCase()]
+  const lines = useMemo(() => content.match(/[^\r\n]*(?:\r\n?|\n)|[^\r\n]+$/g) ?? [], [content])
+  const largeLine = lines.length > 5000 && line ? line : 0
   const file = useMemo(() => {
-    const lines = content.match(/[^\r\n]*(?:\r\n?|\n)|[^\r\n]+$/g) ?? []
     // Avoid thousands of elements for generated files or a dense minified bundle.
     const plain = lines.length > 5000
     const tokens = language && !plain && content.length <= 80_000
       ? new RegExp(literals.source + "|" + (syntax[language] ?? script).source, "g") : undefined
     let start = 0
-    const rows = (plain ? [content] : lines).map(text => {
-      const row = { start, text, body: highlight(text, tokens) }
+    const selected = plain && largeLine > 0 && largeLine <= lines.length
+    const chunks = !plain ? lines : selected
+      ? [lines.slice(0, largeLine - 1).join(""), lines[largeLine - 1], lines.slice(largeLine).join("")] : [content]
+    const rows = chunks.map((text, i) => {
+      const row = { start, text, body: highlight(text, tokens), number: plain ? selected && i === 1 ? largeLine : 0 : i + 1 }
       start += text.length
       return row
     })
     return { rows, plain, count: lines.length }
-  }, [language, content])
+  }, [language, content, lines, largeLine])
 
   const hits = useMemo(() => {
     if (!finding || !term) return []
@@ -83,7 +91,9 @@ function Source({ path, content, line }: Props) {
   useEffect(() => {
     function shortcut(event: KeyboardEvent) {
       if (!(event.metaKey || event.ctrlKey) || event.key.toLowerCase() !== "f" || event.altKey || event.defaultPrevented ||
-        !box.current?.getClientRects().length || document.querySelector('[role="dialog"],[role="alertdialog"]')) return
+        !box.current?.getClientRects().length) return
+      const overlay = document.querySelector('[role="dialog"]:not([aria-hidden]),[role="alertdialog"]:not([aria-hidden])')
+      if (overlay && !overlay.contains(box.current)) return
       event.preventDefault()
       find()
     }
@@ -91,13 +101,28 @@ function Source({ path, content, line }: Props) {
     return () => window.removeEventListener("keydown", shortcut)
   }, [])
   useLayoutEffect(() => { if (finding) input.current?.select() }, [finding])
+  // Keep the surrounding map and the project page stationary when following citations.
+  function reveal(selector: string) {
+    const pane = box.current
+    const target = pane?.querySelector(selector)
+    if (!pane || !target) return
+    const rect = pane.getBoundingClientRect(), match = target.getBoundingClientRect()
+    pane.scrollTop += match.top - rect.top - (rect.height - Math.min(match.height, rect.height)) / 2
+    if (match.left < rect.left || match.right > rect.right) pane.scrollLeft += match.left - rect.left - 12
+  }
   useLayoutEffect(() => {
-    box.current?.querySelector("mark[aria-current]")?.scrollIntoView({ block: "center", inline: "nearest" })
+    if (hits.length) reveal("mark[aria-current]")
   }, [hits, active, wrap])
 
   useLayoutEffect(() => {
-    if (line) box.current?.querySelector("[data-evidence-line]")?.scrollIntoView({ block: "center" })
-  }, [line, content])
+    const pane = box.current
+    if (!pane) return
+    if (position?.current) pane.scrollTo(position.current.left, position.current.top)
+    else if (line) reveal("[data-evidence-line]")
+    return () => {
+      if (position) position.current = { top: pane.scrollTop, left: pane.scrollLeft }
+    }
+  }, [line, content, position])
 
   // Search the original text across syntax boundaries. For a very common term only
   // mark the active occurrence, but keep every match reachable with Enter.
@@ -121,13 +146,15 @@ function Source({ path, content, line }: Props) {
   return <div className="flex min-h-0 min-w-0 flex-1 flex-col">
     <div className="flex shrink-0 items-center gap-1 border-b border-border px-2 py-1 text-xs text-muted-foreground">
       {finding ? <>
-        <Input ref={input} size="sm" aria-label="Find in file" placeholder="Find in file" className="flex-1 text-xm md:text-xm"
+        <Input ref={input} size="sm" data-source-search="" aria-label="Find in file" placeholder="Find in file" className="flex-1 text-xm md:text-xm"
           suggestions={() => wordSuggestions(content, term)}
           spellCheck={false} autoComplete="off" value={term} onChange={e => { setTerm(e.target.value); setIndex(0) }}
+          onKeyDownCapture={e => {
+            if (e.key === "Escape" && !e.nativeEvent.isComposing) { e.stopPropagation(); close() }
+          }}
           onKeyDown={e => {
             if (e.nativeEvent.isComposing) return
             if (e.key === "Enter") { e.preventDefault(); move(e.shiftKey ? -1 : 1) }
-            if (e.key === "Escape") { e.stopPropagation(); close() }
           }} />
         <span role="status" className="shrink-0 px-1 tabular-nums">{term && (hits.length ? (active + 1) + " of " + hits.length : "No match")}</span>
         <Button size="icon-xs" variant="ghost" aria-label="Previous match" title="Previous match (Shift+Enter)" disabled={!hits.length} onClick={() => move(-1)}><ChevronUp /></Button>
@@ -140,11 +167,14 @@ function Source({ path, content, line }: Props) {
         <CopyButton label="Copy source" size="icon-xs" value={content} />
       </>}
     </div>
+    {line && line > file.count && <p role="status" className="border-b px-3 py-2 text-xs text-muted-foreground">
+      This line is outside the current file. Rescan to update the map.
+    </p>}
     <pre ref={box} aria-label={"Source of " + path} role="region" tabIndex={0}
       className="min-h-0 min-w-0 flex-1 overflow-auto overscroll-contain py-3 font-mono text-xm leading-5 [tab-size:4] focus-ring-inset">
       <code className={cn("block min-w-full [counter-reset:line]", wrap ? "w-full whitespace-pre-wrap [overflow-wrap:anywhere]" : "w-max")}
         style={{ "--digits": String(file.count).length + "ch" } as React.CSSProperties}>
-        {file.rows.map((row, i) => <span key={i} data-evidence-line={!file.plain && line === i + 1 ? i + 1 : undefined} className={cn("block min-h-5 px-3 data-[evidence-line]:bg-selection data-[evidence-line]:text-selection-foreground", !file.plain &&
+        {file.rows.map((row, i) => <span key={i} data-evidence-line={line && line === row.number ? row.number : undefined} className={cn("block min-h-5 px-3 data-[evidence-line]:bg-action-ink/10 data-[evidence-line]:shadow-[inset_3px_0_var(--action-ink)]", !file.plain &&
           "relative pl-[calc(var(--digits)+2rem)] [counter-increment:line] before:absolute before:left-3 before:w-(--digits) before:text-right before:text-code-number before:content-[counter(line)]")}>{render(row)}</span>)}
       </code>
     </pre>
