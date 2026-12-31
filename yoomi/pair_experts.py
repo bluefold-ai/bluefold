@@ -73,10 +73,16 @@ def discover(rows, group, build):
 
 def discover_gaps(rows, group, build, *, actions=None, seed=()):
     """Prioritize recurring close errors and prepare balanced, expert-only examples."""
+    plan, correct, misses = gap_evidence(rows, group, build)
+    return gap_examples(plan, correct, misses, rows, actions, seed)
+
+
+def gap_evidence(rows, group, build):
+    """Separate the current shortlist from generation so a past win can qualify too."""
     support = Counter(r["expected"] for r in rows)
     folds = min(4, len({group(r["id"]) for r in rows}))
     if folds < 3 or sum(n >= MIN_SUPPORT for n in support.values()) < 2:
-        return []
+        return [], [], []
     errors = Counter()
     correct, misses = [], []
     for row, first, second, top, gap in _predictions(rows, group, build, folds):
@@ -108,7 +114,10 @@ def discover_gaps(rows, group, build, *, actions=None, seed=()):
     candidates.sort(
         key=lambda x: (not all(x["directions"]), -x["mistakes"], x["labels"])
     )
-    plan = candidates[:LIMIT]
+    return candidates[:LIMIT], correct, misses
+
+
+def gap_examples(plan, correct, misses, rows, actions, seed):
     if not plan:
         return []
     index = {tuple(x["labels"]): x for x in plan}

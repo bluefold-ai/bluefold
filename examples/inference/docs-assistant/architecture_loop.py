@@ -4,7 +4,8 @@ import argparse
 import hashlib
 import json
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
+from functools import partial
 from pathlib import Path
 
 import pair_loop as p8
@@ -70,7 +71,9 @@ def older(rows):
     return [
         r
         for r in rows
-        if not r["id"].startswith(("PAIR-", "ARCH-", "EXPERT-", "GAP-", "HARD-"))
+        if not r["id"].startswith(
+            ("PAIR-", "ARCH-", "EXPERT-", "GAP-", "HARD-", "INTENT-", "FOCUS-")
+        )
     ]
 
 
@@ -128,6 +131,7 @@ class Study:
     gaps: bool = False
     discover: Callable = discover_gaps
     additional: Callable | None = None
+    cache_probes: bool = False
 
 
 DEFAULT = Study(
@@ -157,6 +161,16 @@ def discover_plan(seed, rows, ops, extra, batch, study):
 
     if study.gaps:
         actions = p6.p5.checked(p8.DATA / "actions.json", p8.ACTIONS)
+        if study.cache_probes:
+            return study.discover(
+                rows,
+                group,
+                ops,
+                actions=actions,
+                seed=seed,
+                exclude=extra,
+                supplements=batch,
+            )
         return study.discover(
             rows, group, ops, actions=actions, seed=seed, exclude=[*extra, *batch]
         )
@@ -368,6 +382,8 @@ def evaluate(folder, selection, seed, rows, ops, extra, pairs, *, study=DEFAULT)
 
 def run(folder, *, select_only=False, study=DEFAULT):
     with memory.session(folder):
+        if study.cache_probes:
+            study = replace(study, discover=partial(study.discover, project=folder))
         inputs_ = study.inputs()
         seed, rows, ops, _, pairs = inputs_
         programs = study.menu(ops)

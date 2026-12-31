@@ -11,7 +11,7 @@ from bluefold.engine import Problem
 from . import classifier_architecture as architecture
 from . import intent_experts, pair_experts
 
-EXPERT_METHODS = frozenset((*pair_experts.METHODS, *intent_experts.METHODS))
+EXPERT_METHODS = frozenset((*pair_experts.METHODS, *intent_experts.ALL_METHODS))
 
 # Short method notes written for this project. These aren't author abstracts.
 SOURCES = (
@@ -165,6 +165,25 @@ def discover_intents(rows, group, primary_ops, *, seed=(), actions=None, exclude
     )
 
 
+def discover_routes(
+    rows,
+    group,
+    primary_ops,
+    *,
+    seed=(),
+    actions=None,
+    exclude=(),
+    project=None,
+    supplements=(),
+):
+    """Fit separate review limits using only evidence from this training split."""
+    from . import expert_memory
+
+    return expert_memory.discover(
+        rows, group, primary_ops, seed, actions, exclude, project, supplements
+    )
+
+
 def fit(pairs, ops, *, expert_plan=None):
     """Adapt the paper ideas to a multiclass linear update, not a paper reproduction."""
     _check(ops)
@@ -175,7 +194,7 @@ def fit(pairs, ops, *, expert_plan=None):
     if expert:
         method = expert.pop()
         primary = fit(pairs, tuple(t for t in ops if t != method))
-        if method in intent_experts.METHODS:
+        if method in intent_experts.ALL_METHODS:
             return dict(
                 schema="research-1",
                 ops=list(ops),
@@ -373,7 +392,7 @@ def compile_model(model, *, on_review=None, audit=None):
             primary.get("ops", ())
         ) != tuple(t for t in ops if t != method):
             raise Problem("Pair expert primary classifier changed.")
-        if method in intent_experts.METHODS:
+        if method in intent_experts.ALL_METHODS:
             return intent_experts.compile_intents(
                 model, _packed(primary, True), method, on_review, audit=audit
             )

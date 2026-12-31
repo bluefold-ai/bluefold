@@ -12,6 +12,23 @@ from . import contrast_pairs, pair_experts
 MODES = {"intent": (4, 4), "intent_strict": (4, 2), "intent_wide": (2, 4)}
 CONTROLS = {name: name + "_plain" for name in MODES}
 METHODS = {**MODES, **{v: MODES[k] for k, v in CONTROLS.items()}}
+# Adaptive methods store a separate inclusive percentage on every specialist.
+GAPS = (10, 25, 40, 50, 75)
+ROUTES = {"route": 4, "route_strict": 2}
+CONTROLS.update({name: name + "_plain" for name in ROUTES})
+ALL_METHODS = {
+    **METHODS,
+    **{m: (None, t) for k, t in ROUTES.items() for m in (k, CONTROLS[k])},
+}
+
+
+def _gap(item):
+    value = item.get("gapPct")
+    if type(value) is not int or value not in GAPS:
+        raise Problem("Invalid expert routing percentage.")
+    return value
+
+
 # Request syntax, never command names. Both orientations appear in every batch.
 FRAMES = (
     ("Yesterday I learned how to {}.", "How do I {}?", False),
@@ -192,7 +209,7 @@ def _features(clause):
 
 def train(pairs, labels, plan, method):
     pair_experts._check(plan, labels)
-    matched = list(_validated(plan, pairs)) if method in MODES else []
+    matched = list(_validated(plan, pairs)) if method in CONTROLS else []
     selector = _selector(matched)
     counts = {y: Counter() for item in plan for y in item["labels"]}
     sizes = Counter()
@@ -208,7 +225,7 @@ def train(pairs, labels, plan, method):
             raise Problem("Expert support exceeds training data.")
         local = {y: counts[y].copy() for y in (a, b)}
         added = Counter()
-        if method in MODES:
+        if method in CONTROLS:
             for ex in item["examples"]:
                 local[ex["label"]].update(_features(ex["request"].casefold()))
                 added[ex["label"]] += 1
@@ -223,6 +240,8 @@ def train(pairs, labels, plan, method):
                 weights=weights,
             )
         )
+        if method not in METHODS:
+            experts[-1]["gapPct"] = _gap(item)
     return dict(experts=experts, selector=selector, extra=len(matched) * 2)
 
 
@@ -255,7 +274,7 @@ def compile_intents(model, primary, method, on_review, *, audit=None):
     labels = model["labels"]
     experts = model.get("experts")
     pair_experts._check(experts, labels)
-    factor, threshold = METHODS[method]
+    factor, threshold = ALL_METHODS[method]
     selector = model.get("selector")
     lookup = {}
     for table in [selector, *(item.get("weights") for item in experts)]:
@@ -270,8 +289,9 @@ def compile_intents(model, primary, method, on_review, *, audit=None):
             raise Problem("Invalid intent weights.")
     for item in experts:
         i, j = (labels.index(y) for y in item["labels"])
-        lookup[i, j] = item["weights"], -1
-        lookup[j, i] = item["weights"], 1
+        limit = _gap(item) if factor is None else 100 // factor
+        lookup[i, j] = item["weights"], -1, limit
+        lookup[j, i] = item["weights"], 1, limit
 
     def predict(prompt):
         scores, offset = primary(prompt)
@@ -280,13 +300,13 @@ def compile_intents(model, primary, method, on_review, *, audit=None):
         if not lookup or best <= offset:
             return labels[i]
         runner = max(max(scores[:i], default=-1), max(scores[i + 1 :], default=-1))
-        if factor * (best - runner) > best - offset:
-            return labels[i]
         j = scores.index(runner, i + 1 if best == runner else 0)
         hit = lookup.get((i, j))
         if hit is None:
             return labels[i]
-        table, direction = hit
+        table, direction, limit = hit
+        if 100 * (best - runner) > limit * (best - offset):
+            return labels[i]
         record = {} if audit is not None else None
         take = _vote(prompt, selector, table, direction, threshold, record)
         answer = labels[j] if take else labels[i]
