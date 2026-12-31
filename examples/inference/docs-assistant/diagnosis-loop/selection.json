@@ -1,0 +1,281 @@
+{
+  "cv": {
+    "groups": {
+      "MEMORY": 0,
+      "RESERVED": 1,
+      "GEN": 2,
+      "MODEL": 3,
+      "AUTO": 2,
+      "CONF": 3,
+      "COST": 0,
+      "REVIEW": 1,
+      "STRATEGY": 2,
+      "VALID": 3,
+      "BLIND": 0,
+      "CONFIRM": 1,
+      "TEST": 0,
+      "FRESH": 1,
+      "NEW": 2,
+      "CLI": 3
+    },
+    "sizes": [
+      276,
+      264,
+      264,
+      252
+    ],
+    "rounds": [
+      {
+        "name": "P6 refit",
+        "correct": 1020,
+        "folds": [
+          270,
+          255,
+          256,
+          239
+        ],
+        "worst": 0.9484126984126984
+      },
+      {
+        "name": "Three and four character features",
+        "correct": 1021,
+        "folds": [
+          270,
+          255,
+          257,
+          239
+        ],
+        "worst": 0.9484126984126984
+      },
+      {
+        "name": "catalog",
+        "correct": 1018,
+        "folds": [
+          270,
+          254,
+          256,
+          238
+        ],
+        "worst": 0.9444444444444444
+      },
+      {
+        "name": "help",
+        "correct": 1019,
+        "folds": [
+          270,
+          253,
+          256,
+          240
+        ],
+        "worst": 0.9523809523809523
+      },
+      {
+        "name": "contrasts",
+        "correct": 1020,
+        "folds": [
+          270,
+          254,
+          258,
+          238
+        ],
+        "worst": 0.9444444444444444
+      },
+      {
+        "name": "all sources",
+        "correct": 1014,
+        "folds": [
+          269,
+          251,
+          257,
+          237
+        ],
+        "worst": 0.9404761904761905
+      }
+    ],
+    "ranking": [
+      "Three and four character features",
+      "P6 refit",
+      "contrasts",
+      "help",
+      "catalog",
+      "all sources"
+    ]
+  },
+  "chosen": "Three and four character features",
+  "control": "P6 refit",
+  "history": [
+    {
+      "name": "Three and four character features",
+      "ops": [
+        "ridge",
+        "char_ngrams",
+        "word_ngrams",
+        "multiscale"
+      ],
+      "timing": {
+        "meanMs": 0.0084,
+        "p95Ms": 0.015,
+        "totalsMs": [
+          8.841,
+          8.81,
+          8.947
+        ]
+      },
+      "fixed": [
+        "MEMORY-052",
+        "MEMORY-055",
+        "MEMORY-079",
+        "MEMORY-114"
+      ],
+      "lost": [],
+      "eligible": true
+    },
+    {
+      "name": "P6 refit",
+      "ops": [
+        "ridge",
+        "char_ngrams",
+        "word_ngrams"
+      ],
+      "timing": {
+        "meanMs": 0.0082,
+        "p95Ms": 0.0136,
+        "totalsMs": [
+          8.691,
+          8.572,
+          8.59
+        ]
+      },
+      "fixed": [
+        "MEMORY-052",
+        "MEMORY-055",
+        "MEMORY-079",
+        "MEMORY-114"
+      ],
+      "lost": [],
+      "eligible": true
+    },
+    {
+      "name": "contrasts",
+      "ops": [
+        "ridge",
+        "char_ngrams",
+        "word_ngrams"
+      ],
+      "timing": {
+        "meanMs": 0.0076,
+        "p95Ms": 0.0128,
+        "totalsMs": [
+          8.1,
+          7.95,
+          8.089
+        ]
+      },
+      "fixed": [
+        "MEMORY-052",
+        "MEMORY-055",
+        "MEMORY-079",
+        "MEMORY-114"
+      ],
+      "lost": [],
+      "eligible": true
+    },
+    {
+      "name": "help",
+      "ops": [
+        "ridge",
+        "char_ngrams",
+        "word_ngrams"
+      ],
+      "timing": {
+        "meanMs": 0.0085,
+        "p95Ms": 0.0145,
+        "totalsMs": [
+          9.54,
+          8.656,
+          8.704
+        ]
+      },
+      "fixed": [
+        "MEMORY-052",
+        "MEMORY-055",
+        "MEMORY-079",
+        "MEMORY-114"
+      ],
+      "lost": [],
+      "eligible": false
+    },
+    {
+      "name": "catalog",
+      "ops": [
+        "ridge",
+        "char_ngrams",
+        "word_ngrams"
+      ],
+      "timing": {
+        "meanMs": 0.0077,
+        "p95Ms": 0.013,
+        "totalsMs": [
+          8.224,
+          8.088,
+          8.092
+        ]
+      },
+      "fixed": [
+        "MEMORY-052",
+        "MEMORY-055",
+        "MEMORY-079",
+        "MEMORY-114"
+      ],
+      "lost": [],
+      "eligible": false
+    },
+    {
+      "name": "all sources",
+      "ops": [
+        "ridge",
+        "char_ngrams",
+        "word_ngrams"
+      ],
+      "timing": {
+        "meanMs": 0.0077,
+        "p95Ms": 0.013,
+        "totalsMs": [
+          8.102,
+          8.144,
+          8.259
+        ]
+      },
+      "fixed": [
+        "MEMORY-052",
+        "MEMORY-055",
+        "MEMORY-079",
+        "MEMORY-114"
+      ],
+      "lost": [],
+      "eligible": false
+    }
+  ],
+  "memory": {
+    "expanded": {
+      "recommended": [
+        "P6 refit",
+        "Three and four character features",
+        "catalog",
+        "help",
+        "contrasts",
+        "all sources"
+      ]
+    },
+    "focus": "coverage",
+    "added": {
+      "P6 refit": 0,
+      "Three and four character features": 0,
+      "catalog": 38,
+      "help": 38,
+      "contrasts": 20,
+      "all sources": 96
+    }
+  },
+  "sha256": "bcd5f58cc2000d8433a69e46503bb2b8b1693927a8319b4cb7c27072b04cd1cd"
+}
