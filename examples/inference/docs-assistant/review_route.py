@@ -274,14 +274,14 @@ def run(project, folder, archive):
     write(DATA / "selection.json", report)
 
 
-def load_route(weights, model_dir=None):
+def load_route(weights, model_dir=None, *, threshold=0.4):
     import numpy as np
 
     result = json.loads((DATA / "selection.json").read_text())
     if hashlib.sha256(weights.read_bytes()).hexdigest() != result["sha256"]:
         raise ValueError("Weights changed")
     with np.load(weights) as params:
-        return respond(result["spec"], dict(params), h.load("qwen3", model_dir))
+        return respond(result["spec"], dict(params), h.load("qwen3", model_dir), threshold=threshold)
 
 
 def measure(project, archive):

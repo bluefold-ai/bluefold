@@ -79,7 +79,7 @@ def terms(question):
     return set(words) | {":" + text[i : i + 3] for i in range(len(text) - 2)}
 
 
-def lexical(questions, y):
+def lexical(questions, y, *, penalty=0.1):
     """A sparse bag of words and character trigrams, fitted on training rows only."""
     from collections import Counter
 
@@ -95,7 +95,7 @@ def lexical(questions, y):
         idx = [ids[t] for t in row if t in ids]
         x[i, idx] = idf[idx]
     x /= np.maximum(np.linalg.norm(x, axis=1, keepdims=True), 1e-12)
-    w = x.T @ np.linalg.solve(x @ x.T + 0.1 * np.eye(len(x)), y)
+    w = x.T @ np.linalg.solve(x @ x.T + penalty * np.eye(len(x)), y)
     return dict(vocab=np.array(vocab), idf=idf, weights=w)
 
 
