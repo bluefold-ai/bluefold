@@ -225,3 +225,19 @@ def test_stream_error_no_redirect_or_credential_echo(server, code):
         agents.ask("test-openai", "?", SCHEMA, stream=lambda text: None)
     assert SECRET not in json.dumps(exc.value.as_dict())
     assert len(server.calls) == 1
+
+
+@pytest.mark.parametrize("style", ["openai", "ollama"])
+def test_image_sent_to_selected_server_once(server, style):
+    server.mime = "application/json"
+    message = dict(role="assistant", content=FIRST + LAST)
+    reply = dict(choices=[dict(message=message)]) if style == "openai" else dict(message=message)
+    server.parts = [json.dumps(reply).encode()]
+    image = dict(kind="image/png", name="chart.png", content="iVBORw0KGgo=")
+    agents.ask("test-" + style, "Compare", SCHEMA, stream=lambda text: None, images=[image])
+    (_, _, _, body), = server.calls
+    user = body["messages"][-1]
+    if style == "openai":
+        assert user["content"][1] == dict(type="image_url", image_url=dict(url="data:image/png;base64," + image["content"]))
+    else:
+        assert user["images"] == [image["content"]]

@@ -445,7 +445,7 @@ def served(a, seconds=2):
     return [name for name in found if "embed" not in name.lower()]
 
 
-def ask_server(a, prompt, schema, model, check, seconds, *, role=ROLE, stream=None):
+def ask_server(a, prompt, schema, model, check, seconds, *, role=ROLE, stream=None, images=None):
     """(answer, tokens in, tokens out, model)"""
     name, address = a["name"], a["address"]
     model = model or a.get("model")
@@ -469,6 +469,14 @@ def ask_server(a, prompt, schema, model, check, seconds, *, role=ROLE, stream=No
         form = dict(type="json_schema", json_schema=dict(name="answer", strict=True, schema=schema))
         limit = 256 if a.get("managed") and schema is HELLO else LONGEST_ANSWER
         address, body = address + "/chat/completions", dict(model=model, messages=said, stream=False, max_tokens=limit, response_format=form)
+    if images:
+        user = said[-1]
+        if a["style"] == "ollama":
+            user["images"] = [image["content"] for image in images]
+        else:
+            user["content"] = [dict(type="text", text=user["content"]), *[
+                dict(type="image_url", image_url=dict(url=f"data:{image['kind']};base64,{image['content']}")) for image in images
+            ]]
     key = key_of(a)
     check()  # A stop may have arrived during model discovery.
     try:
@@ -810,11 +818,11 @@ def wanted(id, model=None, effort=None):
     return a
 
 
-def ask(id, prompt, schema, model=None, keep_out=(), check=lambda: None, seconds=600, *, effort=None, role=ROLE, use=None, request_id=None, stream=None):
+def ask(id, prompt, schema, model=None, keep_out=(), check=lambda: None, seconds=600, *, effort=None, role=ROLE, use=None, request_id=None, stream=None, images=None):
     """One question, and one line about it in spent.py. `use` is what it was for, see spent.USES."""
     with account_scope(id) as profile:
         try:
-            return _ask(id, prompt, schema, model, keep_out, check, seconds, effort, role, use, request_id, stream=stream)
+            return _ask(id, prompt, schema, model, keep_out, check, seconds, effort, role, use, request_id, stream=stream, **({"images": images} if images else {}))
         except Problem as error:
             if id == "claude" and error.code == "agent_signed_out":
                 from . import choices
@@ -835,12 +843,14 @@ def ask(id, prompt, schema, model=None, keep_out=(), check=lambda: None, seconds
             raise
 
 
-def _ask(id, prompt, schema, model, keep_out, check, seconds, effort, role, use, request_id, *, stream=None):
+def _ask(id, prompt, schema, model, keep_out, check, seconds, effort, role, use, request_id, *, stream=None, images=None):
     a, began = wanted(id, model, effort), time.monotonic()
+    if images and "address" not in a:
+        raise Problem("Choose a vision model on an OpenAI-compatible or Ollama server to send images.", "not_supported")
     if a.get("own") and "address" not in a:
         model = None  # a command of the user's own never hears of it, so nothing here may say that it was used
     try:
-        said = question(id, a, prompt, schema, model, keep_out, check, seconds, effort, role, request_id, stream=stream)
+        said = question(id, a, prompt, schema, model, keep_out, check, seconds, effort, role, request_id, stream=stream, **({"images": images} if images else {}))
     except BaseException as e:
         if "address" not in a and isinstance(e, Problem) and e.code in ("agent_missing", "agent_signed_out"):
             from . import choices
@@ -853,14 +863,14 @@ def _ask(id, prompt, schema, model, keep_out, check, seconds, effort, role, use,
     return said
 
 
-def question(id, a, prompt, schema, model, keep_out, check, seconds, effort, role, request_id=None, *, stream=None):
+def question(id, a, prompt, schema, model, keep_out, check, seconds, effort, role, request_id=None, *, stream=None, images=None):
     """{answer, inputTokens, outputTokens, seconds, fenced, model}. `check` is called while waiting and may raise to give up.
     `fenced` says whether the system kept the agent out of the folders. It is None for a server, which only gets the text."""
     if id == FIXED:
         raise Problem("The fixed plan answers no questions", "not_supported")
     began = time.monotonic()
     if "address" in a:
-        answer, tokens_in, tokens_out, by = ask_server(a, prompt, schema, model, check, seconds, role=role, stream=stream)
+        answer, tokens_in, tokens_out, by = ask_server(a, prompt, schema, model, check, seconds, role=role, stream=stream, **({"images": images} if images else {}))
         return dict(answer=answer, inputTokens=tokens_in, outputTokens=tokens_out, seconds=round(time.monotonic() - began, 1), fenced=None, model=by)
     path = shutil.which(a["program"])
     if not path:

@@ -1,13 +1,14 @@
 import { useId, useRef } from "react"
-import { CornerDownLeft, Pencil, X } from "lucide-react"
+import { ChevronDown, ChevronUp, CornerDownLeft, Pencil, X } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Textarea } from "@/components/ui/textarea"
 
 export type QueueEdit = { index: number; draft: string }
 
-export function FollowUps({ queue, disabled, review, update, remove, edit, setEdit }: {
+export function FollowUps({ queue, disabled, review, update, move, remove, edit, setEdit }: {
   queue: string[]; disabled: boolean; review?: (index: number) => void
   update: (index: number, value: string) => void; remove: (index: number) => void
+  move: (index: number, step: -1 | 1) => void
   edit?: QueueEdit; setEdit: (editing?: QueueEdit) => void
 }) {
   const list = useRef<HTMLUListElement>(null)
@@ -19,6 +20,19 @@ export function FollowUps({ queue, disabled, review, update, remove, edit, setEd
   // Only appends are allowed while editing, so an index still identifies the
   // same draft even if another question is queued or the reply arrives.
   const locked = disabled || !!edit
+
+  function shift(index: number, step: -1 | 1) {
+    const target = index + step
+    if (locked || target < 0 || target >= queue.length) return
+    move(index, step)
+    requestAnimationFrame(() => {
+      const row = list.current?.children[target]
+      const button = row?.querySelector<HTMLButtonElement>(`[data-shift="${step}"]:enabled`)
+      const fallback = row?.querySelector<HTMLButtonElement>("[data-shift]:enabled")
+      const targetButton = button ?? fallback
+      targetButton?.focus()
+    })
+  }
 
   function finish(save: boolean) {
     if (!edit || disabled || (save && invalid)) return
@@ -59,8 +73,15 @@ export function FollowUps({ queue, disabled, review, update, remove, edit, setEd
           </div>
         </li>
         : <li key={i} className="flex min-w-0 items-center gap-1 py-0.5">
-          <span id={limit + "-" + i} className="mr-auto min-w-0 truncate" dir="auto" title={text}>{text}</span>
-          {review && <Button type="button" aria-describedby={limit + "-" + i} size="xs" variant="outline" disabled={locked} onClick={() => review(i)}>Review<CornerDownLeft /></Button>}
+          <span id={limit + "-" + i} className="mr-auto line-clamp-2 min-w-0 [overflow-wrap:anywhere] @md:line-clamp-1" dir="auto" title={text}>{text}</span>
+          {queue.length > 1 && ([-1, 1] as const).map(step => {
+            if (!queue[i + step]) return null
+            const label = step < 0 ? "Move question up" : "Move question down"
+            return <Button key={step} type="button" size="icon-xs" variant="ghost" title={label} aria-label={label}
+              data-shift={step} aria-describedby={limit + "-" + i} disabled={locked}
+              onClick={() => shift(i, step)}>{step < 0 ? <ChevronUp /> : <ChevronDown />}</Button>
+          })}
+          {review && <Button type="button" aria-describedby={limit + "-" + i} size="xs" variant="outline" disabled={locked} onClick={() => review(i)}>Review<CornerDownLeft className="hidden @md:block" /></Button>}
           <Button type="button" aria-describedby={limit + "-" + i} data-edit-queued size="icon-sm" variant="ghost" aria-label="Edit queued question" title="Edit queued question"
             disabled={locked} onClick={() => {
               composing.current = false
