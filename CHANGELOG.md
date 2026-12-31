@@ -1,5 +1,19 @@
 # Changes
 
+## 0.2.14
+
+**Map your project and test which requests need a second model.**
+
+- **[Read code beside a project map](docs/project-overview.md).** Choose **Home → Import project** to inspect a local folder, public GitHub repository, remote folder or running service. Follow a workflow branch or function call to the source line that explains it.
+- **[Run goal-based experiments](docs/desktop.md#goal-based-experiments).** Replay saved predictions or train a text classifier. Set a trial budget and protect existing passes. Yoomi can propose new candidates from development errors, check whether past experience applies and try other approaches when progress stalls. You can also [run a trusted Python trainer](docs/desktop.md#project-python-trainers).
+- **[Decide when to rerank](docs/desktop.md#route-requests).** Compare fast answers with a second model under a call limit. Inspect missed fixes, rejected changes and answers missing from the shortlist. Desktop replay uses recorded predictions and makes no model calls.
+
+In our [CLI Assistant study](https://github.com/yoomi-labs/yoomi/tree/v0.2.14/examples/improvement#check-confidence-when-evidence-is-scarce), the router answered 105 of 114 new synthetic requests correctly with 42 reranker calls. It missed two required fixes, so Yoomi blocked the policy. The default assistant is unchanged.
+
+On Yoomi 0.2.6 or later, open **Settings → Updates**. Version 0.2.13 can update in place. On 0.2.5 or Bluefold, quit the app and [install Yoomi manually once](docs/desktop.md#updating-yoomi). Keep your project folders.
+
+The macOS app is ad hoc signed and has no Apple notarization. The Windows installer is unsigned.
+
 ## 0.2.13
 
 **Hear about new versions within the hour.** Automatic checks used to wait a full day after every check, even one you started yourself or one that failed offline. New releases could go unnoticed.
