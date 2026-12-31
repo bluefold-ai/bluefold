@@ -1,0 +1,572 @@
+[
+  {
+    "id": "route-check-001",
+    "input": "I need to look back at the experiments the optimizer proposed in earlier sessions.",
+    "expected": "improvements"
+  },
+  {
+    "id": "route-check-002",
+    "input": "Get this model listening for requests from an OpenAI client.",
+    "expected": "serve"
+  },
+  {
+    "id": "route-check-003",
+    "input": "Before I repeat the work, I'd like to see which pairs of evaluations I've already looked at together.",
+    "expected": "comparisons"
+  },
+  {
+    "id": "route-check-004",
+    "input": "Cancel the training job that's in progress.",
+    "expected": "stop"
+  },
+  {
+    "id": "route-check-005",
+    "input": "I've got an SSH login for the lab workstation. How do I manage it as a training host in Yoomi?",
+    "expected": "computers"
+  },
+  {
+    "id": "route-check-006",
+    "input": "List the available planners.",
+    "expected": "agents"
+  },
+  {
+    "id": "route-check-007",
+    "input": "Create a directory for my next training job.",
+    "expected": "new"
+  },
+  {
+    "id": "route-check-008",
+    "input": "What requests are still in progress?",
+    "expected": "tasks"
+  },
+  {
+    "id": "route-check-009",
+    "input": "I need an inventory of experiments that have already trained on this machine, including the ones we never scored.",
+    "expected": "runs"
+  },
+  {
+    "id": "route-check-010",
+    "input": "I'd like to tune the batch size for my next experiment. Where can I see all the job parameters?",
+    "expected": "settings"
+  },
+  {
+    "id": "route-check-011",
+    "input": "The GPU won't be free until tonight. Set up the job folder now and leave training for later.",
+    "expected": "new"
+  },
+  {
+    "id": "route-check-012",
+    "input": "Someone sent me a saved evaluation and I'd like to read the scores inside it without rerunning the grader.",
+    "expected": "results"
+  },
+  {
+    "id": "route-check-013",
+    "input": "List my previous training jobs.",
+    "expected": "runs"
+  },
+  {
+    "id": "route-check-014",
+    "input": "Make me some example training data.",
+    "expected": "sample"
+  },
+  {
+    "id": "route-check-015",
+    "input": "Build an offline installer for Yoomi.",
+    "expected": "pack"
+  },
+  {
+    "id": "route-check-016",
+    "input": "My teammate sent over a completed experiment from her laptop. Add it to my local training history.",
+    "expected": "import"
+  },
+  {
+    "id": "route-check-017",
+    "input": "My colleague launched a fine-tune an hour ago. I'd like to see the step counter tick up from a second shell.",
+    "expected": "watch"
+  },
+  {
+    "id": "route-check-018",
+    "input": "I saved a long prompt in a text file. How can I feed that file to the model for a reply?",
+    "expected": "ask"
+  },
+  {
+    "id": "route-check-019",
+    "input": "My teammate wants to load this experiment's learning history in TensorBoard. What produces a file her dashboard can read?",
+    "expected": "curves"
+  },
+  {
+    "id": "route-check-020",
+    "input": "Plan a fresh batch of trials and train them.",
+    "expected": "improve"
+  },
+  {
+    "id": "route-check-021",
+    "input": "The lab renamed a GPU box I access with an SSH key. Where do I manage the saved host entry?",
+    "expected": "computers"
+  },
+  {
+    "id": "route-check-022",
+    "input": "That fine-tune is still consuming GPU time. I want it off the GPU immediately, even though it hasn't finished.",
+    "expected": "stop"
+  },
+  {
+    "id": "route-check-023",
+    "input": "Write out the model's replies to all my practice questions.",
+    "expected": "answer"
+  },
+  {
+    "id": "route-check-024",
+    "input": "I edited the train, practice and test files by hand. Can I do a dry pass for format errors before training?",
+    "expected": "check"
+  },
+  {
+    "id": "route-check-025",
+    "input": "I want to try two versions of the agent locally and flag any examples where the old one succeeded and the replacement fails.",
+    "expected": "regression"
+  },
+  {
+    "id": "route-check-026",
+    "input": "The job folder is ready. Kick off the fine-tune and keep the progress updates in this terminal.",
+    "expected": "run"
+  },
+  {
+    "id": "route-check-027",
+    "input": "List my remote GPU server entries.",
+    "expected": "servers"
+  },
+  {
+    "id": "route-check-028",
+    "input": "I'm working in a terminal on my laptop and would like to switch to Yoomi's local web interface.",
+    "expected": "open"
+  },
+  {
+    "id": "route-check-029",
+    "input": "The hosted GPU service gave me a replacement server address. Where do I manage the remote server entries?",
+    "expected": "servers"
+  },
+  {
+    "id": "route-check-030",
+    "input": "Show my history of side-by-side score reports.",
+    "expected": "comparisons"
+  },
+  {
+    "id": "route-check-031",
+    "input": "The trainer has two hours left on its timer, but we need the GPU back in 45 minutes. Shorten its deadline.",
+    "expected": "limit"
+  },
+  {
+    "id": "route-check-032",
+    "input": "Show me the difference between my old and new scores.",
+    "expected": "compare"
+  },
+  {
+    "id": "route-check-033",
+    "input": "Start training and show me live progress.",
+    "expected": "run"
+  },
+  {
+    "id": "route-check-034",
+    "input": "The last epoch won't finish before the automatic cutoff. Can I move that cutoff back while training continues?",
+    "expected": "limit"
+  },
+  {
+    "id": "route-check-035",
+    "input": "Our provider charges by the input token. Get me the billable count for this file of questions.",
+    "expected": "tokens"
+  },
+  {
+    "id": "route-check-036",
+    "input": "Grade the trained model on the final test set.",
+    "expected": "verdict"
+  },
+  {
+    "id": "route-check-037",
+    "input": "I need the exact text the underlying training program printed before it exited. Can I retrieve that from Yoomi?",
+    "expected": "log"
+  },
+  {
+    "id": "route-check-038",
+    "input": "Will the data loader accept all three inputs? I'd like to find any unreadable rows before I create an experiment directory.",
+    "expected": "check"
+  },
+  {
+    "id": "route-check-039",
+    "input": "Resume my optimization.",
+    "expected": "carry-on"
+  },
+  {
+    "id": "route-check-040",
+    "input": "The lab has no internet. Prepare an installation bundle here so I can take it over on a USB drive.",
+    "expected": "pack"
+  },
+  {
+    "id": "route-check-041",
+    "input": "What's the token count for these prompts?",
+    "expected": "tokens"
+  },
+  {
+    "id": "route-check-042",
+    "input": "I already have a partially completed optimization campaign. How do I get the remaining trials moving without starting over?",
+    "expected": "carry-on"
+  },
+  {
+    "id": "route-check-043",
+    "input": "All the labeled rows are in one JSON file. Keep some for validation and some for the final exam, and use the rest to train.",
+    "expected": "split"
+  },
+  {
+    "id": "route-check-044",
+    "input": "My questions need to fit an 8K context window. Measure how much space the inputs take up.",
+    "expected": "tokens"
+  },
+  {
+    "id": "route-check-045",
+    "input": "I'm writing a form for submitting jobs and need to find out which knobs Yoomi exposes to the person submitting one.",
+    "expected": "settings"
+  },
+  {
+    "id": "route-check-046",
+    "input": "The installer archive is already on a USB drive. Set up the software on the disconnected lab PC.",
+    "expected": "unpack"
+  },
+  {
+    "id": "route-check-047",
+    "input": "My trainer won't start because a required dependency is missing. How do I add it through Yoomi?",
+    "expected": "tools"
+  },
+  {
+    "id": "route-check-048",
+    "input": "I'm going offline tomorrow. Fetch the pretrained weights now so the trainer won't have to pull them later.",
+    "expected": "models"
+  },
+  {
+    "id": "route-check-049",
+    "input": "I copied a checkpoint directory from another computer. How do I register that folder with Yoomi?",
+    "expected": "models"
+  },
+  {
+    "id": "route-check-050",
+    "input": "I closed the terminal after training started. How do I reconnect to the progress display?",
+    "expected": "watch"
+  },
+  {
+    "id": "route-check-051",
+    "input": "We've retired a remote GPU server. How can I remove it from the server list in Yoomi?",
+    "expected": "servers"
+  },
+  {
+    "id": "route-check-052",
+    "input": "I'd like to plot loss against training steps. Generate the event file and show me how to visualize it.",
+    "expected": "curves"
+  },
+  {
+    "id": "route-check-053",
+    "input": "How do I try one prompt directly against my chosen checkpoint?",
+    "expected": "ask"
+  },
+  {
+    "id": "route-check-054",
+    "input": "The final questions are already assigned but still sealed. Grant one-time access to them.",
+    "expected": "release"
+  },
+  {
+    "id": "route-check-055",
+    "input": "Divide my examples into training, practice and test files.",
+    "expected": "split"
+  },
+  {
+    "id": "route-check-056",
+    "input": "Last month we had the planner propose several rounds of trials. I'd like to review that history.",
+    "expected": "improvements"
+  },
+  {
+    "id": "route-check-057",
+    "input": "Register my GPU workstation using its SSH address.",
+    "expected": "computers"
+  },
+  {
+    "id": "route-check-058",
+    "input": "Bring an existing training run into this workspace.",
+    "expected": "import"
+  },
+  {
+    "id": "route-check-059",
+    "input": "I want other programs to reach this model through the usual chat completions API. How do I get it listening for requests?",
+    "expected": "serve"
+  },
+  {
+    "id": "route-check-060",
+    "input": "Which options can I configure for a training job?",
+    "expected": "settings"
+  },
+  {
+    "id": "route-check-061",
+    "input": "We're doing maintenance at noon. Post a heads-up to every project on this workstation.",
+    "expected": "notify"
+  },
+  {
+    "id": "route-check-062",
+    "input": "Bring up the Yoomi desktop app for me.",
+    "expected": "open"
+  },
+  {
+    "id": "route-check-063",
+    "input": "Show me my previous optimization plans.",
+    "expected": "improvements"
+  },
+  {
+    "id": "route-check-064",
+    "input": "We've finished tuning on the practice questions. Get the official score on the held-out exam.",
+    "expected": "verdict"
+  },
+  {
+    "id": "route-check-065",
+    "input": "I'm choosing a planner for my next optimization. Show me which model each planner uses.",
+    "expected": "agents"
+  },
+  {
+    "id": "route-check-066",
+    "input": "I'm on the air-gapped machine with the files my colleague prepared. How do I turn that bundle into a working installation here?",
+    "expected": "unpack"
+  },
+  {
+    "id": "route-check-067",
+    "input": "The original job was on a different machine. I have a copy of the whole run directory and want Yoomi to recognize it here.",
+    "expected": "import"
+  },
+  {
+    "id": "route-check-068",
+    "input": "We've frozen our choices and are ready to break the seal on the holdout. Which command handles just that permission step?",
+    "expected": "release"
+  },
+  {
+    "id": "route-check-069",
+    "input": "I want three separate files from this corpus so the trainer, the tuning loop and the final grader each get their own examples.",
+    "expected": "split"
+  },
+  {
+    "id": "route-check-070",
+    "input": "Replace the final test questions for this job.",
+    "expected": "set-test"
+  },
+  {
+    "id": "route-check-071",
+    "input": "I just noticed I used the wrong data and the trainer is already on epoch two. Shut it down now.",
+    "expected": "stop"
+  },
+  {
+    "id": "route-check-072",
+    "input": "I'm giving a demo and don't have a dataset handy. Can I try a built-in toy job?",
+    "expected": "sample"
+  },
+  {
+    "id": "route-check-073",
+    "input": "This is the last machine with network access. Gather what I'll need to set up Yoomi on an air-gapped workstation later.",
+    "expected": "pack"
+  },
+  {
+    "id": "route-check-074",
+    "input": "In CI, block this pull request if the proposed agent breaks a case the current version passes.",
+    "expected": "regression"
+  },
+  {
+    "id": "route-check-075",
+    "input": "Which command gets me from this shell to the point-and-click version of Yoomi on the same machine?",
+    "expected": "open"
+  },
+  {
+    "id": "route-check-076",
+    "input": "I'd like a message saying 'Backup finished' to pop up locally when my script exits.",
+    "expected": "notify"
+  },
+  {
+    "id": "route-check-077",
+    "input": "Install Yoomi from this offline bundle.",
+    "expected": "unpack"
+  },
+  {
+    "id": "route-check-078",
+    "input": "I've got two saved evaluations from last week. Line up their scores without launching any more training.",
+    "expected": "compare"
+  },
+  {
+    "id": "route-check-079",
+    "input": "I kicked off several downloads and a dependency install this morning. Show me which ones are still active.",
+    "expected": "tasks"
+  },
+  {
+    "id": "route-check-080",
+    "input": "Training is finished. Make a single standalone model I can load into Ollama.",
+    "expected": "merge"
+  },
+  {
+    "id": "route-check-081",
+    "input": "List the base weights I already have on disk.",
+    "expected": "models"
+  },
+  {
+    "id": "route-check-082",
+    "input": "Our search for better training parameters was interrupted halfway through. Pick up the existing trial plan where it left off.",
+    "expected": "carry-on"
+  },
+  {
+    "id": "route-check-083",
+    "input": "Validate my three data files without creating a job.",
+    "expected": "check"
+  },
+  {
+    "id": "route-check-084",
+    "input": "Before I have Yoomi design any trials, I'd like to give one of the built-in planners a quick test and see its usage.",
+    "expected": "agents"
+  },
+  {
+    "id": "route-check-085",
+    "input": "I'd like Yoomi to decide what to try next and train those variations for me. This is our first round.",
+    "expected": "improve"
+  },
+  {
+    "id": "route-check-086",
+    "input": "Send a reminder to my Yoomi inbox.",
+    "expected": "notify"
+  },
+  {
+    "id": "route-check-087",
+    "input": "Show me which training utilities I can install.",
+    "expected": "tools"
+  },
+  {
+    "id": "route-check-088",
+    "input": "I've retired one of the training backends and want to get its executable off this machine while keeping the weights.",
+    "expected": "tools"
+  },
+  {
+    "id": "route-check-089",
+    "input": "The grader already finished and left me a JSON report. How can I inspect it?",
+    "expected": "results"
+  },
+  {
+    "id": "route-check-090",
+    "input": "The GPU is idle and I've already prepared the experiment directory. I'd like to get it going and see each step as it happens.",
+    "expected": "run"
+  },
+  {
+    "id": "route-check-091",
+    "input": "Give the active job another 30 minutes.",
+    "expected": "limit"
+  },
+  {
+    "id": "route-check-092",
+    "input": "The third-party training utility crashed overnight. Where can I read its error messages?",
+    "expected": "log"
+  },
+  {
+    "id": "route-check-093",
+    "input": "My baseline is ready. Start an optimization that picks promising experiments and carries out the training.",
+    "expected": "improve"
+  },
+  {
+    "id": "route-check-094",
+    "input": "Test the candidate agent against the baseline for newly failing cases.",
+    "expected": "regression"
+  },
+  {
+    "id": "route-check-095",
+    "input": "Show me the output logs from the external trainer.",
+    "expected": "log"
+  },
+  {
+    "id": "route-check-096",
+    "input": "I've picked a separate batch of questions that the final grader should use. How do I attach it to the job?",
+    "expected": "set-test"
+  },
+  {
+    "id": "route-check-097",
+    "input": "I'd like to see what a correctly formatted set of input files looks like. Could Yoomi generate a tiny one for me?",
+    "expected": "sample"
+  },
+  {
+    "id": "route-check-098",
+    "input": "I did several side-by-side checks yesterday. Where can I find the history of those checks?",
+    "expected": "comparisons"
+  },
+  {
+    "id": "route-check-099",
+    "input": "Fold the trained LoRA adapter into the base weights.",
+    "expected": "merge"
+  },
+  {
+    "id": "route-check-100",
+    "input": "My app uses the OpenAI SDK. Spin up a local endpoint that it can send requests to.",
+    "expected": "serve"
+  },
+  {
+    "id": "route-check-101",
+    "input": "Before I put this laptop to sleep, can I see whether Yoomi is still fetching anything in the background?",
+    "expected": "tasks"
+  },
+  {
+    "id": "route-check-102",
+    "input": "My teammate will launch training tomorrow. Can I give her a ready-to-use experiment directory today?",
+    "expected": "new"
+  },
+  {
+    "id": "route-check-103",
+    "input": "Before I build a whole evaluation set, I want to see what this checkpoint says to one customer message I type in.",
+    "expected": "ask"
+  },
+  {
+    "id": "route-check-104",
+    "input": "I've unlocked the test questions. Save the model's predictions for those questions without grading them.",
+    "expected": "answer"
+  },
+  {
+    "id": "route-check-105",
+    "input": "We need a final accuracy number for this checkpoint. Have the grader put it through the reserved questions.",
+    "expected": "verdict"
+  },
+  {
+    "id": "route-check-106",
+    "input": "We just received a corrected holdout file. Make that the exam for this experiment.",
+    "expected": "set-test"
+  },
+  {
+    "id": "route-check-107",
+    "input": "Give me a single chance to access the sealed exam questions.",
+    "expected": "release"
+  },
+  {
+    "id": "route-check-108",
+    "input": "I forgot the ID of yesterday's fine-tune. Show me the training history so I can find it.",
+    "expected": "runs"
+  },
+  {
+    "id": "route-check-109",
+    "input": "Show me live progress for a job that's already underway.",
+    "expected": "watch"
+  },
+  {
+    "id": "route-check-110",
+    "input": "Our reviewers need to read what the model would say for every item in the practice batch. Produce those replies for them.",
+    "expected": "answer"
+  },
+  {
+    "id": "route-check-111",
+    "input": "Both checkpoints have already been graded. Can I find out how many points we gained using just those two score files?",
+    "expected": "compare"
+  },
+  {
+    "id": "route-check-112",
+    "input": "Show me what's in this evaluation output file.",
+    "expected": "results"
+  },
+  {
+    "id": "route-check-113",
+    "input": "Save this job's training stats as a TensorBoard event file.",
+    "expected": "curves"
+  },
+  {
+    "id": "route-check-114",
+    "input": "Our vLLM deployment expects one checkpoint and can't load a separate adapter. How do I turn the finished fine-tune into that artifact?",
+    "expected": "merge"
+  }
+]

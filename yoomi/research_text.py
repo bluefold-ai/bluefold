@@ -108,8 +108,8 @@ class _Predictor:
     def __init__(self, model):
         self.model = model
 
-    def rank(self, text: str) -> list[str]:
-        """Rank every label, breaking ties (including no matches) alphabetically."""
+    def scores(self, text: str) -> dict[str, float]:
+        """Raw class scores for within-request comparisons, not probabilities."""
         text_trainer._input(text)
         labels = self.model["labels"]
         scores = [0.0] * len(labels)
@@ -118,7 +118,12 @@ class _Predictor:
             if row:
                 for i, weight in enumerate(row):
                     scores[i] += count * weight
-        return [labels[i] for i in sorted(range(len(labels)), key=lambda i: -scores[i])]
+        return dict(zip(labels, scores, strict=True))
+
+    def rank(self, text: str) -> list[str]:
+        """Rank every label, breaking ties (including no matches) alphabetically."""
+        scores = self.scores(text)
+        return sorted(scores, key=scores.get, reverse=True)
 
     def __call__(self, text):
         return dict(response=self.rank(text)[0], features=len(self.model["weights"]))

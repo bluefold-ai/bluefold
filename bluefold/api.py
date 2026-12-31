@@ -91,6 +91,7 @@ from .goal_experiments import (
     preview_goal_experiment,
     run_goal_experiment,
 )
+from .goal_routing import route_example, run_routing
 from .goal_training import (
     goal_training_example,
     goal_training_model,
@@ -373,6 +374,7 @@ __all__ = [
     "automatic_diagnosis", "diagnosis_groups", "diagnosis_preview", "diagnose_traces", "prompt_preview", "run_prompt_trial",
     "goal_training_example", "goal_training_model", "goal_training_result", "goal_training_runs", "preview_goal_training", "start_goal_training",
     "goal_experiment_example", "preview_goal_experiment", "run_goal_experiment",
+    "route_example", "run_routing",
     "draft_preview", "draft_prompt", "experiment_preview", "run_experiment", "prompt_experiments", "experiment_result",
     "discover_sessions", "preview_session", "import_sessions", "link_trace",
     "preview_trace", "import_trace", "poll_trace", "save_trace_snapshot", "traces", "monitor_insights", "trace", "example_traces", "remove_trace", "label_trace", "trace_message", "review_trace", "compare_traces", "regression_suite", "regression_memory", "score_traces", "trace_training_data",

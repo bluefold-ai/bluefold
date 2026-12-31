@@ -108,23 +108,42 @@ def _classify(predict):
     return _time(lambda text: (predict(text)["response"], 0))
 
 
+def _shortlist(current, ordered, documents, extra=None):
+    choices = list(dict.fromkeys([current, *ordered]))[:3]
+    if extra in documents and extra not in choices:
+        choices.append(extra)
+    return choices
+
+
+def _pick(text, choices, documents, score):
+    margins = score(text, [documents[label] for label in choices])
+    if len(margins) != len(choices) or not all(map(math.isfinite, margins)):
+        raise ValueError("Expected a finite score per command.")
+    return choices[margins.index(max(margins))]
+
+
 def _route(base, rank, documents, score, *, selective=False, lookup=None):
     def predict(text):
         current = base(text)["response"]
         ordered = rank(text)
         if selective and current == ordered[0]:
             return current, 0
-        choices = list(dict.fromkeys([current, *ordered]))[:3]
-        if lookup:
-            extra = lookup(text)
-            if extra in documents and extra not in choices:
-                choices.append(extra)
-        margins = score(text, [documents[label] for label in choices])
-        if len(margins) != len(choices) or not all(map(math.isfinite, margins)):
-            raise ValueError("Expected a finite score per command.")
-        return choices[margins.index(max(margins))], len(choices)
+        choices = _shortlist(
+            current, ordered, documents, lookup(text) if lookup else None
+        )
+        return _pick(text, choices, documents, score), len(choices)
 
     return _time(predict)
+
+
+def _documents(training):
+    examples = defaultdict(list)
+    for row in training:
+        examples[row["expected"]].append(row["input"])
+    return {
+        label: "CLI command: " + label + "\nExample requests:\n" + "\n".join(texts)
+        for label, texts in examples.items()
+    }
 
 
 def _builders(training, base, scorer):
@@ -138,13 +157,7 @@ def _builders(training, base, scorer):
         return builders
     builders["ridge"] = lambda: control("ridge")
     if scorer is not None:
-        examples = defaultdict(list)
-        for row in training:
-            examples[row["expected"]].append(row["input"])
-        docs = {
-            label: "CLI command: " + label + "\nExample requests:\n" + "\n".join(texts)
-            for label, texts in examples.items()
-        }
+        docs = _documents(training)
 
         def route(**options):
             rank = research_text.train(training, "ridge").rank

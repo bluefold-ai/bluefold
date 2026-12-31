@@ -1,0 +1,186 @@
+import { useMemo, useRef, useState } from "react"
+import { Download, Play, Undo2, Upload } from "lucide-react"
+import { call, useAction, useCall } from "@/api"
+import { Button } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
+import { PageHeader, SectionHeader } from "@/components/ui/page-header"
+import { Textarea } from "@/components/ui/textarea"
+import { count, number } from "@/lib/words"
+import { download } from "@/parts/goal-results"
+import { ProblemNote } from "@/parts/state"
+
+type Setup = { data: string; maxCallPct: number }
+type Point = { calls: number; correct: number; cost: number }
+type Stage = Point & {
+  total: number; fastCorrect: number; rerankCorrect: number; fullCost: number
+  fixed: string[]; regressed: string[]; requiredFailed: string[]
+}
+const titles = { review: "Ready for review", blocked: "Change blocked", needs_validation: "Needs validation", keep_baseline: "Keep the baseline" }
+type Report = {
+  example: boolean; decision: keyof typeof titles; reasons: string[]; maxCallPct: number
+  policy: object | null; development: Stage; validation: Stage | null; regression?: Stage | null
+  vetoed?: { rules: string[]; reasons: string[]; regression: Stage }
+  frontier: Point[]; patterns: number; rules: string[]
+}
+
+function Comparison({ title, stage }: { title: string; stage: Stage }) {
+  const { total, calls, fastCorrect, rerankCorrect, correct, cost, fullCost, fixed, regressed, requiredFailed } = stage
+  const groups = [["Fixed", fixed], ["Regressed", regressed], ["Required failures", requiredFailed]] as const
+  return <section className="min-w-0 space-y-2">
+    <SectionHeader title={title} />
+    <p className="tabular-nums"><strong className="text-lg font-semibold">{correct}/{total} correct</strong> · {count(total - calls, "call")} saved vs. reranking all</p>
+    <table aria-label={title + " routing comparison"} className="w-full table-fixed text-right text-xs tabular-nums">
+      <thead className="border-b text-muted-foreground [&_th]:pb-1.5 [&_th]:font-medium"><tr>
+        <th scope="col" className="w-1/3 text-left">Strategy</th><th scope="col">Correct</th><th scope="col">Calls</th><th scope="col">Extra cost</th>
+      </tr></thead>
+      <tbody className="divide-y border-b [&_th]:py-2 [&_th]:text-left [&_th]:font-normal">
+        <tr><th scope="row">Fast only</th><td>{fastCorrect}</td><td>0</td><td>0</td></tr>
+        <tr className="bg-muted/40 font-medium"><th scope="row">Routed</th><td>{correct}</td><td>{calls}</td><td>{number(cost)}</td></tr>
+        <tr><th scope="row">Rerank all</th><td>{rerankCorrect}</td><td>{total}</td><td>{number(fullCost)}</td></tr>
+      </tbody>
+    </table>
+    <p className="text-xs">{fixed.length} fixed · <span className={regressed.length ? "text-warning" : undefined}>{regressed.length} regressed</span> ·
+      {" "}<span className={requiredFailed.length ? "text-warning" : undefined}>{count(requiredFailed.length, "required failure")}</span></p>
+    {groups.some(([, ids]) => ids.length) && <details className="text-xs">
+      <summary className="cursor-pointer rounded-sm focus-ring">{title} case IDs</summary>
+      <div className="mt-1 max-h-40 space-y-1 overflow-auto">
+        {groups.map(([label, ids]) => ids.length > 0 && <p key={label}><span className="font-medium">{label}</span> · {ids.join(", ")}</p>)}
+      </div>
+    </details>}
+  </section>
+}
+
+function Results({ report, edit }: { report: Report; edit: () => void }) {
+  const { decision, example, reasons, validation, development, regression, rules, frontier } = report
+  const policy = decision === "review" ? report.policy : null
+  const prefix = example ? "yoomi-example-routing-" : "yoomi-routing-"
+  return <>
+    <PageHeader title={titles[decision]} description={<>{example && "Example · "}Rerank limit {report.maxCallPct}% per split. No changes applied.</>}
+      actions={<>
+        <Button variant="ghost" onClick={edit}><Undo2 />Edit routing</Button>
+        {policy && <Button variant="secondary" onClick={() => download(prefix + "policy.json", JSON.stringify(policy, null, 2))}>
+          <Download />{example ? "Export example policy" : "Export policy"}
+        </Button>}
+        <Button onClick={() => download(prefix + "report.json", JSON.stringify({ ...report, policy }, null, 2))}><Download />Export report</Button>
+      </>} />
+    {reasons.length > 0 && <p className="text-warning">{reasons.join(" · ")}</p>}
+    <div className="grid min-w-0 gap-5 border-y py-4 @2xl:grid-cols-2 @4xl:gap-10">
+      <Comparison title="Development" stage={development} />
+      {validation ? <Comparison title="Validation" stage={validation} /> :
+        <SectionHeader title="Validation skipped" description={decision === "needs_validation"
+          ? "Add independent validation cases before exporting a policy." : regression
+          ? "The policy failed the check on known regressions." : "No change qualified for validation."} />}
+      {regression && <Comparison title="Known regressions" stage={regression} />}
+    </div>
+    <p className="text-xs text-muted-foreground">Calls and extra cost count only reranking. Fixes and regressions compare routed answers with the fast answers.</p>
+    <div className="grid min-w-0 items-start gap-5 @2xl:grid-cols-2 @4xl:gap-10">
+      <section className="min-w-0 space-y-2">
+        <SectionHeader title="Learned rules" />
+        {rules.length ? <ul className="divide-y border-y text-xm">{rules.map((rule, index) => <li className="py-2" key={index}>{rule}</li>)}</ul>
+          : <p>Keep the fast answer for every request.</p>}
+        {report.vetoed && <details className="text-xs">
+          <summary className="cursor-pointer font-medium focus-ring">Why the first rule was rejected</summary>
+          <p className="mt-2">{report.vetoed.rules.join(" ")}</p>
+          <p>{report.vetoed.reasons.join(" · ")}</p>
+          {report.vetoed.regression.requiredFailed.length > 0 && <p>Required failures · {report.vetoed.regression.requiredFailed.join(", ")}</p>}
+          {report.vetoed.regression.regressed.length > 0 && <p>Regressed · {report.vetoed.regression.regressed.join(", ")}</p>}
+        </details>}
+        <p className="text-xs text-muted-foreground">Development cases set the thresholds. Known regressions can rule out a policy. Future traffic can exceed the replay limit. Use fresh validation cases after tuning.</p>
+      </section>
+      {frontier.length > 0 && <section className="min-w-0 space-y-2">
+        <SectionHeader title="Development trade-offs" description={count(report.patterns, "routing pattern") + " tested"} />
+        <ol aria-label="Development trade-offs" className="max-h-56 divide-y overflow-auto border-y text-xs tabular-nums">
+          {frontier.map(({ calls, correct, cost }) => <li key={calls} className="flex flex-wrap justify-between gap-x-2 py-2">
+            <span>{count(calls, "call")}</span><span>{correct}/{development.total} correct</span><span>{number(cost)} extra cost</span>
+            {100 * calls > report.maxCallPct * development.total && <span className="text-warning">Over budget</span>}
+          </li>)}
+        </ol>
+      </section>}
+    </div>
+    <p className="text-xs text-muted-foreground">Export before leaving. The report includes case IDs and measurements.</p>
+  </>
+}
+
+// Preview only split sizes. The server validates the original JSON and selects the policy.
+function splitSizes(data: string) {
+  try {
+    const { development, regression = [], validation = [], example } = JSON.parse(data)
+    if (Array.isArray(development) && Array.isArray(regression) && Array.isArray(validation)) {
+      return { development: development.length, regression: regression.length, validation: validation.length, example: example === true }
+    }
+  } catch { /* Allow incomplete JSON while editing. */ }
+}
+
+function Editor({ example }: { example: Setup }) {
+  const [data, setData] = useState(example.data)
+  const [limit, setLimit] = useState(String(example.maxCallPct))
+  const [report, setReport] = useState<Report>()
+  const upload = useRef<HTMLInputElement>(null)
+  const action = useAction()
+  const sizes = useMemo(() => splitSizes(data), [data])
+  const maxCallPct = Number(limit)
+  const allowance = (total: number) => Math.floor(total * maxCallPct / 100) + " of " + total
+  function select(file?: File) {
+    if (!file) return
+    void action.run(async () => {
+      if (file.size > 4 * 1024 * 1024) throw new Error("Choose a JSON file up to 4 MiB.")
+      setData(await file.text())
+    })
+  }
+  if (report) return <Results report={report} edit={() => { setReport(undefined); window.scrollTo(0, 0) }} />
+  return <>
+    <PageHeader title="Route requests" description="Learn when to rerank a fast answer. Yoomi replays saved responses locally without calling either model." />
+    <form onSubmit={event => {
+      event.preventDefault()
+      if (!action.going) void action.run(async () => {
+        setReport(await call<Report>("run_routing", { data, maxCallPct }))
+        window.scrollTo(0, 0)
+      })
+    }}>
+      <fieldset disabled={action.going} className="grid min-w-0 grid-cols-1 items-start gap-5 @3xl:grid-cols-[1.25fr_1fr] @4xl:gap-10">
+        <section className="grid min-w-0 gap-2">
+          <SectionHeader title={sizes?.example ? "Example replay" : "Replay data"} actions={<>
+            <input type="file" hidden ref={upload} aria-label="Routing JSON file" accept=".json,application/json"
+              onChange={event => { select(event.target.files?.[0]); event.target.value = "" }} />
+            <Button type="button" variant="secondary" onClick={() => upload.current?.click()}><Upload />Open JSON</Button>
+            <Button type="button" variant="ghost" onClick={() => {
+              action.clear(); setData(example.data); setLimit(String(example.maxCallPct))
+            }}>Load example</Button>
+          </>} />
+          <Textarea aria-label="Routing JSON" required spellCheck={false} value={data} onChange={event => { action.clear(); setData(event.target.value) }}
+            className="h-56 min-w-0 field-sizing-fixed font-mono text-xs @3xl:h-80 md:text-xs" />
+          <p className="text-xs text-muted-foreground">Supply a <code>development</code> array. Optionally add <code>regression</code> for known cases and <code>validation</code> for fresh cases. Use unique inputs and IDs across all arrays. Up to 5,000 cases and 4 MiB.</p>
+          <p className="text-xs text-muted-foreground">Include the same numeric signals on every case, using only values available before reranking.</p>
+          <p className="text-xs text-muted-foreground">For your own data, remove <code>"example": true</code>. Set <code>cost</code> to the extra cost of one rerank in a consistent unit. It defaults to 1.</p>
+        </section>
+        <section className="grid min-w-0 gap-4 rounded-lg border bg-muted/20 p-4">
+          <SectionHeader title="Reranking budget" />
+          <label className="grid gap-1.5">Maximum requests to rerank (%)
+            <Input type="number" min={0} max={100} required value={limit} onChange={event => { action.clear(); setLimit(event.target.value) }} />
+          </label>
+          <div className="space-y-1">
+            {sizes && limit && Number.isInteger(maxCallPct) && maxCallPct >= 0 && maxCallPct <= 100 &&
+              <p aria-live="polite" className="font-medium tabular-nums">Up to {allowance(sizes.development)} development
+                {sizes.regression > 0 && " · " + allowance(sizes.regression) + " known regressions"}
+                {sizes.validation > 0 ? " · " + allowance(sizes.validation) + " validation" : " · No validation cases"}</p>}
+            <p className="text-xs text-muted-foreground">The limit applies separately to each replay split. Future traffic can exceed it.</p>
+          </div>
+          <div className="space-y-2 border-t pt-3">
+            <p>Yoomi learns rules on development cases only. Routing must improve accuracy there and on separate validation cases.</p>
+            {!!sizes?.regression && <p>Yoomi rules out policies that fail known cases before checking one policy on validation.</p>}
+            <p>Every correct fast answer must stay correct. Mark a case <code>"required": true</code> if it must pass even when the fast answer is wrong.</p>
+          </div>
+          <ProblemNote problem={action.problem} />
+          <Button type="submit" loading={action.going} disabled={!data.trim()}><Play />Run routing</Button>
+        </section>
+      </fieldset>
+    </form>
+  </>
+}
+
+export function GoalRouting() {
+  const { data, problem, reload } = useCall<Setup>("route_example")
+  return data ? <Editor example={data} /> : problem ?
+    <ProblemNote problem={problem}><Button size="sm" onClick={reload}>Retry</Button></ProblemNote> :
+    <p role="status">Loading routing example…</p>
+}

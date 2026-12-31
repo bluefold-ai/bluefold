@@ -8,6 +8,7 @@ import { Switch } from "@/components/ui/switch"
 import { count } from "@/lib/words"
 import { CaseEditor, GoalFields, HistorySettings, type Preview, type Request, type Setup } from "@/parts/goal-controls"
 import { attribute, GoalResults, measurement, Priorities, type Report } from "@/parts/goal-results"
+import { GoalRouting } from "@/parts/goal-routing"
 import { GoalTraining } from "@/parts/goal-training"
 import { ProblemNote } from "@/parts/state"
 
@@ -111,9 +112,11 @@ export default function GoalExperimentPage({ project }: { project: string | null
   const [mode, setMode] = useState("replay")
   const { data, problem, reload } = useCall<Setup>("goal_experiment_example")
   return <div className="@container mx-auto grid w-full min-w-0 max-w-5xl grid-cols-1 gap-5 text-xm [overflow-wrap:anywhere]">
-    <SegmentedControl aria-label="Experiment mode" value={mode} onValueChange={setMode}>
+    <SegmentedControl aria-label="Experiment mode" value={mode} onValueChange={setMode}
+      className="h-auto min-h-control-md [&>button]:whitespace-normal @max-sm:grid @max-sm:w-full @max-sm:grid-cols-3 @max-sm:[&>button]:px-1">
       <SegmentedControlItem value="replay">Replay predictions</SegmentedControlItem>
       <SegmentedControlItem value="train">Train models</SegmentedControlItem>
+      <SegmentedControlItem value="route">Route requests</SegmentedControlItem>
     </SegmentedControl>
     <Activity mode={mode === "replay" ? "visible" : "hidden"}>
       {data ? <Editor project={project} example={data} /> : problem ?
@@ -122,6 +125,9 @@ export default function GoalExperimentPage({ project }: { project: string | null
     </Activity>
     <Activity mode={mode === "train" ? "visible" : "hidden"}>
       <GoalTraining project={project} />
+    </Activity>
+    <Activity mode={mode === "route" ? "visible" : "hidden"}>
+      <GoalRouting />
     </Activity>
   </div>
 }

@@ -1,0 +1,468 @@
+"""Learn a small reranking gate from paired development predictions.
+
+Only signals available before the expensive call enter the deployed gate. Labels,
+IDs, reference answers and expensive predictions stay on the evaluation side.
+"""
+
+import json
+import math
+import re
+from collections.abc import Mapping
+from copy import deepcopy
+from dataclasses import dataclass
+from fractions import Fraction
+from functools import cache
+from itertools import combinations
+from threading import Lock
+
+from bluefold.engine import Problem
+
+from .improvement import _finite
+
+_SCHEMA = "yoomi-rerank-gate-v1"
+_FIELDS = {"id", "input", "fast", "reranked", "expected", "signals"}
+_RESERVED = _FIELDS | {"cost", "required", "validation"}
+
+
+def _text(s):
+    return isinstance(s, str) and s.strip() and len(s) <= 4096
+
+
+def _names(signals):
+    if (
+        not isinstance(signals, Mapping)
+        or not 1 <= len(signals) <= 12
+        or not all(
+            isinstance(k, str)
+            and re.fullmatch(r"[A-Za-z][A-Za-z0-9_]{0,39}", k)
+            and k.casefold() not in _RESERVED
+            and _finite(v)
+            for k, v in signals.items()
+        )
+    ):
+        raise Problem(
+            "Use 1–12 named, finite numeric signals available before reranking."
+        )
+    return tuple(sorted(signals))
+
+
+def _cost(value):
+    if not _finite(value) or not 0 <= value <= 1e12:
+        raise Problem("Use a finite rerank cost from 0 to 1 trillion.")
+    return value
+
+
+class _Splits:
+    def __init__(self):
+        self.names = None
+        self.ids, self.inputs = set(), set()
+
+    def read(self, rows):
+        if (
+            not isinstance(rows, (tuple, list))
+            or not rows
+            or len(self.ids) + len(rows) > 5000
+        ):
+            raise Problem(
+                "Provide nonempty routing splits with at most 5,000 cases in total."
+            )
+        for row in rows:
+            if (
+                not isinstance(row, dict)
+                or not _FIELDS <= row.keys() <= _FIELDS | {"cost", "required"}
+                or not all(
+                    _text(row[k]) for k in ("id", "fast", "reranked", "expected")
+                )
+                or row["id"].strip() != row["id"]
+                or row["input"] is None
+                or type(row.get("required", False)) is not bool
+            ):
+                raise Problem(
+                    "Provide an ID, input, expected label, fast and reranked labels, and signals per case."
+                )
+            names = _names(row["signals"])
+            _cost(row.get("cost", 1))
+            if self.names is not None and names != self.names:
+                raise Problem("Use the same signal names on every case and split.")
+            self.names = names
+            try:
+                key = json.dumps(row["input"], sort_keys=True, allow_nan=False)
+            except (TypeError, ValueError, RecursionError) as exc:
+                raise Problem("Use JSON-compatible inputs.") from exc
+            if key in self.inputs or row["id"] in self.ids:
+                raise Problem(
+                    "Keep IDs and inputs distinct within and across routing splits."
+                )
+            self.inputs.add(key)
+            self.ids.add(row["id"])
+        return rows
+
+
+@dataclass(frozen=True)
+class Fast:
+    """A prediction, cheap numeric evidence and optional context for a later call."""
+
+    response: str
+    signals: Mapping[str, int | float]
+    context: object = None
+    cost: int | float = 1
+
+
+def _gate(policy):
+    if (
+        not isinstance(policy, dict)
+        or policy.keys() != {"schema", "signals", "match", "tests"}
+        or policy["schema"] != _SCHEMA
+        or policy["match"] not in ("all", "any")
+        or not isinstance(policy["signals"], list)
+        or not all(isinstance(k, str) for k in policy["signals"])
+        or not isinstance(policy["tests"], list)
+        or len(policy["tests"]) > 2
+    ):
+        raise Problem("Choose an exported Yoomi rerank policy.")
+    names = _names(dict.fromkeys(policy["signals"], 0))
+    if list(names) != policy["signals"]:
+        raise Problem("Use the original sorted signal names.")
+    tests = []
+    for term in policy["tests"]:
+        if (
+            not isinstance(term, dict)
+            or term.keys() != {"signal", "op", "threshold"}
+            or term["signal"] not in names
+            or any(term["signal"] == name for name, _, _ in tests)
+            or term["op"] not in ("<=", ">")
+            or not _finite(term["threshold"])
+        ):
+            raise Problem("Invalid routing threshold.")
+        tests.append((term["signal"], term["op"], term["threshold"]))
+    combine = all if policy["match"] == "all" else any
+
+    def decide(signals):
+        if _names(signals) != names:
+            raise Problem("Prediction signals do not match the learned policy.")
+        return combine(
+            (signals[k] <= t if op == "<=" else signals[k] > t) for k, op, t in tests
+        )
+
+    return decide
+
+
+def bind(policy, fast, rerank, *, max_calls=None, max_cost=None):
+    """Compose trusted callbacks. Optional absolute budgets last for this binding.
+
+    Reserve each call before dispatch. A failed dispatch may have incurred cost,
+    so it still consumes the reservation. Bypasses never evaluate the reranker.
+    """
+    decide = _gate(policy)
+    if not callable(fast) or not callable(rerank):
+        raise Problem("Supply a fast predictor and a reranker.")
+    if max_calls is not None and (type(max_calls) is not int or max_calls < 0):
+        raise Problem("Choose a nonnegative whole number of rerank calls.")
+    if max_cost is not None and (not _finite(max_cost) or max_cost < 0):
+        raise Problem("Choose a finite nonnegative cost budget.")
+    remaining = Fraction(str(max_cost)) if max_cost is not None else None
+    lock = Lock()
+
+    def reserve(cost):
+        nonlocal remaining, max_calls
+        with lock:
+            if max_calls == 0:
+                return False
+            if remaining is not None:
+                price = Fraction(str(cost))
+                if price > remaining:
+                    return False
+                remaining -= price
+            if max_calls is not None:
+                max_calls -= 1
+            return True
+
+    def predict(value):
+        result = fast(value)
+        if not isinstance(result, Fast) or not _text(result.response):
+            raise Problem(
+                "Return a Fast prediction with a text label and numeric signals."
+            )
+        cost = _cost(result.cost)
+        call = decide(result.signals)
+        if call and not reserve(cost):
+            return dict(response=result.response, called=False, cost=0, limited=True)
+        answer = rerank(value, result) if call else result.response
+        if not _text(answer):
+            raise Problem("Return a text label from the reranker.")
+        return dict(response=answer, called=call, cost=cost if call else 0)
+
+    return predict
+
+
+def _mask(flags):
+    return sum(1 << i for i, flag in enumerate(flags) if flag)
+
+
+def _cuts(rows, names):
+    # Use observed numeric boundaries only. Bound the search even for unique
+    # floating-point scores, and never split identical feature values.
+    for k in names:
+        values = [r["signals"][k] for r in rows]
+        distinct = sorted(set(values))
+        boundaries = (
+            range(len(distinct) - 1)
+            if len(distinct) <= 9
+            else [i * len(distinct) // 9 - 1 for i in range(1, 9)]
+        )
+        for i in boundaries:
+            a, b = distinct[i : i + 2]
+            middle = a / 2 + b / 2
+            threshold = middle if a <= middle < b else a
+            low = _mask(v <= threshold for v in values)
+            for op, mask in (("<=", low), (">", (1 << len(rows)) - 1 - low)):
+                yield mask, dict(signal=k, op=op, threshold=threshold)
+
+
+def _options(rows, names):
+    full = (1 << len(rows)) - 1
+    yield 0, "any", []
+    yield full, "all", []
+    cuts = list(_cuts(rows, names))
+    for mask, test in cuts:
+        yield mask, "all", [test]
+    for (a, t), (b, u) in combinations(cuts, 2):
+        if t["signal"] == u["signal"]:
+            continue
+        yield a & b, "all", [t, u]
+        yield a | b, "any", [t, u]
+
+
+def _explain(policy):
+    terms = [
+        f"{test['signal']} {test['op']} {test['threshold']}" for test in policy["tests"]
+    ]
+    if not terms:
+        return [
+            "Always rerank."
+            if policy["match"] == "all"
+            else "Always use the fast prediction."
+        ]
+    join = " and " if policy["match"] == "all" else " or "
+    return [
+        "Rerank when " + join.join(terms) + ".",
+        "Otherwise keep the fast prediction.",
+    ]
+
+
+def _cost_sum(costs):
+    # Convert the exact binary values to a common scale and round only once,
+    # as in math.fsum. Grouping rounded prices can break a tie by one ulp.
+    ratios = [c.as_integer_ratio() for c in costs]
+    unit = max(d for _, d in ratios)
+    values = [n * (unit // d) for n, d in ratios]
+    if len(set(values)) <= 16:
+        groups = {}
+        for i, value in enumerate(values):
+            groups[value] = groups.get(value, 0) | (1 << i)
+        return lambda mask: (
+            sum(v * (mask & g).bit_count() for v, g in groups.items()) / unit
+        )
+
+    # Bound work on recordings with a different price for every request.
+    tables = []
+    for i in range(0, len(values), 8):
+        table = [0]
+        for price in values[i : i + 8]:
+            table.extend([item + price for item in table])
+        tables.append(table)
+
+    def total(mask):
+        parts = mask.to_bytes(len(tables), "little")
+        return sum(table[b] for table, b in zip(tables, parts, strict=True)) / unit
+
+    return total
+
+
+def _protections(rows, cap):
+    """Use existing checks only to veto rules. Never learn cut points from them."""
+    fast = _mask(r["fast"] == r["expected"] for r in rows)
+    slow = _mask(r["reranked"] == r["expected"] for r in rows)
+    protected = fast | _mask(r.get("required") for r in rows)
+    full = (1 << len(rows)) - 1
+
+    @cache
+    def matches(name, op, threshold):
+        low = _mask(r["signals"][name] <= threshold for r in rows)
+        return low if op == "<=" else full ^ low
+
+    def allows(mode, tests):
+        calls = full if mode == "all" else 0
+        for t in tests:
+            arm = matches(t["signal"], t["op"], t["threshold"])
+            calls = calls & arm if mode == "all" else calls | arm
+        correct = (fast & ~calls) | (slow & calls)
+        return not (protected & ~correct) and 100 * calls.bit_count() <= cap * len(rows)
+
+    return allows
+
+
+def _fit(rows, names, cap, allows=None):
+    fast = _mask(r["fast"] == r["expected"] for r in rows)
+    slow = _mask(r["reranked"] == r["expected"] for r in rows)
+    required = _mask(r.get("required") for r in rows)
+    costs = [r.get("cost", 1) for r in rows]
+    total = _cost_sum(costs)
+    # Score each distinct routing pattern once. The simplest matching policy
+    # is encountered first. Never index a policy by case IDs or class names.
+    seen = set()
+    best = {}
+    for mask, mode, tests in _options(rows, names):
+        if mask in seen:
+            continue
+        calls = mask.bit_count()
+        correct_mask = (fast & ~mask) | (slow & mask)
+        if (fast | required) & ~correct_mask:
+            seen.add(mask)
+            continue
+        # Equivalent decisions on development may differ on past regressions.
+        if allows and not allows(mode, tests):
+            continue
+        seen.add(mask)
+        correct = correct_mask.bit_count()
+        if calls in best and best[calls][0] > correct:
+            continue
+        cost = total(mask)
+        policy = dict(schema=_SCHEMA, signals=list(names), match=mode, tests=tests)
+        if calls not in best or (-correct, cost, len(tests)) < (
+            -best[calls][0],
+            best[calls][1],
+            len(best[calls][2]["tests"]),
+        ):
+            best[calls] = (correct, cost, policy)
+    frontier = []
+    selected = None
+    key = None
+    for calls, (correct, cost, policy) in sorted(best.items()):
+        if not any(p["correct"] >= correct and p["cost"] <= cost for p in frontier):
+            frontier.append(dict(calls=calls, correct=correct, cost=cost))
+        rank = (-correct, cost, calls, len(policy["tests"]))
+        if 100 * calls <= cap * len(rows) and (key is None or rank < key):
+            selected, key = policy, rank
+    return selected, frontier, len(seen)
+
+
+def _stage(rows, policy):
+    gate = _gate(policy) if policy else lambda _: False
+    calls, fixed, regressed, missed = [], [], [], []
+    before = after = full = 0
+    for row in rows:
+        fast = row["fast"] == row["expected"]
+        slow = row["reranked"] == row["expected"]
+        use = gate(row["signals"])
+        if use:
+            calls.append(row.get("cost", 1))
+        passed = slow if use else fast
+        before += fast
+        after += passed
+        full += slow
+        if passed and not fast:
+            fixed.append(row["id"])
+        if fast and not passed:
+            regressed.append(row["id"])
+        if not passed and row.get("required"):
+            missed.append(row["id"])
+    return dict(
+        total=len(rows),
+        fastCorrect=before,
+        rerankCorrect=full,
+        correct=after,
+        calls=len(calls),
+        cost=math.fsum(calls),
+        fullCost=math.fsum(r.get("cost", 1) for r in rows),
+        fixed=fixed,
+        regressed=regressed,
+        requiredFailed=missed,
+    )
+
+
+def _reasons(stage, cap, *, gain=True):
+    reasons = []
+    if stage["regressed"]:
+        reasons.append("Lost passing cases")
+    if stage["requiredFailed"]:
+        reasons.append("Required cases failed")
+    if 100 * stage["calls"] > cap * stage["total"]:
+        reasons.append("Rerank call limit exceeded")
+    if gain and stage["correct"] <= stage["fastCorrect"]:
+        reasons.append("No strict accuracy gain over the fast predictor")
+    return reasons
+
+
+def run(
+    development, *, max_call_pct=50, regression=None, validation=None, on_selected=None
+):
+    """Fit once, optionally check known regressions, then open fresh validation once.
+
+    Loaders return paired recordings. Known checks may veto policies, but only
+    development determines thresholds and ranking. on_selected receives a copy
+    of the final policy before fresh validation opens.
+    """
+    if type(max_call_pct) is not int or not 0 <= max_call_pct <= 100:
+        raise Problem("Set a whole rerank call percentage from 0 to 100.")
+    if any(
+        fn is not None and not callable(fn)
+        for fn in (regression, validation, on_selected)
+    ):
+        raise Problem("Use callable loaders and a selection callback.")
+    splits = _Splits()
+    rows = splits.read(development)
+    choice, frontier, count = _fit(rows, splits.names, max_call_pct)
+    stage = _stage(rows, choice)
+    reasons = _reasons(stage, max_call_pct)
+    if choice is None:
+        reasons.insert(
+            0, "No policy preserves all protected cases within the call budget"
+        )
+    report = dict(
+        maxCallPct=max_call_pct,
+        development=stage,
+        frontier=frontier,
+        patterns=count,
+        validation=None,
+        regression=None,
+        rules=_explain(choice) if choice else [],
+        decision="keep_baseline",
+        reasons=reasons,
+        policy=None,
+    )
+    if reasons:
+        return report
+    if regression is not None:
+        known = splits.read(regression())
+        checked = _stage(known, choice)
+        report["regression"] = checked
+        reasons = _reasons(checked, max_call_pct, gain=False)
+        if reasons:
+            alternative, safe, _ = _fit(
+                rows, splits.names, max_call_pct, _protections(known, max_call_pct)
+            )
+            if alternative is None or _reasons(_stage(rows, alternative), max_call_pct):
+                return dict(report, decision="blocked", reasons=reasons)
+            report["vetoed"] = dict(
+                rules=report["rules"],
+                reasons=reasons,
+                development=stage,
+                regression=checked,
+            )
+            choice = alternative
+            report.update(
+                development=_stage(rows, choice),
+                regression=_stage(known, choice),
+                rules=_explain(choice),
+                frontier=safe,
+            )
+    if on_selected is not None:
+        on_selected(deepcopy(choice))
+    if validation is None:
+        return dict(report, decision="needs_validation")
+    report["validation"] = _stage(splits.read(validation()), choice)
+    reasons = _reasons(report["validation"], max_call_pct)
+    if reasons:
+        return dict(report, decision="blocked", reasons=reasons)
+    return dict(report, policy=choice, decision="review")

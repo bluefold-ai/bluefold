@@ -184,6 +184,51 @@ Only the catalog variant reached the final check. On 76 separately authored synt
 
 Timing covers warm single-request prediction including retrieval and scoring, with MLX 0.33.0, mlx-lm 0.32.2 and a 128 MiB cache for unused MLX buffers. An earlier uncapped run was stopped during development under memory pressure. The table reports the complete capped run. Latency was measured, with no speed threshold in this study. The winner's validation p95 rose from 0.019 to 118.64 ms.
 
+## Learn when to rerank
+
+Start with [paired predictions](../../docs/api.md#selective-reranking) for the same requests. Record the fast answer, the answer after reranking, the expected label and cheap signals available before calling the reranker. Mark any additional cases that must pass with `required`. Try the built-in synthetic support example without a model.
+
+```python
+from yoomi import api
+
+report = api.run_routing(**api.route_example())
+print(report["rules"], report["decision"])
+```
+
+For your own predictor, supply a list of development records and loaders for known regressions and fresh cases. The search compares one or two signal thresholds. Within the call limit it maximizes correct answers, then minimizes extra cost and calls. Only development determines thresholds. Known failures can disqualify a rule before one final policy faces fresh validation. Every correct fast answer must stay correct on all three splits.
+
+```python
+from yoomi import routing
+
+report = routing.run(development, regression=load_known, validation=load_fresh,
+                     max_call_pct=50)
+if report["decision"] == "review":
+    # After reviewing the results, bind the approved rule to trusted callbacks.
+    predict = routing.bind(report["policy"], fast, rerank, max_calls=50, max_cost=150)
+```
+
+Return `routing.Fast(response, signals, context=shortlist, cost=len(shortlist))` from `fast(value)` if each candidate scored costs one unit. The optional `context` travels to `rerank(value, quick)`, which returns a label. On a bypass the reranker never runs. Keep the signals and cost units consistent with your recordings.
+
+The percentage checks each replay split separately. Future traffic can differ. Optional absolute budgets apply across all threads sharing one bound predictor. Each attempt reserves a call and its declared cost before dispatch, including failed attempts. If either budget would be exceeded, the predictor returns the fast answer with `called=False` and `limited=True`. Test any such fallback on your workload before rollout.
+
+### Replay the CLI routing study
+
+Use the local snapshot and Apple silicon setup from the [CLI study](#run-the-cli-assistant-study). The [routing runner](cli_routing.py) measures full reranking and separately times a live predictor that skips the expensive call. Omit `--validate` to keep the final split closed. Import the recordings into [Route requests](../../docs/desktop.md#route-requests) for a local replay. Recordings include the request text.
+
+```sh
+python -m examples.improvement.cli_routing --reranker "$RERANKER_PATH" --validate --output dist/p23/cli.json --replay dist/p23/recordings.json
+```
+
+After fitting on 228 requests, Yoomi compared 152 ways to route the development requests. The cheapest rule preserving all 213 development passes used 94 calls but missed three required answers on the 76 previous checks. The next eligible rule kept the fast answer when both ridge and catalog lookup agreed with it. Otherwise it reranked three or four candidates. It recovered both earlier losses, `u028` and `u042`.
+
+| Split | Fast correct | Always rerank correct | Routed correct | Reranked requests | Pairs scored / full |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Development | 165 | 213 | 213 | 105/216 | 362/695 |
+| Known checks | 66 | 73 | 75 | 32/76 | 112/244 |
+| Fresh synthetic check | 90 | 104 | 107 | 68/114 | 239/377 |
+
+**Blocked.** On the [114 new requests](cli-routing-check.json), three per command, routing fixed 19 fast errors but lost two correct answers, `route-check-046` and `route-check-097`. The default 50% limit allowed 57 calls. The live measurement used no absolute budget. Against full reranking the mean fell from 101.54 to 63.27 ms and p95 rose from 127.84 to 128.97 ms in one M4 Pro run. Pair counts measure extra scoring work. No policy was exported. Treat these published requests as regression checks and use new ones for any further validation.
+
 ## Use your own evaluator
 
 This small example uses synthetic timings. Replace each callback with a benchmark, a training job or an agent run that returns a `Measurement`. The objective can be any measured number. The engine computes `correct`, `total` and `accuracy` (percent) from boolean case results.

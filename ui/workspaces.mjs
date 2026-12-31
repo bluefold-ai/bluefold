@@ -282,6 +282,74 @@ try {
   await button("Run experiment").click()
   await heading("Needs validation").waitFor()
 
+  // Replay recorded predictions, then check that editing the budget or data invalidates policy export.
+  await page.setViewportSize({ width: 320, height: 720 })
+  await view("Route requests")
+  const routingData = page.getByRole("textbox", { name: "Routing JSON" })
+  const replay = JSON.parse(await routingData.inputValue())
+  const cap = page.getByRole("spinbutton", { name: "Maximum requests to rerank (%)" })
+  assert.equal(await cap.inputValue(), "50")
+  await page.getByText("Up to 4 of 8 development · 2 of 4 validation").waitFor()
+  await shot("goal-routing-narrow")
+  await button("Run routing").click()
+  await heading("Ready for review").waitFor()
+  const validation = page.getByRole("table", { name: "Validation routing comparison" })
+  assert.match(await validation.innerText(), /Fast only\s+2\s+0\s+0\s+Routed\s+4\s+2\s+0\.04\s+Rerank all\s+3\s+4\s+0\.08/)
+  await page.getByText("Validation case IDs", { exact: true }).click()
+  await page.getByText(/v1, v3/).waitFor()
+  await page.evaluate(() => window.scrollTo(0, 0))
+  await shot("goal-routing-result-narrow")
+  await page.setViewportSize({ width: 1250, height: 820 })
+  await shot("goal-routing-result")
+  const reportDownload = page.waitForEvent("download")
+  await button("Export report").click()
+  const routed = JSON.parse(readFileSync(await (await reportDownload).path(), "utf8"))
+  assert.equal(routed.example, true)
+  assert.equal(routed.validation.calls, 2)
+  assert.ok(routed.rules.length)
+  const policyDownload = page.waitForEvent("download")
+  await button("Export example policy").click()
+  assert.deepEqual(JSON.parse(readFileSync(await (await policyDownload).path(), "utf8")), routed.policy)
+  await button("Edit routing").click()
+  delete replay.example
+  replay.validation[0].reranked = replay.validation[0].fast
+  await page.getByLabel("Routing JSON file").setInputFiles({
+    name: "routing.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(replay)),
+  })
+  await heading("Replay data").waitFor()
+  await button("Run routing").click()
+  await heading("Change blocked").waitFor()
+  await page.getByText("Validation case IDs", { exact: true }).click()
+  await page.getByText(/Required failures · v1/).waitFor()
+  assert.equal(await button(/Export .*policy/).count(), 0)
+  await button("Edit routing").click()
+  replay.regression = [
+    { ...replay.validation[0], id: "r1", input: "Prior pass", fast: replay.validation[0].expected, required: false },
+    { ...replay.validation[1], id: "r2", input: "Another prior pass" },
+  ]
+  await routingData.fill(JSON.stringify(replay))
+  await button("Run routing").click()
+  await heading("Change blocked").waitFor()
+  await heading("Validation skipped").waitFor()
+  await heading("Known regressions").waitFor()
+  await page.getByText("Known regressions case IDs", { exact: true }).click()
+  await page.getByText(/Regressed · r1/).waitFor()
+  assert.equal(await button(/Export .*policy/).count(), 0)
+  await button("Edit routing").click()
+  delete replay.regression
+  delete replay.validation
+  await routingData.fill(JSON.stringify(replay))
+  await button("Run routing").click()
+  await heading("Needs validation").waitFor()
+  assert.equal(await button(/Export .*policy/).count(), 0)
+  await button("Edit routing").click()
+  await cap.fill("0")
+  await button("Run routing").click()
+  await heading("Keep the baseline").waitFor()
+  await page.getByRole("list", { name: "Development trade-offs" }).getByText("Over budget").waitFor()
+  assert.equal(await button(/Export .*policy/).count(), 0)
+  await page.setViewportSize({ width: 390, height: 810 })
+
   // Fit models on fresh training rows and require a generated candidate for the example.
   await view("Train models")
   const generation = page.getByRole("switch", { name: "Generate candidates" })

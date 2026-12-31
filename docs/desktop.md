@@ -232,6 +232,12 @@ The replay example uses simulated support tickets and three fictional projects. 
 
 Export the replay report before leaving the page. It contains case IDs, metrics, decisions and the order actually tried. The project list does not store the full replay report. The optional history keeps a separate development summary.
 
+### Route requests
+
+Open **Experiments → New experiment → Goal-based experiment → Route requests**. Yoomi learns when a fast answer needs a second opinion. Start with the example or load [paired predictions](api.md#selective-reranking) from your own agent. Record signals that are cheap to compute before the second model runs, such as a score margin or agreement between two fast predictors. Desktop replay runs locally with no model calls.
+
+Choose the maximum percentage of requests to rerank on each split. **Run routing** compares using only the fast model, reranking everything and following the learned rule. The search protects every correct fast answer. Mark other cases you must preserve as required. Known regression cases can rule out a candidate before the single independent check. Compare the number correct, extra cost and calls saved. Only a policy that passes fresh validation can be exported for use with [your predictors](../examples/improvement/#learn-when-to-rerank). Check the call rate on live traffic separately.
+
 ### Train models
 
 Choose **Experiments → New experiment → Goal-based experiment → Train models**. Start with **Text classifier**. No account, GPU or download is needed. The example trains a baseline on four labeled tickets. The first candidate still misses a development case. **Generate candidates** lets Yoomi use those results to suggest a model that matches three-character fragments. Choose **Start training** and inspect the configuration and reason for each trial.
