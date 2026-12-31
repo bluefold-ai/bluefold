@@ -6,7 +6,7 @@ from collections import Counter
 from bluefold.auto_improve import key
 from bluefold.engine import Problem
 
-from . import contrast_pairs, pair_experts
+from . import contrast_pairs, pair_experts, scope_experts
 
 # (inverse relative gap, inverse override threshold)
 MODES = {"intent": (4, 4), "intent_strict": (4, 2), "intent_wide": (2, 4)}
@@ -20,6 +20,10 @@ ALL_METHODS = {
     **METHODS,
     **{m: (None, t) for k, t in ROUTES.items() for m in (k, CONTROLS[k])},
 }
+
+
+SCOPE = {"scope": "route", "scope_strict": "route_strict"}
+ALL_METHODS.update({name: ALL_METHODS[base] for name, base in SCOPE.items()})
 
 
 def _gap(item):
@@ -198,16 +202,20 @@ def _features(clause):
         return set()
     # A token can express an action in one request and its object in another.
     head = words[0]
-    return {
-        head,
-        "v:" + head,
-        *words[1:],
-        *("o:" + w for w in words[1:]),
-        *(head + " " + w for w in words[1:4]),
-    }
+    features = set(words)
+    features.add("v:" + head)
+    for i, word in enumerate(words[1:]):
+        features.add("o:" + word)
+        if i < 3:
+            features.add(head + " " + word)
+    return features
 
 
 def train(pairs, labels, plan, method):
+    if method in SCOPE:
+        model = train(pairs, labels, plan, SCOPE[method])
+        model.update(scope_experts.train(plan, pairs))
+        return model
     pair_experts._check(plan, labels)
     matched = list(_validated(plan, pairs)) if method in CONTROLS else []
     selector = _selector(matched)
@@ -245,12 +253,20 @@ def train(pairs, labels, plan, method):
     return dict(experts=experts, selector=selector, extra=len(matched) * 2)
 
 
-def _vote(text, selector, table, direction, threshold, audit=None):
-    clause = _focus(text.casefold(), selector)
+def _vote(text, selector, table, direction, threshold, audit=None, *, separate=None):
+    request = text.casefold()
+    if separate is not None:
+        request, protected = separate(request)
+        if audit is not None:
+            audit.update(protected=list(protected))
+    clause = _focus(request, selector) if request else ""
     net = mass = hits = 0
     if clause:
         for cue in _features(clause):
-            weight = table.get(cue, 0) * direction
+            weight = table.get(cue, 0)
+            if not weight:
+                continue
+            weight *= direction
             net += weight
             mass += abs(weight)
             if weight > 0 and ":" not in cue and " " not in cue:
@@ -276,6 +292,7 @@ def compile_intents(model, primary, method, on_review, *, audit=None):
     pair_experts._check(experts, labels)
     factor, threshold = ALL_METHODS[method]
     selector = model.get("selector")
+    separate = scope_experts.compile_roles(model) if method in SCOPE else None
     lookup = {}
     for table in [selector, *(item.get("weights") for item in experts)]:
         if (
@@ -308,7 +325,9 @@ def compile_intents(model, primary, method, on_review, *, audit=None):
         if 100 * (best - runner) > limit * (best - offset):
             return labels[i]
         record = {} if audit is not None else None
-        take = _vote(prompt, selector, table, direction, threshold, record)
+        take = _vote(
+            prompt, selector, table, direction, threshold, record, separate=separate
+        )
         answer = labels[j] if take else labels[i]
         if audit is not None:
             audit(dict(record, first=labels[i], second=labels[j], answer=answer))

@@ -184,6 +184,39 @@ def discover_routes(
     )
 
 
+def discover_scopes(
+    rows,
+    group,
+    primary_ops,
+    *,
+    seed=(),
+    actions=None,
+    exclude=(),
+    project=None,
+    supplements=(),
+):
+    """Teach specialists which part of a request must remain untouched."""
+    from . import scope_experts
+
+    plan = discover_routes(
+        rows,
+        group,
+        primary_ops,
+        seed=seed,
+        actions=actions,
+        exclude=exclude,
+        project=project,
+        supplements=supplements,
+    )
+    reserved = [
+        *seed,
+        *supplements,
+        *exclude,
+        *((r["prompt"], r["expected"]) for r in rows),
+    ]
+    return scope_experts.contrasts(plan, reserved)
+
+
 def fit(pairs, ops, *, expert_plan=None):
     """Adapt the paper ideas to a multiclass linear update, not a paper reproduction."""
     _check(ops)
@@ -454,23 +487,27 @@ def _packed(model, scores_only):
         lookup = {
             w: vector(w) for w in packed if not w.startswith(":") and " " not in w
         }
+        tokenize = re.compile("[a-z0-9]+").findall
+        # Index only training bigrams. Unseen prompt text never enters a cache.
+        bigrams = (
+            {tuple(t.split(" ", 1)): v for t, v in packed.items() if " " in t}
+            if "word_ngrams" in ops
+            else {}
+        )
 
     def predict(prompt):
         if "ridge" in ops:
             text = prompt.lower()
             if len(text) > 16000:
                 raise Problem("Use a prompt up to 16,000 characters.")
-            words = re.findall("[a-z0-9]+", text)
-            combined = sum(
-                (lookup[w] if w in lookup else vector(w) for w in set(words)), bias
-            )
-            if "word_ngrams" in ops:
-                combined += sum(
-                    packed.get(t, 0)
-                    for t in {
-                        a + " " + b for a, b in zip(words, words[1:], strict=False)
-                    }
-                )
+            words = tokenize(text)
+            combined = bias
+            for word in set(words):
+                value = lookup.get(word)
+                combined += vector(word) if value is None else value
+            if bigrams:
+                for pair in set(zip(words, words[1:], strict=False)):
+                    combined += bigrams.get(pair, 0)
         else:
             combined = sum((packed.get(k, 0) for k in _keys(prompt, ops)), bias)
         scores = codec.unpack(combined.to_bytes(codec.size, "little"))

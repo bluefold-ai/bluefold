@@ -117,6 +117,7 @@ def select(
     challenger=False,
     expert_plans=None,
     require_examples=False,
+    require_scope=False,
 ):
     plan = summary["expanded"]
     names = plan["recommended"]
@@ -181,6 +182,7 @@ def select(
             and (name not in events or bool(events[name]))
             and ("experts" not in model or bool(model["experts"]))
             and (not require_examples or model["extra"] > 0)
+            and (not require_scope or model.get("scopeExtra", 0) > 0)
             and (name != incumbent if challenger else scores[name] >= scores[incumbent])
         )
         history.append(

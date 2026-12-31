@@ -17,6 +17,7 @@ from yoomi import classifier_memory as memory
 from yoomi.auto_improve import _measure
 from yoomi.generalization import fold_assignment
 from yoomi.intent_experts import CONTROLS as INTENT_CONTROLS
+from yoomi.intent_experts import SCOPE
 from yoomi.pair_experts import GAP_CONTROLS
 from yoomi.research_program import (
     _packed,
@@ -72,7 +73,17 @@ def older(rows):
         r
         for r in rows
         if not r["id"].startswith(
-            ("PAIR-", "ARCH-", "EXPERT-", "GAP-", "HARD-", "INTENT-", "FOCUS-")
+            (
+                "PAIR-",
+                "ARCH-",
+                "EXPERT-",
+                "GAP-",
+                "HARD-",
+                "INTENT-",
+                "FOCUS-",
+                "ROUTE-",
+                "SWITCH-",
+            )
         )
     ]
 
@@ -132,6 +143,7 @@ class Study:
     discover: Callable = discover_gaps
     additional: Callable | None = None
     cache_probes: bool = False
+    scope: bool = False
 
 
 DEFAULT = Study(
@@ -151,8 +163,19 @@ def new_examples(plan):
     return [
         (ex["prompt"], ex["label"])
         for entry in plan
-        for ex in entry.get("examples", ())
+        for kind in ("examples", "scopeExamples")
+        for ex in entry.get(kind, ())
     ]
+
+
+def clauses(item):
+    for kind, fields in (
+        ("examples", ("background", "request")),
+        ("scopeExamples", ("target", "protected")),
+    ):
+        for ex in item.get(kind, ()):
+            for field in fields:
+                yield ex[field], ex["label"]
 
 
 def discover_plan(seed, rows, ops, extra, batch, study):
@@ -189,12 +212,7 @@ def plan_experts(seed, rows, ops, batches, splits, *, extra=(), study=DEFAULT):
             raise ValueError("Generated expert training text overlaps development.")
         if study.additional:
             held = prompts.difference(key(q) for q, _ in data)
-            if any(
-                key(e[part]) in held
-                for item in plan
-                for e in item["examples"]
-                for part in ("background", "request")
-            ):
+            if any(key(text) in held for item in plan for text, _ in clauses(item)):
                 raise ValueError("An intent clause overlaps a held-out input.")
         plans[data] = plan
         split["experts"] = plan
@@ -223,6 +241,7 @@ def select(folder, seed, rows, ops, extra, pairs, *, study=DEFAULT):
         challenger=True,
         expert_plans=plans,
         require_examples=study.gaps,
+        require_scope=study.scope,
     )
     selection["refitSha256"] = model_sha(p7.refit(seed, rows, (ops, pairs)))
     if study.gaps and selection["chosen"]:
@@ -258,12 +277,26 @@ def unaugmented(study, selection, seed, rows, ops, pairs):
     """Change only the new expert examples, retaining all routing decisions."""
     programs = study.menu(ops)
     target = programs[selection["chosen"]]
-    recipe = (*target[:-1], (GAP_CONTROLS | INTENT_CONTROLS)[target[-1]])
+    controls = SCOPE if study.scope else GAP_CONTROLS | INTENT_CONTROLS
+    recipe = (*target[:-1], controls[target[-1]])
     name = next(n for n, value in programs.items() if value == recipe)
     plan = selection["memory"]["splits"][-1]["experts"]
     training = [*seed, *pairs, *((r["prompt"], r["expected"]) for r in rows)]
     model = fit(training, recipe, expert_plan=plan)
-    if model_sha(model["primary"]) != selection["refitSha256"] or model["extra"]:
+    if study.scope:
+        trained = fit(training, target, expert_plan=plan)
+        if (
+            model_sha(trained) != selection["sha256"]
+            or not trained["scopeExtra"]
+            or any(
+                model[k] != trained[k]
+                for k in ("primary", "selector", "experts", "extra")
+            )
+        ):
+            raise ValueError("The action scope comparison changed the experts.")
+    if model_sha(model["primary"]) != selection["refitSha256"] or (
+        not study.scope and model["extra"]
+    ):
         raise ValueError("The unaugmented control changed.")
     return name, model
 
@@ -315,11 +348,10 @@ def exclusion_examples(batches, splits, study):
         all_pairs.extend(q for split in splits for q in new_examples(split["experts"]))
     if study.additional:
         all_pairs.extend(
-            (e[part], e["label"])
+            clause
             for split in splits
             for item in split["experts"]
-            for e in item["examples"]
-            for part in ("background", "request")
+            for clause in clauses(item)
         )
     return all_pairs
 
