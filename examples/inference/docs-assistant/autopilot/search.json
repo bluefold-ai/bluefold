@@ -1,0 +1,602 @@
+{
+  "aliases": {
+    "log": [
+      "face",
+      "history",
+      "hugging",
+      "loss",
+      "metrics",
+      "parse",
+      "recorded",
+      "state",
+      "trace",
+      "tracking",
+      "trainer"
+    ],
+    "tools": [
+      "backend",
+      "dependency",
+      "installed",
+      "removal",
+      "remove",
+      "rid",
+      "uninstall",
+      "uninstalling"
+    ],
+    "stop": [
+      "away",
+      "down",
+      "end",
+      "exit",
+      "immediately",
+      "interrupt",
+      "memory",
+      "now",
+      "process",
+      "quit",
+      "shut",
+      "straight",
+      "terminate",
+      "wrong"
+    ],
+    "run": [
+      "actual",
+      "begin",
+      "commence",
+      "execute",
+      "initiate",
+      "kick",
+      "off",
+      "prepared",
+      "trains",
+      "updates"
+    ],
+    "carry-on": [
+      "automated",
+      "continue",
+      "dropped",
+      "improvement",
+      "interrupted",
+      "interruption",
+      "pick",
+      "recover",
+      "restart",
+      "resumption",
+      "search",
+      "session"
+    ],
+    "ask": [
+      "chat",
+      "finished",
+      "hoc",
+      "hot",
+      "inference",
+      "interactive",
+      "keep",
+      "loaded",
+      "minutes",
+      "prompt",
+      "question",
+      "single"
+    ],
+    "tasks": [
+      "downloading",
+      "flight",
+      "installation",
+      "installing",
+      "ongoing",
+      "pending",
+      "queue",
+      "queued",
+      "status",
+      "still",
+      "tool",
+      "transfers",
+      "weight"
+    ],
+    "sample": [
+      "built",
+      "demo",
+      "demonstration",
+      "disk",
+      "example",
+      "files",
+      "generate",
+      "starter",
+      "three",
+      "tutorial",
+      "workshop",
+      "write",
+      "written"
+    ],
+    "pack": [
+      "air",
+      "bundle",
+      "connected",
+      "directory",
+      "gapped",
+      "internet",
+      "machine",
+      "portable",
+      "prepare",
+      "take",
+      "tools",
+      "transfer",
+      "transport",
+      "weights",
+      "workstation"
+    ],
+    "new": [
+      "create",
+      "initialize",
+      "method",
+      "preparation",
+      "scaffold",
+      "setup"
+    ],
+    "watch": [
+      "attach",
+      "display",
+      "observe",
+      "reattach",
+      "reconnect"
+    ]
+  },
+  "accepted": [
+    "auto-1-2",
+    "auto-1-5",
+    "auto-1-6",
+    "auto-1-7",
+    "auto-1-8",
+    "auto-1-9",
+    "auto-1-10",
+    "auto-1-11",
+    "auto-1-12",
+    "auto-2-1"
+  ],
+  "remaining": [],
+  "stop": "goal",
+  "rounds": [
+    {
+      "round": 1,
+      "request_digest": "007f94782ab3fc4983b0ee6f709a1a47e9a4c8f7d6ef98fed44cedcb5c620eea",
+      "proposal": {
+        "answer": {
+          "hypothesis": "Adding distinctive action verbs and context words for the eleven missed commands will raise their winning margins above 0.5, recover missed cases and reduce fallback calls while preserving existing passes.",
+          "edits": [
+            {
+              "command": "log",
+              "aliases": [
+                "trainer",
+                "state",
+                "loss",
+                "history",
+                "hugging",
+                "face",
+                "tracking",
+                "recorded",
+                "parse",
+                "metrics",
+                "trace"
+              ]
+            },
+            {
+              "command": "new",
+              "aliases": [
+                "create",
+                "directory",
+                "method",
+                "initialize",
+                "setup",
+                "scaffold",
+                "configure",
+                "folder",
+                "picked",
+                "preparation"
+              ]
+            },
+            {
+              "command": "watch",
+              "aliases": [
+                "reconnect",
+                "reattach",
+                "attach",
+                "display",
+                "ongoing",
+                "progress",
+                "observe",
+                "monitoring",
+                "return",
+                "stream"
+              ]
+            },
+            {
+              "command": "tools",
+              "aliases": [
+                "backend",
+                "removal",
+                "uninstall",
+                "uninstalling",
+                "installed",
+                "rid",
+                "dependency",
+                "remove"
+              ]
+            },
+            {
+              "command": "stop",
+              "aliases": [
+                "end",
+                "shut",
+                "down",
+                "immediately",
+                "away",
+                "straight",
+                "process",
+                "memory",
+                "wrong",
+                "interrupt",
+                "exit",
+                "quit",
+                "terminate",
+                "now"
+              ]
+            },
+            {
+              "command": "run",
+              "aliases": [
+                "kick",
+                "off",
+                "actual",
+                "updates",
+                "trains",
+                "begin",
+                "initiate",
+                "execute",
+                "commence",
+                "prepared"
+              ]
+            },
+            {
+              "command": "carry-on",
+              "aliases": [
+                "interrupted",
+                "interruption",
+                "improvement",
+                "session",
+                "search",
+                "pick",
+                "continue",
+                "restart",
+                "recover",
+                "automated",
+                "dropped",
+                "resumption"
+              ]
+            },
+            {
+              "command": "ask",
+              "aliases": [
+                "single",
+                "hoc",
+                "hot",
+                "loaded",
+                "keep",
+                "minutes",
+                "interactive",
+                "prompt",
+                "inference",
+                "chat",
+                "finished",
+                "question"
+              ]
+            },
+            {
+              "command": "tasks",
+              "aliases": [
+                "flight",
+                "still",
+                "pending",
+                "ongoing",
+                "status",
+                "queue",
+                "queued",
+                "transfers",
+                "installing",
+                "downloading",
+                "weight",
+                "tool",
+                "installation"
+              ]
+            },
+            {
+              "command": "sample",
+              "aliases": [
+                "built",
+                "example",
+                "files",
+                "three",
+                "written",
+                "workshop",
+                "tutorial",
+                "demo",
+                "starter",
+                "generate",
+                "write",
+                "disk",
+                "demonstration"
+              ]
+            },
+            {
+              "command": "pack",
+              "aliases": [
+                "connected",
+                "machine",
+                "prepare",
+                "directory",
+                "air",
+                "gapped",
+                "workstation",
+                "take",
+                "portable",
+                "transport",
+                "internet",
+                "weights",
+                "tools",
+                "transfer",
+                "bundle"
+              ]
+            }
+          ]
+        },
+        "inputTokens": 12437,
+        "outputTokens": 473,
+        "seconds": 18.0,
+        "fenced": true,
+        "model": "gpt-6.3-astra"
+      },
+      "trials": [
+        {
+          "version": "auto-1-1",
+          "edits": [
+            "log",
+            "new",
+            "watch",
+            "tools",
+            "stop",
+            "run",
+            "carry-on",
+            "ask",
+            "tasks",
+            "sample",
+            "pack"
+          ],
+          "fixed": [
+            "TEST-01",
+            "TEST-05",
+            "TEST-09",
+            "TEST-12",
+            "TEST-14",
+            "TEST-16",
+            "TEST-18",
+            "TEST-20",
+            "TEST-23",
+            "TEST-29",
+            "TEST-34",
+            "TEST-35"
+          ],
+          "regressed": [
+            "TEST-28"
+          ],
+          "correct": 95,
+          "calls": 4,
+          "accepted": false
+        },
+        {
+          "version": "auto-1-2",
+          "edits": [
+            "log"
+          ],
+          "fixed": [
+            "TEST-01"
+          ],
+          "regressed": [],
+          "correct": 85,
+          "calls": 7,
+          "accepted": true
+        },
+        {
+          "version": "auto-1-3",
+          "edits": [
+            "new"
+          ],
+          "fixed": [
+            "TEST-05"
+          ],
+          "regressed": [
+            "TEST-28"
+          ],
+          "correct": 85,
+          "calls": 7,
+          "accepted": false
+        },
+        {
+          "version": "auto-1-4",
+          "edits": [
+            "watch"
+          ],
+          "fixed": [
+            "TEST-09"
+          ],
+          "regressed": [
+            "NEW-12"
+          ],
+          "correct": 85,
+          "calls": 6,
+          "accepted": false
+        },
+        {
+          "version": "auto-1-5",
+          "edits": [
+            "tools"
+          ],
+          "fixed": [
+            "TEST-12"
+          ],
+          "regressed": [],
+          "correct": 86,
+          "calls": 7,
+          "accepted": true
+        },
+        {
+          "version": "auto-1-6",
+          "edits": [
+            "stop"
+          ],
+          "fixed": [
+            "TEST-14",
+            "TEST-34"
+          ],
+          "regressed": [],
+          "correct": 88,
+          "calls": 5,
+          "accepted": true
+        },
+        {
+          "version": "auto-1-7",
+          "edits": [
+            "run"
+          ],
+          "fixed": [
+            "TEST-16"
+          ],
+          "regressed": [],
+          "correct": 89,
+          "calls": 4,
+          "accepted": true
+        },
+        {
+          "version": "auto-1-8",
+          "edits": [
+            "carry-on"
+          ],
+          "fixed": [
+            "TEST-18"
+          ],
+          "regressed": [],
+          "correct": 90,
+          "calls": 4,
+          "accepted": true
+        },
+        {
+          "version": "auto-1-9",
+          "edits": [
+            "ask"
+          ],
+          "fixed": [
+            "TEST-20"
+          ],
+          "regressed": [],
+          "correct": 91,
+          "calls": 4,
+          "accepted": true
+        },
+        {
+          "version": "auto-1-10",
+          "edits": [
+            "tasks"
+          ],
+          "fixed": [
+            "TEST-23"
+          ],
+          "regressed": [],
+          "correct": 92,
+          "calls": 4,
+          "accepted": true
+        },
+        {
+          "version": "auto-1-11",
+          "edits": [
+            "sample"
+          ],
+          "fixed": [
+            "TEST-29"
+          ],
+          "regressed": [],
+          "correct": 93,
+          "calls": 4,
+          "accepted": true
+        },
+        {
+          "version": "auto-1-12",
+          "edits": [
+            "pack"
+          ],
+          "fixed": [
+            "TEST-35"
+          ],
+          "regressed": [],
+          "correct": 94,
+          "calls": 5,
+          "accepted": true
+        }
+      ],
+      "correct": 94
+    },
+    {
+      "round": 2,
+      "request_digest": "ba7a1d2638c7f1b4beeede461a0b512faefb8d85ee91af668679eac5b8e10d25",
+      "proposal": {
+        "answer": {
+          "hypothesis": "Adding job creation and training method vocabulary to new, plus reconnection and display vocabulary to watch, should recover both missed cases while avoiding the folder overlap that may have caused the previous models regression.",
+          "edits": [
+            {
+              "command": "new",
+              "aliases": [
+                "create",
+                "initialize",
+                "method",
+                "preparation",
+                "scaffold",
+                "setup"
+              ]
+            },
+            {
+              "command": "watch",
+              "aliases": [
+                "attach",
+                "display",
+                "observe",
+                "reattach",
+                "reconnect"
+              ]
+            }
+          ]
+        },
+        "inputTokens": 12873,
+        "outputTokens": 146,
+        "seconds": 7.3,
+        "fenced": true,
+        "model": "gpt-6.3-astra"
+      },
+      "trials": [
+        {
+          "version": "auto-2-1",
+          "edits": [
+            "new",
+            "watch"
+          ],
+          "fixed": [
+            "TEST-05",
+            "TEST-09"
+          ],
+          "regressed": [],
+          "correct": 96,
+          "calls": 5,
+          "accepted": true
+        }
+      ],
+      "correct": 96
+    }
+  ]
+}

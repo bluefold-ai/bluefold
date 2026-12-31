@@ -4,15 +4,15 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#fdfdfb">
-  <title>Yoomi Labs | Inference and post-training experiments</title>
-  <meta name="description" content="Replay a Qwen voting experiment and audit a fine-tuning dataset. Inspect individual answers, count tokens, and check for repeated templates in your browser.">
+  <title>Yoomi Labs | Agent evaluation, inference and post-training</title>
+  <meta name="description" content="Inspect 144 CLI assistant answers, replay a Qwen voting experiment and audit a fine-tuning dataset for repeated templates in your browser.">
   <link rel="canonical" href="https://yoomi-labs.github.io/yoomi/labs/">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="Yoomi Labs · Inference and post-training experiments">
-  <meta property="og:description" content="Could three samples replace five? Can a test set with zero duplicates still reuse every template? Try both experiments in your browser.">
+  <meta property="og:title" content="Yoomi Labs · Agent evaluation, inference and post-training">
+  <meta property="og:description" content="Find the two regressions a higher score hid, compare three votes with five or look for reused templates in a fine-tuning dataset.">
   <meta property="og:url" content="https://yoomi-labs.github.io/yoomi/labs/">
   <meta property="og:image" content="https://yoomi-labs.github.io/yoomi/labs/share.png">
-  <meta property="og:image:alt" content="Yoomi Labs. Inference and post-training experiments you can run in your browser.">
+  <meta property="og:image:alt" content="Yoomi Labs. Agent evaluation, inference and post-training you can run in your browser.">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="../icon.svg" type="image/svg+xml">
   <link rel="preload" href="../assets/plex-sans.woff2" as="font" type="font/woff2" crossorigin>
@@ -25,6 +25,7 @@
       "name": "Yoomi Labs",
       "url": "https://yoomi-labs.github.io/yoomi/labs/",
       "hasPart": [
+        {"@type": "WebPage", "name": "CLI assistant regression study", "url": "https://yoomi-labs.github.io/yoomi/cli-assistant/"},
         {"@type": "WebPage", "name": "Qwen voting experiment", "url": "https://yoomi-labs.github.io/yoomi/paper/"},
         {"@type": "WebPage", "name": "Fine-tuning template audit", "url": "https://yoomi-labs.github.io/yoomi/labs/template-overlap/"}
       ]
@@ -47,8 +48,30 @@
   <main id="main" class="wrap">
     <div class="lab-lead">
       <h1>Yoomi Labs</h1>
-      <p>Explore inference and post-training experiments in your browser. Inspect the original data, change one setting, and see how the result changes.</p>
+      <p>Explore agent evaluation, inference and post-training experiments in your browser. Check the recorded answers behind each score.</p>
     </div>
+    <article id="assistant">
+      <div>
+        <div class="lab-label">Agent evaluation</div>
+        <h2>96 out of 96. <em>Ready to ship?</em></h2>
+        <p>Yoomi tested a change to the way our CLI assistant finds commands. It fixed every known mistake. On a separate set, the score rose again, but two correct answers broke.</p>
+        <div class="lab-links">
+          <a class="outline" href="../cli-assistant/">Inspect the answers <span aria-hidden="true">→</span></a>
+          <a href="https://github.com/yoomi-labs/yoomi/blob/main/docs/cli-assistant-study.md">Check the results locally ↗</a>
+        </div>
+      </div>
+      <div class="lab-evidence">
+        <table>
+          <caption>Command search · Qwen2.5 0.5B</caption>
+          <thead><tr><th scope="col">Questions</th><th scope="col">Before</th><th scope="col">After</th><th scope="col">New errors</th></tr></thead>
+          <tbody>
+            <tr><th scope="row"><a href="../cli-assistant/?case=TEST-09">Known</a></th><td>84/96</td><td>96/96</td><td>0</td></tr>
+            <tr><th scope="row"><a href="../cli-assistant/?case=BLIND-10">Fresh</a></th><td>26/48</td><td>31/48</td><td>2</td></tr>
+          </tbody>
+        </table>
+        <p>The new search sent both an export request and an installation request to the log reader.</p>
+      </div>
+    </article>
     <article id="voting">
       <div>
         <div class="lab-label">Inference optimization</div>
