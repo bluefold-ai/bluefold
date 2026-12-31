@@ -4,6 +4,7 @@ import { call, useAction, useCall } from "@/api"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { PageHeader, SectionHeader } from "@/components/ui/page-header"
+import { Switch } from "@/components/ui/switch"
 import { Textarea } from "@/components/ui/textarea"
 import { count, number } from "@/lib/words"
 import { download } from "@/parts/goal-results"
@@ -14,6 +15,7 @@ type Point = { calls: number; correct: number; cost: number }
 type Stage = Point & {
   total: number; fastCorrect: number; rerankCorrect: number; fullCost: number
   fixed: string[]; regressed: string[]; requiredFailed: string[]
+  gain?: { expectedFixes: number; expectedLosses: number; net: number; observedNet: number; skippedFixes: number; avoidedLosses: number }
 }
 const titles = { review: "Ready for review", blocked: "Change blocked", needs_validation: "Needs validation", keep_baseline: "Keep the baseline" }
 type Report = {
@@ -21,10 +23,11 @@ type Report = {
   policy: object | null; development: Stage; validation: Stage | null; regression?: Stage | null
   vetoed?: { rules: string[]; reasons: string[]; regression: Stage }
   frontier: Point[]; patterns: number; rules: string[]
+  gain?: { lossWeight: number; costWeight: number; threshold: number | null }
 }
 
 function Comparison({ title, stage }: { title: string; stage: Stage }) {
-  const { total, calls, fastCorrect, rerankCorrect, correct, cost, fullCost, fixed, regressed, requiredFailed } = stage
+  const { total, calls, fastCorrect, rerankCorrect, correct, cost, fullCost, fixed, regressed, requiredFailed, gain } = stage
   const groups = [["Fixed", fixed], ["Regressed", regressed], ["Required failures", requiredFailed]] as const
   return <section className="min-w-0 space-y-2">
     <SectionHeader title={title} />
@@ -41,6 +44,10 @@ function Comparison({ title, stage }: { title: string; stage: Stage }) {
     </table>
     <p className="text-xs">{fixed.length} fixed · <span className={regressed.length ? "text-warning" : undefined}>{regressed.length} regressed</span> ·
       {" "}<span className={requiredFailed.length ? "text-warning" : undefined}>{count(requiredFailed.length, "required failure")}</span></p>
+    {gain && <div className="space-y-1 text-xs tabular-nums">
+      <p><strong className="font-medium">Estimated for {count(calls, "call")}</strong> · {number(gain.expectedFixes)} fixes · {number(gain.expectedLosses)} losses · {number(gain.net)} net points</p>
+      <p className="text-muted-foreground">Recorded net gain {number(gain.observedNet)} points. Skipping reranks in replay avoided {count(gain.avoidedLosses, "loss", "losses")} and missed {count(gain.skippedFixes, "fix", "fixes")}.</p>
+    </div>}
     {groups.some(([, ids]) => ids.length) && <details className="text-xs">
       <summary className="cursor-pointer rounded-sm focus-ring">{title} case IDs</summary>
       <div className="mt-1 max-h-40 space-y-1 overflow-auto">
@@ -51,7 +58,7 @@ function Comparison({ title, stage }: { title: string; stage: Stage }) {
 }
 
 function Results({ report, edit }: { report: Report; edit: () => void }) {
-  const { decision, example, reasons, validation, development, regression, rules, frontier } = report
+  const { decision, example, reasons, validation, development, regression, rules, frontier, gain } = report
   const policy = decision === "review" ? report.policy : null
   const prefix = example ? "yoomi-example-routing-" : "yoomi-routing-"
   return <>
@@ -64,6 +71,11 @@ function Results({ report, edit }: { report: Report; edit: () => void }) {
         <Button onClick={() => download(prefix + "report.json", JSON.stringify({ ...report, policy }, null, 2))}><Download />Export report</Button>
       </>} />
     {reasons.length > 0 && <p className="text-warning">{reasons.join(" · ")}</p>}
+    {gain && gain.threshold != null && <section className="space-y-1">
+      <SectionHeader title="Expected gain per request" />
+      <p className="tabular-nums">Estimated fixes − {number(gain.lossWeight)} × estimated losses − {number(gain.costWeight)} × extra cost</p>
+      <p className="text-xs text-muted-foreground">Rerank only when the score is positive and exceeds {number(gain.threshold)}. Each split shows the estimated totals for calls alongside the recorded outcomes.</p>
+    </section>}
     <div className="grid min-w-0 gap-5 border-y py-4 @2xl:grid-cols-2 @4xl:gap-10">
       <Comparison title="Development" stage={development} />
       {validation ? <Comparison title="Validation" stage={validation} /> :
@@ -114,6 +126,9 @@ function splitSizes(data: string) {
 function Editor({ example }: { example: Setup }) {
   const [data, setData] = useState(example.data)
   const [limit, setLimit] = useState(String(example.maxCallPct))
+  const [gain, setGain] = useState(false)
+  const [lossWeight, setLossWeight] = useState("2")
+  const [costWeight, setCostWeight] = useState("0")
   const [report, setReport] = useState<Report>()
   const upload = useRef<HTMLInputElement>(null)
   const action = useAction()
@@ -133,7 +148,8 @@ function Editor({ example }: { example: Setup }) {
     <form onSubmit={event => {
       event.preventDefault()
       if (!action.going) void action.run(async () => {
-        setReport(await call<Report>("run_routing", { data, maxCallPct }))
+        const options = gain ? { strategy: "gain", lossWeight: Number(lossWeight), costWeight: Number(costWeight) } : {}
+        setReport(await call<Report>("run_routing", { data, maxCallPct, ...options }))
         window.scrollTo(0, 0)
       })
     }}>
@@ -145,6 +161,7 @@ function Editor({ example }: { example: Setup }) {
             <Button type="button" variant="secondary" onClick={() => upload.current?.click()}><Upload />Open JSON</Button>
             <Button type="button" variant="ghost" onClick={() => {
               action.clear(); setData(example.data); setLimit(String(example.maxCallPct))
+              setGain(false); setLossWeight("2"); setCostWeight("0")
             }}>Load example</Button>
           </>} />
           <Textarea aria-label="Routing JSON" required spellCheck={false} value={data} onChange={event => { action.clear(); setData(event.target.value) }}
@@ -165,8 +182,26 @@ function Editor({ example }: { example: Setup }) {
                 {sizes.validation > 0 ? " · " + allowance(sizes.validation) + " validation" : " · No validation cases"}</p>}
             <p className="text-xs text-muted-foreground">The limit applies separately to each replay split. Future traffic can exceed it.</p>
           </div>
+          <div className="grid min-w-0 gap-2 border-t pt-3">
+            <label className="flex items-center justify-between gap-2 font-medium">
+              Estimate reranking gain
+              <Switch checked={gain} onCheckedChange={checked => { action.clear(); setGain(checked) }} />
+            </label>
+            <p className="text-xs text-muted-foreground">For each request, weigh the chance of a fix against the risk of losing a correct answer and the extra cost.</p>
+            {gain && <>
+              <div className="grid min-w-0 gap-3 @sm:grid-cols-2">
+                <label className="grid min-w-0 gap-1.5">Loss weight
+                  <Input type="number" min={1} max={100} step="any" required value={lossWeight} onChange={event => { action.clear(); setLossWeight(event.target.value) }} />
+                </label>
+                <label className="grid min-w-0 gap-1.5">Cost weight
+                  <Input type="number" min={0} max={100} step="any" required value={costWeight} onChange={event => { action.clear(); setCostWeight(event.target.value) }} />
+                </label>
+              </div>
+              <p className="text-xs text-muted-foreground">Use optional <code>evidence</code> records to estimate rates separately from development. One fix earns one point. Set the points to subtract for each lost answer (1–100) and each unit of extra cost (0–100). Only positive scores above the learned threshold qualify.</p>
+            </>}
+          </div>
           <div className="space-y-2 border-t pt-3">
-            <p>Yoomi learns rules on development cases only. Routing must improve accuracy there and on separate validation cases.</p>
+            <p>Development cases set the thresholds. Routing must improve accuracy there and on separate validation cases.</p>
             {!!sizes?.regression && <p>Yoomi rules out policies that fail known cases before checking one policy on validation.</p>}
             <p>Every correct fast answer must stay correct. Mark a case <code>"required": true</code> if it must pass even when the fast answer is wrong.</p>
           </div>

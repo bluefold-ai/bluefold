@@ -5,6 +5,7 @@ import json
 import pytest
 
 from bluefold import api, server
+from yoomi import routing
 
 
 def _sample():
@@ -103,3 +104,87 @@ def test_duplicate_keys_nonfinite_inputs_and_utf8_byte_limit():
     assert api.run_routing(at_limit)["decision"] == "review"
     with pytest.raises(api.Problem, match="4 MiB"):
         api.run_routing(at_limit + " ")
+
+
+def test_gain_replay_matches_live_estimates_with_the_exported_policy():
+    request = api.route_example()
+    report = api.run_routing(**request, strategy="gain")
+    assert report["decision"] == "review"
+    assert report["gain"]["lossWeight"] == 2
+    assert report["gain"]["costWeight"] == 0
+    threshold = report["gain"]["threshold"]
+    assert threshold >= 0
+    stage = report["validation"]
+    assert stage["calls"] == 2 and stage["correct"] == 4
+    assert stage["gain"]["avoidedLosses"] == 1
+    assert stage["gain"]["skippedFixes"] == 0
+    calls = []
+    for row in json.loads(request["data"])["validation"]:
+        quick = routing.Fast(row["fast"], row["signals"], cost=row["cost"])
+        score = routing.estimate(report["policy"], quick)
+        assert score["net"] == pytest.approx(score["fix"] - 2 * score["loss"])
+        assert score["call"] == (score["net"] > threshold)
+        if score["call"]:
+            calls.append(score)
+    assert len(calls) == stage["calls"]
+    for key, field in [("fix", "expectedFixes"), ("loss", "expectedLosses"), ("net", "net")]:
+        assert stage["gain"][field] == pytest.approx(sum(c[key] for c in calls))
+
+
+def test_gain_weights_reach_policy_and_can_make_all_calls_too_costly():
+    request = api.route_example()
+    report = api.run_routing(**request, strategy="gain", lossWeight=1, costWeight=0.5)
+    assert report["decision"] == "review"
+    assert report["gain"]["lossWeight"] == 1
+    assert report["gain"]["costWeight"] == 0.5
+    cheap = routing.estimate(report["policy"], routing.Fast("orders", {"margin": 0.2}, cost=0.02))
+    assert cheap["net"] == pytest.approx(cheap["fix"] - cheap["loss"] - 0.01)
+    assert cheap["call"]
+    costly = routing.estimate(report["policy"], routing.Fast("orders", {"margin": 0.2}, cost=3))
+    assert not costly["call"]
+    denied = api.run_routing(**request, strategy="gain", costWeight=100)
+    assert denied["decision"] == "keep_baseline"
+    assert denied["policy"] is denied["validation"] is None
+
+
+def test_gain_protects_fast_answers_even_with_an_overall_improvement():
+    data = _sample()
+    data["validation"].append(dict(data["validation"][0], id="v5", input="Change my order",
+                                   expected="billing", required=False))
+    report = api.run_routing(json.dumps(data), strategy="gain", maxCallPct=60)
+    assert report["decision"] == "blocked" and report["policy"] is None
+    stage = report["validation"]
+    assert stage["correct"] > stage["fastCorrect"]
+    assert stage["regressed"] == ["v5"]
+
+
+@pytest.mark.parametrize("params", [
+    {"strategy": "other"}, {"strategy": None}, {"strategy": []},
+    {"lossWeight": 0.99}, {"lossWeight": 101}, {"lossWeight": True},
+    {"costWeight": -0.1}, {"costWeight": 100.01}, {"costWeight": "0"},
+])
+def test_invalid_gain_parameters(params):
+    with pytest.raises(api.Problem):
+        api.run_routing(**api.route_example(), **({"strategy": "gain"} | params))
+
+
+def test_gain_evidence_is_optional_and_separate_from_scored_cases():
+    data = _sample()
+    data["evidence"] = [
+        dict(row, id="e-" + row["id"], input="Alternative " + row["input"])
+        for row in data["development"]
+    ]
+    with pytest.raises(api.Problem, match="gain"):
+        api.run_routing(json.dumps(data))
+    report = api.run_routing(json.dumps(data), strategy="gain")
+    assert report["development"]["total"] == 8
+    assert report["validation"]["total"] == 4
+    data["evidence"] = [None] * (5001 - 8 - 4)
+    with pytest.raises(api.Problem, match="5,000"):
+        api.run_routing(json.dumps(data), strategy="gain")
+
+
+@pytest.mark.parametrize("evidence", [None, {}, [], "invalid"])
+def test_gain_evidence_must_be_an_array(evidence):
+    with pytest.raises(api.Problem):
+        api.run_routing(json.dumps(_sample() | {"evidence": evidence}), strategy="gain")

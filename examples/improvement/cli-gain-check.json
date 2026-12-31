@@ -1,0 +1,572 @@
+[
+  {
+    "id": "gain-check-001",
+    "input": "My final dataset is attached and locked. Grant this job permission to read it.",
+    "expected": "release"
+  },
+  {
+    "id": "gain-check-002",
+    "input": "Generate replies for the entire practice set using the latest fine-tune.",
+    "expected": "answer"
+  },
+  {
+    "id": "gain-check-003",
+    "input": "Use the finished job as a starting point for an automatic search for a better recipe.",
+    "expected": "improve"
+  },
+  {
+    "id": "gain-check-004",
+    "input": "Training will need another forty minutes beyond its planned deadline. Give it that extra time.",
+    "expected": "limit"
+  },
+  {
+    "id": "gain-check-005",
+    "input": "Produce a standalone model from the base and the trained LoRA for Ollama.",
+    "expected": "merge"
+  },
+  {
+    "id": "gain-check-006",
+    "input": "I have an MLflow training trace from an external trainer. How do I inspect its recorded steps?",
+    "expected": "log"
+  },
+  {
+    "id": "gain-check-007",
+    "input": "The GPU booking ends sooner than expected. Shorten the active job's time allowance.",
+    "expected": "limit"
+  },
+  {
+    "id": "gain-check-008",
+    "input": "The job started in a different shell. Show me its live progress here.",
+    "expected": "watch"
+  },
+  {
+    "id": "gain-check-009",
+    "input": "I forgot the identifier of an old fine-tune. Show me the full training history.",
+    "expected": "runs"
+  },
+  {
+    "id": "gain-check-010",
+    "input": "I have scores from two checkpoints already. How much better is the later one?",
+    "expected": "compare"
+  },
+  {
+    "id": "gain-check-011",
+    "input": "Show me the history of optimization plans, including what was sent to the planner.",
+    "expected": "improvements"
+  },
+  {
+    "id": "gain-check-012",
+    "input": "What knobs can I adjust when configuring a fine-tuning job?",
+    "expected": "settings"
+  },
+  {
+    "id": "gain-check-013",
+    "input": "Set up a job folder with my three files, selected base weights and adapter method. I'll start it tomorrow.",
+    "expected": "new"
+  },
+  {
+    "id": "gain-check-014",
+    "input": "Launch the local web interface for the project I'm in.",
+    "expected": "open"
+  },
+  {
+    "id": "gain-check-015",
+    "input": "List the model choices available through the Claude planner.",
+    "expected": "agents"
+  },
+  {
+    "id": "gain-check-016",
+    "input": "Which training backends are installed on this laptop?",
+    "expected": "tools"
+  },
+  {
+    "id": "gain-check-017",
+    "input": "Produce model responses for every question in the practice file so I can review them by hand.",
+    "expected": "answer"
+  },
+  {
+    "id": "gain-check-018",
+    "input": "Reserve part of my single JSONL dataset for practice and part for a blind exam, leaving the rest for training.",
+    "expected": "split"
+  },
+  {
+    "id": "gain-check-019",
+    "input": "How can I try an ad hoc customer email against the checkpoint I trained?",
+    "expected": "ask"
+  },
+  {
+    "id": "gain-check-020",
+    "input": "My automatic search for better training settings was interrupted by a reboot. Resume that search.",
+    "expected": "carry-on"
+  },
+  {
+    "id": "gain-check-021",
+    "input": "When the nightly script finishes, I'd like a message in the Yoomi inbox of every project on this machine.",
+    "expected": "notify"
+  },
+  {
+    "id": "gain-check-022",
+    "input": "Pick up the unfinished improvement plan instead of planning a different series of experiments.",
+    "expected": "carry-on"
+  },
+  {
+    "id": "gain-check-023",
+    "input": "Continue the partially completed sequence of optimization trials from where it paused.",
+    "expected": "carry-on"
+  },
+  {
+    "id": "gain-check-024",
+    "input": "Send one custom question to my local base model and print its reply.",
+    "expected": "ask"
+  },
+  {
+    "id": "gain-check-025",
+    "input": "We've unlocked the exam already. Save the model's raw predictions on that batch without scoring them.",
+    "expected": "answer"
+  },
+  {
+    "id": "gain-check-026",
+    "input": "Fail our CI build if the updated agent breaks a case the baseline passed.",
+    "expected": "regression"
+  },
+  {
+    "id": "gain-check-027",
+    "input": "I'd like to pass a single prompt from a text file to the finished model and see what it says.",
+    "expected": "ask"
+  },
+  {
+    "id": "gain-check-028",
+    "input": "I'm done experimenting with that fine-tuning package. How can I uninstall it through Yoomi?",
+    "expected": "tools"
+  },
+  {
+    "id": "gain-check-029",
+    "input": "Start fine-tuning the prepared job and stream the steps as they finish.",
+    "expected": "run"
+  },
+  {
+    "id": "gain-check-030",
+    "input": "Remove an obsolete cloud GPU inference endpoint from Yoomi's configuration.",
+    "expected": "servers"
+  },
+  {
+    "id": "gain-check-031",
+    "input": "Terminate this fine-tuning process before it finishes the epoch.",
+    "expected": "stop"
+  },
+  {
+    "id": "gain-check-032",
+    "input": "The loss has exploded. Shut down the ongoing training job now.",
+    "expected": "stop"
+  },
+  {
+    "id": "gain-check-033",
+    "input": "The USB stick already contains a Yoomi bundle. How do I install it without contacting the network?",
+    "expected": "unpack"
+  },
+  {
+    "id": "gain-check-034",
+    "input": "List my saved remote model endpoints without contacting them.",
+    "expected": "servers"
+  },
+  {
+    "id": "gain-check-035",
+    "input": "I have SSH access to a machine with an idle GPU. Add it as a training host.",
+    "expected": "computers"
+  },
+  {
+    "id": "gain-check-036",
+    "input": "I closed the graphical window on my Mac. Get me back into the app from this terminal.",
+    "expected": "open"
+  },
+  {
+    "id": "gain-check-037",
+    "input": "Create a training job from my existing datasets without starting the GPU yet.",
+    "expected": "new"
+  },
+  {
+    "id": "gain-check-038",
+    "input": "I haven't collected any data. Can I try the built-in demo training job?",
+    "expected": "sample"
+  },
+  {
+    "id": "gain-check-039",
+    "input": "Which pairs of result files have we already measured against each other in this project?",
+    "expected": "comparisons"
+  },
+  {
+    "id": "gain-check-040",
+    "input": "Post a reminder about today's maintenance to all my local project inboxes.",
+    "expected": "notify"
+  },
+  {
+    "id": "gain-check-041",
+    "input": "I have one ShareGPT export. Partition the examples into the three datasets Yoomi expects.",
+    "expected": "split"
+  },
+  {
+    "id": "gain-check-042",
+    "input": "What trial plans have the assistants proposed for this project in the past?",
+    "expected": "improvements"
+  },
+  {
+    "id": "gain-check-043",
+    "input": "Load the trainer and weights onto this offline PC from the installation media I just received.",
+    "expected": "unpack"
+  },
+  {
+    "id": "gain-check-044",
+    "input": "Register the address of an existing remote GPU inference service for later use.",
+    "expected": "servers"
+  },
+  {
+    "id": "gain-check-045",
+    "input": "Give me a miniature set of ready-made training, practice and exam files to explore the format.",
+    "expected": "sample"
+  },
+  {
+    "id": "gain-check-046",
+    "input": "I'm ready to unseal the exam prompts for one chosen job. Which step authorizes access?",
+    "expected": "release"
+  },
+  {
+    "id": "gain-check-047",
+    "input": "I want one consolidated set of weights that won't require loading the adapter separately.",
+    "expected": "merge"
+  },
+  {
+    "id": "gain-check-048",
+    "input": "Is my download still in the queue, and what else is being installed?",
+    "expected": "tasks"
+  },
+  {
+    "id": "gain-check-049",
+    "input": "How can I revise the training timeout while the optimizer is still stepping?",
+    "expected": "limit"
+  },
+  {
+    "id": "gain-check-050",
+    "input": "Create the example datasets from the tutorial in this empty directory.",
+    "expected": "sample"
+  },
+  {
+    "id": "gain-check-051",
+    "input": "Make this fine-tuned checkpoint available locally to a client that speaks the OpenAI API.",
+    "expected": "serve"
+  },
+  {
+    "id": "gain-check-052",
+    "input": "I copied some base weights to a different drive. Can I register that directory with Yoomi?",
+    "expected": "models"
+  },
+  {
+    "id": "gain-check-053",
+    "input": "I need a tokenizer count for my question file before I budget for inference.",
+    "expected": "tokens"
+  },
+  {
+    "id": "gain-check-054",
+    "input": "My terminal disconnected but the trainer kept going. Reattach me to the progress display.",
+    "expected": "watch"
+  },
+  {
+    "id": "gain-check-055",
+    "input": "Can Yoomi summarize the contents of this lm-eval output file?",
+    "expected": "results"
+  },
+  {
+    "id": "gain-check-056",
+    "input": "Expose my finished model through an OpenAI-compatible interface on this computer.",
+    "expected": "serve"
+  },
+  {
+    "id": "gain-check-057",
+    "input": "Which of these two benchmark exports did better overall?",
+    "expected": "compare"
+  },
+  {
+    "id": "gain-check-058",
+    "input": "How long are these prompts in the units the language model actually reads?",
+    "expected": "tokens"
+  },
+  {
+    "id": "gain-check-059",
+    "input": "What measurements and case outcomes are in this promptfoo report?",
+    "expected": "results"
+  },
+  {
+    "id": "gain-check-060",
+    "input": "I finished the training job on a rented workstation. Bring that job into this local project.",
+    "expected": "import"
+  },
+  {
+    "id": "gain-check-061",
+    "input": "Prepare a folder I can carry to a workstation that has no internet access.",
+    "expected": "pack"
+  },
+  {
+    "id": "gain-check-062",
+    "input": "Register an existing fine-tuning run produced outside Yoomi, including its training history.",
+    "expected": "import"
+  },
+  {
+    "id": "gain-check-063",
+    "input": "List the past pairwise evaluations so I can find the one from last Friday.",
+    "expected": "comparisons"
+  },
+  {
+    "id": "gain-check-064",
+    "input": "Put the old and revised evaluation reports side by side and calculate the change without more training.",
+    "expected": "compare"
+  },
+  {
+    "id": "gain-check-065",
+    "input": "Which parameters are configurable for a job on this machine?",
+    "expected": "settings"
+  },
+  {
+    "id": "gain-check-066",
+    "input": "How do I follow the latest steps of a job that's halfway through its first epoch?",
+    "expected": "watch"
+  },
+  {
+    "id": "gain-check-067",
+    "input": "Show all the generation requests currently in flight on this machine.",
+    "expected": "tasks"
+  },
+  {
+    "id": "gain-check-068",
+    "input": "Can I bring the Yoomi dashboard back up in my default browser?",
+    "expected": "open"
+  },
+  {
+    "id": "gain-check-069",
+    "input": "I've chosen a trainer and a checkpoint. Prepare the experiment directory and leave it idle.",
+    "expected": "new"
+  },
+  {
+    "id": "gain-check-070",
+    "input": "I started several background installs and model downloads. What's still pending?",
+    "expected": "tasks"
+  },
+  {
+    "id": "gain-check-071",
+    "input": "My teammate sent the completed experiment folder from her machine. Add it to my project as a past job.",
+    "expected": "import"
+  },
+  {
+    "id": "gain-check-072",
+    "input": "Export this job's loss history as a TensorBoard event file.",
+    "expected": "curves"
+  },
+  {
+    "id": "gain-check-073",
+    "input": "I already prepared all three datasets. Just tell me whether Yoomi can read them.",
+    "expected": "check"
+  },
+  {
+    "id": "gain-check-074",
+    "input": "The job directory is ready. Kick off training now and keep the progress visible.",
+    "expected": "run"
+  },
+  {
+    "id": "gain-check-075",
+    "input": "Based on the practice scores so far, propose and train two more fine-tuning trials.",
+    "expected": "improve"
+  },
+  {
+    "id": "gain-check-076",
+    "input": "Give me the final held-out score for the checkpoint we chose.",
+    "expected": "verdict"
+  },
+  {
+    "id": "gain-check-077",
+    "input": "List all past jobs, including ones I abandoned halfway through.",
+    "expected": "runs"
+  },
+  {
+    "id": "gain-check-078",
+    "input": "How do I plot learning progress in TensorBoard using the metrics from my Yoomi training job?",
+    "expected": "curves"
+  },
+  {
+    "id": "gain-check-079",
+    "input": "Read the training history in a trainer_state.json file produced by another program.",
+    "expected": "log"
+  },
+  {
+    "id": "gain-check-080",
+    "input": "Can I test a proposed agent revision locally for newly failing scenarios before I submit it?",
+    "expected": "regression"
+  },
+  {
+    "id": "gain-check-081",
+    "input": "Verify that Yoomi can reach my signed-in coding assistant for training plans.",
+    "expected": "agents"
+  },
+  {
+    "id": "gain-check-082",
+    "input": "Before I fill out a training recipe, list the options Yoomi lets me specify.",
+    "expected": "settings"
+  },
+  {
+    "id": "gain-check-083",
+    "input": "Parse these JSON Lines of loss readings from a third-party fine-tuner.",
+    "expected": "log"
+  },
+  {
+    "id": "gain-check-084",
+    "input": "Create a portable installation bundle for our isolated GPU lab using this connected laptop.",
+    "expected": "pack"
+  },
+  {
+    "id": "gain-check-085",
+    "input": "We just received the official exam dataset. Attach it to yesterday's checkpoint for later use.",
+    "expected": "set-test"
+  },
+  {
+    "id": "gain-check-086",
+    "input": "Which checkpoints are already available locally for fine-tuning?",
+    "expected": "models"
+  },
+  {
+    "id": "gain-check-087",
+    "input": "Which of my own GPU workstations has Yoomi registered for training over SSH?",
+    "expected": "computers"
+  },
+  {
+    "id": "gain-check-088",
+    "input": "Let my coding assistant choose the next training experiments and execute them within today's budget.",
+    "expected": "improve"
+  },
+  {
+    "id": "gain-check-089",
+    "input": "Can you flag any malformed rows across my three input files before I create a job?",
+    "expected": "check"
+  },
+  {
+    "id": "gain-check-090",
+    "input": "Fold the adapter into the original weights so I can load a single checkpoint in vLLM.",
+    "expected": "merge"
+  },
+  {
+    "id": "gain-check-091",
+    "input": "While I'm still online, assemble an offline installer with Yoomi, its trainer and a model.",
+    "expected": "pack"
+  },
+  {
+    "id": "gain-check-092",
+    "input": "Dry-run loading the training, practice and test data with no new project artifacts.",
+    "expected": "check"
+  },
+  {
+    "id": "gain-check-093",
+    "input": "Fetch the base model now so I'll have it cached when I travel.",
+    "expected": "models"
+  },
+  {
+    "id": "gain-check-094",
+    "input": "I fed the wrong labels to the trainer. Cancel the active job immediately.",
+    "expected": "stop"
+  },
+  {
+    "id": "gain-check-095",
+    "input": "Which training jobs have I created in this project since I started it?",
+    "expected": "runs"
+  },
+  {
+    "id": "gain-check-096",
+    "input": "Start an HTTP endpoint so my benchmark harness can send chat completions to the trained model.",
+    "expected": "serve"
+  },
+  {
+    "id": "gain-check-097",
+    "input": "Inspect one JSONL evaluation export from our benchmark harness.",
+    "expected": "results"
+  },
+  {
+    "id": "gain-check-098",
+    "input": "Give the selected checkpoint one-time access to the sealed questions. I'll score it separately.",
+    "expected": "release"
+  },
+  {
+    "id": "gain-check-099",
+    "input": "Install a trainer and its dependencies before I pick a checkpoint.",
+    "expected": "tools"
+  },
+  {
+    "id": "gain-check-100",
+    "input": "Did the fine-tune beat the starting model on the sealed exam? Perform the official evaluation.",
+    "expected": "verdict"
+  },
+  {
+    "id": "gain-check-101",
+    "input": "Block the pull request when the candidate assistant loses any previously successful task.",
+    "expected": "regression"
+  },
+  {
+    "id": "gain-check-102",
+    "input": "I'm at the disconnected workstation with the prepared folder. Install its contents here.",
+    "expected": "unpack"
+  },
+  {
+    "id": "gain-check-103",
+    "input": "Turn this CSV of annotated support chats into separate fit, practice and final evaluation files.",
+    "expected": "split"
+  },
+  {
+    "id": "gain-check-104",
+    "input": "Will this list of customer questions fit the context window? Measure the prompt lengths with the model's tokenizer.",
+    "expected": "tokens"
+  },
+  {
+    "id": "gain-check-105",
+    "input": "Show my saved history of side-by-side benchmark reviews.",
+    "expected": "comparisons"
+  },
+  {
+    "id": "gain-check-106",
+    "input": "What planning assistants can I use here, and how much of my subscription is left?",
+    "expected": "agents"
+  },
+  {
+    "id": "gain-check-107",
+    "input": "Can my shell script send a desktop notification through Yoomi?",
+    "expected": "notify"
+  },
+  {
+    "id": "gain-check-108",
+    "input": "Forget the old SSH training host after our lab hardware upgrade.",
+    "expected": "computers"
+  },
+  {
+    "id": "gain-check-109",
+    "input": "Assign these held-out prompts to the chosen training job but keep them sealed.",
+    "expected": "set-test"
+  },
+  {
+    "id": "gain-check-110",
+    "input": "Write out the per-step training metrics so I can graph the loss over time in TensorBoard.",
+    "expected": "curves"
+  },
+  {
+    "id": "gain-check-111",
+    "input": "I've configured everything and freed up the GPU. Launch training from this terminal.",
+    "expected": "run"
+  },
+  {
+    "id": "gain-check-112",
+    "input": "Use the reserved test questions for a one-time assessment of the finished job.",
+    "expected": "verdict"
+  },
+  {
+    "id": "gain-check-113",
+    "input": "I want to audit earlier training recommendations from the coding assistant.",
+    "expected": "improvements"
+  },
+  {
+    "id": "gain-check-114",
+    "input": "I found a duplicate in the final questions. Replace the attached exam file before anyone sees it.",
+    "expected": "set-test"
+  }
+]

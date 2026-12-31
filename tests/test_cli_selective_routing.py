@@ -45,3 +45,50 @@ def test_paired_timings_require_live_answer_and_cost_parity():
 
         with pytest.raises(ValueError, match="changed"):
             study._measure([row], wrong, {"q": row})
+
+
+def test_gain_evidence_excludes_each_command_example_exactly_once():
+    rows = [dict(id=f"{k}{i}", expected=k) for i in range(6) for k in ("a", "b", "c")]
+    held_ids = []
+    for train, held in study.cli_gain.folds(rows):
+        assert len(train) == 15 and len(held) == 3
+        assert {r["expected"] for r in held} == {"a", "b", "c"}
+        assert not any(r in train for r in held)
+        held_ids.extend(r["id"] for r in held)
+    assert sorted(held_ids) == sorted(r["id"] for r in rows)
+    with pytest.raises(ValueError, match="six"):
+        list(study.cli_gain.folds(rows[1:]))
+
+
+def test_gain_signals_need_only_fast_predictions_and_training():
+    training = [
+        dict(input=text, expected=label)
+        for text, label in [
+            ("find an order", "orders"),
+            ("check an order", "orders"),
+            ("reset my password", "access"),
+            ("change my password", "access"),
+        ]
+    ]
+    base = study.text_trainer.train(training, {})
+    signals = study.cli_gain.signals_for(training, base)
+    query = "check an order"
+    answer = base(query)["response"]
+    agreed = signals(query, answer, [answer, "access"], answer, 0.5)
+    other = signals(query, answer, ["access", answer], "access", 0.5)
+    assert agreed["agreement"] == 2 and other["agreement"] == 0
+    assert agreed["wordLead"] == other["wordLead"] > 0
+    assert agreed["jointLead"] == 0.5 * agreed["wordLead"]
+    assert other["jointLead"] == 0
+    assert agreed["similarity"] == other["similarity"]
+
+
+def test_live_check_matches_calls_even_when_both_labels_are_equal():
+    row = dict(id="x", input="q", expected="a", fast="a", reranked="a", cost=3)
+    with pytest.raises(ValueError, match="Live call"):
+        study._measure(
+            [row],
+            lambda _: dict(response="a", called=False, cost=0),
+            {"x": row},
+            decisions={"x": {"call": True}},
+        )

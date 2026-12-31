@@ -229,6 +229,28 @@ After fitting on 228 requests, Yoomi compared 152 ways to route the development 
 
 **Blocked.** On the [114 new requests](cli-routing-check.json), three per command, routing fixed 19 fast errors but lost two correct answers, `route-check-046` and `route-check-097`. The default 50% limit allowed 57 calls. The live measurement used no absolute budget. Against full reranking the mean fell from 101.54 to 63.27 ms and p95 rose from 127.84 to 128.97 ms in one M4 Pro run. Pair counts measure extra scoring work. No policy was exported. Treat these published requests as regression checks and use new ones for any further validation.
 
+### Estimate the benefit of a call
+
+Enable [expected gain](../../docs/api.md#expected-gain) with `routing.run(..., strategy="gain", evidence=paired_folds, loss_weight=2, cost_weight=0.01)`. Omit `evidence` to learn rates on development. For an approved gain policy, `routing.estimate(policy, quick)` gives the estimated chances of a fix and a loss, the net score and the proposed call before live budget checks. Use the same pre-call signals and units as in training.
+
+The [CLI adapter](cli_gain.py) rebuilds the fast classifier, retrieval features and shortlist documents for each of six folds. Each practice request is scored once with the other five examples per command available. The 228 recordings contain 89 fixes and three losses. Without those folds there are no examples of losses in the 216 development cases. The model uses how many cheap predictors agree with the fast answer, its word score margin, the joint margin when ridge agrees, and training similarity between the top two ridge labels when either is the fast answer.
+
+```sh
+python -m examples.improvement.cli_routing --gain --loss-weight 2 --cost-weight 0.01 --max-call-pct 50 --reranker "$RERANKER_PATH" --validate --output dist/p24/cli.json --replay dist/p24/recordings.json
+```
+
+This example charges two points per lost pass and 0.01 per candidate scored. The 50% call limit, every fast pass and every correct full-reranking answer remain hard requirements. The 76 and 114 earlier checks now form a single 190-case regression set. They ruled out the leading two-signal model. The selected four-signal model required a net score above 0.10. The new [114 synthetic requests](cli-gain-check.json) were checked once after selection.
+
+| Split | Fast correct | All correct | Previous rule correct / calls | Gain correct / calls | Pairs scored / full |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Development (216) | 165 | 213 | 213 / 105 | 213 / 77 | 263 / 695 |
+| Known checks (190) | 156 | 177 | 182 / 100 | 184 / 68 | 234 / 621 |
+| Fresh check (114) | 99 | 108 | 109 / 68 | 109 / 31 | 109 / 383 |
+
+**Blocked by one regression.** On the new requests the previous disagreement rule and the gain policy produced identical answers. The previous rule was replayed on the paired recordings. The gain policy made 37 fewer calls and kept every full-reranking pass. It fixed 11 fast errors and changed one correct `carry-on` to `improve` on `gain-check-020`. It estimated 13.74 fixes and 0.79 losses. The measured net gain was 7.91 points. A positive total cannot override the lost pass.
+
+In one Apple M4 Pro run, warm mean latency was 29.61 ms for gain routing and 99.16 ms for full reranking. P95 was 120.29 and 125.23 ms respectively. To replay the decisions without the model, import the recordings under **Route requests**, enable **Estimate reranking gain** and set **Cost weight** to 0.01. Use fresh cases for any new independent check.
+
 ## Use your own evaluator
 
 This small example uses synthetic timings. Replace each callback with a benchmark, a training job or an agent run that returns a `Measurement`. The objective can be any measured number. The engine computes `correct`, `total` and `accuracy` (percent) from boolean case results.

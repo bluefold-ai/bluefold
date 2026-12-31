@@ -40,19 +40,31 @@ def route_example():
 
 
 @call
-def run_routing(data, maxCallPct=50):
-    """Select a policy on development cases and check it once on independent cases."""
+def run_routing(data, maxCallPct=50, strategy="rules", lossWeight=2, costWeight=0):
+    """Select signal rules or an expected gain policy and check independent cases once."""
     payload = _load(data)
-    if not isinstance(payload, dict) or payload.keys() - {"development", "regression", "validation", "example"}:
+    if not isinstance(payload, dict) or payload.keys() - {"development", "regression", "validation", "evidence", "example"}:
         raise Problem("Use one routing object with the fields shown in the example.")
     example = payload.get("example", False)
     if type(example) is not bool:
         raise Problem("Use a boolean example flag.")
-    development, validation = payload.get("development"), payload.get("validation", [])
+    if "evidence" in payload and strategy != "gain":
+        raise Problem("Use the gain strategy to supply separate evidence.")
+    development = payload.get("development")
     regression = payload.get("regression", [])
-    if (not isinstance(development, list) or not development or not isinstance(validation, list)
-            or not isinstance(regression, list) or len(development) + len(regression) + len(validation) > 5000):
-        raise Problem("Provide development cases and optional regression and validation cases, up to 5,000 in total.")
-    report = routing.run(development, regression=(lambda: regression) if regression else None,
-                         validation=(lambda: validation) if validation else None, max_call_pct=maxCallPct)
+    validation = payload.get("validation", [])
+    evidence = payload.get("evidence", [])
+    groups = (development, regression, validation, evidence)
+    if not development or not all(isinstance(rows, list) for rows in groups) or sum(map(len, groups)) > 5000:
+        raise Problem("Provide development cases and up to 5,000 cases in total across all arrays.")
+    report = routing.run(
+        development,
+        regression=(lambda: regression) if regression else None,
+        validation=(lambda: validation) if validation else None,
+        max_call_pct=maxCallPct,
+        strategy=strategy,
+        loss_weight=lossWeight,
+        cost_weight=costWeight,
+        evidence=payload.get("evidence"),
+    )
     return {**report, "example": example}

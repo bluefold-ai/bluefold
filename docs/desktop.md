@@ -238,6 +238,10 @@ Open **Experiments → New experiment → Goal-based experiment → Route reques
 
 Choose the maximum percentage of requests to rerank on each split. **Run routing** compares using only the fast model, reranking everything and following the learned rule. The search protects every correct fast answer. Mark other cases you must preserve as required. Known regression cases can rule out a candidate before the single independent check. Compare the number correct, extra cost and calls saved. Only a policy that passes fresh validation can be exported for use with [your predictors](../examples/improvement/#learn-when-to-rerank). Check the call rate on live traffic separately.
 
+Enable **Estimate reranking gain** to weigh the chance of fixing a mistake against the risk of losing a correct answer and the cost of another model call. The default loss weight counts one loss as two fixes. Leave the cost weight at zero to use the call limit alone for budgeting, or raise it to penalize more expensive requests. The [gain score](api.md#expected-gain) must exceed a learned threshold before Yoomi recommends a call. The same protections still apply.
+
+If you have separate paired predictions for estimating these rates, include them in the optional `evidence` array in your JSON file. Keep them distinct from all three scored sets. Compare predicted fixes and losses with the actual changes on fresh cases. Also check what happened when Yoomi kept the fast answer. A skipped fix means reranking would have corrected the answer. An avoided loss means reranking would have spoiled it.
+
 ### Train models
 
 Choose **Experiments → New experiment → Goal-based experiment → Train models**. Start with **Text classifier**. No account, GPU or download is needed. The example trains a baseline on four labeled tickets. The first candidate still misses a development case. **Generate candidates** lets Yoomi use those results to suggest a model that matches three-character fragments. Choose **Start training** and inspect the configuration and reason for each trial.

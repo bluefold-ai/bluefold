@@ -17,6 +17,7 @@ from threading import Lock
 
 from bluefold.engine import Problem
 
+from . import routing_gain
 from .improvement import _finite
 
 _SCHEMA = "yoomi-rerank-gate-v1"
@@ -147,13 +148,45 @@ def _gate(policy):
     return decide
 
 
+def _gain_scorer(policy):
+    if (
+        not isinstance(policy, dict)
+        or not isinstance(policy.get("signals"), list)
+        or not all(isinstance(k, str) for k in policy["signals"])
+    ):
+        raise Problem("Choose an exported Yoomi gain policy.")
+    names = _names(dict.fromkeys(policy["signals"], 0))
+    if list(names) != policy["signals"]:
+        raise Problem("Use the original sorted signal names.")
+    score = routing_gain.scorer(policy, names)
+
+    def predict(signals, cost):
+        if _names(signals) != names:
+            raise Problem("Prediction signals do not match the learned policy.")
+        return score(signals, cost)
+
+    return predict
+
+
+def estimate(policy, quick):
+    """Estimate benefit, risk and the decision without calling either model."""
+    if not isinstance(quick, Fast) or not _text(quick.response):
+        raise Problem("Supply a fast prediction with a text label.")
+    return _gain_scorer(policy)(quick.signals, _cost(quick.cost))
+
+
+def _uses_gain(policy):
+    return isinstance(policy, dict) and policy.get("schema") == routing_gain.SCHEMA
+
+
 def bind(policy, fast, rerank, *, max_calls=None, max_cost=None):
     """Compose trusted callbacks. Optional absolute budgets last for this binding.
 
     Reserve each call before dispatch. A failed dispatch may have incurred cost,
     so it still consumes the reservation. Bypasses never evaluate the reranker.
     """
-    decide = _gate(policy)
+    gain = _gain_scorer(policy) if _uses_gain(policy) else None
+    decide = None if gain else _gate(policy)
     if not callable(fast) or not callable(rerank):
         raise Problem("Supply a fast predictor and a reranker.")
     if max_calls is not None and (type(max_calls) is not int or max_calls < 0):
@@ -184,7 +217,7 @@ def bind(policy, fast, rerank, *, max_calls=None, max_cost=None):
                 "Return a Fast prediction with a text label and numeric signals."
             )
         cost = _cost(result.cost)
-        call = decide(result.signals)
+        call = gain(result.signals, cost)["call"] if gain else decide(result.signals)
         if call and not reserve(cost):
             return dict(response=result.response, called=False, cost=0, limited=True)
         answer = rerank(value, result) if call else result.response
@@ -234,6 +267,15 @@ def _options(rows, names):
 
 
 def _explain(policy):
+    if _uses_gain(policy):
+        signals = ", ".join(test["signal"] for test in policy["tests"])
+        return [
+            f"Estimate fix and loss rates using {signals}."
+            if signals
+            else "Estimate overall fix and loss rates.",
+            f"Rerank when net gain exceeds {policy['threshold']}.",
+            "Otherwise keep the fast prediction.",
+        ]
     terms = [
         f"{test['signal']} {test['op']} {test['threshold']}" for test in policy["tests"]
     ]
@@ -348,13 +390,25 @@ def _fit(rows, names, cap, allows=None):
 
 
 def _stage(rows, policy):
-    gate = _gate(policy) if policy else lambda _: False
+    gain = _gain_scorer(policy) if _uses_gain(policy) else None
+    gate = _gate(policy) if policy and not gain else lambda _: False
+    predictions = []
+    skipped = avoided = 0
     calls, fixed, regressed, missed = [], [], [], []
     before = after = full = 0
     for row in rows:
         fast = row["fast"] == row["expected"]
         slow = row["reranked"] == row["expected"]
-        use = gate(row["signals"])
+        if gain:
+            score = gain(row["signals"], row.get("cost", 1))
+            use = score["call"]
+            if use:
+                predictions.append(score)
+            else:
+                skipped += slow and not fast
+                avoided += fast and not slow
+        else:
+            use = gate(row["signals"])
         if use:
             calls.append(row.get("cost", 1))
         passed = slow if use else fast
@@ -367,7 +421,7 @@ def _stage(rows, policy):
             regressed.append(row["id"])
         if not passed and row.get("required"):
             missed.append(row["id"])
-    return dict(
+    stage = dict(
         total=len(rows),
         fastCorrect=before,
         rerankCorrect=full,
@@ -379,6 +433,18 @@ def _stage(rows, policy):
         regressed=regressed,
         requiredFailed=missed,
     )
+    if gain:
+        stage["gain"] = dict(
+            expectedFixes=math.fsum(p["fix"] for p in predictions),
+            expectedLosses=math.fsum(p["loss"] for p in predictions),
+            net=math.fsum(p["net"] for p in predictions),
+            observedNet=len(fixed)
+            - policy["lossWeight"] * len(regressed)
+            - policy["costWeight"] * stage["cost"],
+            skippedFixes=skipped,
+            avoidedLosses=avoided,
+        )
+    return stage
 
 
 def _reasons(stage, cap, *, gain=True):
@@ -391,11 +457,22 @@ def _reasons(stage, cap, *, gain=True):
         reasons.append("Rerank call limit exceeded")
     if gain and stage["correct"] <= stage["fastCorrect"]:
         reasons.append("No strict accuracy gain over the fast predictor")
+    elif gain and "gain" in stage and stage["gain"]["observedNet"] <= 0:
+        reasons.append("No positive gain after losses and cost")
     return reasons
 
 
 def run(
-    development, *, max_call_pct=50, regression=None, validation=None, on_selected=None
+    development,
+    *,
+    max_call_pct=50,
+    regression=None,
+    validation=None,
+    on_selected=None,
+    strategy="rules",
+    loss_weight=2,
+    cost_weight=0,
+    evidence=None,
 ):
     """Fit once, optionally check known regressions, then open fresh validation once.
 
@@ -410,9 +487,31 @@ def run(
         for fn in (regression, validation, on_selected)
     ):
         raise Problem("Use callable loaders and a selection callback.")
+    if strategy not in ("rules", "gain"):
+        raise Problem("Choose rules or gain for reranking.")
+    routing_gain.weights(loss_weight, cost_weight)
+    if strategy != "gain" and evidence is not None:
+        raise Problem("Use separate evidence only for gain estimation.")
     splits = _Splits()
     rows = splits.read(development)
-    choice, frontier, count = _fit(rows, splits.names, max_call_pct)
+    rates = splits.read(evidence) if evidence is not None else ()
+
+    def select(known=()):
+        if strategy == "gain":
+            return routing_gain.fit(
+                rows,
+                splits.names,
+                max_call_pct,
+                loss_weight,
+                cost_weight,
+                rates,
+                known,
+                _cost_sum([r.get("cost", 1) for r in rows]),
+            )
+        allows = _protections(known, max_call_pct) if known else None
+        return _fit(rows, splits.names, max_call_pct, allows)
+
+    choice, frontier, count = select()
     stage = _stage(rows, choice)
     reasons = _reasons(stage, max_call_pct)
     if choice is None:
@@ -431,6 +530,14 @@ def run(
         reasons=reasons,
         policy=None,
     )
+    if strategy == "gain":
+        report["gain"] = dict(
+            lossWeight=loss_weight,
+            costWeight=cost_weight,
+            threshold=choice["threshold"] if choice else None,
+            evidenceCases=len(rates) or len(rows),
+            source="evidence" if rates else "development",
+        )
     if reasons:
         return report
     if regression is not None:
@@ -439,9 +546,7 @@ def run(
         report["regression"] = checked
         reasons = _reasons(checked, max_call_pct, gain=False)
         if reasons:
-            alternative, safe, _ = _fit(
-                rows, splits.names, max_call_pct, _protections(known, max_call_pct)
-            )
+            alternative, safe, _ = select(known)
             if alternative is None or _reasons(_stage(rows, alternative), max_call_pct):
                 return dict(report, decision="blocked", reasons=reasons)
             report["vetoed"] = dict(
@@ -451,6 +556,8 @@ def run(
                 regression=checked,
             )
             choice = alternative
+            if strategy == "gain":
+                report["gain"]["threshold"] = choice["threshold"]
             report.update(
                 development=_stage(rows, choice),
                 regression=_stage(known, choice),

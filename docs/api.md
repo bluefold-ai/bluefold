@@ -331,9 +331,9 @@ When history is enabled, pass the same optional `policy` to preview and run. Def
 
 ### Selective reranking
 
-`route_example()` returns synthetic support requests as JSON text in `data` and a 50% call limit in `maxCallPct`. Pass both fields to `run_routing(data, maxCallPct=50)`. This replays recorded predictions locally without calling a model, writing to a project or deploying a policy.
+`route_example()` returns synthetic support requests as JSON text in `data` and a 50% call limit in `maxCallPct`. Pass both fields to `run_routing(data, maxCallPct=50, strategy="rules", lossWeight=2, costWeight=0)`. This replays recorded predictions locally without calling a model, writing to a project or deploying a policy. The default strategy learns rules directly from signal thresholds. Choose `strategy="gain"` to [estimate the benefit of a call](#expected-gain) instead.
 
-Supply up to 4 MiB of UTF-8 JSON with a nonempty `development` array, optional `regression` and `validation` arrays and an optional boolean `example` flag. Use at most 5,000 cases across the arrays. Each case records the fast prediction, the prediction obtained by reranking and the expected label.
+Supply up to 4 MiB of UTF-8 JSON with a nonempty `development` array, optional `regression` and `validation` arrays and an optional boolean `example` flag. The gain strategy also accepts an optional `evidence` array. Use at most 5,000 cases across all arrays. Each case records the fast prediction, the prediction obtained by reranking and the expected label.
 
 ```json
 {
@@ -349,11 +349,38 @@ Use distinct text IDs and distinct non-null JSON inputs within and across splits
 
 Include the same 1–12 finite numeric `signals` on every case. Use only values available **before** reranking, such as the gap between the top two fast scores. Never use the expected label, the reranked result or a value derived from either. Signal names start with an ASCII letter and contain up to 40 ASCII letters, digits or underscores. The reserved names are `id`, `input`, `expected`, `fast`, `reranked`, `signals`, `cost`, `required` and `validation`, regardless of case.
 
-`maxCallPct` is a whole percentage from 0 to 100. On each split the policy must keep the share of requests reranked within this limit, preserve every correct fast prediction and pass all required cases. Development and validation must each improve the number correct. Yoomi selects the qualifying policy with the most correct development answers, breaking ties by lower cost and then fewer calls. It checks known regressions before opening validation. If no rule survives, validation stays closed. Use fresh cases for another independent check. Future requests may exceed the replay limit.
+`maxCallPct` is a whole percentage from 0 to 100. On each split the policy must keep the share of requests reranked within this limit, preserve every correct fast prediction and pass all required cases. Development and validation must each improve the number correct. The default strategy selects the most correct development answers, breaking ties by lower cost and then fewer calls. Gain routing ranks by observed net gain, then accuracy, cost and calls. It checks known regressions before opening validation. If no rule survives, validation stays closed. Use fresh cases for another independent check. Future requests may exceed the replay limit.
 
 The report gives the learned `rules`, the development `frontier` of call counts, correct counts and costs, and a `decision` with `reasons`. When a known regression rules out the development leader, Yoomi can select another rule from the same search. The `vetoed` entry records the original rule and the failed checks. Fresh validation cannot trigger another selection. `keep_baseline` means no policy qualified, `needs_validation` means no independent cases were supplied, `blocked` means a check prevented approval and `review` means the policy passed. Only `review` includes a non-null `policy` for use with [`yoomi.routing.bind`](../examples/improvement/#learn-when-to-rerank).
 
 Each evaluated split reports `total`, `fastCorrect`, `rerankCorrect`, routed `correct`, `calls`, `cost`, `fullCost` for reranking every case and the IDs in `fixed`, `regressed` and `requiredFailed`. In the example the rule `margin <= 0.5` reranks two of four validation requests and gets all four answers right.
+
+#### Expected gain
+
+With `strategy="gain"`, Yoomi estimates two outcomes from paired predictions. A fix changes a wrong fast answer to a correct answer. A loss changes a correct fast answer to a wrong one. Both other outcomes contribute zero. Reranking requires a score strictly above the learned nonnegative threshold.
+
+```text
+net = P(fix) - lossWeight * P(loss) - costWeight * cost
+```
+
+`lossWeight` (1–100, default 2) sets how many fixes offset one loss in the estimate. `costWeight` (0–100, default 0) prices each extra unit of reranking cost in equivalent correct answers. For example, a weight of 0.1 and a cost of 3 reduce the score by 0.3. These preferences never relax the call limit or the protection of correct and required answers.
+
+To estimate rates from separate data, supply a nonempty array of paired records in `evidence`, for example predictions for each training fold made by models fitted on the other folds. Use the same signals and distinct IDs and inputs across all arrays. Yoomi does not score this array as a split. Without separate evidence Yoomi uses development outcomes to estimate rates. Keep regression and fresh validation cases out of the estimates.
+
+Yoomi divides records into at most 16 groups using up to four pre-call signals. Development values supply the candidate boundaries. Each group counts fixes, losses and unchanged correctness. Adding half a count per outcome smooths small groups. A group with no observations never triggers a call. The search tests minimum net gains from 0 through 0.95 in steps of 0.05. A qualifying policy must show positive observed net gain on both development and fresh validation, in addition to all the usual protections.
+
+```python
+from yoomi import api, routing
+
+report = api.run_routing(**api.route_example(), strategy="gain")
+if report["decision"] == "review":
+    quick = routing.Fast("orders", {"margin": 0.2}, cost=0.02)
+    print(routing.estimate(report["policy"], quick))
+```
+
+`estimate` returns `fix`, `loss`, `net` and the boolean `call` without invoking the reranker or spending any budget. Use the same signal definitions and cost units at prediction time. A predictor created with `routing.bind` can still bypass a recommended call if its absolute budget would be exceeded.
+
+For a selected gain policy, `report["gain"]` includes `threshold`, `lossWeight` and `costWeight`. Each split's `gain` gives estimated totals for the requests selected for reranking in `expectedFixes`, `expectedLosses` and `net`. Compare those estimates with the observed `fixed` and `regressed` lists on fresh data. The `observedNet` score subtracts weighted losses and the weighted cost of all calls from the actual fix count. For skipped requests, `skippedFixes` and `avoidedLosses` count actual changes in the paired recordings. Estimates may be unreliable with few examples or a change in traffic.
 
 ### Train models
 
