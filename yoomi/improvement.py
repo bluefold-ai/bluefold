@@ -219,7 +219,20 @@ class Goal:
             raise Problem("Resolve the baseline blockers before comparing candidates.")
 
 
-def _compare(goal, baseline, incumbent, name, trial):
+def _repair(source, fixed, regressed):
+    # Both trials used the same baseline and case set. Their deltas suffice.
+    gains, losses = set(source["fixed"]), set(source["regressed"])
+    return dict(
+        source=source["name"],
+        recovered=sorted(losses.difference(regressed)),
+        unresolved=sorted(losses.intersection(regressed)),
+        retained=sorted(gains.intersection(fixed)),
+        dropped=sorted(gains.difference(fixed)),
+        introduced=sorted(set(regressed) - losses),
+    )
+
+
+def _compare(goal, baseline, incumbent, name, trial, *, repair_source=None):
     goal._check(trial)
     if baseline.outcomes.keys() != trial.outcomes.keys():
         raise Problem("Evaluate both versions on exactly the same case IDs.")
@@ -232,9 +245,17 @@ def _compare(goal, baseline, incumbent, name, trial):
     regressed = sorted(
         k for k, ok in baseline.outcomes.items() if ok and not trial.outcomes[k]
     )
+    repair = _repair(repair_source, fixed, regressed) if repair_source else None
 
     def objections(reference, missing):
         reasons = list(trial.blockers)
+        if repair:
+            if repair["dropped"]:
+                reasons.append("Repair lost previous fixes")
+            if repair["unresolved"]:
+                reasons.append("Repair left regressions unresolved")
+            if repair["introduced"]:
+                reasons.append("Repair introduced new regressions")
         if not goal.max_regressions and missing:
             reasons.append("Lost passing cases")
         elif len(regressed) > goal.max_regressions:
@@ -261,6 +282,8 @@ def _compare(goal, baseline, incumbent, name, trial):
         accepted=not reasons,
         reasons=reasons,
     )
+    if repair:
+        result["repair"] = repair
     # A trial can lose to an earlier fix yet be useful in isolation. Reuse the
     # exact same checks against the original reference for transfer evidence.
     if reasons and incumbent is not baseline and not objections(baseline, regressed):
@@ -322,10 +345,32 @@ class Search:
         if not _name(name) or name in self._history:
             raise Problem("Supply unique candidate names.")
 
-    def consider(self, name: str, trial: Measurement) -> dict:
-        """Compare one development measurement under the declared policy."""
+    def _repair_source(self, name):
+        source = self._history.get(name) if _name(name) else None
+        if (
+            not source
+            or source["accepted"]
+            or "repair" in source
+            or not source["fixed"]
+            or not source["regressed"]
+        ):
+            raise Problem(
+                "Choose an earlier rejected trial with fixes and regressions as the repair source. "
+                "A repair cannot itself be a source."
+            )
+        return source
+
+    def consider(
+        self, name: str, trial: Measurement, *, repair_of: str | None = None
+    ) -> dict:
+        """Score a development trial. A repair must preserve every source fix
+        and every baseline pass in addition to satisfying the ordinary policy.
+        """
         self._allow(name)
-        entry = _compare(self._goal, self._baseline, self._current, name, trial)
+        source = self._repair_source(repair_of) if repair_of is not None else None
+        entry = _compare(
+            self._goal, self._baseline, self._current, name, trial, repair_source=source
+        )
         self._history[name] = entry
         if entry["accepted"]:
             self._current, self._selected = trial, name
@@ -410,6 +455,7 @@ def optimize(
         if (
             not isinstance(item, (tuple, list))
             or len(item) != 2
+            or not isinstance(item[0], str)
             or not callable(item[1])
         ):
             raise Problem("Supply each candidate as a name and a callable evaluator.")

@@ -19,7 +19,10 @@ export type Plan = {
   }
 }
 type Stage = { baseline: number; value: number; targetGap: number | null; failed: string[]; requiredFailed: string[] }
-type Comparison = { metrics: Record<string, number>; fixed: string[]; regressed: string[] }
+type Comparison = { metrics: Record<string, number>; fixed: string[]; regressed: string[]; repair?: Repair }
+type Repair = {
+  source: string; recovered: string[]; unresolved: string[]; retained: string[]; dropped: string[]; introduced: string[]
+}
 export type Report = {
   goal: { direction: "maximize" | "minimize"; minimums: Record<string, number>; maximums: Record<string, number>; maxIncreasePct: Record<string, number> }
   baseline: Record<string, number>; validation: (Comparison & { baseline: Record<string, number> }) | null
@@ -98,6 +101,29 @@ function limits({ minimums, maximums, maxIncreasePct }: Report["goal"], base: Re
   ].filter(Boolean).join(" ")).join(" · ")
 }
 
+function RepairSummary({ repair }: { repair: Repair }) {
+  const { source, recovered, unresolved, retained, dropped, introduced } = repair
+  return <p className="text-xs tabular-nums">
+    <span className="font-medium">Repair of {source}</span>
+    {" · "}<span className={unresolved.length ? "text-warning" : undefined}>{recovered.length}/{count(recovered.length + unresolved.length, "regression")} recovered</span>
+    {" · "}<span className={dropped.length ? "text-warning" : undefined}>{retained.length}/{count(retained.length + dropped.length, "fix", "fixes")} kept</span>
+    {introduced.length > 0 && <span className="text-warning"> · {count(introduced.length, "new regression")}</span>}
+  </p>
+}
+
+function RepairCases({ repair }: { repair: Repair }) {
+  const groups = [
+    ["Recovered passes", repair.recovered], ["Still failing", repair.unresolved],
+    ["Fixes kept", repair.retained], ["Fixes lost", repair.dropped], ["New regressions", repair.introduced],
+  ] as const
+  return <details>
+    <summary className="cursor-pointer rounded-sm focus-ring">Repair case IDs</summary>
+    <div className="mt-1 max-h-52 space-y-1 overflow-auto">
+      {groups.map(([label, ids]) => ids.length > 0 && <p key={label}><span className="font-medium">{label}</span> · {ids.join(", ")}</p>)}
+    </div>
+  </details>
+}
+
 function Score({ title, metric, stage, baseline, trial }: {
   title: string; metric: string; stage: Stage; baseline: Record<string, number>; trial?: Comparison
 }) {
@@ -109,6 +135,7 @@ function Score({ title, metric, stage, baseline, trial }: {
       {metric === "accuracy" && <>{baseline.correct}/{baseline.total} → {metrics.correct}/{metrics.total} correct · </>}
       {fixed.length} fixed · <span className={regressed.length ? "text-warning" : undefined}>{regressed.length} regressed</span>
     </p>
+    {trial?.repair && <RepairSummary repair={trial.repair} />}
     {regressed.length > 0 && (regressed.length <= 4 ?
       <p className="text-xs text-warning">Regressed case IDs · {regressed.join(", ")}</p> :
       <details className="text-xs text-warning">
@@ -153,7 +180,8 @@ export function GoalResults({ report, example, edit, modelButton }: { report: Re
     {report.memoryWarning && <p role="alert" className="text-warning">{report.memoryWarning}</p>}
     {report.reasons.length > 0 && <p className="text-warning">{report.reasons.join(" · ")}</p>}
     <div className="grid gap-4 border-y py-4 @lg:grid-cols-2">
-      <Score title="Development" metric={progress.metric} stage={progress.development} baseline={report.baseline} trial={history.find(row => row.name === selected)} />
+      <Score title="Development" metric={progress.metric} stage={progress.development} baseline={report.baseline}
+        trial={history.find(row => row.name === selected)} />
       {progress.validation && report.validation ? <div className="min-w-0 space-y-1">
         <Score title="Validation" metric={progress.metric} stage={progress.validation} baseline={report.validation.baseline} trial={report.validation} />
         <p className="text-xs text-muted-foreground">{limits(report.goal, report.validation.baseline, report.validation.metrics)}</p>
@@ -187,6 +215,10 @@ export function GoalResults({ report, example, edit, modelButton }: { report: Re
                 {config.generated ?
                   <p><span className="font-medium text-action-ink">Generated</span> · {config.reason}</p> :
                   <p className="text-muted-foreground">Initial candidate</p>}
+                {row.repair && <>
+                  <RepairSummary repair={row.repair} />
+                  <RepairCases repair={row.repair} />
+                </>}
                 <details>
                   <summary className="cursor-pointer rounded-sm focus-ring">Configuration and case changes</summary>
                   <div className="mt-1 max-h-52 space-y-1 overflow-auto">

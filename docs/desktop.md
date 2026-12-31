@@ -238,6 +238,10 @@ Choose **Experiments → New experiment → Goal-based experiment → Train mode
 4. Follow progress, cancel, or leave and reopen the task under **Recent training runs**. Once a candidate qualifies, Yoomi checks the fitted baseline and winner on validation inputs. That check cannot start another trial. The report includes the tried configurations and explains the decision. Use new validation cases after tuning.
 5. **Export model** is available after successful validation when the trainer supplies a JSON model. You decide whether to deploy it. Reload a text classifier with `from yoomi.text_trainer import load_model` and `predict = load_model(json.loads(path.read_text()))`. Calling `predict("Where is my parcel?")` returns a response and feature count.
 
+**Recover lost passes.** When you maximize accuracy or the correct count with zero regressions allowed, **Generate candidates** can spend a trial repairing a higher-scoring text classifier that lost previous passes. Yoomi compares it with the original baseline. On disagreements, it checks which answer has stronger support from the training terms, giving common terms less weight. Ties keep the baseline answer. The model stores both classifiers and a term table. The `features` metric counts entries across all three tables, so a tight feature limit can rule out a repair.
+
+Expand **Repair case IDs** in a trial to see what changed. A repair must recover every lost baseline pass, retain every fix from the rejected trial, avoid new regressions and satisfy the ordinary checks. A high total alone cannot replace lost passes. Only the selected model receives an independent validation check. See the [CLI Assistant example](../examples/improvement/#train-a-new-cli-classifier-on-desktop).
+
 Training requests are stored locally while a task runs and removed on normal completion, failure or cancellation. An abrupt process exit can leave the request behind. Reports and exported models stay under `tasks/<task-id>` in the Yoomi data folder. Reports include case IDs, metrics, settings and proposal reasons. Models can contain labels or other information learned from training. Keep both private. The list shows the 12 most recent tasks for the current project or the workspace without a project.
 
 ### Project Python trainers
@@ -249,7 +253,7 @@ Open a project, choose **Custom Python**, and select **Download starter trainer*
 | Synchronous function | Contract |
 | --- | --- |
 | `train(training, config)` | Receive training rows and one configuration. Return an independent callable taking one JSON input and returning `{"response": ..., "ms": ...}` with exactly the declared numeric metrics. Predictions should leave the model unchanged. Yoomi grades by exact JSON answer. |
-| `propose(feedback)` | Required for dynamic generation. Use the current score, development failures, trial history, previous configurations and remaining budget to return a new name, configuration and reason. Return `None` when out of ideas. See [the feedback contract](api.md#train-models). |
+| `propose(feedback)` | Required for dynamic generation. Use the current score, development failures, trial history, previous configurations and remaining budget to return a new name, configuration and reason. Add `repairOf` to protect the gains of an earlier rejected trial. Return `None` when out of ideas. See [the feedback contract](api.md#train-models). |
 | `export_model(predictor)` | Optional. Return a JSON object for the validated predictor. Keep the reply within 8 MiB including the response envelope. Other replies are limited to 128 KiB each. |
 
 For other scoring rules, use the [Python predictor API](#run-a-custom-experiment-in-python) directly.

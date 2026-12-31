@@ -366,14 +366,63 @@ def test_cli_classifier_training_uses_no_recorded_predictions_and_preserves_all_
         for part in ("training", "development", "validation")
         for row in data[part]
     )
-    _, report = complete(dict(data=json.dumps(data), goal={}, budget=8, dynamic=True))
-    assert report["decision"] == "keep_baseline"
-    assert report["validation"] is None and report["baseline"]["correct"] == 155
-    assert len(report["history"]) == 7
-    assert sum(t["generated"] for t in report["training"]["trials"]) == 6
-    best = max(report["history"], key=lambda t: t["metrics"]["correct"])
-    assert best["metrics"]["correct"] == 159
-    assert len(best["fixed"]) == 10 and len(best["regressed"]) == 6
+    args = dict(data=json.dumps(data), goal={}, budget=8, dynamic=True)
+    _, short = complete(dict(args, budget=2))
+    assert short["decision"] == "keep_baseline" and short["validation"] is None
+    task, report = complete(args)
+    assert report["baseline"]["correct"] == 155
+    assert report["history"][:2] == short["history"]
+    source, repair = report["history"][1:3]
+    assert source["metrics"]["correct"] == 159 and not source["accepted"]
+    assert len(source["fixed"]) == 10 and len(source["regressed"]) == 6
+    assert report["selected"] == repair["name"] and repair["accepted"]
+    assert repair["repair"] == dict(
+        source=source["name"],
+        retained=source["fixed"],
+        recovered=source["regressed"],
+        unresolved=[],
+        dropped=[],
+        introduced=[],
+    )
+    assert repair["metrics"]["correct"] == 165 and not repair["regressed"]
+    assert report["decision"] == "review"
+    assert report["validation"]["baseline"]["correct"] == 54
+    assert report["validation"]["metrics"]["correct"] == 58
+    assert not report["validation"]["regressed"]
+    # The saved classifier must reproduce the exact development decisions.
+    model = text_trainer.load_model(api.goal_training_model(task["id"]))
+    missed = [
+        r["id"]
+        for r in data["development"]
+        if model(r["input"])["response"] != r["expected"]
+    ]
+    assert missed == report["progress"]["development"]["failed"]
+
+
+@custom
+def test_custom_proposal_can_request_the_same_repair_guard(place):
+    args = trainer(
+        place,
+        """
+def train(training, config):
+    return lambda x: {"response": x in config["labels"]}
+
+def propose(feedback):
+    assert len(feedback["history"]) == 1
+    return dict(name="combined", repairOf="wider", config={"labels": ["a", "b", "c"]},
+                reason="Combine both classifiers.")
+""",
+        baseline={"labels": ["a"]},
+        candidates=[{"name": "wider", "config": {"labels": ["b", "c"]}}],
+        metrics={},
+        development=[dict(id=x, input=x, expected=True) for x in "abc"],
+        validation=[],
+    )
+    _, report = complete(args)
+    assert report["decision"] == "needs_validation"
+    assert report["selected"] == "combined"
+    assert report["history"][-1]["repair"]["recovered"] == ["a"]
+    assert report["history"][-1]["repair"]["retained"] == ["b", "c"]
 
 
 @custom

@@ -148,6 +148,7 @@ function TrainingEditor({ project, example }: { project: string | null; example:
   const action = useAction()
   const { data, goal, budget, dynamic, trainer, history, policy, timeout } = request
   const waitingForPath = custom && !trainer.trim()
+  const canRepair = dynamic && !custom && !goal.maxRegressions && goal.direction === "maximize" && ["accuracy", "correct"].includes(goal.metric)
 
   function update(patch: Partial<TrainingRequest>) {
     setRequest({ ...request, ...patch })
@@ -250,8 +251,9 @@ function TrainingEditor({ project, example }: { project: string | null; example:
               <Switch checked={dynamic} onCheckedChange={dynamic => update({ dynamic })} />
             </label>
             <p className="text-xs text-muted-foreground">{dynamic ?
-              "Use development results to propose new configurations when the initial trials fall short. Generated trials count toward your budget." :
+              "Yoomi proposes new configurations from development results. Each trial counts toward your budget." :
               "Train only the baseline and the candidates you supply."}</p>
+            {canRepair && <p className="text-xs text-muted-foreground">If a higher-scoring candidate loses passing cases, Yoomi can try to recover them while keeping its fixes.</p>}
           </div>
           <label className="flex items-center justify-between gap-3">Time limit (seconds)
             <Input className="w-24" type="number" min={1} max={86400} required value={timeout || ""} onChange={e => update({ timeout: +e.target.value })} />

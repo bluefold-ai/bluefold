@@ -353,6 +353,10 @@ Each row needs a unique ID and a distinct input across all splits. Use non-null 
 
 Set `dynamic=True` to use `propose(feedback)` after the initial trials. Feedback contains the development goal, baseline, current metrics, selected method, failed case IDs, trial history, remaining budget and `configs` by name. Return `{"name":"…","config":{},"reason":"…"}` or `None`. The callback receives no validation feedback. [Custom trainer contract and trust boundary](desktop.md#project-python-trainers).
 
+For a repair, add `"repairOf": "earlier-trial-name"` to the proposal. Your trainer supplies the revised predictor through `train` as usual. Choose a rejected development trial from this run with both fixes and baseline regressions. A repair cannot itself be a source. Each repair uses one trial. The built-in classifier can [generate these repairs automatically](desktop.md#train-models).
+
+The evaluated trial in `history` has a `repair` object with `source` and five lists of development case IDs. `retained` and `dropped` partition the source's fixes. `recovered` and `unresolved` partition its baseline regressions. `introduced` lists any additional baseline regressions. Nonempty `dropped`, `unresolved` or `introduced` blocks the repair even if the overall score rose or the goal allows regressions. All other goal and validation checks still apply.
+
 For optional history, supply an open project, a versioned `protocol` and 1–32 text `context` attributes on your own data. Thresholds use the replay `policy` format above. Matching includes the trainer implementation, baseline, initial candidate settings and metric reducers. History reorders the initial methods only. Generated candidates come from current development feedback. Example data never contributes to shared history.
 
 ## Project experiments

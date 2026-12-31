@@ -70,6 +70,10 @@ def _config(value):
 
 def _candidate(row, configs, *, builtin, generated=False):
     fields = {"name", "config", "reason"} if generated else {"name", "config"}
+    if generated and isinstance(row, dict) and "repairOf" in row:
+        if not _name(row["repairOf"]):
+            raise Problem("Name a rejected trial to repair.")
+        fields.add("repairOf")
     if (not isinstance(row, dict) or row.keys() != fields or not _name(row.get("name"))
             or row["name"] in configs):
         raise Problem("Use distinct candidate names with a config object. The name 'baseline' is reserved.")
@@ -77,7 +81,7 @@ def _candidate(row, configs, *, builtin, generated=False):
         raise Problem("Each proposal must explain its choice in up to 1,000 characters.")
     config = _config(row["config"])
     if builtin:
-        config = text_trainer.settings(config)
+        config = text_trainer.trial_settings(config) if generated else text_trainer.settings(config)
     if any(_canonical(previous) == _canonical(config) for previous in configs.values()):
         raise Problem("Choose a different model configuration for each trial, including the baseline.")
     return row["name"], config
@@ -280,7 +284,13 @@ class _Run:
             return None
         name, config = _candidate(row, self.configs, generated=True, builtin=not self.job.trainer)
         self.configs[name] = config
-        return name, lambda: self.fit(name, reason=row["reason"])
+
+        def build():
+            return self.fit(name, reason=row["reason"])
+
+        if "repairOf" in row:
+            return experiment.Repair(name, build, row["repairOf"])
+        return name, build
 
     def validation(self):
         self.check()

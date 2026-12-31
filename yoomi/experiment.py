@@ -2,7 +2,7 @@
 
 import json
 from collections import Counter
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from copy import deepcopy
 from dataclasses import dataclass, replace
 from inspect import isroutine
@@ -35,6 +35,15 @@ class Case:
     input: object
     expected: object
     required: bool = False
+
+
+@dataclass(frozen=True)
+class Repair:
+    """Build a fresh model to recover regressions and keep a rejected trial's fixes."""
+
+    name: str
+    build: Callable[[], Callable]
+    source: str
 
 
 @dataclass(frozen=True)
@@ -171,7 +180,9 @@ def run(
 
     Each predictor receives only a copy of a case input. check(prediction,
     expected) returns a bool. metrics(predictions) returns named numbers.
-    After the initial list, propose(feedback) may return (name, builder) or None.
+    After the initial list, propose(feedback) may return (name, builder),
+    Repair(name, builder, source), or None. A repair spends one trial and
+    must keep the source's fixes and recover all baseline passes.
     When local evidence contradicts history, remaining recommendations wait
     until other builders and fresh proposals have had a chance.
     on_trial receives a snapshot of each development decision after selection,
@@ -207,7 +218,9 @@ def run(
             raise Problem("Use History to opt into local project history.")
         order = history.plan(builders, goal=goal)
     if expected_plan is not None and expected_plan != order:
-        raise Problem("The trial plan changed. Review it again before running.", "changed")
+        raise Problem(
+            "The trial plan changed. Review it again before running.", "changed"
+        )
 
     goal = _guarded(goal)
     ids, inputs = set(), set()
@@ -220,18 +233,24 @@ def run(
         order or dict(cold=builders, transfer=builders), goal
     )
     while not search.stop:
+        repair_of = None
         name = schedule.next(allow_deferred=propose is None)
         if name is None and propose is not None:
             proposal = propose(search.feedback())
             if proposal is None:
                 propose = None
                 continue
+            if isinstance(proposal, Repair):
+                # Reject an invalid source before invoking an expensive builder.
+                search._repair_source(proposal.source)
+                repair_of = proposal.source
+                proposal = (proposal.name, proposal.build)
             if (
                 not isinstance(proposal, tuple)
                 or len(proposal) != 2
                 or not callable(proposal[1])
             ):
-                raise Problem("Propose a (name, builder) pair or return None.")
+                raise Problem("Propose a (name, builder) pair, a Repair or None.")
             name, build = proposal
             search._allow(name)
             if name in builders or name != name.strip():
@@ -248,7 +267,7 @@ def run(
             raise Problem("Build an independent model for each candidate.")
         del owner
         measured = _measure(predict, cases, check, metrics)
-        trial = search.consider(name, measured)
+        trial = search.consider(name, measured, repair_of=repair_of)
         schedule.observe(trial)
         if trial["accepted"]:
             winner, current = predict, measured
@@ -260,6 +279,10 @@ def run(
 
     def validate(_name):
         nonlocal verification
+        if validation is None or winner is None:
+            raise Problem(
+                "Validation requires a selected predictor and independent cases."
+            )
         held_out = _cases(validation(), ids, inputs)
         before = _measure(baseline, held_out, check, metrics)
         verified = _measure(winner, held_out, check, metrics)

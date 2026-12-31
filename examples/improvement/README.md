@@ -113,7 +113,17 @@ To inspect the same 144 questions in a [desktop source build](../../docs/desktop
 
 Run `python -m examples.improvement.assistant --training > cli-training.json`. In [**Train models**](../../docs/desktop.md#train-models), import the file, leave **Generate candidates** on and choose **Start training** with the import defaults. This fits a new CPU classifier on the [archived study splits](../inference/docs-assistant/model-study/plan.md). It uses 228 training examples, 216 development questions and 96 reserved questions. The baseline is a word classifier trained on the same 228 examples. The original assistant and its stored predictions do not participate.
 
-In this retrospective exercise, expanding the vocabulary from 512 to 1,024 features improved the development total from 155/216 to 159/216. It fixed ten answers but lost six previous passes. None of the seven trials met the default checks, so the runner stopped before scoring the 96 reserved questions. The results describe this small classifier and dataset only.
+In this retrospective exercise, raising the vocabulary limit from 512 to 1,024 improved the development total from 155/216 to 159/216. It fixed ten answers but lost six previous passes. A two-trial budget stops here and keeps the baseline. With the default eight trials, Yoomi proposes a repair on trial three.
+
+| Model | Development | Fixes kept | Baseline passes lost | Reserved |
+| --- | ---: | ---: | ---: | ---: |
+| Baseline | 155/216 | — | — | 54/96 |
+| Wider vocabulary | 159/216 | 10 | 6 | Skipped |
+| Disagreement review | 165/216 | 10 | 0 | 58/96 |
+
+On disagreements the reviewer compares the two labels using how often each term appears in training rows for each label, weighted by inverse document frequency. It switches only when the new label has stronger support. This keeps the ten fixes and recovers all six passes. The model stores 512 baseline features, 743 challenger features and 743 evidence entries. Its prediction function uses no case IDs or development answers. On the reserved split the selected model fixed four answers with zero regressions. These results describe this small classifier on archived data. Use new cases for a fresh evaluation.
+
+For your own predictors, return `yoomi.experiment.Repair(name, build, source)` from the proposal callback, where `source` names a rejected trial with fixes and regressions. If you measure models yourself, call `search.consider(name, measurement, repair_of=source)`. The [same per-case requirements](../../docs/api.md#train-models) apply to both. Your builder decides how to repair the model.
 
 To actually refit the CLI Assistant’s lexical classifier on CPU, install the development dependencies and NumPy, then run the following check. It uses saved baseline replies. The candidate fixes all three development misses but trades three old passes for three new ones on 72 reserved questions.
 
