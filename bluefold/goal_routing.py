@@ -40,8 +40,9 @@ def route_example():
 
 
 @call
-def run_routing(data, maxCallPct=50, strategy="rules", lossWeight=2, costWeight=0, verify=False, reliability=False):
-    """Replay routing with optional confidence adjustment and answer verification."""
+def run_routing(data, maxCallPct=50, strategy="rules", lossWeight=2, costWeight=0, verify=False,
+                reliability=False, recall=False, maxExtraCostPct=25):
+    """Replay routing, candidate expansion and answer verification locally."""
     payload = _load(data)
     if not isinstance(payload, dict) or payload.keys() - {"development", "regression", "validation", "evidence", "example"}:
         raise Problem("Use one routing object with the fields shown in the example.")
@@ -68,5 +69,7 @@ def run_routing(data, maxCallPct=50, strategy="rules", lossWeight=2, costWeight=
         evidence=payload.get("evidence"),
         verify=verify,
         reliability=reliability,
+        recall=recall,
+        max_extra_cost_pct=maxExtraCostPct,
     )
     return {**report, "example": example}

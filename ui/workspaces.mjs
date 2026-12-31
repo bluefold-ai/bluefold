@@ -380,6 +380,40 @@ try {
   assert.equal(await reliability.isChecked(), false)
   await button("Load example").click()
 
+  // The same four calls can use different lists. Widening every list loses three answers.
+  const recall = page.getByRole("switch", { name: "Expand uncertain shortlists" })
+  const expansionCases = prefix => [0, 1, 2, 3].map(i => ({
+    id: prefix + i, input: prefix + " request " + i, expected: i ? "billing" : "access",
+    fast: "orders", reranked: "billing", candidates: ["orders", "billing"], cost: 2,
+    signals: { margin: 0 }, confidence: i ? 0.9 : 0.1,
+    expanded: { candidates: ["orders", "billing", "access"], reranked: "access", cost: 3 },
+  }))
+  await gain.click()
+  assert.equal(await recall.isChecked(), false)
+  await recall.click()
+  const extraBudget = page.getByRole("spinbutton", { name: "Maximum extra candidate cost (%)" })
+  assert.equal(await extraBudget.inputValue(), "25")
+  await cap.fill("100")
+  await routingData.fill(JSON.stringify({
+    example: true, evidence: expansionCases("e"), development: expansionCases("d"), validation: expansionCases("v"),
+  }))
+  await button("Run routing").click()
+  await heading("Ready for review").waitFor()
+  await heading("Dynamic candidate recall").waitFor()
+  assert.match(await validation.innerText(), /Fixed lists\s+3\s+4\s+8\s+All lists wider\s+1\s+4\s+12\s+Dynamic\s+4\s+4\s+9/)
+  await shot("goal-routing-recall-narrow")
+  await button("Edit routing").click()
+  await extraBudget.fill("12")
+  await button("Run routing").click()
+  await heading("Keep the baseline").waitFor()
+  await heading("Validation skipped").waitFor()
+  assert.equal(await button(/Export .*policy/).count(), 0)
+  await button("Edit routing").click()
+  await button("Load example").click()
+  await gain.click()
+  assert.equal(await recall.isChecked(), false)
+  await gain.click()
+
   // Reranking still costs two calls when a weak change gets rejected.
   const verify = page.getByRole("switch", { name: "Verify reranked answers" })
   assert.equal(await verify.isChecked(), false)

@@ -248,6 +248,10 @@ Yoomi can adjust estimates for a group with fewer than 32 evidence cases and no 
 
 To see **Remaining errors**, include the [candidate labels](api.md#diagnose-remaining-errors) on every case of a split. If the correct answer was missing from the shortlist, consider changing how candidates are retrieved. If the reranker would have fixed it, check whether routing skipped the call or verification rejected the fix. A ranking error means the full reranker had the correct option and chose another.
 
+If the correct option is often missing, enable **Expand uncertain shortlists** under **Estimate reranking gain**. Record both the original and [expanded candidates](api.md#dynamic-candidate-recall) along with pre-call confidence on every case, including separate evidence. Choose how much extra cost to allow over the original lists, initially 25%. The comparison keeps the same requests and number of calls for fixed, always wider and dynamic lists.
+
+Check **Candidate recall** to see whether the expected label entered more lists. Open the case IDs to distinguish recovered labels from fixed answers. Validation must keep all answers the fixed route got right and earn a positive gain after expansion cost. A blocked policy cannot be exported.
+
 Enable **Verify reranked answers** to require evidence before replacing a fast answer. Include an [`advantage` score](api.md#verify-reranked-answers) beside the pre-call `signals` in each recording. For example, subtract the fast answer’s reranker score from the proposed answer’s score. Yoomi keeps the fast answer if the advantage is missing, nonpositive or below the threshold learned on development cases.
 
 Check how many proposed changes were accepted and rejected. Compare protected answers with missed fixes to see the effect on quality. The reranker has already run, so rejecting its answer still uses the call and its full cost. You can use this check with either routing strategy. When estimating gain from a separate `evidence` array, include the scores there too. A missing score counts as keeping the fast answer.

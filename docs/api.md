@@ -331,7 +331,7 @@ When history is enabled, pass the same optional `policy` to preview and run. Def
 
 ### Selective reranking
 
-`route_example()` returns synthetic support requests as JSON text in `data` and a 50% call limit in `maxCallPct`. Pass both fields to `run_routing(data, maxCallPct=50, strategy="rules", lossWeight=2, costWeight=0, verify=False, reliability=False)`. This replays recorded predictions locally without calling a model, writing to a project or deploying a policy. The default strategy learns rules directly from signal thresholds. Choose `strategy="gain"` to [estimate the benefit of a call](#expected-gain). Gain routing can also [adjust estimates for low confidence](#confidence-reliability). Both strategies support [verification after reranking](#verify-reranked-answers).
+`route_example()` returns synthetic support requests as JSON text in `data` and a 50% call limit in `maxCallPct`. Pass both fields to `run_routing(data, maxCallPct=50, strategy="rules", lossWeight=2, costWeight=0, verify=False, reliability=False, recall=False, maxExtraCostPct=25)`. This replays recorded predictions locally without calling a model, writing to a project or deploying a policy. The default strategy learns rules directly from signal thresholds. Choose `strategy="gain"` to [estimate the benefit of a call](#expected-gain). Gain routing can also [adjust estimates for low confidence](#confidence-reliability) and [expand uncertain shortlists](#dynamic-candidate-recall). Both strategies support [verification after reranking](#verify-reranked-answers).
 
 Supply up to 4 MiB of UTF-8 JSON with a nonempty `development` array, optional `regression` and `validation` arrays and an optional boolean `example` flag. The gain strategy also accepts an optional `evidence` array. Use at most 5,000 cases across all arrays. Each case records the fast prediction, the prediction obtained by reranking and the expected label.
 
@@ -427,6 +427,39 @@ If a group has fewer than 32 evidence cases and no observed losses, Yoomi can bo
 For live use, supply `confidence` on every `routing.Fast` prediction even if the cutoff is null, for example `routing.Fast("orders", {"margin": 0.2}, cost=0.02, confidence=0.4)`. With this option enabled, `routing.estimate` also returns `support` (the number of evidence cases in the group), `adjusted` (whether the estimate used the additional evidence) and `baseNet` (the net gain before adjustment).
 
 Each split’s `reliability` lists case IDs in `adjusted` and `extraCalls`. An extra call is one the same policy would have skipped using `baseNet` at the same threshold. The nested `fixed` and `regressed` lists cover only those extra calls. Their outcomes already count toward the split totals.
+
+#### Dynamic candidate recall
+
+Use `strategy="gain", recall=True` with separate `evidence` to test a wider shortlist on uncertain requests. Record both alternatives offline for **every** request in each array. The live route decides whether to call the reranker using the original list's cost, then picks one list before making that call. Supply `confidence` in [0, 1] from a cheap predictor. Lower scores should mean more uncertainty.
+
+```json
+{
+  "id": "d5", "input": "I forgot my PIN", "expected": "access",
+  "fast": "orders", "signals": {"margin": 0.1}, "confidence": 0.1,
+  "candidates": ["orders", "billing"], "cost": 2, "reranked": "billing", "advantage": 1,
+  "expanded": {
+    "candidates": ["orders", "billing", "access"], "cost": 3,
+    "reranked": "access", "advantage": 2
+  }
+}
+```
+
+Both lists contain the fast answer and their own proposed answer. The expanded list keeps all original labels and adds at least one, up to 256 distinct labels. Supply the **total** cost of each list in the same unit. The larger list must cost at least as much. With verification enabled each alternative needs its own score advantage to change an answer.
+
+Yoomi first fits a fixed-list gain policy using up to nine development cuts per signal and 36 cuts overall. This control must pass development and known checks on its own. The recall search tests confidence cutoffs at 5% intervals among planned development calls. It ranks them by extra fixes minus weighted losses and extra cost on the separate evidence. Ties favor lower cost, then lower cutoffs. Development and known cases veto any loss of a correct fixed-list answer or budget overrun. Without a qualifying expansion validation stays closed.
+
+`maxExtraCostPct` is a whole percentage from 0 to 100. On each scored split, extra cost must stay within this share of the fixed-list cost for the **same calls**. Fresh validation must also improve net gain over those fixed lists and preserve all of their correct answers. Inspect each split's `recall` to compare `fixedCorrect`, `wideCorrect` and the split's final `correct`. `fixedHits` and `hits` count requests containing the expected label before and after expansion, including unchanged lists on bypassed requests. `recovered` records newly retrieved labels by case ID. Only actual corrections count in `fixed`.
+
+For Python use `routing.run(..., strategy="gain", recall=True, evidence=paired, max_extra_cost_pct=25)`. The [CLI study](../examples/improvement/#expand-uncertain-shortlists) includes live callbacks. For example, a fast predictor could return the following value.
+
+```python
+quick = routing.Fast(
+    "orders", {"margin": 0.1}, context=["orders", "billing"], cost=2,
+    confidence=0.1, expansion=routing.Expansion(3, ["orders", "billing", "access"]),
+)
+```
+
+`routing.estimate(policy, quick)` reports the original dispatch estimate plus `expand` and the planned total `cost` (zero when skipped). `routing.bind` passes the chosen context and cost to the reranker. Use `max_calls` and `max_cost` for absolute live budgets. They reserve the full selected cost before dispatch. The replay percentages apply to the measured splits only.
 
 ### Train models
 

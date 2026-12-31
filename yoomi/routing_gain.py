@@ -180,9 +180,10 @@ def _mask(flags):
     return sum(1 << i for i, flag in enumerate(flags) if flag)
 
 
-def _axes(rows, names, size):
-    # At most 24 candidate cuts, one per signal per table, at most 16 cells.
-    limit = min(6, 24 // len(names))
+def _axes(rows, names, size, *, refine=False):
+    # Allow a denser grid for the fixed control in recall studies. Both
+    # searches still use at most one cut per signal and 16 cells per table.
+    limit = min(9, 36 // len(names)) if refine else min(6, 24 // len(names))
     for name in names:
         values = [r["signals"][name] for r in rows]
         distinct = sorted(set(values[:size]))
@@ -269,7 +270,17 @@ def _tables(axes, training, targets, fixes, losses, loss, eligible, cuts):
 
 
 def fit(
-    dev, names, cap, loss, price, evidence, known, total_cost, *, reliability=False
+    dev,
+    names,
+    cap,
+    loss,
+    price,
+    evidence,
+    known,
+    total_cost,
+    *,
+    reliability=False,
+    refine=False,
 ):
     n = len(dev)
     rows = [*dev, *known, *evidence]
@@ -286,7 +297,7 @@ def fit(
         return None, [], 0
     must_call = required & ~fast
     forbid = losses & (development | checks)
-    axes = list(_axes(rows, names, n))
+    axes = list(_axes(rows, names, n, refine=refine))
     eligible = _affordable(rows[: n + len(known)], price)
     baseline = (fast & development).bit_count()
     seen, best = set(), {}

@@ -364,3 +364,27 @@ For adaptive proposals, use `Search(baseline, goal=goal, budget=8)`. Check `sear
 | `review` | The winner passed both stages. A person can review the evidence. |
 
 The JSON report includes the goal, budget, stop reason, trial history, selected name and validation evidence. `fixed` and `regressed` compare with the original baseline. `lost` also catches reversals of earlier fixes. Keep the case IDs and any custom rejection reasons private if they identify sensitive data.
+
+### Expand uncertain shortlists
+
+The fixed CLI shortlist contains the fast answer, the next two distinct ridge choices and, when different, a command from the live help catalog. A correct command outside that list cannot win. With [dynamic candidate recall](../../docs/api.md#dynamic-candidate-recall), a planned call can instead include the next two unseen ridge commands. Both alternatives keep the fast answer first. The predictor uses the normalized gap between the top two ridge scores before running the reranker.
+
+```sh
+python -m examples.improvement.cli_routing --recall --loss-weight 2 --cost-weight 0.01 --max-call-pct 50 --max-extra-cost-pct 25 --reranker "$RERANKER_PATH" --validate --output dist/p27/cli.json --replay dist/p27/recordings.json
+```
+
+`--recall` enables gain estimation, confidence reliability, answer verification and shortlist recording. Omit `--validate` to stop before the independent check. To replay offline, load `recordings.json` under **Route requests** and enable **Estimate reranking gain**, **Check confidence reliability**, **Expand uncertain shortlists** and **Verify reranked answers**. Use the weights and limits above.
+
+The study trained the classifier on 228 requests and made six-fold predictions on those requests to estimate gains. It tried a finer grid of dispatch thresholds on 216 development cases. All 532 earlier checks could veto a policy. The fixed and dynamic controls used the resulting dispatch rule, so the difference between them isolates the effect of expanding a list. Both corrected the previous skipped calls on `reliable-check-006` and `reliable-check-019`.
+
+The selected policy widens a planned call at a ridge gap of 0.11409 or lower (rounded). This cutoff is separate from the 0.06556 cutoff for pooling sparse evidence. It keeps the 0.20 dispatch threshold and 0.6875 verification floor. The [114 synthetic validation cases](cli-recall-check.json) cover three new requests per command and were opened once after selection.
+
+| Split | Fast correct | Fixed correct | Always wider correct | Dynamic correct | Calls / expanded | Pairs fixed / dynamic / wider |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Development (216) | 165 | 213 | 213 | 213 | 75 / 18 | 256 / 292 / 406 |
+| Known checks (532) | 415 | 509 | 513 | 514 | 203 / 78 | 704 / 860 / 1,110 |
+| Fresh check (114) | 91 | 105 | 106 | 106 | 39 / 15 | 139 / 169 / 217 |
+
+**Blocked on one required case.** On the fresh check the expected command appeared in 110 shortlists, up from 109. Expansion recovered `log` for a request about a third-party trainer's error output (`recall-check-032`). No fast or fixed-list pass was lost. Four remaining errors lacked the correct candidate and three had a wrong ranking. On `recall-check-014`, a request for training history, the original list already included `runs`. The estimated gain of 0.18581 fell below 0.20, so the router kept `log`. Full reranking picked `runs`, which made the case required. No policy was exported.
+
+Expanding 15 of 39 calls cost 21.6% more candidate scores than the fixed route and 22.1% fewer than expanding every call. In one Apple M4 Pro run the fixed route averaged 34.20 ms with p95 of 116.99 ms. Dynamic recall averaged 40.85 ms with p95 of 158.78 ms. Unconditionally reranking the original lists on all 114 requests averaged 93.26 ms with p95 of 117.76 ms. These are single-run timings. The always-wider comparison replays paired recordings on the same 39 calls. Use new validation cases after any further tuning.
