@@ -5,6 +5,8 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Field, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { SegmentedControl, SegmentedControlItem } from "@/components/ui/segmented-control"
+import { at } from "@/route"
 import { ProblemNote } from "@/parts/state"
 
 type Group = { title: string; cases: string[]; nextCheck: string; source?: string; target?: string; support?: number; controls?: number }
@@ -20,7 +22,39 @@ const decisions = {
   live_check: "Ready for a live check",
 }
 
-function save(result: Result) {
+type Timing = { meanMs: number; p95Ms: number }
+type Evaluation = Score & Timing & { before: number }
+type Training = {
+  decision: "review" | "blocked" | "keep_baseline"; chosen: string | null; reasons: string[]; grouped: boolean
+  development: Evaluation | null; validation: Evaluation | null
+  cv: { rounds: { name: string; correct: number }[]; sizes: number[] }
+  history: (Timing & { name: string; correct: number; lost: number; extra: number })[]
+}
+
+function TrainingReport({ report }: { report: Training }) {
+  const total = report.cv.sizes.reduce((sum, n) => sum + n, 0)
+  return <section role="status" className="grid gap-2 rounded-md border border-border p-3 text-sm tabular-nums [overflow-wrap:anywhere]">
+    <h3 className="font-medium">{report.decision === "review" ? "Ready for review" : decisions[report.decision]}{report.chosen && " · " + report.chosen}</h3>
+    {[report.development, report.validation].map((s, i) => s && <div key={i}>
+      <p>{i ? "Validation" : "Development"} · {s.before} → {s.correct} of {s.total} correct · {s.fixed.length} fixed · {s.regressed.length} regressed</p>
+      <p className="text-xs text-muted-foreground">Mean {s.meanMs.toFixed(4)} ms · P95 {s.p95Ms.toFixed(4)} ms</p>
+      {s.regressed.length > 0 && <p className="text-warning">Lost cases · {s.regressed.join(", ")}</p>}
+    </div>)}
+    {report.reasons.map(text => <p key={text}>{text}</p>)}
+    <details open={!report.chosen}>
+      <summary className="cursor-pointer">{report.history.length} strategies · 4 folds {report.grouped ? "by ID prefix" : "by case"}</summary>
+      <div className="max-h-52 divide-y divide-border overflow-auto">
+        {report.history.map(t => <div className="py-2" key={t.name}>
+          <p className="font-medium">{t.name} · {report.cv.rounds.find(r => r.name === t.name)?.correct}/{total} cross-validation</p>
+          <p className="text-xs text-muted-foreground">{t.correct}/{total} on development · {t.lost} lost · {t.extra} extra examples · P95 {t.p95Ms.toFixed(4)} ms</p>
+        </div>)}
+      </div>
+    </details>
+    <p className="text-xs text-muted-foreground">No changes applied. The report includes case IDs, labels and {report.chosen ? "model weights with input terms" : "trial results"}.</p>
+  </section>
+}
+
+function save(result: Result | Training) {
   const a = document.createElement("a")
   a.href = URL.createObjectURL(new Blob([JSON.stringify(result, null, 2)], { type: "application/json" }))
   a.download = "yoomi-improvement.json"
@@ -36,18 +70,27 @@ export function LabelImprovement({ project, initial, versions, close }: {
   const [goal, setGoal] = useState("100")
   const [trials, setTrials] = useState("8")
   const [result, setResult] = useState<Result>()
+  const [training, setTraining] = useState<Training>()
+  const [mode, setMode] = useState("train")
+  const [speed, setSpeed] = useState("1")
+  const [progress, setProgress] = useState("")
+  const train = mode === "train"
   const act = useAction()
   const diagnosis = useCall<{ cases: number; groups: Group[]; stamp: string }>("agent_failure_analysis", { project, version: baseline })
   const data = diagnosis.data
   const failed = data?.groups.reduce((n, g) => n + g.cases.length, 0)
-  const valid = Number.isInteger(+trials) && +trials >= 1 && +trials <= 32 && +goal > 0 && +goal <= 100
-  const reset = () => { act.clear(); setResult(undefined) }
+  const valid = Number.isInteger(+trials) && +trials >= 1 && +trials <= (train ? 8 : 32) && (!train || (!!validation && +speed > 0 && +speed <= 60000)) && +goal > 0 && +goal <= 100
+  const reset = () => { act.clear(); setResult(undefined); setTraining(undefined); setProgress("") }
   return <Dialog open onOpenChange={open => { if (!open && !act.going) close() }}>
     <DialogContent className="sm:max-w-2xl" showCloseButton={!act.going}>
       <DialogHeader>
         <DialogTitle>Auto improve</DialogTitle>
-        <DialogDescription>Test label corrections on saved answers. Experiments run locally and leave your agent unchanged. Use the Python runner to verify live responses and speed.</DialogDescription>
+        <DialogDescription>{train ? "Train a local classifier for short labels. Compare strategies on four folds, then check the selected model on separate cases. Your agent stays unchanged." : "Test rules on saved answers without running your agent. Use the Python runner to verify live responses and speed."}</DialogDescription>
       </DialogHeader>
+      <SegmentedControl aria-label="Improvement method" disabled={act.going} value={mode} onValueChange={v => { reset(); setMode(v); if (v === "train" && +trials > 8) setTrials("8") }}>
+        <SegmentedControlItem value="train">Train classifier</SegmentedControlItem>
+        <SegmentedControlItem value="rules">Replay rules</SegmentedControlItem>
+      </SegmentedControl>
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <Field><FieldLabel htmlFor="auto-source">Saved version</FieldLabel>
           <Select disabled={act.going} value={baseline} onValueChange={v => { reset(); setBaseline(v); setValidation("") }}>
@@ -59,14 +102,20 @@ export function LabelImprovement({ project, initial, versions, close }: {
           <Select disabled={act.going} value={validation ? "v" + validation : "none"} onValueChange={v => { reset(); setValidation(v === "none" ? "" : v.slice(1)) }}>
             <SelectTrigger id="auto-validation"><SelectValue /></SelectTrigger>
             <SelectContent>
-              <SelectItem value="none">Skip validation</SelectItem>
+              <SelectItem value="none">{train ? "Choose a version" : "Skip validation"}</SelectItem>
               {versions.filter(v => v !== baseline).map(v => <SelectItem key={v} value={"v" + v}>{v}</SelectItem>)}
             </SelectContent>
           </Select>
         </Field>
         <Field><FieldLabel htmlFor="auto-goal">Target accuracy (%)</FieldLabel><Input disabled={act.going} id="auto-goal" type="number" step="any" min="0" max="100" value={goal} onChange={e => { reset(); setGoal(e.target.value) }} /></Field>
-        <Field><FieldLabel htmlFor="auto-trials">Trial budget (1–32)</FieldLabel><Input disabled={act.going} id="auto-trials" type="number" min="1" max="32" value={trials} onChange={e => { reset(); setTrials(e.target.value) }} /></Field>
+        <Field><FieldLabel htmlFor="auto-trials">{train ? "Strategies (1–8)" : "Trial budget (1–32)"}</FieldLabel><Input disabled={act.going} id="auto-trials" type="number" min="1" max={train ? 8 : 32} value={trials} onChange={e => { reset(); setTrials(e.target.value) }} /></Field>
       </div>
+      {train && <div className="grid gap-2 sm:grid-cols-2 sm:items-end">
+        <Field><FieldLabel htmlFor="auto-speed">Latency limit (ms)</FieldLabel><Input id="auto-speed" type="number" disabled={act.going} value={speed} step="any" min="0" max="60000" onChange={e => { reset(); setSpeed(e.target.value) }} /></Field>
+        <p className="text-xs text-muted-foreground">Applies to local classifier mean and P95 over three warm passes. Original agent latency is unknown.</p>
+      </div>}
+      {train && !validation && !act.going && <p className="text-sm">Use distinct IDs and prompts for validation. <a className="underline" href={at("baseline", "improve")}>Import another version</a></p>}
+      {act.going && train && <p role="status" className="text-sm">{progress || "Preparing local training…"}</p>}
       <ProblemNote problem={diagnosis.problem ?? act.problem} />
       {data && <section className="grid gap-2 text-sm [overflow-wrap:anywhere]">
         <h3 className="font-medium">Failure analysis · {failed} of {data.cases} cases need attention</h3>
@@ -79,6 +128,7 @@ export function LabelImprovement({ project, initial, versions, close }: {
           </details>)}
         </div>
       </section>}
+      {training && <TrainingReport report={training} />}
       {result && (result.decision === "unsupported" ? <p role="status">{result.reason}</p> :
         <section role="status" className="grid gap-2 rounded-md border border-border p-3 text-sm [overflow-wrap:anywhere]">
           <h3 className="font-medium">{decisions[result.decision]}</h3>
@@ -90,10 +140,17 @@ export function LabelImprovement({ project, initial, versions, close }: {
           <p className="text-xs text-muted-foreground">{result.stop === "goal" ? "Target reached on development cases." : result.stop === "budget" ? "Trial budget reached." : "No further supported changes."} The report contains case IDs, labels and input terms.</p>
         </section>)}
       <DialogFooter>
+        {training && <Button variant="outline" onClick={() => save(training)}>Save report</Button>}
         {result && <Button variant="outline" onClick={() => save(result)}>Save report</Button>}
         <Button variant="outline" disabled={act.going} onClick={close}>Done</Button>
         <Button loading={act.going} disabled={!data || !valid} onClick={() => void act.run(async () => {
-          setResult(undefined)
+          reset()
+          if (train) {
+            setTraining(await call<Training>("train_agent_classifier", { project, baseline, validation, goal: +goal, trials: +trials, max_ms: +speed, stamp: data?.stamp }, frame => {
+              if (frame.type === "delta") setProgress(frame.text)
+            }))
+            return
+          }
           setResult(await call<Result>("auto_improve_agent", { project, baseline, goal: +goal, trials: +trials, validation: validation || null, stamp: data?.stamp }))
         })}>Start improving</Button>
       </DialogFooter>

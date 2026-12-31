@@ -35,7 +35,7 @@ def contrasts(pairs, limit=96):
     return result
 
 
-def cross_validate(rows, group, builders, *, folds=4):
+def cross_validate(rows, group, builders, *, folds=4, progress=None):
     """Rank named builders by total held-out hits, then worst fold accuracy.
     Each builder takes training pairs and returns a prompt-only classifier.
     """
@@ -62,6 +62,8 @@ def cross_validate(rows, group, builders, *, folds=4):
         splits.append((tuple(train), test))
     results = []
     for name, build in builders.items():
+        if progress:
+            progress(len(results) + 1, name)
         scores = []
         for train, test in splits:
             predict = build(train)

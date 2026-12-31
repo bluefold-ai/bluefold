@@ -43,3 +43,11 @@ test("Missing, truncated or malformed frames cannot complete a response", async 
     await assert.rejects(readAgentStream(body(text), () => {}))
   }
 })
+
+test("Training results and chat turns are not interchangeable", async () => {
+  const result = { type: "result", value: { kind: "local-classifier", decision: "blocked" } }
+  const text = JSON.stringify(result) + "\n"
+  await assert.rejects(readAgentStream(body(text), () => {}))
+  assert.deepEqual(await readAgentStream(body(text, true), () => {}, true), result)
+  await assert.rejects(readAgentStream(body('{"type":"result","value":{"answer":"ok","tool":"none"}}\n'), () => {}, true))
+})

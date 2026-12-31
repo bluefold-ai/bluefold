@@ -33,7 +33,7 @@ import { at, useRoute } from "@/route"
 type Suite = { stamp: string; inputs: { id: string; prompt: string }[] }
 type Answer = { id: string; response: string; capped: boolean; inputTokens: number; tokens: number; ms: number }
 type Score = { version: string; scored: number; missing: number }
-type Props = { changeId?: string; selectedRun?: string; project: string; runs: Run[]; traces: TraceSummary[]; reload: () => void }
+type Props = { autoImprove?: boolean; changeId?: string; selectedRun?: string; project: string; runs: Run[]; traces: TraceSummary[]; reload: () => void }
 
 const changes = { regressed: "Regressed", fixed: "Fixed", changed: "Case changed", missing: "Missing", unknown: "Unverified", same: "Unchanged" }
 const order = Object.keys(changes) as Pair["change"][]
@@ -322,7 +322,7 @@ function Version({ label, version, versions, onChange }: { label: string; versio
   )
 }
 
-export function RegressionPage({ project, changeId, selectedRun, runs, traces, reload }: Props) {
+export function RegressionPage({ project, autoImprove, changeId, selectedRun, runs, traces, reload }: Props) {
   const cases = traces.filter(t => t.use === "regression")
   const versions = [...new Set(cases.map(t => t.version))]
   const source = changeId ? cases.find(t => t.id === changeId) : undefined
@@ -349,7 +349,7 @@ export function RegressionPage({ project, changeId, selectedRun, runs, traces, r
     (before === source?.version ? matching?.version : undefined) ?? versions.find(v => v !== before)
   const [limits, setLimits] = useState<Limits>(noLimits)
   const [pendingRules, setPendingRules] = useState(false)
-  const [improving, setImproving] = useState(false)
+  const [improving, setImproving] = useState(!!autoImprove)
   const [repeating, setRepeating] = useState(false)
   const plan_id = source?.changeKind && before === source.version ? source.id : undefined
   const comparison = useCall<Report>(after ? "agent_scorecard" : null, { project, before, after, ...limits, plan_id })
@@ -385,6 +385,7 @@ export function RegressionPage({ project, changeId, selectedRun, runs, traces, r
       {changeId && !source && <p className="text-xm text-muted-foreground">This trace is no longer in the regression suite. Showing the current suite.</p>}
       {!before ? (
         <Panel title="Start with one labelled case" description="Open a trace, enter its input and expected answer, and save it for regression. You can then score another version on the same inputs.">
+          <Button asChild><a href={at("baseline", "improve")}>Import agent results</a></Button>
           <Button variant="outline" asChild><a href={at("eval")}>Open monitor</a></Button>
         </Panel>
       ) : <>

@@ -252,7 +252,7 @@ export function EvalPage({ page, detail, project, runs, refresh, handoff, resear
   const newProject = async (name: string) => (await call<Project>("make_project", { name: `${name} ${crypto.randomUUID().slice(0, 6)}` })).folder
   const connection = { project, ensureProject: async () => project ?? await newProject("Agent eval"), onSaved: (id: string) => { refresh(); reload(); go("eval", id) } }
   if (page === "baseline") return <Suspense fallback={<p role="status">Loading import…</p>}>
-    <BaselinePage {...connection} inference={detail === "inference"} onSaved={id => { refresh(); if (detail === "inference") go("inference"); else go("cycle", "evaluate", id) }} />
+    <BaselinePage {...connection} inference={detail === "inference"} onSaved={id => { refresh(); if (detail === "inference") go("inference"); else if (detail === "improve") go("regression", "auto-improve"); else go("cycle", "evaluate", id) }} />
   </Suspense>
   if (page === "import") return <ImportPage {...connection} />
   if (page === "live") return <LivePage {...connection} />
@@ -262,9 +262,9 @@ export function EvalPage({ page, detail, project, runs, refresh, handoff, resear
   if (page === "examples") return <ExamplesPage traces={data ?? []} project={project} handoff={handoff} />
   if (page === "regression" && project) {
     const changeId = detail?.startsWith("case-") ? detail.slice(5) : undefined
-    return <RegressionPage key={detail} changeId={changeId} selectedRun={changeId ? undefined : detail} project={project} runs={runs} traces={data ?? []} reload={reload} />
+    return <RegressionPage key={detail} changeId={changeId} autoImprove={detail === "auto-improve"} selectedRun={changeId || detail === "auto-improve" ? undefined : detail} project={project} runs={runs} traces={data ?? []} reload={reload} />
   }
-  if (page === "regression") return <PageHeader title="Regression" description="Import a trace and label its expected answer, or start with the sample project." actions={<Button asChild><a href={at("eval")}>Open monitor</a></Button>} />
+  if (page === "regression") return <PageHeader title="Regression" description="Import labelled agent results to compare versions or train a classifier." actions={<Button asChild><a href={at("baseline", "improve")}>Import agent results</a></Button>} />
   return <Monitor project={project} filters={filters} update={setFilters} sample={async () => {
     const project = await newProject("Refund example")
     await call("example_traces", { project })

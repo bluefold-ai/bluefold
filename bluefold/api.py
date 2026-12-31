@@ -347,7 +347,7 @@ __all__ = [
     "reading_inference_options", "preview_reading_inference", "save_reading_inference", "review_reading_inference",
     "reading_training_options", "preview_reading_training", "draft_reading_training", "reading_training_source",
     "read_post", "save_post", "saved_posts", "update_post", "remove_post",
-    "auto_improve_agent", "agent_failure_analysis", "import_agent_run", "agent_efficiency", "case_contrast", "decision_report", "agent_scorecard", "trace_reliability", "plan_trace_change", "research_experiments", "record_iteration", "iterations", "delete_iteration",
+    "train_agent_classifier", "auto_improve_agent", "agent_failure_analysis", "import_agent_run", "agent_efficiency", "case_contrast", "decision_report", "agent_scorecard", "trace_reliability", "plan_trace_change", "research_experiments", "record_iteration", "iterations", "delete_iteration",
     "automatic_diagnosis", "diagnosis_groups", "diagnosis_preview", "diagnose_traces", "prompt_preview", "run_prompt_trial",
     "draft_preview", "draft_prompt", "experiment_preview", "run_experiment", "prompt_experiments", "experiment_result",
     "discover_sessions", "preview_session", "import_sessions", "link_trace",
@@ -1056,6 +1056,14 @@ def import_agent_run(project, version, answers):
     from .agent_run import import_run
 
     return import_run(project, version, answers)
+
+
+@call
+def train_agent_classifier(project, baseline, validation, goal=100, trials=8, max_ms=1, stamp=None):
+    """Train and benchmark local label classifiers on independent recorded inputs."""
+    from yoomi.local_classifier import train
+
+    return train(project, baseline, validation, goal, trials, max_ms, stamp)
 
 
 @call

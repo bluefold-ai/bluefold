@@ -17,8 +17,8 @@ export async function call<T>(name: string, args: object = {}, update?: (frame: 
     throw new Problem("Yoomi is no longer running. Run yoomi in a terminal to start it again.", "gone", null, null)
   }
   if (update && answer.body && answer.headers.get("Content-Type")?.startsWith("application/x-ndjson")) {
-    const frame = await readAgentStream<T>(answer.body, update).catch(() => {
-      throw new Problem("The response was interrupted. Check chat history before retrying.", "interrupted", null, null)
+    const frame = await readAgentStream<T>(answer.body, update, name === "train_agent_classifier").catch(() => {
+      throw new Problem(name === "train_agent_classifier" ? "Training was interrupted. Retry with a smaller dataset." : "The response was interrupted. Check chat history before retrying.", "interrupted", null, null)
     })
     if (frame.type === "result") return frame.value
     const { error, code, detail, link } = frame.value

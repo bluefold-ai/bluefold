@@ -59,3 +59,9 @@ def preview(check, limit):
 def phase(state):
     if emit := _sink.get():
         emit({"type": "phase", "state": state})
+
+
+def progress(text):
+    """Send a local training milestone without prompts or answers."""
+    if emit := _sink.get():
+        emit({"type": "delta", "text": text})
