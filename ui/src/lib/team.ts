@@ -23,10 +23,22 @@ export type TeamPlan = {
 }
 export type Brief = { kind: Area | "research" | "memory"; title: string; context: string }
 export type TeamPreview = { briefing?: Brief[]; stamp: string; sources: Record<string, string>; handoff?: string; history?: {type: string; text: string}[] }
-export type TeamEvent = {
+export type TurnActivity = {
+  type: "activity"
+  text: string
+  at: string
+  updatedAt: string
+  endedAt?: string
+  state?: "done" | "paused" | "stopped" | "failed"
+  steps: { at: string; text: string }[]
+  omitted?: number
+}
+export type TeamEvent = TurnActivity | {
   type: "user" | "agent" | "system" | "error" | "steer" | "command" | "output" | "experiment"
   text: string
   at: string
+  requestedAt?: string
+  unconfirmed?: boolean
 }
 type CheckResult = { code: number; seconds: number; output: string }
 export type Comparison = { stamp: string; at: string; command: string; baseline: CheckResult; candidate: CheckResult }
@@ -41,6 +53,7 @@ export type Worker = WorkerSpec & {
   canSteer: boolean
   queue: string[]
   pending: string[]
+  delivery?: { requestedAt: string | null; sentAt: string | null }
   applied: boolean
   changed: string[]
   loop?: import("@/parts/team-lab").TeamLoop

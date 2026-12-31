@@ -153,7 +153,12 @@ def test_parallel_profile_pinning_stream_and_receipts(providers):
         chunks = [item["text"] for item in events if item["type"] == "delta"]
         assert chunks == ["First ", "word " + label]
         kinds = [event["type"] for event in events]
-        assert kinds.index("steer") < kinds.index("delta")
+        assert kinds.index("sent") < kinds.index("steer") < kinds.index("delta")
+        states = [e["text"] for e in events if e["type"] == "status"]
+        assert "Waiting for a response" in states and "Waiting for updated response" in states
+        assert "Analyzing request" in states
+        expected = "Receiving response" if profile.agent == "codex" else "Receiving structured reply"
+        assert expected in states and "Delivering instruction" not in states
         assert "PRIVATE" not in json.dumps(events)
         assert agents.active_profile(profile.agent).name == "Work"
 
@@ -217,7 +222,7 @@ def test_cancel_settles_pending_delivery(providers, monkeypatch, index):
     events = []
 
     def check():
-        if any(item.get("text") == "Delivering instruction" for item in events):
+        if any(item["type"] == "sent" for item in events):
             raise CancelledError
 
     with pytest.raises(CancelledError):
@@ -234,3 +239,24 @@ def test_preview_handles_unicode_escapes_and_filters_private_fields():
     assert len(events) == 1
     assert not team_runtime._preview('{"edits":[{"message":"PRIVATE nested"}]}')
     assert not team_runtime._preview('{"message":"unfinished\\')
+
+
+def test_progress_uses_provider_signals_and_keeps_delivery_independent(monkeypatch):
+    at, events = [0], []
+    monkeypatch.setattr(team_runtime.time, "monotonic", lambda: at[0])
+    live = team_runtime._Live(events.append, None)
+    live.status("Starting Claude Code")
+    live.activity("connected")
+    live.availability(True)
+    live.activity("analyzing")
+    live.availability(False)
+    for _ in range(200):
+        live.activity("analyzing")
+    assert live.reason == "Analyzing request" and not live.ready
+    assert sum(event["type"] == "status" for event in events) == 3
+    at[0] = 120
+    live.poll()
+    assert len(events) == 5  # A silent request cannot produce activity.
+    live.activity("analyzing")
+    live.activity("retry")
+    assert [e["text"] for e in events[-2:]] == ["Analyzing request", "Provider retrying request"]

@@ -1055,6 +1055,12 @@ The desktop stores conversations, worktrees and local check results under `$YOOM
 6. `team_terminal(project, id, worker, command, approved=False, compare=False, stamp=None)` runs a user-entered command with local permissions, without an interactive terminal. Each invocation has a three-minute limit and retains the last 32 KiB of output. With `compare=True` supply a reviewed diff stamp. The command runs twice on fresh worktrees, once on the original commit and once with the patch. Exit codes describe that command only. Five recent comparisons per worker are retained locally. `team_check_history(project, id)` lists up to five distinct previous commands with exit codes from other saved goals for the same project and checkout. Reusing one still requires review and approval.
 7. `archive_team(project, id, approved=False)` permanently removes the idle team's worktrees, saved conversation, comparisons and undo handles. Applied source edits remain.
 
+### Following a team turn
+
+Each worker in `team_status` can have an `activity` entry in `events`. Its `steps` hold up to 32 timestamped labels for the turn. `omitted` counts older transitions removed from the middle. Repeated signals update `updatedAt` without adding another step. `endedAt` and `state` mark completion or interruption. These local entries stay out of agent prompts. Provider reasoning text and raw protocol frames stay out of the log.
+
+While a steer is pending, the worker exposes `delivery.requestedAt` and, after the local write finishes, `delivery.sentAt`. Only an acknowledged instruction becomes a `steer` event. A second steer is unavailable until the first settles. A separate `queue` entry starts a new turn after success. Inspect any event with `unconfirmed` before manually resending its message. Older sessions can lack these fields.
+
 ### Project evidence and saved lessons
 
 `team_evidence(project, area, query="")` searches saved papers and posts, agent traces, inference comparisons and benchmarks, and training records. It returns ranked summaries with a local route, an ID and a snapshot stamp. `team_memory(project, area, query="")` searches saved results, lessons and opt-in hypotheses. Use the same lists of `{id, stamp}` references for preview, refine and start. Select at most four sources and three lessons. Review `briefing` to see the exact additional context sent to workers. Local IDs and routes stay out of the briefing. A saved session keeps its approved copy even if the original changes.

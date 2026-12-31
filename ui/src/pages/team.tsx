@@ -6,6 +6,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { DropdownMenu, DropdownMenuContent, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import type { Area, Team, TeamSummary, Worker } from "@/lib/team"
 import { cn } from "@/lib/utils"
+import { phase } from "@/lib/team-activity"
 import { ProblemNote } from "@/parts/state"
 import { areas, provider, Review, working } from "@/parts/team-common"
 import { Conversation } from "@/parts/team-conversation"
@@ -24,14 +25,17 @@ function TaskButton({ worker, selected, choose }: { worker: Worker; selected: bo
   const busy = working(worker) || worker.terminal?.running
   const status = worker.terminal?.running ? worker.terminal.loop ? "Optimizing" : "Testing" : worker.applied ? "Applied"
     : worker.state[0].toUpperCase() + worker.state.slice(1)
+  const activity = worker.state === "running" || worker.state === "waiting" ? phase(worker) : ""
+  const label = worker.pending.length ? "Steer pending" : activity || status
+  const line = [label, provider[worker.agent], worker.account !== "default" && worker.accountName].filter(Boolean).join(" · ")
   return <button className={cn("flex min-w-40 flex-1 flex-col gap-1 border-b-2 border-transparent px-4 py-2.5 text-left focus-ring-inset hover:bg-ghost-hover",
-    selected && "border-action bg-muted/40")} aria-label={worker.role} aria-pressed={selected} aria-description={status + " · " + provider[worker.agent] + " · " + worker.accountName} title={worker.role} onClick={choose}>
+    selected && "border-action bg-muted/40")} aria-label={worker.role} aria-pressed={selected} aria-description={line} title={worker.role + " · " + line} onClick={choose}>
     <span className="w-full truncate font-medium">{worker.role}</span>
     <span className="flex w-full items-center gap-1.5 text-xs text-muted-foreground">
       <span aria-hidden className={cn("size-1.5 shrink-0 rounded-full bg-gray-alpha-450",
         busy ? "bg-action motion-safe:animate-pulse" : worker.state === "failed" ? "bg-destructive"
           : worker.state === "paused" ? "bg-warning" : worker.state === "done" && "bg-success")} />
-      <span className="truncate">{status} · {provider[worker.agent]}{worker.account !== "default" && " · " + worker.accountName}</span>
+      <span className="truncate">{line}</span>
     </span>
   </button>
 }
@@ -106,7 +110,7 @@ function Board({ project, id, close, changed, menu }: {
       return <Activity key={w.id} mode={w.id === worker.id ? "visible" : "hidden"}>
         <div className="flex min-h-0 min-w-0 flex-1">
           <div className={cn("mx-auto flex min-w-0 flex-1 flex-col", view === "Conversation" ? "max-w-3xl" : "hidden @3xl:flex")}>
-            <Conversation {...task} />
+            <Conversation {...task} changes={() => setView("Changes")}/>
           </div>
           <aside aria-label="Worktree" className={cn("flex min-w-0 flex-1 flex-col border-l bg-muted/20", view === "Conversation" && "hidden")}>
             <Activity mode={view === "Files" ? "visible" : "hidden"}><Files {...task} /></Activity>

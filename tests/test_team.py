@@ -21,6 +21,7 @@ from bluefold import (
     team_git,
     team_plan,
     team_runtime,
+    team_store,
     team_worker,
 )
 from bluefold.engine import Problem, tasks
@@ -191,7 +192,15 @@ def test_steer_receipts_and_queued_followup_use_current_files(desk):
         for text, accepted in (("Use two", True), ("Rejected", False)):
             team.team_control(*key, "steer", text, approved=True)
             update = pending()
-            assert update["text"] == text and desk.status()["pending"] == [text]
+            queued = desk.status()
+            assert update["text"] == text and queued["pending"] == [text]
+            assert not queued["canSteer"] and queued["delivery"]["requestedAt"] and not queued["delivery"]["sentAt"]
+            with pytest.raises(Problem, match="unavailable"):
+                team.team_control(*key, "steer", "Duplicate", approved=True)
+            emit(dict(type="sent", id=update["id"]))
+            sent = desk.status()
+            assert sent["delivery"]["sentAt"] and sent["pending"] == [text] and sent["reason"] == "Working"
+            assert not any(e["type"] == "steer" and e["text"] == text for e in sent["events"])
             emit(dict(type="steer", id=update["id"], accepted=accepted))
             assert not pending()
         team.team_control(*key, "queue", "Verify the change", approved=True)
@@ -203,6 +212,14 @@ def test_steer_receipts_and_queued_followup_use_current_files(desk):
     row = desk.status()
     assert row["state"] == "done" and row["queue"] == row["pending"] == [] and not row["canSteer"]
     assert len(desk.calls) == 2 and len(desk.jobs) == 1
+    assert "delivery" not in row
+    turns = [e for e in row["events"] if e["type"] == "activity"]
+    assert len(turns) == 2 and all(t["state"] == "done" and t["endedAt"] for t in turns)
+    assert turns[0]["steps"][0]["text"] == "Checked 1 selected file"
+    assert turns[0]["steps"][-1]["text"] == "Updated 1 file in the worktree"
+    assert [e["text"] for e in row["events"] if e["type"] == "steer"] == ["Use two"]
+    assert all(e["type"] != "activity" for e in desk.calls[1]["prompt"]["history"])
+    assert sum(bool(e.get("unconfirmed")) for e in row["events"]) == 2
     assert any(e["type"] == "error" and "Rejected" in e["text"] for e in row["events"])
     assert any(e["type"] == "system" and "Lost" in e["text"] for e in row["events"])
 
@@ -357,3 +374,41 @@ def test_failed_setup_removes_partial_worktrees_before_dispatch(desk, monkeypatc
         desk.start(2)
     assert trees and not trees[0].exists()
     assert not desk.jobs and not desk.calls and not team.team_list(desk.project)
+
+
+def test_activity_capped_and_closed_on_interruption():
+    row = dict(events=[], steers=[])
+    team_store.event(row, "user", "Run this")
+    team_store.progress(row, "Prepared task context")
+    for i in range(60):
+        team_store.progress(row, f"Step {i}")
+        team_store.progress(row, f"Step {i}")
+    team_store.settle(row, "paused", "Paused")
+    _, entry, _ = row["events"]
+    assert len(entry["steps"]) == 32 and entry["omitted"] == 29
+    assert entry["state"] == "paused" and entry["endedAt"]
+    assert entry["steps"][0]["text"] == "Prepared task context"
+    assert entry["steps"][-1]["text"] == "Step 59"
+    assert team_store.history(row) == [{"type": "user", "text": "Run this"}]
+
+
+def test_publish_buffered_draft_when_the_provider_stops_streaming(desk, monkeypatch):
+    desk.start()
+    at = [1.0]
+    monkeypatch.setattr(team_worker, "time", SimpleNamespace(monotonic=lambda: at[0]))
+
+    def reply(prompt, emit, check, **kwargs):
+        emit(dict(type="status", text="Receiving response", canSteer=True))
+        emit(dict(type="delta", text="A "))
+        emit(dict(type="delta", text="partial reply"))
+        assert desk.status()["stream"] == "A "
+        at[0] += .2
+        check()
+        row = desk.status()
+        assert row["stream"] == "A partial reply"
+        assert len(row["events"][-1]["steps"]) == 2
+        return dict(message="Final reply", edits=[])
+
+    desk.reply = reply
+    desk.run()
+    assert desk.status()["stream"] == ""

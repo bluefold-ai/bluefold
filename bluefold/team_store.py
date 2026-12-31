@@ -24,8 +24,38 @@ def folder(project, id):
     return directory(project) / id
 
 
-def event(row, kind, text):
-    row["events"].append(dict(type=kind, text=text, at=now()))
+def event(row, kind, text, **fields):
+    row["events"].append(dict(type=kind, text=text, at=now(), **fields))
+
+
+def _activity(row):
+    for entry in reversed(row["events"]):
+        if entry["type"] == "activity":
+            return None if entry.get("endedAt") else entry
+        if entry["type"] == "user":
+            break
+
+
+def progress(row, text):
+    """One bounded, local-only log per turn, including after steering."""
+    activity = _activity(row)
+    if activity is None:
+        event(row, "activity", text, steps=[])
+        activity = row["events"][-1]
+    at = now()
+    activity.update(text=text, updatedAt=at)
+    steps = activity["steps"]
+    if not steps or steps[-1]["text"] != text:
+        if len(steps) == 32:
+            # Retain the initial context step and most recent transitions.
+            steps.pop(1)
+            activity["omitted"] = activity.get("omitted", 0) + 1
+        steps.append(dict(text=text, at=at))
+
+
+def finish_activity(row, state):
+    if activity := _activity(row):
+        activity.update(endedAt=now(), state=state)
 
 
 def remember(session, row, comparison):
@@ -70,9 +100,10 @@ def changes(session, row):
 
 
 def settle(row, state, reason):
+    finish_activity(row, state)
     row.update(state=state, reason=reason, canSteer=False, stream="", job=None, handoff=None)
     for steer in row["steers"]:
-        event(row, "system", "Delivery not confirmed. Send again if needed.\n" + steer["text"])
+        event(row, "system", "Delivery not confirmed. Check the reply before sending again.\n" + steer["text"], unconfirmed=True)
     row["steers"] = []
     event(row, "error" if state == "failed" else "system", reason)
 
@@ -180,6 +211,9 @@ def view(session):
     rows = []
     for row in session["workers"]:
         fields = {k: v for k, v in row.items() if k not in _PRIVATE}
+        if row["steers"]:
+            first = row["steers"][0]
+            fields.update(canSteer=False, delivery=dict(requestedAt=first.get("at"), sentAt=first.get("sentAt")))
         rows.append(dict(fields, pending=[s["text"] for s in row["steers"]]))
     return dict(summary(session), workers=rows, files=session["files"], branch=session["branch"], head=session["head"],
                 briefing=session.get("briefing", []), objective=session["objective"], checks=session["checks"], createdAt=session["createdAt"])

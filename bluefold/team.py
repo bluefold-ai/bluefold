@@ -165,9 +165,9 @@ def team_control(project, id, worker, action, text="", approved=False, stamp=Non
             if len(row["steers"]) + len(row["queue"]) >= 8:
                 raise Problem("Wait for a message to finish before adding more.")
             if action == "steer":
-                if not row["canSteer"]:
+                if not row["canSteer"] or row["steers"]:
                     raise Problem("Live steering is unavailable. Queue this for the next turn.", "not_ready")
-                row["steers"].append(dict(id=uuid4().hex, text=text))
+                row["steers"].append(dict(id=uuid4().hex, text=text, at=now()))
             else:
                 row["queue"].append(text)
         elif action == "discard_queue":

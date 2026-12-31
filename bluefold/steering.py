@@ -83,7 +83,13 @@ class _Turn:
         self.pending = self.update = self.sent = None
         self.confirm_by = None
         self.accepted = []
-        self.stream = self.block = None
+        self.stream = self.block = self.activity = None
+
+    def signal(self, phase):
+        # Emit fixed lifecycle markers only. Never relay a provider frame,
+        # reasoning content, tool arguments or other unreviewed strings.
+        if self.activity:
+            self.activity(phase)
 
     def take(self):
         with _lock:
@@ -136,18 +142,29 @@ class _Claude(_Turn):
         if kind == "system" and event.get("subtype") == "init":
             self.session = event.get("session_id", "")
             self.ready = True
+            self.signal("connected")
+        elif kind == "system" and event.get("subtype") == "api_retry":
+            self.signal("retry")
         elif kind == "stream_event" and self.stream and not event.get("parent_tool_use_id"):
             part = event.get("event") or {}
-            if part.get("type") == "content_block_start":
+            if part.get("type") == "message_start":
+                self.signal("responding")
+            elif part.get("type") == "content_block_start":
                 self.block = None
                 block = part.get("content_block") or {}
+                if block.get("type") in ("thinking", "redacted_thinking"):
+                    self.signal("analyzing")
                 if block.get("type") == "text" or (block.get("type") == "tool_use" and block.get("name") == "StructuredOutput"):
+                    self.signal("structured" if block["type"] == "tool_use" else "responding")
                     self.block = part.get("index")
                     self.stream(None)
+            elif part.get("type") == "content_block_delta" and (part.get("delta") or {}).get("type") == "thinking_delta":
+                self.signal("analyzing")
             elif part.get("type") == "content_block_delta" and self.block is not None and self.block == part.get("index"):
                 delta = part.get("delta") or {}
                 key = {"input_json_delta": "partial_json", "text_delta": "text"}.get(delta.get("type"))
                 if key and isinstance(delta.get(key), str):
+                    self.signal("structured" if key == "partial_json" else "responding")
                     self.stream(delta[key])
             elif part.get("type") in ("content_block_stop", "message_stop"):
                 self.block = None
@@ -164,6 +181,7 @@ class _Claude(_Turn):
             # A steer written just before the result can start the following
             # cycle of the same CLI session. Wait for its echo and its answer.
             if self.sent:
+                self.signal("awaiting_receipt")
                 self.confirm_by = self.confirm_by or time.monotonic() + _ACK_TIMEOUT
                 usage = event.get("usage") or {}
                 self.extra[0] += sum(usage.get(k) or 0 for k in ("input_tokens", "cache_creation_input_tokens", "cache_read_input_tokens"))
@@ -234,6 +252,7 @@ class _Codex(_Turn):
             elif rpc == 3 and self.thread and not self.turn:
                 self.turn = result["turn"]["id"]
                 self.ready = True
+                self.signal("connected")
             return
         params = event.get("params") or {}
         if not self.thread or params.get("threadId") != self.thread:
@@ -242,16 +261,25 @@ class _Codex(_Turn):
         if method == "turn/started" and not self.turn:
             self.turn = turn["id"]
             self.ready = True
+            self.signal("connected")
         if not self.turn or (params.get("turnId") or turn.get("id")) != self.turn:
             return
         if method == "thread/tokenUsage/updated":
             self.usage = params["tokenUsage"]["total"]
+        elif method == "error" and params.get("willRetry") is True:
+            self.signal("retry")
+        elif method in ("item/reasoning/summaryTextDelta", "item/reasoning/textDelta"):
+            self.signal("analyzing")
         elif method == "item/started" and self.stream:
             item = params["item"]
-            if item.get("type") == "agentMessage" and item.get("phase") != "commentary":
+            if item.get("type") == "reasoning":
+                self.signal("analyzing")
+            elif item.get("type") == "agentMessage" and item.get("phase") != "commentary":
+                self.signal("responding")
                 self.block = item.get("id")
                 self.stream(None)
         elif method == "item/agentMessage/delta" and self.stream and self.block and self.block == params.get("itemId"):
+            self.signal("responding")
             self.stream(params["delta"])
         elif method == "item/completed":
             item = params["item"]
@@ -278,6 +306,7 @@ def _exchange(child, turn, check, until):
         outgoing.extend((json.dumps(frame) + "\n").encode())
 
     send(turn.first)
+    sending_update = False
     while True:
         check()
         if turn.stopped:
@@ -288,9 +317,13 @@ def _exchange(child, turn, check, until):
             raise Problem("The agent did not finish in time.", "agent_failed")
         if update := turn.take():
             send(update)
+            sending_update = True
         if outgoing:
             with contextlib.suppress(BlockingIOError):
                 del outgoing[:os.write(child.stdin.fileno(), outgoing)]
+                if sending_update and not outgoing:
+                    sending_update = False
+                    turn.signal("sent")
         try:
             data = os.read(child.stdout.fileno(), 65536)
         except BlockingIOError:
@@ -311,7 +344,7 @@ def _exchange(child, turn, check, until):
                     return answer
 
 
-def run(request_id, agent, command, text, read, schema, model, effort, folder, wall, env, check, seconds, *, accepted=None, stream=None):
+def run(request_id, agent, command, text, read, schema, model, effort, folder, wall, env, check, seconds, *, accepted=None, stream=None, activity=None):
     # A reviewed chat can use the same event protocol without registering a
     # steering channel. Its cancellation check belongs to the caller.
     if request_id is not None or stream is None:
@@ -320,6 +353,7 @@ def run(request_id, agent, command, text, read, schema, model, effort, folder, w
         raise Problem("This agent does not support steering.", "not_supported")
     turn = _Claude(command, text, read) if agent == "claude" else _Codex(command, text, schema, model, effort, folder)
     turn.stream = stream
+    turn.activity = activity
     if agent == "claude":
         if request_id is not None:
             turn.command.append("--replay-user-messages")

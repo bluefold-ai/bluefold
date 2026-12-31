@@ -1,18 +1,33 @@
 import { useLayoutEffect, useRef, useState } from "react"
-import { ArrowUp, Bot, CornerDownRight, ListPlus, Pause, Play, Square } from "lucide-react"
+import { ArrowDown, ArrowUp, Bot, Check, CornerDownRight, GitCompareArrows, ListPlus, Pause, Play, Square } from "lucide-react"
 import { call, useAction } from "@/api"
 import { Button } from "@/components/ui/button"
 import { CopyButton } from "@/components/ui/copy-button"
 import { Textarea } from "@/components/ui/textarea"
 import type { TeamEvent, TeamPreview, Worker } from "@/lib/team"
 import { cn } from "@/lib/utils"
+import { elapsed, secondsSince } from "@/lib/team-activity"
+import { ActivityLog, PendingInstruction, TurnStatus } from "./team-activity"
 import { ProblemNote } from "@/parts/state"
 import { identity, provider, Review, selectStyle, Sources, type TaskProps, working } from "@/parts/team-common"
 
-function Event({ event, agent }: { event: TeamEvent; agent: string }) {
+function Event({ event, agent, files }: { event: TeamEvent; agent: string; files: string[] }) {
+  if (event.type === "activity") return <ActivityLog key={event.endedAt ?? "live"} entry={event} files={files}/>
   const { type, text } = event
+  const lag = secondsSince(event.requestedAt, event.at)
+  if (event.unconfirmed) {
+    const [notice, ...lines] = text.split("\n")
+    const message = lines.join("\n")
+    return <div className="ml-auto max-w-[90%] text-xs text-muted-foreground">
+      <p className="flex items-center justify-end gap-1 text-warning">{notice}
+        <CopyButton size="icon-xs" label="Copy unconfirmed instruction" value={message}/>
+      </p>
+      <p className="text-right whitespace-pre-wrap">{message}</p>
+    </div>
+  }
   if (type === "user" || type === "steer") return <div className="ml-auto w-fit max-w-[90%] rounded-xl bg-selection px-3 py-2 text-selection-foreground">
-    {type === "steer" && <div className="mb-1 flex items-center gap-1 text-xs font-medium"><CornerDownRight className="size-3.5" />Steer</div>}
+    {type === "steer" && <div className="mb-1 flex items-center gap-1 text-xs font-medium"><CornerDownRight className="size-3.5" />Steer
+      <Check className="ml-1 size-3.5"/>Confirmed{lag != null && " in " + (lag ? elapsed(lag) : "<1s")}</div>}
     <p className="whitespace-pre-wrap">{text}</p>
   </div>
   if (type === "agent") return <div>
@@ -29,32 +44,68 @@ function Event({ event, agent }: { event: TeamEvent; agent: string }) {
   return <p className={cn("text-xs whitespace-pre-wrap text-muted-foreground", type === "error" && "text-destructive")}>{text}</p>
 }
 
-function Transcript({ worker }: { worker: Worker }) {
+function Transcript({ worker, files, changes }: { worker: Worker; files: string[]; changes: () => void }) {
   const log = useRef<HTMLDivElement>(null)
   const follow = useRef(true)
+  const [away, setAway] = useState(false)
+  const current = worker.events.some(e => e.type === "activity" && !e.endedAt)
+  const agent = provider[worker.agent]
+  function track() {
+    const el = log.current
+    if (!el?.clientHeight) return
+    follow.current = el.scrollHeight - el.clientHeight - el.scrollTop < 48
+    setAway(!follow.current)
+  }
+  function latest() {
+    follow.current = true
+    if (log.current) log.current.scrollTop = log.current.scrollHeight
+    setAway(false)
+  }
   useLayoutEffect(() => {
-    if (follow.current && log.current) log.current.scrollTop = log.current.scrollHeight
-  }, [worker.events.length, worker.stream, worker.reason])
-  return <div ref={log} role="log" aria-label="Task activity"
-    className="min-h-20 flex-1 space-y-4 overflow-auto px-5 py-4 text-sm leading-relaxed [overflow-wrap:anywhere]"
-    onScroll={e => {
-      const el = e.currentTarget
-      follow.current = el.scrollHeight - el.clientHeight - el.scrollTop < 48
-    }}>
-    {worker.events.map((event, i) => <Event key={event.at + i} event={event} agent={provider[worker.agent]} />)}
-    {worker.stream && <div>
-      <div className="mb-1 flex items-center gap-1.5 text-xs text-muted-foreground"><Bot className="size-4" />{provider[worker.agent]}</div>
-      <p className="whitespace-pre-wrap">{worker.stream}</p>
-    </div>}
-    {working(worker) && <p className="flex items-center gap-2 text-xs text-muted-foreground">
-      <span className="size-1.5 rounded-full bg-action motion-safe:animate-pulse" />{worker.reason || "Working…"}
-    </p>}
+    const el = log.current!
+    const resize = () => {
+      if (follow.current) el.scrollTop = el.scrollHeight
+      else track()
+    }
+    const observer = new ResizeObserver(resize)
+    observer.observe(el)
+    observer.observe(el.firstElementChild!)
+    resize()
+    return () => observer.disconnect()
+  }, [])
+  return <div className="relative flex min-h-20 flex-1 flex-col">
+    <div ref={log} role="log" aria-label="Task activity" className="flex-1 overflow-auto [overflow-wrap:anywhere]"
+      onScroll={track}
+      onClickCapture={e => {
+        if (!(e.target instanceof Element) || !e.target.closest("summary,button[aria-expanded]")) return
+        // Let a manually expanded step stay in view as its contents grow.
+        follow.current = false
+        requestAnimationFrame(track)
+      }}>
+      <div className="space-y-4 px-5 py-4 text-sm leading-relaxed">
+        {worker.events.map((event, i) => i === worker.events.length - 1 && event.type === "system" &&
+          event.text === "Review changes" && worker.changed.length && !worker.applied ?
+          <Button key={i} size="sm" variant="outline" onClick={changes}>
+            <GitCompareArrows/>Review changes · {worker.changed.length} {worker.changed.length === 1 ? "file" : "files"}
+          </Button> : <Event key={event.at + i} event={event} agent={agent} files={files}/>)}
+        {worker.stream && <div>
+          <div className="mb-1 flex items-center gap-1.5 text-xs text-muted-foreground">
+            <Bot className="size-4"/>{agent} · {worker.pending.length ? "Earlier draft" : "Draft"}
+          </div>
+          <p className="whitespace-pre-wrap">{worker.stream}</p>
+        </div>}
+        {working(worker) && (!current || worker.state !== "running") && <TurnStatus worker={worker}/>}
+        {worker.pending.map((text, i) => <PendingInstruction key={i} text={text} worker={worker}/>)}
+      </div>
+    </div>
+    {away && <Button size="xs" variant="outline" className="absolute bottom-2 left-1/2 -translate-x-1/2 bg-background shadow-sm"
+      onClick={latest}><ArrowDown/>Jump to latest</Button>}
   </div>
 }
 
 type Turn = { action: "send" | "resume"; preview: TeamPreview; fromWorker?: string; text?: string }
 
-export function Conversation({ project, team, worker, refresh }: TaskProps) {
+export function Conversation({ project, team, worker, refresh, changes }: TaskProps & { changes: () => void }) {
   const [draft, setDraft] = useState("")
   const [from, setFrom] = useState("")
   const [turn, setTurn] = useState<Turn>()
@@ -97,16 +148,13 @@ export function Conversation({ project, team, worker, refresh }: TaskProps) {
       {canResume && !worker.applied && <Button variant="outline" size="sm" disabled={blocked}
         onClick={() => review("resume")}><Play />Resume</Button>}
     </div>
-    <Transcript worker={worker} />
+    <Transcript worker={worker} files={team.files} changes={changes}/>
     <div className="grid shrink-0 gap-2 px-4 pb-4">
-      {(worker.queue.length > 0 || worker.pending.length > 0) && <div className="max-h-28 overflow-auto border-t pt-2 text-xs [overflow-wrap:anywhere]">
-        {worker.pending.map((text, i) => <p key={i}>Awaiting delivery · {text}</p>)}
-        {worker.queue.length > 0 && <>
-          <div className="flex items-center justify-between"><span>Queued for the next turn</span>
-            <Button size="xs" variant="ghost" disabled={action.going} onClick={() => control("discard_queue")}>Clear queue</Button>
-          </div>
-          {worker.queue.map((text, i) => <p key={i} className="text-muted-foreground">{text}</p>)}
-        </>}
+      {worker.queue.length > 0 && <div className="max-h-28 overflow-auto border-t pt-2 text-xs [overflow-wrap:anywhere]">
+        <div className="flex items-center justify-between"><span>Queued for the next turn</span>
+          <Button size="xs" variant="ghost" disabled={action.going} onClick={() => control("discard_queue")}>Clear queue</Button>
+        </div>
+        {worker.queue.map((text, i) => <p key={i} className="text-muted-foreground">{text}</p>)}
       </div>}
       <ProblemNote problem={action.problem} className="max-h-32 overflow-auto" />
       {worker.applied ? <p className="text-xs text-muted-foreground">Changes applied. Undo in Changes to continue this task.</p>
@@ -123,7 +171,8 @@ export function Conversation({ project, team, worker, refresh }: TaskProps) {
           <div className="flex flex-wrap items-center justify-end gap-2 px-2 pb-2">
             {running ? <>
               <span className="mr-auto min-w-32 flex-1 text-xs text-muted-foreground">
-                {worker.canSteer ? "Steer now or queue another turn." : "Queue a new turn after this one."}
+                {worker.pending.length ? "Steer pending. Queue adds a separate turn." :
+                  worker.canSteer ? "Steer now or queue another turn." : "Queue a new turn after this one."}
               </span>
               <Button size="sm" variant="outline" disabled={!canSend} onClick={() => control("queue")}><ListPlus />Queue</Button>
               <Button size="sm" title={worker.canSteer ? "Send to the current turn" : "Live steering is unavailable right now"}
