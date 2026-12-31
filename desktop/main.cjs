@@ -1,4 +1,4 @@
-const { app, BrowserWindow, dialog, Menu, nativeTheme, shell } = require("electron")
+const { app, BrowserWindow, dialog, Menu, nativeTheme, powerMonitor, shell } = require("electron")
 const fs = require("node:fs")
 const os = require("node:os")
 const path = require("node:path")
@@ -241,7 +241,11 @@ async function open() {
   if (!testing) {
     main.show()
     if (boot.rejected) updates.ui.error("A saved update failed verification. Yoomi has opened the last working version.")
-    updates?.schedule()
+    if (updates) {
+      updates.schedule()
+      powerMonitor.on("resume", () => updates.wake())
+      main.on("focus", () => updates.wake())
+    }
     return
   }
   progress("Page loaded")
@@ -254,7 +258,7 @@ async function open() {
     if (!!window.bluefoldUpdates !== ${release}) throw Error("Unexpected update controls")
     if (window.bluefoldUpdates) {
       const state = await window.bluefoldUpdates.read()
-      if (state.automatic !== false || state.busy !== false) throw Error("Expected fresh update preferences")
+      if (state.automatic !== false || state.autoDownload !== false || state.busy !== false) throw Error("Expected fresh update preferences")
     }
     const version = await call('version'), platform = await call('platform'), tools = await call('tools')
     // The same project has three different sidebars. Test each in the packaged

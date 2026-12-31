@@ -2,7 +2,7 @@
 
 [Yoomi](https://yoomi-labs.github.io/yoomi/) is your personal agent for AI engineering. Turn research into code, train models, speed up inference, and build agents with Yoomi. It works with Codex and Claude Code, learning from your experiments to decide what to try next. [See how experiment memory works](experiment-memory.md).
 
-[Download Yoomi 0.2.12](https://github.com/yoomi-labs/yoomi/releases/tag/v0.2.12) for your operating system. The app includes Python, uv and the interface. If you use Yoomi 0.2.5 or Bluefold, [install Yoomi manually once](#updating-yoomi).
+[Download Yoomi 0.2.13](https://github.com/yoomi-labs/yoomi/releases/tag/v0.2.13) for your operating system. The app includes Python, uv and the interface. If you use Yoomi 0.2.5 or Bluefold, [install Yoomi manually once](#updating-yoomi).
 
 [macOS](#macos) · [Windows](#windows) · [Linux](#linux) · [Updates](#updating-yoomi) · [Local files](#local-files)
 
@@ -80,7 +80,7 @@ Desktop [**Strategy history**](desktop-classifier.md#experiment-memory) tracks c
 
 ## Updating Yoomi
 
-**Moving from Yoomi 0.2.5 or Bluefold?** Install the full Yoomi 0.2.12 desktop app manually once. Earlier builds check for updates at the previous repository address and reject redirects. After switching, use **Settings → Updates** to check for new versions.
+**Moving from Yoomi 0.2.5 or Bluefold?** Install the full Yoomi 0.2.13 desktop app manually once. Earlier builds check for updates at the previous repository address and reject redirects. After switching, use **Settings → Updates** to check for new versions.
 
 ### Moving from legacy 0.2.0–0.6.0 builds
 
@@ -94,7 +94,7 @@ The same manual steps apply if you used an early build with a higher version num
 
 After installing Yoomi, use the sidebar or the app menu to check for updates.
 
-1. Open **Settings → Updates** or choose **Check for Updates…** from the app menu. If you opt into automatic checks, a new version appears at the bottom of the sidebar without interrupting your work. In narrow windows, look in the top toolbar.
+1. Open **Settings → Updates** or choose **Check for Updates…** from the app menu. If you opt into [automatic checks](#automatic-checks), a new version appears at the bottom of the sidebar without interrupting your work. In narrow windows, look in the top toolbar.
 2. Open **Update available** to see the version, size and release notes. Choose **Download** to start. Minimize the panel to keep working, or select **Cancel** to stop the download.
 3. Choose **Update ready** when you’re ready to install. **Later** keeps the download, even if you quit Yoomi. Save your drafts and finish local training before installing.
 4. Choose **Restart to update** for an in-place update. If the full app needs replacing, choose **Open installer**, **Quit and install** on Windows or **Show AppImage** on Linux. Complete the system steps and reopen Yoomi.
@@ -105,7 +105,11 @@ A compatible patch downloads the interface and local Python service in a single 
 
 ### Automatic checks
 
-For notifications, turn on **Automatically Check for Updates** in the app menu. This is off by default. When enabled, Yoomi checks about once a day while open, including shortly after launch if a check is due. Only checks run automatically. No background service runs when Yoomi is closed.
+Turn on **Automatically check for updates** in **Settings → Updates** or the app menu. This is off by default. When enabled, Yoomi checks shortly after every launch and then about every hour while open. It also catches up after your computer wakes. If GitHub can’t be reached, it tries again after two minutes and gradually waits longer, up to an hour. **Settings → Updates** shows the last successful check.
+
+To have updates ready to install, also turn on **Download app updates automatically**. This is off by default and covers [application updates](#application-patches) of a few megabytes. Yoomi asks before downloading a full installer. It never restarts or installs an update by itself. No background service runs when Yoomi is closed.
+
+Desktop apps up to 0.2.12 check about once a day and don’t download in the background. Install the full 0.2.13 desktop app or a newer one to get these controls.
 
 The check contacts GitHub without a login. Patch-capable desktops also check the public version index on GitHub Pages when no newer full release is available. The request includes no project content, agent credentials or device identifier. GitHub receives ordinary connection information, including your IP address. You can disable automatic checks and keep using the installed version offline.
 
@@ -276,7 +280,7 @@ Choose **Settings** at the bottom of the sidebar or press **⌘,** on macOS and 
 | Workflows | Set refresh intervals for Live trace and Watch. Set the number of attempts for new workflow verifications. Existing plans keep their approval requirements. |
 | Privacy | Hide recent activity and suggested next steps on Home. Stop remembering log paths to clear the Watch shortcuts from this browser or desktop session. The log files stay on disk. |
 | Notifications | Control public announcement checks, background task notices and in-app banners. |
-| Updates | See the running version. The new desktop installer adds manual and optional daily update checks here. Earlier installations can use the application menu after an in-app update. Development builds and browser sessions link to GitHub releases. |
+| Updates | See the running version. The desktop app adds manual checks, optional hourly checks and optional background downloads here. Earlier installations can use the application menu after an in-app update. Development builds and browser sessions link to GitHub releases. |
 
 Choose **Training method** for each run in **Post-training → New run** or in **Prepare data** on Windows. **Auto-detect** uses the examples to recommend SFT or DPO. [Choose a data source](post-training.md#check-data-before-training) to work with mounted folders, existing runs, public Hugging Face files or a saved SSH computer. You can choose the method yourself. Data sent from Eval starts with its selected method.
 
@@ -304,13 +308,13 @@ On macOS, use **Settings…** in the app menu or the **View** menu for navigatio
 
 ## Check your download
 
-Download [SHA256SUMS](https://github.com/yoomi-labs/yoomi/releases/download/v0.2.12/SHA256SUMS) from the same release. Run the command for your platform in the download folder, substituting the exact filename you downloaded.
+Download [SHA256SUMS](https://github.com/yoomi-labs/yoomi/releases/download/v0.2.13/SHA256SUMS) from the same release. Run the command for your platform in the download folder, substituting the exact filename you downloaded.
 
 | System | Command |
 | --- | --- |
-| macOS | `shasum -a 256 Yoomi-0.2.12-mac-arm64.dmg` |
-| Windows PowerShell | `Get-FileHash -Algorithm SHA256 .\Yoomi-0.2.12-win-x64.exe` |
-| Linux | `sha256sum Yoomi-0.2.12-linux-x64.AppImage` |
+| macOS | `shasum -a 256 Yoomi-0.2.13-mac-arm64.dmg` |
+| Windows PowerShell | `Get-FileHash -Algorithm SHA256 .\Yoomi-0.2.13-win-x64.exe` |
+| Linux | `sha256sum Yoomi-0.2.13-linux-x64.AppImage` |
 
 Compare the full hash with the line for your filename. Letter case is immaterial. If the values differ, stop and download the file again from the release page.
 
@@ -318,13 +322,13 @@ The macOS app is ad hoc signed and has no Apple notarization. The Windows instal
 
 ## macOS
 
-The app requires macOS 13 or newer. Choose the [Apple silicon DMG](https://github.com/yoomi-labs/yoomi/releases/download/v0.2.12/Yoomi-0.2.12-mac-arm64.dmg) for an M-series Mac or the [Intel DMG](https://github.com/yoomi-labs/yoomi/releases/download/v0.2.12/Yoomi-0.2.12-mac-x64.dmg) for an Intel Mac. Open the disk image, drag Yoomi to Applications and launch it from there.
+The app requires macOS 13 or newer. Choose the [Apple silicon DMG](https://github.com/yoomi-labs/yoomi/releases/download/v0.2.13/Yoomi-0.2.13-mac-arm64.dmg) for an M-series Mac or the [Intel DMG](https://github.com/yoomi-labs/yoomi/releases/download/v0.2.13/Yoomi-0.2.13-mac-x64.dmg) for an Intel Mac. Open the disk image, drag Yoomi to Applications and launch it from there.
 
 Local training requires Apple silicon. TRL requires macOS 14 or later and MLX-LM requires macOS 15 or later. On Intel, you can compare evaluation files and monitor logs. Use the Apple silicon build on an M-series Mac so the trainers see its native architecture.
 
 ## Windows
 
-Run the [Windows x64 installer](https://github.com/yoomi-labs/yoomi/releases/download/v0.2.12/Yoomi-0.2.12-win-x64.exe) and open Yoomi. It starts in native Windows mode. WSL is optional for working with existing data and results.
+Run the [Windows x64 installer](https://github.com/yoomi-labs/yoomi/releases/download/v0.2.13/Yoomi-0.2.13-win-x64.exe) and open Yoomi. It starts in native Windows mode. WSL is optional for working with existing data and results.
 
 | Task | Where to start |
 | --- | --- |
@@ -355,13 +359,13 @@ If the app cannot connect, reopen Yoomi in Windows mode. Check that your default
 
 Choose one package for x86-64 Linux.
 
-- **[AppImage](https://github.com/yoomi-labs/yoomi/releases/download/v0.2.12/Yoomi-0.2.12-linux-x64.AppImage)**. After checking the file, run `chmod +x Yoomi-0.2.12-linux-x64.AppImage`, then `./Yoomi-0.2.12-linux-x64.AppImage` from the same folder.
-- **[Debian or Ubuntu package](https://github.com/yoomi-labs/yoomi/releases/download/v0.2.12/Yoomi-0.2.12-linux-x64.deb)**. Open the file in your package manager, install it and launch Yoomi from the applications menu.
+- **[AppImage](https://github.com/yoomi-labs/yoomi/releases/download/v0.2.13/Yoomi-0.2.13-linux-x64.AppImage)**. After checking the file, run `chmod +x Yoomi-0.2.13-linux-x64.AppImage`, then `./Yoomi-0.2.13-linux-x64.AppImage` from the same folder.
+- **[Debian or Ubuntu package](https://github.com/yoomi-labs/yoomi/releases/download/v0.2.13/Yoomi-0.2.13-linux-x64.deb)**. Open the file in your package manager, install it and launch Yoomi from the applications menu.
 
-If a legacy Debian package has a higher version number, the package manager treats 0.2.12 as a downgrade. From the folder containing the [verified download](#check-your-download), run the following command and review the proposed changes before confirming.
+If a legacy Debian package has a higher version number, the package manager treats 0.2.13 as a downgrade. From the folder containing the [verified download](#check-your-download), run the following command and review the proposed changes before confirming.
 
 ```sh
-sudo apt install --allow-downgrades ./Yoomi-0.2.12-linux-x64.deb
+sudo apt install --allow-downgrades ./Yoomi-0.2.13-linux-x64.deb
 ```
 
 The AppImage keeps a copy of its Python runtime under `$XDG_DATA_HOME/bluefold` (normally `~/.local/share/bluefold`) so training environments still work after the image unmounts.
@@ -389,12 +393,12 @@ The [terminal walkthrough](reference.md#command-line) uses the `yoomi` command.
 **Install the released wheel** if you do not have a source checkout.
 
 ```sh
-uv tool install https://github.com/yoomi-labs/yoomi/releases/download/v0.2.12/yoomi-0.2.12-py3-none-any.whl
+uv tool install https://github.com/yoomi-labs/yoomi/releases/download/v0.2.13/yoomi-0.2.13-py3-none-any.whl
 yoomi --version
 yoomi
 ```
 
-Check that `yoomi --version` prints `0.2.12`. To reinstall from the matching tag, use `uv tool install --reinstall git+https://github.com/yoomi-labs/yoomi.git@v0.2.12`.
+Check that `yoomi --version` prints `0.2.13`. To reinstall from the matching tag, use `uv tool install --reinstall git+https://github.com/yoomi-labs/yoomi.git@v0.2.13`.
 
 ## Local files
 

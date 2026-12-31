@@ -11,6 +11,8 @@ import { cn } from "@/lib/utils"
 type Phase = "idle" | "checking" | "current" | "available" | "downloading" | "ready" | "applying" | "opened" | "revealed" | "error"
 type UpdateState = {
   automatic: boolean; busy: boolean
+  // Runtime 8 checks hourly and reports its last successful check.
+  autoDownload?: boolean; checked?: number; unreachable?: boolean
   // Older shells only report the two fields above and own the entire check flow.
   phase?: Phase; current?: string; version?: string; size?: number; percent?: number
   kind?: "restart" | "dmg" | "windows" | "installer" | "appimage"
@@ -22,6 +24,7 @@ declare global {
     bluefoldUpdates?: {
       read(): Promise<UpdateState>
       setAutomatic(value: boolean): Promise<UpdateState>
+      setAutoDownload?(value: boolean): Promise<UpdateState>
       check(): Promise<void>
       download?(): Promise<void>
       cancel?(): Promise<void>
@@ -79,6 +82,7 @@ function useDesktopUpdates(training: boolean) {
 
   return { bridge, state, error, request, open, setOpen, training, install,
     setAutomatic: (value: boolean) => bridge && request(async () => setState(await bridge.setAutomatic(value))),
+    setAutoDownload: (value: boolean) => request(async () => setState(await bridge!.setAutoDownload!(value))),
     retryRead: () => bridge && request(async () => setState(await bridge.read())) }
 }
 

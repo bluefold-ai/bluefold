@@ -5,7 +5,9 @@ const path = require("node:path")
 const crypto = require("node:crypto")
 const feed = require("./update-feed.cjs")
 const { runtime } = require("./update-runtime.json")
-const day = 24 * 60 * 60 * 1000
+const hour = 60 * 60 * 1000
+const retry = 2 * 60 * 1000
+const settle = 15 * 1000 // Let a launch or a waking network finish first.
 
 function chooseFile(manifest, platform = process.platform, arch = process.arch, image = process.env.APPIMAGE) {
   const { version, files } = manifest
@@ -68,6 +70,7 @@ class UpdateStore {
       const data = JSON.parse(fs.readFileSync(this.file, "utf8"))
       this.state = {
         automatic: data.automatic === true,
+        autoDownload: data.autoDownload === true,
         checked: Number.isSafeInteger(data.checked) ? data.checked : 0,
         active: data.active, pending: data.pending, staged: data.staged
       }
@@ -217,12 +220,21 @@ class UpdateController {
     this.ui = ui
     this.release = store.staged()
     this.phase = this.release ? "ready" : "idle"
+    this.failures = 0
+  }
+
+  // A scheduled check never changes what is on screen until it has a result.
+  get quiet() {
+    return !!this.background && this.phase !== "downloading"
   }
 
   // Only display data crosses the bridge. Keep the signed release and file paths here.
   snapshot() {
-    const state = { automatic: !!this.store.state.automatic, busy: !!this.request,
+    const { automatic, autoDownload, checked } = this.store.state
+    const state = { automatic: !!automatic, autoDownload: !!autoDownload, busy: !!this.request && !this.quiet,
       current: this.current, phase: this.phase }
+    if (checked) state.checked = checked
+    if (this.failures) state.unreachable = true
     if (this.release) {
       const { manifest } = this.release
       const file = chooseFile(manifest)
@@ -236,21 +248,43 @@ class UpdateController {
     return state
   }
 
+  // Check after every launch, then hourly. Only a check that reached GitHub counts.
   schedule() {
     clearTimeout(this.timer)
-    if (!this.store.state.automatic || this.closed) return
-    const age = Date.now() - (this.lastAttempt || this.store.state.checked || 0)
-    const delay = age < 0 ? 0 : day - age
-    this.timer = setTimeout(() => this.check(true), Math.max(delay, 15000))
+    this.soon = false
+    if (!this.store.state.automatic || this.closed || this.request) return
+    const wait = this.failures ? Math.min(retry * 2 ** (this.failures - 1), hour) : hour
+    const age = Date.now() - (this.lastAttempt || 0)
+    const delay = age < 0 ? 0 : wait - age
+    this.soon = delay <= settle
+    this.timer = setTimeout(() => this.check(true), Math.max(delay, settle))
     this.timer.unref()
   }
 
-  automatic(value) {
-    try { this.store.save({ automatic: value }) }
+  // Timers can stand still during sleep. Compare the clock again when the
+  // computer wakes or the window gets focus, without pushing back a check that is due.
+  wake() {
+    if (!this.soon) this.schedule()
+  }
+
+  prefer(changes) {
+    try { this.store.save(changes) }
     catch { this.ui.error("Could not save your update preference.") }
-    if (!value && this.background) this.cancel()
+    const { automatic, autoDownload } = this.store.state
+    if (this.background && (!automatic || (!autoDownload && this.phase === "downloading"))) this.cancel()
     this.schedule()
+    // Turning a switch on should show a result now, not in an hour.
+    if (Object.values(changes).includes(true)) void this.check(true)
+  }
+
+  automatic(value) {
+    this.prefer({ automatic: value })
     return !!this.store.state.automatic
+  }
+
+  autoDownload(value) {
+    this.tried = undefined
+    this.prefer({ autoDownload: value })
   }
 
   cancel() {
@@ -263,40 +297,68 @@ class UpdateController {
     this.request?.abort()
   }
 
+  // Resolves to true only if the action finished.
   async run(phase, action, background = false) {
-    if (this.closed || this.request) return
+    if (this.closed) return false
+    if (this.request) {
+      // A click takes priority over a scheduled check. Never drop it.
+      if (background || !this.quiet) return false
+      this.request.abort()
+      await this.running
+      if (this.closed || this.request) return false
+    }
     clearTimeout(this.timer)
     this.request = new AbortController()
-    const { signal } = this.request
     this.background = background
+    this.running = this.perform(phase, action, background)
+    return this.running
+  }
+
+  async perform(phase, action, background) {
+    const { signal } = this.request
     const previous = this.phase
-    this.phase = phase
+    if (!background || phase === "downloading") this.phase = phase
     try {
       await action(signal)
+      return true
     } catch {
       if (signal.aborted || background || (phase === "checking" && previous === "ready")) this.phase = previous
       else {
         this.failed = phase
         this.phase = "error"
       }
+      return false
     } finally {
       this.request = undefined
       this.background = false
       if (!this.closed) {
-        this.ui.status(null, -1)
         this.schedule()
+        this.ui.status(null, -1)
       }
     }
   }
 
   async check(background = false) {
-    if (background && !this.store.state.automatic) return
-    return this.run("checking", async signal => {
+    if (background) {
+      if (!this.store.state.automatic) return
+      // An installer is already open. Leave its instructions in place.
+      if (this.phase === "opened" || this.phase === "revealed") {
+        this.lastAttempt = Date.now()
+        return this.schedule()
+      }
+    }
+    const done = await this.run("checking", async signal => {
       this.lastAttempt = Date.now()
-      if (this.store.state.automatic) this.store.save({ checked: this.lastAttempt })
-      this.ui.status("Checking for Updates…", -1)
-      const release = await feed.check(this.current, this.store.key, { signal })
+      if (!background) this.ui.status("Checking for Updates…", -1)
+      let release
+      try { release = await feed.check(this.current, this.store.key, { signal }) }
+      catch (error) {
+        if (!signal.aborted) this.failures++
+        throw error
+      }
       signal.throwIfAborted()
+      this.failures = 0
+      try { this.store.save({ checked: Date.now() }) } catch { /* The result is still valid. */ }
       if (release) chooseFile(release.manifest)
       const staged = this.store.staged()
       if (staged && (!release || !feed.newer(release.manifest.version, staged.manifest.version))) {
@@ -304,32 +366,39 @@ class UpdateController {
         this.phase = "ready"
       } else {
         this.release = release
-        this.phase = release ? "available" : background ? "idle" : "current"
+        this.phase = release ? "available" : background && this.phase !== "current" ? "idle" : "current"
       }
     }, background)
+    if (done && background && this.store.state.autoDownload && this.phase === "available") {
+      // Installers are large and need a click anyway. Try each application update once.
+      const { version, runtime: needed } = this.release.manifest
+      if (needed !== runtime || version === this.tried) return
+      this.tried = version
+      await this.download(true)
+    }
   }
 
-  async download() {
+  async download(background = false) {
     if (this.phase !== "available" && !(this.phase === "error" && this.failed === "downloading")) return
-    return this.run("downloading", async signal => {
+    await this.run("downloading", async signal => {
       this.percent = 0
-      this.ui.status("Downloading Update…", 0)
+      this.ui.status("Downloading Update…", background ? -1 : 0)
       await this.store.prepare(this.release, {
         signal,
         onProgress: (bytes, total) => {
           const percent = Math.floor(bytes * 100 / total)
           if (signal.aborted || this.percent === percent) return
           this.percent = percent
-          this.ui.status("Downloading Update… " + percent + "%", percent / 100)
+          this.ui.status("Downloading Update… " + percent + "%", background ? -1 : percent / 100)
         }
       })
       this.phase = "ready"
-    })
+    }, background)
   }
 
   async apply() {
     if (!["ready", "opened", "revealed"].includes(this.phase)) return
-    return this.run("applying", async signal => {
+    await this.run("applying", async signal => {
       this.ui.status("Verifying Update…", -1, false)
       const ready = await this.store.activate(this.release.manifest.version, { signal })
       signal.throwIfAborted()
