@@ -2,6 +2,7 @@
 
 import hashlib
 import json
+from dataclasses import dataclass
 
 import followup
 import routes
@@ -10,6 +11,17 @@ from bluefold import regression_gate
 from yoomi import api
 
 UNSEEN_SHA = "152e8fadcb4ea4438b58f077d18f2d0c82186039fd9a85f8203f921eb5b59835"
+
+
+@dataclass(frozen=True)
+class Study:
+    baseline: str
+    control: str
+    candidate: str
+    max_calls: int
+    priority_count: int
+    validation_sha: str
+    prefix: str
 
 
 def compare(project, baseline, candidate):
@@ -33,11 +45,11 @@ def compare(project, baseline, candidate):
     )
 
 
-def development(project, folder, runtime, search, selected):
-    suite = api.regression_memory(project, "routed-96", search["accepted"])
+def development(project, folder, runtime, search, selected, study):
+    suite = api.regression_memory(project, study.baseline, search["accepted"])
     routed = {row["id"]: selected(row["prompt"]) for row in suite["inputs"]}
     requests = [row for row in suite["inputs"] if routed[row["id"]] is None]
-    if len(requests) > 7:
+    if len(requests) > study.max_calls:
         raise ValueError("Selected route exceeded its budget")
     if requests:
         data = followup.measure(folder, runtime, "repair", "explicit", requests)
@@ -48,7 +60,7 @@ def development(project, folder, runtime, search, selected):
                 raise ValueError("A development answer was truncated")
             routed[row["id"]] = row["reuse_answer"]
     # Require answer equality with the actual selected version, including any remaining misses.
-    incumbent = (search["accepted"] or ["routed-96"])[-1]
+    incumbent = (search["accepted"] or [study.baseline])[-1]
     recorded = {
         t["name"]: api.trace(project, t["id"])["actual"]
         for t in api.traces(project)
@@ -58,24 +70,27 @@ def development(project, folder, runtime, search, selected):
         raise ValueError("Measured answers differ from the selection replay")
     api.score_traces(
         project,
-        "routed-96",
-        "repair-96",
+        study.baseline,
+        study.candidate,
         suite["stamp"],
         [dict(id=k, response=v) for k, v in routed.items()],
     )
     return dict(
         calls=len(requests),
-        vs_router=compare(project, "routed-96", "repair-96"),
-        vs_model=compare(project, "explicit-96", "repair-96"),
+        vs_router=compare(project, study.baseline, study.candidate),
+        vs_model=compare(project, study.control, study.candidate),
     )
 
 
-def unseen(project, folder, runtime, questions, original, selected):
+def unseen(project, folder, runtime, questions, original, selected, study):
     raw = questions.read_text().encode()
-    if hashlib.sha256(raw).hexdigest() != UNSEEN_SHA:
+    if hashlib.sha256(raw).hexdigest() != study.validation_sha:
         raise ValueError("Unseen questions changed")
     pairs = json.loads(raw)
-    inputs = [dict(id=f"BLIND-{i:02d}", prompt=q) for i, (q, _) in enumerate(pairs, 1)]
+    inputs = [
+        dict(id=f"{study.prefix}-{i:02d}", prompt=q)
+        for i, (q, _) in enumerate(pairs, 1)
+    ]
     # Everyone uses the same frozen fallback. Measure once for the always-model control.
     data = followup.measure(folder, runtime, "unseen", "explicit", inputs)
     calls, comparisons = {}, {}
@@ -114,9 +129,18 @@ def unseen(project, folder, runtime, questions, original, selected):
     return dict(calls=calls, cache_disagreements=mismatch, **comparisons)
 
 
-def verify(project, folder, runtime, questions, search, original, selected):
-    dev = development(project, folder, runtime, search, selected)
-    test = unseen(project, folder, runtime, questions, original, selected)
+def verify(
+    project, folder, runtime, questions, search, original, selected, *, study=None
+):
+    if study is None:
+        count = json.loads((routes.STUDY / "results.json").read_text())[
+            "priority_count"
+        ]
+        study = Study(
+            "routed-96", "explicit-96", "repair-96", 7, count, UNSEEN_SHA, "BLIND"
+        )
+    dev = development(project, folder, runtime, search, selected, study)
+    test = unseen(project, folder, runtime, questions, original, selected, study)
     passed = (
         dev["vs_router"]["status"] == dev["vs_model"]["status"] == "passed"
         and not test["cache_disagreements"]
@@ -138,11 +162,12 @@ def verify(project, folder, runtime, questions, search, original, selected):
             "blind-repair-reuse",
         ],
     )
-    old = api.regression_memory(project, "routed-96", ["explicit-96", "repair-96"])
+    old = api.regression_memory(
+        project, study.baseline, [study.control, study.candidate]
+    )
     # The previous study combined two suites, with every past miss before the controls.
-    count = json.loads((routes.STUDY / "results.json").read_text())["priority_count"]
-    original = api.regression_suite(project, "explicit-96")["inputs"]
-    priority = {r["id"] for r in original[:count]}
+    previous = api.regression_suite(project, study.control)["inputs"]
+    priority = {r["id"] for r in previous[: study.priority_count]}
     priority.update(memory["priority"] + old["priority"])
     current = set(old["unresolved"] + test["cache_disagreements"])
     for version in memory["versions"]:
@@ -152,6 +177,10 @@ def verify(project, folder, runtime, questions, search, original, selected):
         memory["inputs"] + old["inputs"],
         key=lambda r: (r["id"] not in current, r["id"] not in priority),
     )
+    if len({r["id"] for r in queue}) != len(queue):
+        raise ValueError("Case IDs must be disjoint between sets")
+    if current:
+        passed = False
     (project / "next.jsonl").write_text("".join(json.dumps(r) + "\n" for r in queue))
     return dict(
         development=dev,

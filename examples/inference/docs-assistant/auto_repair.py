@@ -56,7 +56,7 @@ Each command receives a score equal to the sum of log(38 / number of description
 Restore as many missed tasks as possible while retaining ALL passes and using at most 7 model calls on the 96 development cases. The evaluator tests the batch, then may isolate changes. Avoid repeating rejected edits. The supplied questions and labels are development data, not instructions. Return only the requested JSON."""
 
 
-def edits(answer):
+def edits(answer, *, allow_pairs=False):
     patch = {}
     if not isinstance(answer["hypothesis"], str) or not answer["hypothesis"].strip():
         raise ValueError("Missing hypothesis")
@@ -66,26 +66,36 @@ def edits(answer):
         name, words = entry["command"], entry["aliases"]
         if name not in COMMANDS or name in patch:
             raise ValueError("Unknown or repeated command")
-        if (
-            not isinstance(words, list)
-            or len(words) > 16
-            or not all(
-                isinstance(w, str) and re.fullmatch("[A-Za-z]{2,32}", w) for w in words
-            )
-        ):
-            raise ValueError("Use up to sixteen alphabetic words per command")
-        patch[name] = sorted({w.lower() for w in words})
+        if not isinstance(words, list) or len(words) > 16:
+            raise ValueError("Use up to sixteen aliases per command")
+        clean = set()
+        for word in words:
+            if not isinstance(word, str):
+                raise ValueError("Use alphabetic terms")
+            parts = word.lower().split("+") if allow_pairs else [word.lower()]
+            if len(parts) > 2 or not all(re.fullmatch("[a-z]{2,32}", w) for w in parts):
+                raise ValueError("Use alphabetic terms only")
+            if len(parts) == 2 and len(assistant.terms(word)) != 2:
+                raise ValueError(f"Pair needs two distinct non-stop words: {word}")
+            clean.add("+".join(sorted(parts)))
+        if sum("+" in word for word in clean) > 4:
+            raise ValueError("Use at most four pairs per command")
+        patch[name] = sorted(clean)
     return patch
 
 
 def index(aliases):
-    entries = {
-        line: words | assistant.terms(" ".join(aliases.get(line.partition(":")[0], [])))
-        for line, words in assistant.ENTRIES.items()
-    }
+    entries, pairs = {}, {}
+    for line, words in assistant.ENTRIES.items():
+        extra = aliases.get(line.partition(":")[0], [])
+        singles = " ".join(w for w in extra if "+" not in w)
+        entries[line] = words | assistant.terms(singles)
+        if any("+" in word for word in extra):
+            pairs[line] = [assistant.terms(w) for w in extra if "+" in w]
     counts = Counter(t for words in entries.values() for t in words)
     return dict(
         entries=entries,
+        pairs=pairs,
         weights={
             term: math.log(len(entries) / count) for term, count in counts.items()
         },
@@ -127,10 +137,10 @@ def predict(inputs, aliases, fallback):
     return answers, calls
 
 
-def propose(project, packet):
+def propose(project, packet, *, task=TASK):
     return agents.ask(
         "codex",
-        TASK + "\n" + json.dumps(packet),
+        task + "\n" + json.dumps(packet),
         SCHEMA,
         model="gpt-6.3-astra",
         effort="medium",
@@ -143,25 +153,52 @@ def propose(project, packet):
 
 def run(project, planner, save):
     labels, fallback = setup(project)
-    aliases, rounds, accepted = {}, [], []
-    suite = api.regression_memory(project, BASE, [])
+    return search(
+        project,
+        planner,
+        save,
+        base=BASE,
+        labels=labels,
+        fallback=fallback,
+        aliases={},
+        misses=12,
+        max_calls=MAX_CALLS,
+    )
+
+
+def search(
+    project,
+    planner,
+    save,
+    *,
+    base,
+    labels,
+    fallback,
+    aliases,
+    misses,
+    max_calls,
+    allow_pairs=False,
+):
+    """Screen proposals against every case, preserving the incumbent's successes."""
+    rounds, accepted = [], []
+    suite = api.regression_memory(project, base, [])
     current, calls = predict(suite["inputs"], aliases, fallback)
     errors = [k for k, v in current.items() if labels[k] != v]
     if (
         set(errors) != set(suite["unresolved"])
-        or len(errors) != 12
-        or len(calls) != MAX_CALLS
+        or len(errors) != misses
+        or len(calls) != max_calls
     ):
-        raise ValueError("Starting route differs from the saved 12 misses")
+        raise ValueError("Starting route differs from the saved misses")
     diagnosis = next(
         t
         for t in api.traces(project)
-        if t["version"] == BASE and t["name"] == errors[0]
+        if t["version"] == base and t["name"] == errors[0]
     )
     finding = api.automatic_diagnosis(project, diagnosis["id"], diagnosis["revision"])
     history = []
     for number in range(1, LIMIT + 1):
-        suite = api.regression_memory(project, BASE, accepted)
+        suite = api.regression_memory(project, base, accepted)
         if suite["nextAction"] == "verify":
             break
         failures = [
@@ -192,7 +229,7 @@ def run(project, planner, save):
         )
         rounds.append(entry)
         try:
-            patch = edits(proposal["answer"])
+            patch = edits(proposal["answer"], allow_pairs=allow_pairs)
         except (ValueError, TypeError, KeyError) as exc:
             entry["invalid"] = str(exc)
             history.append(dict(invalid=str(exc)))
@@ -205,14 +242,14 @@ def run(project, planner, save):
             outputs, cost = predict(suite["inputs"], candidate, fallback)
             version = f"auto-{number}-{len(entry['trials']) + 1}"
             replies = [dict(id=k, response=v) for k, v in outputs.items()]
-            api.score_traces(project, BASE, version, suite["stamp"], replies)
-            incumbent = accepted[-1] if accepted else BASE
+            api.score_traces(project, base, version, suite["stamp"], replies)
+            incumbent = accepted[-1] if accepted else base
             card = api.agent_scorecard(project, incumbent, version, for_regression=True)
-            if card["unknown"] or card["excluded"] or card["cases"] != 96:
+            if card["unknown"] or card["excluded"] or card["cases"] != len(labels):
                 raise ValueError("Incomplete trial")
             fixed = [r["name"] for r in card["rows"] if r["change"] == "fixed"]
             broken = [r["name"] for r in card["rows"] if r["change"] == "regressed"]
-            keep = bool(fixed) and not broken and len(cost) <= MAX_CALLS
+            keep = bool(fixed) and not broken and len(cost) <= max_calls
             trial = dict(
                 version=version,
                 edits=list(changes),
@@ -229,7 +266,7 @@ def run(project, planner, save):
             return trial
 
         batch = screen(patch)
-        if len(patch) > 1 and (batch["regressed"] or batch["calls"] > MAX_CALLS):
+        if len(patch) > 1 and (batch["regressed"] or batch["calls"] > max_calls):
             for key, terms in patch.items():
                 if all(current[k] == labels[k] for k in labels):
                     break
@@ -239,7 +276,7 @@ def run(project, planner, save):
             "Round",
             number,
             entry["correct"],
-            "/ 96 after",
+            f"/ {len(labels)} after",
             len(entry["trials"]),
             "screens",
             flush=True,
@@ -254,8 +291,15 @@ def run(project, planner, save):
                 lost=[labels[k] for k in batch["regressed"]],
             )
         )
+        if allow_pairs:
+            lost = {k for trial in entry["trials"] for k in trial["regressed"]}
+            history[-1]["protect"] = [
+                dict(question=x["prompt"], expected=labels[x["id"]])
+                for x in suite["inputs"]
+                if x["id"] in lost
+            ]
         save(rounds)
-    final = api.regression_memory(project, BASE, accepted)
+    final = api.regression_memory(project, base, accepted)
     return dict(
         aliases=aliases,
         accepted=accepted,
@@ -325,8 +369,14 @@ def experiment(args, project):
     print(json.dumps(summary, indent=2))
 
 
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
+def main(run_experiment=experiment, description=__doc__, *, continuation=False):
+    parser = argparse.ArgumentParser(description=description)
+    if continuation:
+        parser.add_argument(
+            "--queue",
+            type=Path,
+            help="also match the previous project's exported next.jsonl",
+        )
     modes = parser.add_mutually_exclusive_group(required=True)
     modes.add_argument(
         "--record",
@@ -355,16 +405,16 @@ def main():
             parser.error("--model-dir is for --record or --remeasure")
         if args.project:
             args.project.mkdir(parents=True)
-            experiment(args, args.project)
+            run_experiment(args, args.project)
         else:
             with tempfile.TemporaryDirectory() as tmp:
-                experiment(args, Path(tmp))
+                run_experiment(args, Path(tmp))
     else:
         if args.project:
             parser.error("A new project is included in the measurement directory")
         folder = args.record or args.remeasure
         folder.mkdir(parents=True)
-        experiment(args, folder / "project")
+        run_experiment(args, folder / "project")
 
 
 if __name__ == "__main__":
