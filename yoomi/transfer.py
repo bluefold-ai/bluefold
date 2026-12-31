@@ -6,6 +6,7 @@ evaluator, baseline, constraint and independent check.
 
 import re
 from collections.abc import Iterable, Mapping
+from contextlib import nullcontext
 from fractions import Fraction
 from pathlib import Path
 
@@ -15,9 +16,10 @@ from bluefold.engine.files import digest, locked, read_json, write_json
 from .improvement import Goal, Search
 from .improvement import optimize as _optimize
 
-_SCHEMA = "yoomi-transfer-v1"
+_LEGACY = "yoomi-transfer-v1"
+_SCHEMA = "yoomi-transfer-v2"
 _HASH = re.compile("[0-9a-f]{64}")
-_STATES = ("selected", "accepted", "rejected")
+_STATES = ("selected", "accepted", "rejected", "neutral")
 
 
 def _id(kind, name):
@@ -26,26 +28,17 @@ def _id(kind, name):
     return digest([_SCHEMA, kind, name])
 
 
-def _number(value):
+def _normalize(value):
     # JSON may encode the same numeric limit as 5 or 5.0.
+    if isinstance(value, dict):
+        return {k: _normalize(v) for k, v in value.items()}
     return int(value) if isinstance(value, float) and value.is_integer() else value
 
 
 def _profile(protocol, goal):
     if not isinstance(goal, Goal):
         raise Problem("Supply a Goal for the target project.")
-    return digest(
-        [
-            _id("protocol", protocol),
-            goal.metric,
-            goal.direction,
-            _number(goal.target),
-            *(
-                {k: _number(v) for k, v in bounds.items()}
-                for bounds in (goal.minimums, goal.maximums, goal.max_increase_pct)
-            ),
-        ]
-    )
+    return digest([_id("protocol", protocol), _normalize(goal._spec())])
 
 
 def _report_goal(spec):
@@ -57,16 +50,44 @@ def _report_goal(spec):
             minimums=spec["minimums"],
             maximums=spec["maximums"],
             max_increase_pct=spec["maxIncreasePct"],
+            max_regressions=spec.get("maxRegressions", 0),
+            min_gain=spec.get("minGain", 0),
+            satisfy=spec.get("satisfy", False),
         )
     except (KeyError, TypeError) as exc:
         raise Problem("Expected a complete search goal.") from exc
+
+
+def _vote(goal, trial):
+    # Only eligibility against the original baseline transfers. A later trial
+    # can lose to the incumbent and still qualify in isolation.
+    accepted = trial["accepted"]
+    eligible = trial.get("eligible", accepted)
+    if type(eligible) is not bool or (accepted and not eligible):
+        raise Problem("Inconsistent development eligibility.")
+    if not eligible:
+        return "rejected"
+    regressed = trial.get("regressed")
+    if not isinstance(regressed, list) or len(regressed) > goal.max_regressions:
+        raise Problem("Expected baseline regressions within the declared allowance.")
+    if accepted and (
+        trial.get("reasons") or (not goal.max_regressions and trial.get("lost"))
+    ):
+        raise Problem("An accepted development trial has conflicting evidence.")
+    try:
+        if goal.target is not None and not goal._met(trial["metrics"]):
+            return "neutral"
+    except (KeyError, TypeError) as exc:
+        raise Problem("Expected a development measurement for the target.") from exc
+    return "accepted"
 
 
 def summarize(report, *, project, protocol):
     """Extract one JSON-safe source record without consulting validation."""
     if not isinstance(report, dict) or not isinstance(report.get("history"), list):
         raise Problem("Supply a completed development search.")
-    profile = _profile(protocol, _report_goal(report.get("goal")))
+    goal = _report_goal(report.get("goal"))
+    profile = _profile(protocol, goal)
     votes = {}
     selected = None
     for trial in report["history"]:
@@ -76,15 +97,15 @@ def summarize(report, *, project, protocol):
         key = _id("method", name)
         if key in votes:
             raise Problem("Expected distinct development methods.")
+        votes[key] = _vote(goal, trial)
         if trial["accepted"]:
-            if trial.get("lost") or trial.get("regressed") or trial.get("reasons"):
-                raise Problem("An accepted development trial has conflicting evidence.")
             selected = name
-        votes[key] = "accepted" if trial["accepted"] else "rejected"
     if "selected" not in report or selected != report["selected"]:
         raise Problem("Source selection disagrees with development history.")
     if selected is not None:
-        votes[_id("method", selected)] = "selected"
+        key = _id("method", selected)
+        if votes[key] == "accepted":
+            votes[key] = "selected"
     return dict(
         schema=_SCHEMA, project=_id("project", project), profile=profile, votes=votes
     )
@@ -94,7 +115,7 @@ def _check(source):
     if (
         not isinstance(source, dict)
         or set(source) != {"schema", "profile", "project", "votes"}
-        or source["schema"] != _SCHEMA
+        or source["schema"] not in (_SCHEMA, _LEGACY)
         or not isinstance(source["votes"], dict)
         or any(
             not isinstance(s, str) or not _HASH.fullmatch(s)
@@ -107,7 +128,8 @@ def _check(source):
         )
     votes = list(source["votes"].values())
     winners = votes.count("selected")
-    if winners > 1 or ("accepted" in votes and not winners):
+    # An eligible trial may meet the target while the incumbent falls short.
+    if winners > 1 or ("accepted" in votes and not winners and "neutral" not in votes):
         raise Problem("Inconsistent development winner in transfer summary.")
 
 
@@ -117,7 +139,9 @@ def _memory(path, new=None):
     lock = path.with_name(path.name + ".lock")
     if path.is_symlink() or lock.is_symlink():
         raise Problem("Use a local file for transfer memory.")
-    with locked(lock):
+    # Readers see complete snapshots via write_json's atomic replacement.
+    # Previewing a missing file should create neither a directory nor a lock.
+    with locked(lock) if new is not None else nullcontext():
         try:
             data = read_json(path, {"schema": _SCHEMA, "records": []})
         except ValueError as exc:
@@ -125,7 +149,7 @@ def _memory(path, new=None):
         if (
             not isinstance(data, dict)
             or set(data) != {"schema", "records"}
-            or data["schema"] != _SCHEMA
+            or data["schema"] not in (_SCHEMA, _LEGACY)
             or not isinstance(data["records"], list)
         ):
             raise Problem("Expected a Yoomi transfer memory file.")
@@ -140,12 +164,14 @@ def _memory(path, new=None):
             ]
             records.append(new)
             del records[:-512]
-            write_json(path, data)
+            write_json(path, dict(schema=_SCHEMA, records=records))
         return records
 
 
-def plan(methods, *, goal, project, protocol, sources=()):
-    """Rank a fixed local menu. Matching requires the entire goal and protocol."""
+def plan(methods, *, goal, project, protocol, sources=(), memory=None, min_projects=1):
+    """Preview local priorities without running evaluators or writing history."""
+    if type(min_projects) is not int or min_projects < 1:
+        raise Problem("Choose a positive integer minimum number of projects.")
     profile, target = _profile(protocol, goal), _id("project", project)
     if not isinstance(methods, Iterable) or isinstance(
         methods, (str, bytes, set, frozenset)
@@ -153,11 +179,16 @@ def plan(methods, *, goal, project, protocol, sources=()):
         raise Problem("Give the local methods in their default order.")
     names = list(methods)
     keys = {_id("method", name): name for name in names}
-    if not names or len(keys) != len(names):
+    if len(keys) != len(names):
         raise Problem("Choose distinct local candidates.")
+    if memory is not None:
+        sources = [*sources, *_memory(memory)]
     matched = {}
     for source in sources:
         _check(source)
+        # v1 cannot distinguish a missed target or an incumbent-only rejection.
+        if source["schema"] == _LEGACY:
+            continue
         origin = source["project"]
         if origin == target or source["profile"] != profile:
             continue
@@ -168,26 +199,34 @@ def plan(methods, *, goal, project, protocol, sources=()):
     for key, name in keys.items():
         states = [votes[key] for votes in matched.values() if key in votes]
         rejected = states.count("rejected")
+        neutral = states.count("neutral")
         evidence[name] = dict(
-            projects=len(states),
-            accepted=len(states) - rejected,
+            projects=len(states) - neutral,
+            accepted=len(states) - neutral - rejected,
             selected=states.count("selected"),
             rejected=rejected,
         )
+        if neutral:
+            evidence[name]["neutral"] = neutral
 
     def priority(name):
         e = evidence[name]
         # A neutral prior shrinks sparse evidence toward the untried position.
         net = e["accepted"] - e["rejected"]
+        if not net or e["projects"] < min_projects:
+            return 0, 0
         return Fraction(net, e["projects"] + 2), Fraction(
             e["selected"], e["projects"] + 2
         )
 
-    return dict(
+    order = dict(
         cold=names,
         transfer=sorted(names, key=priority, reverse=True),
         evidence=evidence,
     )
+    if min_projects != 1:
+        order["minProjects"] = min_projects
+    return order
 
 
 def optimize(
@@ -199,6 +238,7 @@ def optimize(
     protocol,
     sources=(),
     memory=None,
+    min_projects=1,
     budget=8,
     validate=None,
 ):
@@ -207,15 +247,26 @@ def optimize(
     Omitting memory disables all file access here. Pass a dedicated file to
     recall other projects and save a compact development summary on completion.
     """
-    if not isinstance(candidates, Mapping):
+    if not isinstance(candidates, Mapping) or not candidates:
         raise Problem("Provide a local mapping of method names to evaluators.")
-    if memory is not None:
-        sources = [*sources, *_memory(memory)]
     order = plan(
-        candidates, goal=goal, project=project, protocol=protocol, sources=sources
+        candidates,
+        goal=goal,
+        project=project,
+        protocol=protocol,
+        sources=sources,
+        memory=memory,
+        min_projects=min_projects,
     )
     ranked = {key: candidates[key] for key in order["transfer"]}
     result = _optimize(baseline, ranked, goal=goal, budget=budget, validate=validate)
+    return _remember(
+        dict(result, plan=order), project=project, protocol=protocol, memory=memory
+    )
+
+
+def _remember(result, *, project, protocol, memory):
+    """Save the completed development summary without risking a repeated check."""
     if memory is not None:
         # Never lose a completed independent check to a storage error.
         try:
@@ -224,10 +275,20 @@ def optimize(
             result["memoryWarning"] = (
                 "Could not save transfer memory. Keep this report without repeating validation."
             )
-    return dict(result, plan=order)
+    return result
 
 
-def compare_one(evaluate, methods, *, goal, project, protocol, sources):
+def compare_one(
+    evaluate,
+    methods,
+    *,
+    goal,
+    project,
+    protocol,
+    sources=(),
+    memory=None,
+    min_projects=1,
+):
     """Paired experiment with one challenger per arm and a shared reference.
 
     evaluate(split, names) returns a baseline Measurement and named Measurements
@@ -236,8 +297,16 @@ def compare_one(evaluate, methods, *, goal, project, protocol, sources):
     meets a target. Use optimize() to stop before launching an unnecessary job.
     """
     order = plan(
-        methods, goal=goal, project=project, protocol=protocol, sources=sources
+        methods,
+        goal=goal,
+        project=project,
+        protocol=protocol,
+        sources=sources,
+        memory=memory,
+        min_projects=min_projects,
     )
+    if not order["cold"]:
+        raise Problem("Provide at least one method for the paired experiment.")
     chosen = {arm: order[arm][0] for arm in ("cold", "transfer")}
 
     def batch(split, names):

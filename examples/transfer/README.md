@@ -31,7 +31,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from yoomi.improvement import Goal, Measurement
-from yoomi.transfer import optimize
+from yoomi.transfer import optimize, plan
 
 goal = Goal(metric="ms", direction="minimize", minimums={"accuracy": 100})
 
@@ -54,9 +54,14 @@ with TemporaryDirectory() as directory:
         budget=2,
         **options,
     )
+    methods = {"short": lambda: reading("slot", 23), "long": lambda: reading("slot", 11)}
+    preview = plan(methods, project="bookings", **options)
+    assert preview["transfer"] == ["long", "short"]
+    cautious = plan(methods, project="bookings", min_projects=2, **options)
+    assert cautious["transfer"] == cautious["cold"]  # Only catalog voted.
     result = optimize(
         reading("slot", 37),
-        {"short": lambda: reading("slot", 23), "long": lambda: reading("slot", 11)},
+        methods,
         project="bookings",
         budget=1,
         validate=lambda name: (
@@ -65,13 +70,16 @@ with TemporaryDirectory() as directory:
         ),
         **options,
     )
-    assert result["plan"]["transfer"] == ["long", "short"]
+    assert result["plan"] == preview
     assert result["decision"] == "review"
 ```
 
 ## What gets remembered
 
-- **Opt in.** With no `memory` path the optimizer does no history file I/O. For a one-off import, call `summarize(report, project=..., protocol=...)` on a trusted search and pass `sources=[summary]`. Use `plan(methods, ...)` to inspect the proposed order before running any jobs.
-- **Match.** Only other projects with the same protocol, objective, direction, target and hard limits contribute. A new nonempty search replaces its project’s previous record for that profile. The file keeps the last 512 records. It stores hashed identifiers and development outcomes. Identifiers can be guessed, so keep this file private. No validation data or raw trial measurements are stored there.
-- **Rank.** Count one vote per matching project that tried a method. Rank by `(accepted − rejected) / (projects + 2)`, then by `selected / (projects + 2)`, then by local order. Accepted includes the final development winner. An unseen method scores zero. Two neutral votes reduce the influence of sparse observations. A rejection depends on the incumbent at that point in the original search.
-- **Recheck.** A development winner can still fail independent validation. The new project must measure the candidate and pass its own checks. A recommendation never changes a running system. If saving history fails after evaluation, keep the report and inspect `memoryWarning` before running further trials.
+- **Preview.** `plan` reads the same `memory` and `sources` as `optimize` without starting jobs or creating files. The paired experiment `compare_one` also treats memory as read-only. Omit `memory` for no file access. To import one trusted report, pass `sources=[summarize(report, project=..., protocol=...)]`.
+- **Match.** Only other projects with the same protocol and full goal contribute. That includes `min_gain`, `max_regressions` and `satisfy`. Each nonempty search replaces its project's previous record for that profile.
+- **Vote.** A method earns a positive vote if it qualifies against the original development baseline and meets any target. It can qualify even if a stronger method ran first. An otherwise eligible improvement that misses the target is neutral. A method that fails baseline checks, including hard limits or explicit blockers, earns a negative vote. The selected development winner gets tie-breaking credit only if it qualifies.
+- **Rank.** Set `min_projects` on any of the three functions to require more than one project per method. The default is one. Only positive and negative votes count toward this threshold. Methods below it or with evenly split votes rank alongside unseen methods in local order. Otherwise rank by `(accepted − rejected) / (projects + 2)`, then `selected / (projects + 2)`, then local order.
+- **Recheck.** A development winner can still fail independent validation. By default each accepted change protects all current passes, so reordering can affect the result even with enough trials to try everything. Review the order before running and reserve fresh cases for subsequent tuning.
+
+The memory file keeps the last 512 records with hashed identifiers and development votes. Identifiers can be guessed, so keep it private. It contains no validation data or raw trial measurements. Version 1 summaries cannot distinguish a missed target from a win or a baseline failure from losing to an earlier candidate. Version 2 keeps old records within the same storage limit and skips their votes. To recover that evidence, replay the original development measurements with the current scorer. If saving fails, keep the report and inspect `memoryWarning` before running further trials.

@@ -1,4 +1,5 @@
 import json
+from decimal import localcontext
 
 import pytest
 
@@ -65,6 +66,7 @@ def test_preserve_every_incumbent_pass_and_distinguish_baseline_regressions():
     assert undo["lost"] == ["b"] and not undo["regressed"]
     assert broken["lost"] == broken["regressed"] == ["a"]
     assert not undo["accepted"] and not broken["accepted"]
+    assert undo["eligible"] and not broken.get("eligible")
 
 
 def test_percentage_allowance_does_not_compound_and_resets_on_validation():
@@ -242,3 +244,97 @@ def test_inclusive_decimal_limit_and_small_overrun():
     )
     assert result["selected"] == "exact"
     assert [t["accepted"] for t in result["history"]] == [False, True]
+
+
+def test_zero_pass_baseline_cannot_stop_on_latency_target():
+    result = optimize(
+        cases("", ms=5),
+        {"fix": lambda: cases("a", ms=4)},
+        goal=Goal(metric="ms", direction="minimize", target=10),
+    )
+    assert result["selected"] == "fix" and result["stop"] == "goal"
+
+
+def test_percentage_limit_is_independent_of_decimal_precision():
+    with localcontext() as context:
+        context.prec = 2
+        result = optimize(
+            cases("a", ms=100),
+            {"exact": lambda: cases("ab", ms=106)},
+            goal=Goal(max_increase_pct={"ms": 6}),
+            validate=lambda _: (cases("", "x", ms=100), cases("x", "x", ms=109)),
+        )
+    assert result["selected"] == "exact" and result["decision"] == "blocked"
+    assert not result["validation"]["accepted"]
+
+
+def test_accuracy_growth_uses_case_counts_before_rounding():
+    result = optimize(
+        cases("abcde", "abcdef"),
+        {"exact": lambda: cases("abcdef", "abcdef")},
+        goal=Goal(max_increase_pct={"accuracy": 20}),
+    )
+    assert result["selected"] == "exact"
+
+
+@pytest.mark.parametrize(
+    "options",
+    [
+        dict(target=90, maximums={"accuracy": 80}),
+        dict(metric="ms", direction="minimize", target=5, minimums={"ms": 6}),
+        dict(target=-1),
+        dict(target=101),
+        dict(minimums={"accuracy": 101}),
+        dict(maximums={"accuracy": -1}),
+        dict(max_regressions=-1),
+        dict(max_regressions=True),
+        dict(max_regressions=1.5),
+        dict(min_gain=-1),
+        dict(min_gain=True),
+        dict(min_gain=float("nan")),
+    ],
+)
+def test_reject_impossible_targets_and_invalid_allowances(options):
+    with pytest.raises(Problem):
+        Goal(**options)
+
+
+@pytest.mark.parametrize("passing, decision", [("xuv", "review"), ("uvw", "blocked")])
+def test_regression_budget_uses_each_split_baseline(passing, decision):
+    report = optimize(
+        cases("ab", "abcdefg"),
+        {
+            "first": lambda: cases("bcd", "abcdefg"),
+            "over": lambda: cases("cdef", "abcdefg"),
+            "swap": lambda: cases("adefg", "abcdefg"),
+        },
+        goal=Goal(max_regressions=1),
+        validate=lambda _: (cases("xy", "uvwxyz"), cases(passing, "uvwxyz")),
+    )
+    first, over, swap = report["history"]
+    assert first["accepted"] and first["regressed"] == ["a"]
+    assert over["lost"] == ["b"] and over["regressed"] == ["a", "b"]
+    assert not over["accepted"] and not over.get("eligible")
+    # Recover a, lose b and undo a previous fix on c. Only b was a baseline pass.
+    assert swap["lost"] == ["b", "c"] and swap["regressed"] == ["b"]
+    assert report["selected"] == "swap" and report["decision"] == decision
+    assert report["validation"]["regressed"] == sorted(set("xy") - set(passing))
+
+
+def test_minimum_gain_uses_original_units_but_selection_still_beats_incumbent():
+    report = optimize(
+        cases("a", ms=30),
+        {
+            "small": lambda: cases("a", ms=26),
+            "exact": lambda: cases("a", ms=25),
+            "best": lambda: cases("a", ms=24),
+            "runner-up": lambda: cases("a", ms=24.5),
+        },
+        goal=Goal(metric="ms", direction="minimize", min_gain=5),
+        validate=lambda _: (cases("x", "x", ms=10), cases("x", "x", ms=6)),
+    )
+    small, exact, best, runner_up = report["history"]
+    assert not small["accepted"] and exact["accepted"] and best["accepted"]
+    assert runner_up["eligible"] and not runner_up["accepted"]
+    assert report["selected"] == "best" and report["decision"] == "blocked"
+    assert not report["validation"]["accepted"]

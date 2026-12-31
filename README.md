@@ -79,6 +79,8 @@ Open the [notification bell](docs/desktop.md#notifications) for local messages a
 
 ## Try it on your project
 
+Using Python? [Give Yoomi a predictor, a few cases and a goal](examples/improvement/#start-with-a-predictor). Try the local CPU example from this source checkout.
+
 <a name="what-can-you-test"></a>
 
 | Explore | Try it on your workload |

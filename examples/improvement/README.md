@@ -1,6 +1,49 @@
 # Compare changes across agents, post-training and inference
 
-Pick one thing to improve and state what must stay true. Yoomi tests each candidate on the same development cases, protects every passing case and checks the selected change once on separate data. You provide the experiments and the checks. Yoomi returns a decision for review and leaves deployment to you.
+Set a goal, choose what must stay true and give Yoomi a trial budget. By default every passing case stays protected. Yoomi returns a decision for review and leaves deployment to you.
+
+## Start with a predictor
+
+This example cleans up inconsistent status labels. It runs locally from this checkout on Python 3.11 or later. Replace the first function with your current predictor and each builder with a function that returns a new predictor.
+
+```python
+from yoomi.experiment import Case, Goal, run
+
+report = run(
+    str.strip,
+    {"normalize": lambda: lambda text: text.strip().lower()},
+    development=[Case("d1", " Open ", "open"), Case("d2", "closed", "closed")],
+    validation=lambda: [Case("v1", "PENDING", "pending"), Case("v2", "hold", "hold", required=True)],
+    goal=Goal(target=100),
+    budget=1,
+)
+assert report["decision"] == "review"
+assert report["progress"]["validation"]["targetGap"] == 0
+```
+
+For a fitted model, run `python -m examples.improvement.custom`. The [request router](custom.py) builds two indexes on CPU. A limit of six comparisons per request selects the smaller index at 4/6 correct on development. Nine allows the larger one at 6/6. Three leaves the baseline in place and keeps validation closed. The two winners use different small validation sets. This demonstrates the effect of a limit on selection.
+
+## Choose what counts as success
+
+| What you want | Goal |
+| --- | --- |
+| Improve accuracy by at least 3 percentage points with no extra calls | `Goal(min_gain=3, max_increase_pct={"calls": 0})` |
+| Keep accuracy at 100% while bringing calls under a cap, even if accuracy is already perfect | `Goal(target=100, maximums={"calls": 6}, satisfy=True)` |
+| Reduce latency by at least 5 ms, allowing one ordinary regression and requiring 98% accuracy | `Goal("p95Ms", "minimize", min_gain=5, minimums={"accuracy": 98}, max_regressions=1)` |
+
+- **Default search.** Improve the current best strictly. A target stops the search when met and must also be met on validation. A positive `min_gain` requires that much improvement over each split's original baseline, even when the baseline already meets the target. It uses the units of the chosen metric.
+- **Meet requirements.** With `satisfy=True` the first candidate meeting the target and all constraints qualifies. This also permits a worse primary value within target if fixing another constraint. The same rule applies on validation. Set a target and omit `min_gain`. A compliant development baseline needs no trials.
+- **Protect cases.** The default preserves every current pass, including earlier fixes. A positive `max_regressions` switches to counting losses against the original baseline of each split. The allowance resets on validation and never compounds across trials. Mark critical cases `required=True` to insist they pass regardless of the allowance. The predictor API reserves `requiredFailures` for this check. Every candidate must still pass at least one case.
+
+## Connect a workload
+
+- **Inputs.** Use a unique text ID and JSON-compatible input for every `Case`. Predictors get an input copy. Only the check gets the expected answer. Repeated IDs and identical JSON inputs are rejected within or across splits. Keep equivalent requests, training examples and related groups separate yourself.
+- **Scoring.** The default check uses Python equality. For structured responses, provide a boolean `check(prediction, expected)` and `metrics(predictions)` returning named numbers such as peak calls or p95 latency. The latter receives a tuple in case order. Report each metric on both arms. [Batch jobs](#use-your-own-evaluator) may supply their own measurements directly.
+- **Search.** Each named builder runs at most once. After the initial candidates, an optional `propose(state)` can return a fresh `(name, builder)` pair or `None` to stop. Omit the candidate mapping to plan directly from the baseline. The planner gets a copy of the goal, remaining budget, baseline, current metrics, selected name, failing development IDs and trial history. It never receives validation results. [See an adaptive message delivery example](../../tests/test_experiment.py).
+- **History.** For optional cross-project ordering, pass `history=History("project", "protocol-v1", path, min_projects=2)` from `yoomi.experiment`. Use `history.plan(builders, goal=goal)` to preview the order. Use a new protocol for changes to grading, critical-case policy or method meaning. [How matching works](../transfer/#what-gets-remembered).
+- **Validation.** Supply a zero-argument loader for fresh cases. It runs only after a winner qualifies. The same fitted predictor is reused. Without a loader a qualified winner stays at `needs_validation`. See `progress` for remaining failures, missed limits, the gap to the primary target and counts of development rejection reasons. Always check `decision`, even if the gap is zero.
+
+Use trusted, synchronous callbacks with no external side effects. They run in your process. Build independent predictors. Yoomi rejects direct reuse of a callable model instance or its bound methods. Separate closures can still share mutable state or overwrite a checkpoint. Retain any artifacts you need and set time and cost limits in your runner. The trial budget counts candidate evaluations on development. Baseline and validation work are additional.
 
 ## Run the cross-workload check
 
@@ -77,7 +120,7 @@ assert report["decision"] == "review"
 
 - **Choose a baseline.** Use stable case IDs with identical inputs, references and scoring rules for both arms. Check completeness before building the mapping. The engine rejects missing or unpaired grades. Your adapter must detect duplicates, changed checks and shared inputs under different IDs.
 - **Set limits before running.** `minimums` and `maximums` are inclusive. `max_increase_pct={"p95Ms": 5}` allows a 5% increase over the original baseline for that split. The allowance never compounds. Supply each required metric on both arms in consistent units. Use `blockers=("Output tokens changed",)` for extra checks.
-- **Select on development data.** Candidates run in order. Each must strictly improve the current objective, preserve all current passes, pass at least one case and meet every hard limit. A target stops the search early and must be met on both splits. The trial budget counts development evaluations. Control timeouts, execution costs and permissions inside the runner.
+- **Select on development data.** Candidates run in order under [the chosen policy](#choose-what-counts-as-success). Use `search.feedback()` for a snapshot of development results during adaptive search.
 - **Verify once.** Keep validation data out of builders. Retain the actual selected artifact and evaluate it with the baseline on separate cases. `validate(name)` runs once, after selection closes. A failure ends the experiment. If the results inform another change, reserve a new validation set.
 
 For adaptive proposals, use `Search(baseline, goal=goal, budget=8)`. Check `search.stop` before each job, pass its measurement to `search.consider(name, measurement)` and retain the candidate when the returned entry has `accepted=True`. Call `search.finish(validate)` once. The [desktop rule replay](../../bluefold/auto_improve.py) and [Python strategy selector](../../yoomi/strategies.py) use this development search and retain their own validation checks.

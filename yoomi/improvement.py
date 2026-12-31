@@ -7,7 +7,7 @@ project or CLI dependencies and never installs a selected change.
 from collections.abc import Callable, Iterable, Mapping
 from copy import deepcopy
 from dataclasses import dataclass, field
-from decimal import Decimal
+from fractions import Fraction
 from math import isfinite
 from types import MappingProxyType
 
@@ -37,6 +37,13 @@ def _numbers(values):
     ):
         raise Problem("Use named metrics with finite numeric values.")
     return MappingProxyType(dict(values))
+
+
+def _exact(metrics, name):
+    # Recover the original fraction before applying any relative limit.
+    if name == "accuracy":
+        return Fraction(100 * metrics["correct"], metrics["total"])
+    return Fraction(str(metrics[name]))
 
 
 @dataclass(frozen=True)
@@ -87,10 +94,10 @@ class Measurement:
 
 @dataclass(frozen=True)
 class Goal:
-    """A strict objective, optional stopping target and hard metric limits.
+    """A metric to improve or a target to satisfy under hard limits.
 
-    Percentage limits always use the original baseline for the current split.
-    Absolute limits apply to candidates even if the baseline already misses them.
+    Percentage limits, minimum gain and any explicit regression allowance use
+    the original baseline for each split. By default protect every current pass.
     """
 
     metric: str = "accuracy"
@@ -99,6 +106,9 @@ class Goal:
     minimums: Metrics = field(default_factory=dict)
     maximums: Metrics = field(default_factory=dict)
     max_increase_pct: Metrics = field(default_factory=dict)
+    min_gain: Number = 0
+    max_regressions: int = 0
+    satisfy: bool = False
 
     def __post_init__(self):
         if (
@@ -109,6 +119,16 @@ class Goal:
             raise Problem("Choose a metric to maximize or minimize on the same cases.")
         if self.target is not None and not _finite(self.target):
             raise Problem("Supply a finite target.")
+        if not _finite(self.min_gain) or self.min_gain < 0:
+            raise Problem("Supply a nonnegative minimum gain in the metric's units.")
+        if self.metric == "accuracy" and self.min_gain > 100:
+            raise Problem("Accuracy can improve by at most 100 percentage points.")
+        if type(self.max_regressions) is not int or self.max_regressions < 0:
+            raise Problem("Choose a nonnegative whole number of allowed regressions.")
+        if type(self.satisfy) is not bool or (
+            self.satisfy and (self.target is None or self.min_gain)
+        ):
+            raise Problem("To satisfy a goal, set a target and omit minimum gain.")
         for key in ("minimums", "maximums", "max_increase_pct"):
             object.__setattr__(self, key, _numbers(getattr(self, key)))
         if any(
@@ -118,6 +138,40 @@ class Goal:
             raise Problem("A minimum cannot exceed the maximum for the same metric.")
         if any(v < 0 for v in self.max_increase_pct.values()):
             raise Problem("Choose a nonnegative percentage allowance.")
+        if self.target is not None:
+            upper = self.maximums.get(self.metric)
+            lower = self.minimums.get(self.metric)
+            if (
+                self.direction == "maximize"
+                and upper is not None
+                and self.target > upper
+                or self.direction == "minimize"
+                and lower is not None
+                and self.target < lower
+            ):
+                raise Problem("The target conflicts with a hard limit.")
+        for bound in (self.minimums, self.maximums, {self.metric: self.target}):
+            accuracy = bound.get("accuracy")
+            if accuracy is not None and not 0 <= accuracy <= 100:
+                raise Problem("Use an accuracy percentage from 0 to 100.")
+
+    def _spec(self):
+        # Preserve reports produced before these optional policies were added.
+        spec = dict(
+            metric=self.metric,
+            direction=self.direction,
+            target=self.target,
+            minimums=dict(self.minimums),
+            maximums=dict(self.maximums),
+            maxIncreasePct=dict(self.max_increase_pct),
+        )
+        if self.min_gain:
+            spec["minGain"] = self.min_gain
+        if self.max_regressions:
+            spec["maxRegressions"] = self.max_regressions
+        if self.satisfy:
+            spec["satisfy"] = True
+        return spec
 
     def _limits(self, base, trial):
         reasons = []
@@ -128,21 +182,29 @@ class Goal:
             if trial[name] > maximum:
                 reasons.append(f"{name} above maximum")
         for name, percent in self.max_increase_pct.items():
-            # Compare the reported decimal values. 100 * 1.15 rounds below 115.
-            limit = Decimal(str(base[name])) * (1 + Decimal(str(percent)) / 100)
-            if Decimal(str(trial[name])) > limit:
+            # Exact decimal inputs, independent of the caller's decimal context.
+            limit = _exact(base, name) * (100 + Fraction(str(percent)))
+            if 100 * _exact(trial, name) > limit:
                 reasons.append(f"{name} exceeded percentage allowance")
         return reasons
 
-    def _reached(self, current):
+    def _met(self, metrics):
         if self.target is None:
             return False
-        value = current.metrics[self.metric]
+        value = metrics[self.metric]
         return (
             value >= self.target
             if self.direction == "maximize"
             else value <= self.target
         )
+
+    def _improves(self, before, after):
+        a, b = before[self.metric], after[self.metric]
+        return b > a if self.direction == "maximize" else b < a
+
+    def _enough_gain(self, base, trial):
+        gain = _exact(trial, self.metric) - _exact(base, self.metric)
+        return abs(gain) >= Fraction(str(self.min_gain))
 
     def _check(self, measurement, *, baseline=False):
         if not isinstance(measurement, Measurement):
@@ -167,18 +229,30 @@ def _compare(goal, baseline, incumbent, name, trial):
     lost = sorted(
         k for k, ok in incumbent.outcomes.items() if ok and not trial.outcomes[k]
     )
-    regressed = [k for k in lost if baseline.outcomes[k]]
-    reasons = list(trial.blockers)
-    if lost:
-        reasons.append("Lost passing cases")
-    if not trial.metrics["correct"]:
-        reasons.append("No passing cases")
-    before, after = incumbent.metrics[goal.metric], trial.metrics[goal.metric]
-    improved = after > before if goal.direction == "maximize" else after < before
-    if not improved:
-        reasons.append("No strict improvement")
-    reasons.extend(goal._limits(baseline.metrics, trial.metrics))
-    return dict(
+    regressed = sorted(
+        k for k, ok in baseline.outcomes.items() if ok and not trial.outcomes[k]
+    )
+
+    def objections(reference, missing):
+        reasons = list(trial.blockers)
+        if not goal.max_regressions and missing:
+            reasons.append("Lost passing cases")
+        elif len(regressed) > goal.max_regressions:
+            reasons.append("Too many baseline regressions")
+        if not trial.metrics["correct"]:
+            reasons.append("No passing cases")
+        if goal.satisfy:
+            if not goal._met(trial.metrics):
+                reasons.append("Target missed")
+        elif not goal._improves(reference.metrics, trial.metrics):
+            reasons.append("No strict improvement")
+        elif goal.min_gain and not goal._enough_gain(baseline.metrics, trial.metrics):
+            reasons.append("Below minimum gain")
+        reasons.extend(goal._limits(baseline.metrics, trial.metrics))
+        return reasons
+
+    reasons = objections(incumbent, lost)
+    result = dict(
         name=name,
         metrics=dict(trial.metrics),
         fixed=fixed,
@@ -187,6 +261,11 @@ def _compare(goal, baseline, incumbent, name, trial):
         accepted=not reasons,
         reasons=reasons,
     )
+    # A trial can lose to an earlier fix yet be useful in isolation. Reuse the
+    # exact same checks against the original reference for transfer evidence.
+    if reasons and incumbent is not baseline and not objections(baseline, regressed):
+        result["eligible"] = True
+    return result
 
 
 Evaluator = Callable[[], Measurement]
@@ -214,13 +293,28 @@ class Search:
 
     @property
     def stop(self) -> str | None:
-        if self._goal._reached(self._current) and not self._goal._limits(
-            self._baseline.metrics, self._current.metrics
+        if (
+            self._current.metrics["correct"]
+            and (self._selected is not None or not self._goal.min_gain)
+            and self._goal._met(self._current.metrics)
+            and not self._goal._limits(self._baseline.metrics, self._current.metrics)
         ):
             return "goal"
         if len(self._history) >= self._budget:
             return "budget"
         return "exhausted" if self._closed else None
+
+    def feedback(self) -> dict:
+        """Snapshot development evidence for a planner without opening validation."""
+        return dict(
+            goal=self._goal._spec(),
+            remaining=self._budget - len(self._history),
+            baseline=dict(self._baseline.metrics),
+            current=dict(self._current.metrics),
+            selected=self._selected,
+            failed=sorted(k for k, ok in self._current.outcomes.items() if not ok),
+            history=deepcopy(list(self._history.values())),
+        )
 
     def _allow(self, name):
         if self.stop:
@@ -229,7 +323,7 @@ class Search:
             raise Problem("Supply unique candidate names.")
 
     def consider(self, name: str, trial: Measurement) -> dict:
-        """Return a development comparison, protecting every previous pass."""
+        """Compare one development measurement under the declared policy."""
         self._allow(name)
         entry = _compare(self._goal, self._baseline, self._current, name, trial)
         self._history[name] = entry
@@ -249,7 +343,7 @@ class Search:
         reasons = []
         if selected is None:
             decision = "keep_baseline"
-        elif goal.target is not None and not goal._reached(self._current):
+        elif goal.target is not None and not goal._met(self._current.metrics):
             decision = "blocked"
             reasons.append("Development target missed")
         elif validate is None:
@@ -266,20 +360,17 @@ class Search:
                 raise Problem("Keep validation case IDs separate from development.")
             check = _compare(goal, before, before, selected, after)
             check["baseline"] = dict(before.metrics)
-            if goal.target is not None and not goal._reached(after):
+            if (
+                goal.target is not None
+                and not goal.satisfy
+                and not goal._met(after.metrics)
+            ):
                 check["reasons"].append("Validation target missed")
                 check["accepted"] = False
             reasons.extend(check["reasons"])
             decision = "blocked" if reasons else "review"
         return dict(
-            goal=dict(
-                metric=goal.metric,
-                direction=goal.direction,
-                target=goal.target,
-                minimums=dict(goal.minimums),
-                maximums=dict(goal.maximums),
-                maxIncreasePct=dict(goal.max_increase_pct),
-            ),
+            goal=goal._spec(),
             budget=self._budget,
             baseline=dict(baseline.metrics),
             history=list(self._history.values()),
