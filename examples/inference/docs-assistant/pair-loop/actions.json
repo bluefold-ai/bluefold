@@ -1,0 +1,380 @@
+{
+  "open": [
+    {
+      "verbs": ["open", "bring up"],
+      "objects": ["the Yoomi desktop window", "the main application window"],
+      "source": "commands.txt:3"
+    },
+    {
+      "verbs": ["launch", "start"],
+      "objects": ["the local graphical interface in my browser", "the Yoomi GUI on this computer"],
+      "source": "commands.txt:3"
+    }
+  ],
+  "notify": [
+    {
+      "verbs": ["send", "post"],
+      "objects": ["a local notification to the Yoomi inbox", "a message to my local Yoomi inbox"],
+      "source": "commands.txt:4"
+    },
+    {
+      "verbs": ["broadcast", "send out"],
+      "objects": ["a notification across all projects on this computer", "a message to every local project"],
+      "source": "help.txt:34"
+    }
+  ],
+  "tools": [
+    {
+      "verbs": ["list", "display"],
+      "objects": ["the available training tools", "only the tools for evaluation"],
+      "source": "cli.py:484-488"
+    },
+    {
+      "verbs": ["install", "set up"],
+      "objects": ["the tool version used to create a particular run", "the training tool required by an existing run"],
+      "source": "cli.py:484-487"
+    },
+    {
+      "verbs": ["start", "launch"],
+      "objects": ["a background installation of a training tool", "a tool installation without waiting for it to finish"],
+      "source": "cli.py:484-490"
+    },
+    {
+      "verbs": ["remove", "uninstall"],
+      "objects": ["a specific version of a training tool", "an older release of an installed tool"],
+      "source": "cli.py:484-489"
+    }
+  ],
+  "models": [
+    {
+      "verbs": ["list", "show"],
+      "objects": ["the base models installed on this computer", "the model weights already on disk"],
+      "source": "commands.txt:6"
+    },
+    {
+      "verbs": ["register", "add"],
+      "objects": ["a local model folder under a custom name", "an existing directory of base model weights"],
+      "source": "cli.py:492-495"
+    },
+    {
+      "verbs": ["check", "preview"],
+      "objects": ["a model's download size and license", "the license and size of a model before downloading it"],
+      "source": "cli.py:492-497"
+    },
+    {
+      "verbs": ["download", "fetch"],
+      "objects": ["a specific revision of a base model", "model weights in the background after confirming the download"],
+      "source": "cli.py:492-498"
+    }
+  ],
+  "tasks": [
+    {
+      "verbs": ["list", "show"],
+      "objects": ["all active installations and downloads", "the requests currently generating answers"],
+      "source": "cli.py:500-502"
+    },
+    {
+      "verbs": ["follow", "monitor"],
+      "objects": ["a background download by task ID", "the progress of a tool installation"],
+      "source": "cli.py:500-502"
+    },
+    {
+      "verbs": ["cancel", "stop"],
+      "objects": ["a pending download by task ID", "an installation in progress"],
+      "source": "cli.py:500-502"
+    }
+  ],
+  "tokens": [
+    {
+      "verbs": ["count", "estimate"],
+      "objects": ["the tokens in a question", "the tokens in my input prompt"],
+      "source": "commands.txt:9"
+    },
+    {
+      "verbs": ["measure", "calculate"],
+      "objects": ["the token count for each prompt in a JSON Lines file", "the token length of each question in a file"],
+      "source": "cli.py:475-478"
+    },
+    {
+      "verbs": ["check", "estimate"],
+      "objects": ["the token usage of a prompt with a system message", "the input length in tokens with thinking enabled"],
+      "source": "cli.py:475-482"
+    },
+    {
+      "verbs": ["calculate", "check"],
+      "objects": ["the input token count for a specific model revision", "the token count of a question for a particular run"],
+      "source": "cli.py:470-479"
+    }
+  ],
+  "split": [
+    {
+      "verbs": ["divide", "split"],
+      "objects": ["one dataset into training, practice and test sets", "a file of examples into three subsets for training, validation and evaluation"],
+      "source": "commands.txt:10"
+    },
+    {
+      "verbs": ["partition", "separate"],
+      "objects": ["a CSV file into training, practice and test files", "ShareGPT examples into three datasets for training, practice and testing"],
+      "source": "help.txt:54-56"
+    },
+    {
+      "verbs": ["create", "make"],
+      "objects": ["training, practice and test splits from Alpaca data", "three data splits from a Label Studio export"],
+      "source": "help.txt:54-56"
+    }
+  ],
+  "check": [
+    {
+      "verbs": ["validate", "sanity-check"],
+      "objects": ["the training, practice and test files before training", "all three input files without creating a job"],
+      "source": "commands.txt:11"
+    },
+    {
+      "verbs": ["check", "verify"],
+      "objects": ["the input files for DPO training without creating a run", "the training and practice data for SFT before making a job"],
+      "source": "cli.py:464-468"
+    },
+    {
+      "verbs": ["check", "validate"],
+      "objects": ["a CSV training file and its practice data for errors", "training rows in JSON Lines format before creating a job"],
+      "source": "cli.py:464-468"
+    }
+  ],
+  "sample": [
+    {
+      "verbs": ["generate", "write"],
+      "objects": ["the three sample data files", "example data for a first training job"],
+      "source": "help.txt:38-39"
+    },
+    {
+      "verbs": ["start", "try"],
+      "objects": ["a sample training run", "a first job using the example data"],
+      "source": "help.txt:38-39"
+    }
+  ],
+  "new": [
+    {
+      "verbs": ["create", "prepare"],
+      "objects": ["a job folder from three data files and a base model", "a training directory with a chosen tool and method"],
+      "source": "cli.py:515-518"
+    },
+    {
+      "verbs": ["set up", "configure"],
+      "objects": ["a new training job with a system prompt from a file", "a new run with a custom Jinja chat template"],
+      "source": "cli.py:515-521"
+    },
+    {
+      "verbs": ["prepare", "create"],
+      "objects": ["a new job for a specific training device", "a job folder with thinking enabled for the model"],
+      "source": "cli.py:515-523"
+    },
+    {
+      "verbs": ["make", "set up"],
+      "objects": ["a new training job with a reusable tag", "a job directory with a note for the run"],
+      "source": "cli.py:515-528"
+    }
+  ],
+  "run": [
+    {
+      "verbs": ["start", "launch"],
+      "objects": ["a training job with live progress updates", "a prepared run with live monitoring"],
+      "source": "commands.txt:14"
+    },
+    {
+      "verbs": ["kick off", "start"],
+      "objects": ["a training run in the background", "a prepared training job without waiting for it to finish"],
+      "source": "cli.py:530-532"
+    }
+  ],
+  "watch": [
+    {
+      "verbs": ["follow", "monitor"],
+      "objects": ["a training job already in progress", "the live progress of an active run"],
+      "source": "commands.txt:15"
+    },
+    {
+      "verbs": ["display", "view"],
+      "objects": ["the current status and metrics of a run just once", "a single snapshot of an ongoing training job"],
+      "source": "cli.py:533-535"
+    }
+  ],
+  "stop": [
+    {
+      "verbs": ["stop", "halt"],
+      "objects": ["an active training run", "a training job before it finishes"],
+      "source": "cli.py:536"
+    },
+    {
+      "verbs": ["cancel", "terminate"],
+      "objects": ["a running training job", "training for a particular run"],
+      "source": "commands.txt:16"
+    }
+  ],
+  "limit": [
+    {
+      "verbs": ["adjust", "change"],
+      "objects": ["the time budget for an ongoing training job", "the time limit of a run in minutes"],
+      "source": "cli.py:540-543"
+    },
+    {
+      "verbs": ["extend", "increase"],
+      "objects": ["the time budget for a training job", "the maximum training time for an active run"],
+      "source": "commands.txt:17"
+    },
+    {
+      "verbs": ["shorten", "reduce"],
+      "objects": ["the time allowed for a running job", "the maximum duration of a training run"],
+      "source": "commands.txt:17"
+    },
+    {
+      "verbs": ["remove", "lift"],
+      "objects": ["the time limit on a training run", "the time restriction on a job while it trains"],
+      "source": "cli.py:540-543"
+    }
+  ],
+  "set-test": [
+    {
+      "verbs": ["assign", "give"],
+      "objects": ["a run its first set of test questions", "an existing job a set of test questions to hold back until release"],
+      "source": "cli.py:537-539"
+    },
+    {
+      "verbs": ["replace", "swap out"],
+      "objects": ["the test questions assigned to a run", "the current test file before the questions are released"],
+      "source": "cli.py:537-539"
+    }
+  ],
+  "ask": [
+    {
+      "verbs": ["send", "submit"],
+      "objects": ["a question to a base model", "a prompt to a locally stored model"],
+      "source": "cli.py:470-479"
+    },
+    {
+      "verbs": ["query", "prompt"],
+      "objects": ["a finished run with a question", "the base model originally used for a finished run"],
+      "source": "cli.py:509-511"
+    },
+    {
+      "verbs": ["pass", "send"],
+      "objects": ["a JSON Lines file of prompts to a model", "a batch of messages from a file to a finished run"],
+      "source": "cli.py:475-479"
+    },
+    {
+      "verbs": ["prompt", "query"],
+      "objects": ["a model with a custom system prompt and an output token limit", "a model with thinking enabled"],
+      "source": "cli.py:475-482"
+    }
+  ],
+  "compare": [
+    {
+      "verbs": ["compare", "contrast"],
+      "objects": ["old and new evaluation scores without retraining", "the results of two models stored in one file"],
+      "source": "cli.py:561-564"
+    },
+    {
+      "verbs": ["compare", "weigh"],
+      "objects": ["the old score against the new score for a particular task", "a score in one file against the same metric under a new name in another file"],
+      "source": "cli.py:561-567"
+    },
+    {
+      "verbs": ["compare", "assess"],
+      "objects": ["old and new scores on a metric where lower is better", "two sets of results with smaller values counted as improvements"],
+      "source": "cli.py:561-568"
+    },
+    {
+      "verbs": ["get", "request"],
+      "objects": ["a nonzero exit code if the new scores are worse", "a failing exit status when the new result is no better than the old one"],
+      "source": "cli.py:561-569"
+    }
+  ],
+  "regression": [
+    {
+      "verbs": ["check", "test"],
+      "objects": ["a candidate agent against a baseline for regressions", "two agent versions for regressions on my machine"],
+      "source": "commands.txt:28"
+    },
+    {
+      "verbs": ["catch", "detect"],
+      "objects": ["new failures in a candidate agent during CI", "cases that pass on the baseline agent but fail on the candidate"],
+      "source": "commands.txt:28"
+    },
+    {
+      "verbs": ["block", "prevent"],
+      "objects": ["a pull request from merging when an agent breaks passing cases", "a merge when a candidate agent fails a previously passing case"],
+      "source": "commands.txt:28"
+    }
+  ],
+  "carry-on": [
+    {
+      "verbs": ["resume", "continue"],
+      "objects": ["an interrupted improvement process", "an optimization that stopped before it finished"],
+      "source": "help.txt:44"
+    },
+    {
+      "verbs": ["pick up", "continue"],
+      "objects": ["a stopped optimization from where it left off", "an interrupted optimization from the point where it stopped"],
+      "source": "help.txt:44"
+    }
+  ],
+  "pack": [
+    {
+      "verbs": ["prepare", "build"],
+      "objects": ["an offline installation bundle for Yoomi", "an installation package for a computer without internet access"],
+      "source": "help.txt:57-58"
+    },
+    {
+      "verbs": ["bundle", "package"],
+      "objects": ["Yoomi and its tools for offline installation", "tools and models in a folder for an offline computer"],
+      "source": "help.txt:57-58"
+    }
+  ],
+  "serve": [
+    {
+      "verbs": ["start", "launch"],
+      "objects": ["an OpenAI-compatible endpoint", "an API endpoint that accepts requests in OpenAI format"],
+      "source": "commands.txt:37"
+    },
+    {
+      "verbs": ["serve", "expose"],
+      "objects": ["a finished run to local evaluation tools", "trained models through a local OpenAI-compatible API"],
+      "source": "help.txt:36-37"
+    }
+  ],
+  "merge": [
+    {
+      "verbs": ["merge", "fold"],
+      "objects": ["a trained LoRA adapter into the base weights", "a fine-tuned adapter into its base model for deployment"],
+      "source": "commands.txt:38"
+    },
+    {
+      "verbs": ["turn", "convert"],
+      "objects": ["a finished run into a standalone model for Ollama", "a completed training run into a single model for vLLM"],
+      "source": "help.txt:48-49"
+    }
+  ],
+  "log": [
+    {
+      "verbs": ["read", "inspect"],
+      "objects": ["TensorBoard logs from another training tool", "training logs recorded by MLflow or Trackio"],
+      "source": "help.txt:52-53"
+    },
+    {
+      "verbs": ["open", "read"],
+      "objects": ["a trainer_state.json log from an external trainer", "a training log saved as JSON Lines or CSV"],
+      "source": "help.txt:52-53"
+    }
+  ],
+  "curves": [
+    {
+      "verbs": ["export", "write"],
+      "objects": ["training metrics to a TensorBoard event file", "the metrics from a run in TensorBoard format"],
+      "source": "commands.txt:40"
+    },
+    {
+      "verbs": ["get", "find"],
+      "objects": ["instructions for plotting the learning curves of a run", "help with plotting training metrics in TensorBoard"],
+      "source": "commands.txt:40"
+    }
+  ]
+}
