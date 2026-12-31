@@ -32,6 +32,21 @@ def dataset():
     return train, rows
 
 
+def prepare(folder, model_dir):
+    """Encode the two former holdouts in the same order as the regression data."""
+    import numpy as np
+
+    folder.mkdir(parents=True)
+    h.extract(folder / "verify-features", model_dir)
+    _, rows = dataset()
+    for name in MODELS:
+        runtime = h.load(name, model_dir)
+        for style in h.PREFIX:
+            for batch in (rows[216:312], rows[312:]):
+                x = h.features(runtime, style, [r["prompt"] for r in batch])
+                np.save(folder / f"{name}-{style}-{len(batch)}.npy", x)
+
+
 def raw(folder, m, style):
     import numpy as np
 
@@ -213,6 +228,8 @@ def select(project, report):
             and t["timing"]["mean_ms"] <= report["prior"]["mean_ms"]
         ):
             candidates.append(((-card["after"], t["calls"], t["timing"]["mean_ms"]), t))
+    if not candidates:
+        raise ValueError("No candidate passed the speed and regression checks")
     return min(candidates, key=lambda p: p[0])[1]
 
 
@@ -267,3 +284,105 @@ def measure(project, archive, model_dir):
         selected=load_route(project / "confidence.npz", model_dir),
     )
     return old.time_routes(routes, [q for q, _ in pairs], 5)
+
+
+def verify(project, *, replay=True):
+    from yoomi import api
+
+    selection = json.loads((DATA / "selection.json").read_text())
+    _, rows = dataset()
+    if replay:
+        project.mkdir(parents=True)
+        winner = select(project, selection)
+        if winner["spec"] != selection["spec"]:
+            raise ValueError("Changed winner")
+    else:
+        winner = next(
+            t for t in selection["finalists"] if t["spec"] == selection["spec"]
+        )
+    pairs = checked(DATA / "fresh.json", FRESH)
+    runs = json.loads((DATA / "measurements.json").read_text())
+    baseline, selected = runs["prior"], runs["selected"]
+    new = [
+        dict(id=f"CONF-{i:02d}", prompt=q, expected=y, after=a)
+        for i, ((q, y), a) in enumerate(zip(pairs, baseline["answers"], strict=True), 1)
+    ]
+    select_model.baseline(project, "cascade-new", new)
+    card = select_model.compare(
+        project, "cascade-new", "confidence-new", new, selected["answers"]
+    )
+    combined = rows + new
+    predictions = winner["answers"] + selected["answers"]
+    select_model.baseline(project, "cascade-456", combined)
+    select_model.compare(
+        project, "cascade-456", "confidence-456", combined, predictions
+    )
+    memory = api.regression_memory(project, "cascade-456", ["confidence-456"])
+    pending = set(memory["unresolved"])
+    priority = set(memory["priority"]) | {r["id"] for r in rows[:111]}
+    for name in (h.DATA, old.DATA):
+        priority.update(json.loads((name / "report.json").read_text())["next_failures"])
+    queue = sorted(
+        memory["inputs"],
+        key=lambda r: (
+            r["id"] not in card["regressed"],
+            r["id"] not in pending,
+            r["id"] not in priority,
+        ),
+    )
+    if len({r["id"] for r in queue}) != 456:
+        raise ValueError("Incomplete next queue")
+    missed = {
+        r["id"]: dict(**r, candidate=p)
+        for r, p in zip(combined, predictions, strict=True)
+        if r["id"] in pending
+    }
+    (project / "next.jsonl").write_text("".join(json.dumps(r) + "\n" for r in queue))
+    (project / "failures.jsonl").write_text(
+        "".join(json.dumps(missed[r["id"]]) + "\n" for r in queue if r["id"] in missed)
+    )
+    speed = selected["timing"]["mean_ms"] <= baseline["timing"]["mean_ms"]
+    passed = not pending and speed and card["status"] == "passed"
+    return dict(
+        fresh=card,
+        speed_met=speed,
+        prior_calls=sum(baseline["calls"]),
+        selected_calls=sum(selected["calls"]),
+        next_failures=[r["id"] for r in queue if r["id"] in missed],
+        decision="review" if passed else "blocked",
+    )
+
+
+def rebuild(project, model_dir):
+    """Only the original 540 labeled requests are needed to reproduce the weights."""
+    import numpy as np
+
+    selection = json.loads((DATA / "selection.json").read_text())
+    spec = selection["spec"]
+    train, dev = old.dataset()
+    questions = [q for q, _ in train] + [r["prompt"] for r in dev]
+    y = h.targets(train, dev)
+    x = h.features(h.load(spec["model"], model_dir), spec["style"], questions)
+    params = lexical(questions, y)
+    for k in ("a", "b"):
+        params[k + "center"], params[k + "weights"] = old.fit(x, y, *spec[k])
+    weights = project / "confidence.npz"
+    np.savez(weights, **params)
+    if hashlib.sha256(weights.read_bytes()).hexdigest() != selection["sha256"]:
+        raise ValueError("Fitted weights changed")
+
+
+if __name__ == "__main__":
+    import argparse
+    from pathlib import Path
+
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("project", type=Path)
+    parser.add_argument("--rebuild", action="store_true")
+    args = parser.parse_args()
+    report = verify(args.project)
+    if report != json.loads((DATA / "report.json").read_text()):
+        raise ValueError("Changed comparison")
+    print(report)
+    if args.rebuild:
+        rebuild(args.project, None)

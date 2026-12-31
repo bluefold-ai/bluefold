@@ -34,3 +34,5 @@ python "$E/ask.py" --variant cascade-312 --weights cli-refit/cascade.npz --model
 ```
 
 To reproduce the development search from the example directory, call `cost_route.prepare(folder, model_dir)` followed by `cost_route.screen(folder, archive, model_dir)` with pathlib paths to a new work folder, the pinned Qwen2.5 directory and the previous command-head.npz archive. The results go to `screen.json` and `timed.json` inside the work folder. Reserve new questions for future selection studies.
+
+[Follow the confidence experiment](../confidence/) for the next six errors and a fresh speed comparison.

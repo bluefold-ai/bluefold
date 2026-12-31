@@ -1,0 +1,24 @@
+{
+  "fresh": {
+    "before": 67,
+    "after": 68,
+    "status": "failed",
+    "fixed": [
+      "CONF-29",
+      "CONF-33"
+    ],
+    "regressed": [
+      "CONF-30"
+    ]
+  },
+  "speed_met": true,
+  "prior_calls": 80,
+  "selected_calls": 33,
+  "next_failures": [
+    "CONF-30",
+    "CONF-28",
+    "CONF-39",
+    "CONF-48"
+  ],
+  "decision": "blocked"
+}

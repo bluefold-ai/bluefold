@@ -38,12 +38,15 @@ def main():
             "repair-144",
             "model-216",
             "cascade-312",
+            "confidence-384",
         ),
         default="explicit",
     )
     parser.add_argument("--model-dir", type=Path)
     parser.add_argument(
-        "--weights", type=Path, help="Weights for model-216 or cascade-312"
+        "--weights",
+        type=Path,
+        help="Weights for model-216, cascade-312 or confidence-384",
     )
     parser.add_argument(
         "--inspect",
@@ -51,12 +54,15 @@ def main():
         help="also show full vs cached answers and first-token logits",
     )
     args = parser.parse_args()
-    if args.variant == "cascade-312":
+    if args.variant in ("cascade-312", "confidence-384"):
         if not args.weights:
-            parser.error("Supply --weights for cascade-312")
-        import cost_route
+            parser.error("Supply --weights for this variant")
+        if args.variant == "confidence-384":
+            from confidence_route import load_route
+        else:
+            from cost_route import load_route
 
-        predict = cost_route.load_route(args.weights, args.model_dir)
+        predict = load_route(args.weights, args.model_dir)
         answer, calls = predict(args.question)
         print(json.dumps(dict(reply=answer, calls=calls)) if args.inspect else answer)
         return
