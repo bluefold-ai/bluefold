@@ -75,7 +75,9 @@ def edits(answer, *, allow_pairs=False):
             parts = word.lower().split("+") if allow_pairs else [word.lower()]
             if len(parts) > 2 or not all(re.fullmatch("[a-z]{2,32}", w) for w in parts):
                 raise ValueError("Use alphabetic terms only")
-            if len(parts) == 2 and len(assistant.terms(word)) != 2:
+            if len(parts) == 2 and (
+                any(len(w) < 3 for w in parts) or len(assistant.terms(word)) != 2
+            ):
                 raise ValueError(f"Pair needs two distinct non-stop words: {word}")
             clean.add("+".join(sorted(parts)))
         if sum("+" in word for word in clean) > 4:

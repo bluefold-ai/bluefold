@@ -28,7 +28,15 @@ def main():
     parser.add_argument("question")
     parser.add_argument(
         "--variant",
-        choices=("base", "catalog", "retrieval", "explicit", "lookup", "repaired"),
+        choices=(
+            "base",
+            "catalog",
+            "retrieval",
+            "explicit",
+            "lookup",
+            "repaired",
+            "repair-144",
+        ),
         default="explicit",
     )
     parser.add_argument("--model-dir", type=Path)
@@ -42,10 +50,16 @@ def main():
         print(assistant.lookup(args.question).partition(":")[0] or "(no match)")
         return
 
-    if args.variant == "repaired":
+    if args.variant in ("repaired", "repair-144"):
         import auto_repair
 
-        catalog = auto_repair.index(auto_repair.frozen()["aliases"])
+        if args.variant == "repair-144":
+            import continue_repair
+
+            study = continue_repair.frozen()
+        else:
+            study = auto_repair.frozen()
+        catalog = auto_repair.index(study["aliases"])
         answer = auto_repair.route(args.question, catalog)
         if answer is not None:
             print(

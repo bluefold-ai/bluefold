@@ -1,0 +1,271 @@
+{
+  "model": "mlx-community/Qwen2.5-0.5B-Instruct-4bit",
+  "revision": "a5339a4131f135d0fdc6a5c8b5bbed2753bbe0f3",
+  "weights_sha256": "ddffab9cbc7bf6dde941c6724841eeca8981fcfa81ca20ff8efff1396326d153",
+  "utc": "2026-12-31T00:24:46+00:00",
+  "chip": "Apple M4 Pro",
+  "device": "Metal GPU",
+  "macos": "15.5",
+  "python": "3.12.12",
+  "packages": {
+    "mlx": "0.33.0",
+    "mlx-lm": "0.32.2",
+    "transformers": "5.27.1",
+    "tokenizers": "0.23.3",
+    "huggingface-hub": "2.8.0"
+  },
+  "batch_size": 1,
+  "greedy": true,
+  "max_new_tokens": 8,
+  "warmup_pairs": 4,
+  "rounds": 3,
+  "cases": 9,
+  "prefix_tokens": 663,
+  "prefix_build_ms": 80.114,
+  "rows": [
+    {
+      "id": "BLIND-02",
+      "prompt": "CLI help:\nmerge: Merge a finished run into a single standalone model for Ollama or vLLM. Combine, fold or fuse a trained LoRA adapter into base weights for deployment.\nQ: I need to hand over a self-contained copy of the tuned model. How do I fuse the learned deltas with the original checkpoint?\nSubcommand:",
+      "suffix_tokens": 78,
+      "full_ms": [
+        96.074,
+        94.605,
+        95.085
+      ],
+      "reuse_ms": [
+        19.155,
+        19.299,
+        18.252
+      ],
+      "full_ids": [
+        19052,
+        151645
+      ],
+      "full_answer": "merge",
+      "full_capped": false,
+      "reuse_ids": [
+        19052,
+        151645
+      ],
+      "reuse_answer": "merge",
+      "reuse_capped": false
+    },
+    {
+      "id": "BLIND-07",
+      "prompt": "CLI help:\nsplit: Divide one dataset into training, practice and test files. Partition examples into three subsets for train, validation and evaluation.\nQ: I've got one file of labeled examples. How do I turn it into the three inputs my trainer expects?\nSubcommand:",
+      "suffix_tokens": 63,
+      "full_ms": [
+        92.745,
+        92.762,
+        92.376
+      ],
+      "reuse_ms": [
+        14.661,
+        14.977,
+        14.753
+      ],
+      "reuse_ids": [
+        6960,
+        151645
+      ],
+      "reuse_answer": "split",
+      "reuse_capped": false,
+      "full_ids": [
+        6960,
+        151645
+      ],
+      "full_answer": "split",
+      "full_capped": false
+    },
+    {
+      "id": "BLIND-12",
+      "prompt": "CLI help:\nmodels: List installed local base models, see available weights already downloaded on disk, register a folder or download a model.\nQ: I'm provisioning a clean laptop. Which subcommand can fetch the pretrained weights I'll use as my starting point?\nSubcommand:",
+      "suffix_tokens": 63,
+      "full_ms": [
+        92.298,
+        92.151,
+        91.94
+      ],
+      "reuse_ms": [
+        14.538,
+        15.061,
+        14.294
+      ],
+      "full_ids": [
+        6507,
+        151645
+      ],
+      "full_answer": "models",
+      "full_capped": false,
+      "reuse_ids": [
+        6507,
+        151645
+      ],
+      "reuse_answer": "models",
+      "reuse_capped": false
+    },
+    {
+      "id": "BLIND-45",
+      "prompt": "CLI help:\ntokens: Count the tokens in the input questions, estimate prompt length or measure token usage.\nQ: These prompts contain a lot of Japanese text. Can I find out how many pieces the tokenizer makes from each question?\nSubcommand:",
+      "suffix_tokens": 57,
+      "full_ms": [
+        91.9,
+        92.68,
+        92.273
+      ],
+      "reuse_ms": [
+        14.997,
+        15.998,
+        14.391
+      ],
+      "reuse_ids": [
+        30566,
+        151645
+      ],
+      "reuse_answer": "tokens",
+      "reuse_capped": false,
+      "full_ids": [
+        30566,
+        151645
+      ],
+      "full_answer": "tokens",
+      "full_capped": false
+    },
+    {
+      "id": "BLIND-48",
+      "prompt": "CLI help:\nlimit: Change the time limit or budget of an active training job. Extend or shorten the deadline, adjust the timeout, allow more minutes or hours.\nQ: I need the trainer to wind down in time for a demo. Which subcommand edits how long the job is allowed to train?\nSubcommand:",
+      "suffix_tokens": 72,
+      "full_ms": [
+        93.917,
+        93.565,
+        91.916
+      ],
+      "reuse_ms": [
+        18.797,
+        18.855,
+        18.359
+      ],
+      "full_ids": [
+        9506,
+        151645
+      ],
+      "full_answer": "limit",
+      "full_capped": false,
+      "reuse_ids": [
+        9506,
+        151645
+      ],
+      "reuse_answer": "limit",
+      "reuse_capped": false
+    },
+    {
+      "id": "TEST-07",
+      "prompt": "CLI help:\ntokens: Count the tokens in the input questions, estimate prompt length or measure token usage.\nQ: Where can I get the size of a question in tokenizer units rather than characters?\nSubcommand:",
+      "suffix_tokens": 50,
+      "full_ms": [
+        93.925,
+        93.41,
+        91.459
+      ],
+      "reuse_ms": [
+        15.199,
+        14.275,
+        14.9
+      ],
+      "reuse_ids": [
+        30566,
+        151645
+      ],
+      "reuse_answer": "tokens",
+      "reuse_capped": false,
+      "full_ids": [
+        30566,
+        151645
+      ],
+      "full_answer": "tokens",
+      "full_capped": false
+    },
+    {
+      "id": "TEST-10",
+      "prompt": "CLI help:\nopen: Open the desktop window, launch the local graphical interface (GUI) in a browser.\nQ: I'm at a shell prompt on my laptop. Take me back to the app's point-and-click interface.\nSubcommand:",
+      "suffix_tokens": 57,
+      "full_ms": [
+        91.529,
+        90.947,
+        91.573
+      ],
+      "reuse_ms": [
+        14.481,
+        14.323,
+        14.78
+      ],
+      "full_ids": [
+        2508,
+        151645
+      ],
+      "full_answer": "open",
+      "full_capped": false,
+      "reuse_ids": [
+        2508,
+        151645
+      ],
+      "reuse_answer": "open",
+      "reuse_capped": false
+    },
+    {
+      "id": "TEST-13",
+      "prompt": "CLI help:\nnotify: Send a local notification or broadcast a message to the Yoomi inbox across all projects on this computer.\nQ: How can a disk-space monitor deliver a warning to all of my Yoomi projects on this workstation?\nSubcommand:",
+      "suffix_tokens": 60,
+      "full_ms": [
+        93.415,
+        92.28,
+        91.817
+      ],
+      "reuse_ms": [
+        15.004,
+        14.477,
+        15.211
+      ],
+      "reuse_ids": [
+        21948,
+        151645
+      ],
+      "reuse_answer": "notify",
+      "reuse_capped": false,
+      "full_ids": [
+        21948,
+        151645
+      ],
+      "full_answer": "notify",
+      "full_capped": false
+    },
+    {
+      "id": "NEW-19",
+      "prompt": "CLI help:\ntokens: Count the tokens in the input questions, estimate prompt length or measure token usage.\nQ: Before inference, can I find out how many tokens each prompt will use?\nSubcommand:",
+      "suffix_tokens": 49,
+      "full_ms": [
+        92.177,
+        91.428,
+        91.5
+      ],
+      "reuse_ms": [
+        15.309,
+        14.176,
+        14.368
+      ],
+      "full_ids": [
+        30566,
+        151645
+      ],
+      "full_answer": "tokens",
+      "full_capped": false,
+      "reuse_ids": [
+        30566,
+        151645
+      ],
+      "reuse_answer": "tokens",
+      "reuse_capped": false
+    }
+  ],
+  "messages_sha256": "4f9801890a9a95730abb237e372f31939b0a420f420ca7a4779815c060d00bb2"
+}

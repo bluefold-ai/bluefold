@@ -93,6 +93,8 @@ def unseen(project, folder, runtime, questions, original, selected, study):
     ]
     # Everyone uses the same frozen fallback. Measure once for the always-model control.
     data = followup.measure(folder, runtime, "unseen", "explicit", inputs)
+    if any(row[m + "_capped"] for row in data["rows"] for m in followup.MODES):
+        raise ValueError("A validation answer was truncated")
     calls, comparisons = {}, {}
     for mode in followup.MODES:
         for name, select in (
