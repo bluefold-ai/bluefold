@@ -2,41 +2,51 @@
   <a href="https://yoomi-labs.github.io/yoomi/"><img src="docs/brand/readme.png" width="100%" alt="Yoomi — Your own AI research team."></a>
 </h1>
 
-<p align="center">Yoomi is an open-source agent that fine-tunes models, benchmarks inference and checks each answer for regressions.</p>
-<p align="center">Give it one GPU and a night to train. In the morning, see what improved, what broke and which settings to keep.</p>
+<p align="center">Yoomi is an open-source agent that fine-tunes models, benchmarks inference and checks AI agents for regressions.</p>
+<p align="center">Set a goal and a budget. Yoomi runs the trials and shows you which answers got better and which got worse.</p>
 
 <p align="center">
   <strong><a href="#download-the-desktop-app">Download</a></strong>
-   ·  <a href="https://yoomi-labs.github.io/yoomi/#runs">Explore real runs</a>
+   ·  <a href="https://yoomi-labs.github.io/yoomi/cli-assistant/">Inspect 144 answers</a>
    ·  <a href="https://yoomi-labs.github.io/yoomi/#inside">Product tour</a>
    ·  <a href="docs/desktop.md">Docs</a>
    ·  <a href="CONTRIBUTING.md">Contribute</a>
 </p>
 
-## “I have one GPU and eight hours. Can we do better?”
+## Our CLI assistant scored 96/96. Why didn’t we ship it?
 
-**Tonight**, open [Auto training](docs/post-training.md#auto-training) on a completed run with at least 30 distinct practice questions. Pick a goal such as higher accuracy with no new errors. Set a limit of three trials in eight hours, review the plan and start it. Leave the computer awake.
+We wanted to fix 12 wrong commands without calling the model more often. Codex proposed new search terms. Yoomi tested 13 combinations against the same 96 questions, then checked the winner on 48 questions we’d set aside.
 
-Yoomi changes one setting at a time and tests the same practice questions. Use the local planner, Codex or Claude Code to pick the next trial from [past results](docs/experiment-memory.md).
+| Questions | Correct answers | Qwen calls | Fixed | New errors |
+| --- | ---: | ---: | ---: | ---: |
+| 96 used for tuning | 84 → **96** | 7 → 5 | 12 | 0 |
+| 48 held back | 26 → **31** | 9 → 8 | 7 | **2** |
 
-**In the morning**, review the configuration changes and every answer that flipped. You decide what to keep. The original model stays intact.
+**We kept the original search.** The update sent both [a TensorBoard export](https://yoomi-labs.github.io/yoomi/cli-assistant/?case=BLIND-10#cases) and [a tool installation](https://yoomi-labs.github.io/yoomi/cli-assistant/?case=BLIND-25#cases) to the log reader. The score went up, but Yoomi caught both regressions.
+
+[Explore every answer](https://yoomi-labs.github.io/yoomi/cli-assistant/) · [Rescore the experiment without a GPU](docs/cli-assistant-study.md) · [Check your agent in CI](docs/regression.md)
 
 <a name="two-experiments-you-can-reproduce"></a>
+<a name="what-the-score-missed"></a>
 
-## What the score missed
-
-We ran two experiments with MLX on an Apple M4 Pro. You can inspect every answer in your browser.
+<details>
+<summary>Two more experiments on one Apple M4 Pro</summary>
 
 | Experiment | Result | What Yoomi caught |
 | --- | --- | --- |
-| [Speed up a CLI assistant](examples/inference/docs-assistant/) | A warm prompt cache cut Qwen2.5’s median time to first token from **109.3 ms to 12.5 ms** (−88.6%). The one-time cache build took 104.4 ms. | [All 12 replies](https://yoomi-labs.github.io/yoomi/#latency) were identical across runs. The same 3 wrong commands failed the release check. |
-| [Fine-tune a ticket router](examples/post-training/banking77/) | Codex suggested doubling training from 12 to 24 steps. SmolLM2 scored **62/80 → 64/80**. | The longer run fixed 9 mistakes and [introduced 7](https://yoomi-labs.github.io/yoomi/#routing). Every new error sent a transfer cancellation to the refund queue. We kept the original model. |
+| [Speed up a CLI assistant](examples/inference/docs-assistant/) | A warm prompt cache cut Qwen2.5’s median time to first token from **109.3 ms to 12.5 ms** (−88.6%). The one-time cache build took 104.4 ms. | [All 12 replies](https://yoomi-labs.github.io/yoomi/#latency) stayed identical. The same 3 wrong commands failed the release check. |
+| [Fine-tune a ticket router](examples/post-training/banking77/) | Codex suggested doubling training from 12 to 24 steps. SmolLM2 scored **62/80 → 64/80**. | The longer run fixed 9 mistakes and [introduced 7](https://yoomi-labs.github.io/yoomi/#routing). Every new error sent a transfer cancellation to the refund queue. |
 
-Check the ticket comparison offline from this checkout with Python 3.11 or later. No GPU or account required.
+</details>
 
-```sh
-python3 examples/post-training/banking77/run.py --check examples/post-training/banking77/results.json
-```
+<details>
+<summary>How to run your own overnight training experiment</summary>
+
+Open [Auto training](docs/post-training.md#auto-training) on a completed run with at least 30 distinct practice questions. Pick a goal such as higher accuracy with no new errors. Set a limit of three trials in eight hours, review the plan, start the run and leave the computer awake.
+
+Yoomi changes one setting at a time. Use the local planner, Codex or Claude Code to choose the next trial from [past results](docs/experiment-memory.md). In the morning, review each changed answer and decide which settings to keep. Your original model stays intact.
+
+</details>
 
 <a name="download-bluefold-024"></a>
 

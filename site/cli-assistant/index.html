@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en" data-type="software">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="page-type" content="software">
+  <meta name="site-kind" content="software">
+  <meta name="theme-color" content="#0c0d0f">
+  <title>CLI assistant evaluation · 12 fixes and 2 new errors | Yoomi</title>
+  <meta name="description" content="Check 144 CLI assistant answers. Yoomi fixed 12 known mistakes, then caught two regressions on fresh questions. Inspect each command and rescore the runs offline.">
+  <link rel="canonical" href="https://yoomi-labs.github.io/yoomi/cli-assistant/">
+  <meta property="og:type" content="article">
+  <meta property="og:title" content="Our CLI assistant scored 96/96. Why didn’t we ship it?">
+  <meta property="og:description" content="The score rose on 48 new questions too. Explore the seven fixes and two regressions that shaped our decision.">
+  <meta property="og:url" content="https://yoomi-labs.github.io/yoomi/cli-assistant/">
+  <meta property="og:image" content="https://yoomi-labs.github.io/yoomi/cli-assistant/share.png">
+  <meta property="og:image:alt" content="Yoomi CLI assistant evaluation. On 48 new questions, 7 fixes and 2 regressions.">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="../icon.svg" type="image/svg+xml">
+  <link rel="preload" href="../assets/plex-sans.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../site.css">
+  <link rel="stylesheet" href="../home.css">
+  <link rel="stylesheet" href="study.css">
+  <script defer src="study.js"></script>
+  <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "TechArticle",
+      "headline": "Our CLI assistant scored 96/96. Why didn’t we ship it?",
+      "description": "A command search experiment with 96 development questions, 48 independent questions and a regression check.",
+      "url": "https://yoomi-labs.github.io/yoomi/cli-assistant/",
+      "image": "https://yoomi-labs.github.io/yoomi/cli-assistant/share.png",
+      "author": {"@type": "Organization", "name": "Yoomi", "url": "https://github.com/yoomi-labs"},
+      "about": ["AI agent evaluation", "Regression testing", "Command retrieval"]
+    }
+  </script>
+</head>
+<body>
+  <header>
+    <div class="wrap">
+      <a class="skip" href="#main">Skip to study</a>
+      <a class="brand" href="../"><img src="../icon.svg" width="32" height="32" alt="">Yoomi</a>
+      <nav aria-label="Main">
+        <a href="../labs/">Labs</a>
+        <a href="https://github.com/yoomi-labs/yoomi">GitHub ↗</a>
+        <a href="../#download" class="nav-download">Download</a>
+      </nav>
+    </div>
+  </header>
+  <main id="main">
+    <section class="lead wrap" data-enter>
+      <div class="story">
+        <p class="topic">Agent evaluation &nbsp; / &nbsp; CLI assistant</p>
+        <h1>We fixed all 12 mistakes. <span>Would you ship it?</span></h1>
+        <p>Our assistant picks a Yoomi command from a plain English question. Changing the search terms took it from <strong>84 to 96 correct</strong> on the 96 questions we used to tune it.</p>
+        <p>On 48 new questions, the score rose from <strong>26 to 31</strong>. Seven answers improved. Two broke. We kept the original search.</p>
+        <div class="reading-links">
+          <a href="#method">How we tested it ↓</a>
+          <a href="../assets/cli-study.json" download>Download 144 answers</a>
+        </div>
+      </div>
+      <div id="cases" aria-label="Recorded command comparisons" role="region">
+        <div id="fallback">
+          <h2>Two answers broke</h2>
+          <p>Export to TensorBoard &nbsp; <code>curves → log</code></p>
+          <p>Install a training tool &nbsp; <code>tools → log</code></p>
+          <a href="https://github.com/yoomi-labs/yoomi/blob/main/docs/cli-assistant-study.md">Read the complete findings on GitHub →</a>
+        </div>
+        <div id="explorer" hidden>
+          <div class="sets" role="group" aria-label="Question set">
+            <button data-set="fresh" aria-pressed="true">48 new questions</button>
+            <button data-set="known" aria-pressed="false">96 known questions</button>
+          </div>
+          <div class="scoreline"><h2 id="result"></h2><span id="calls"></span></div>
+          <div id="outcomes" role="group" aria-label="Select a group of answers"></div>
+          <div id="map" role="group" aria-label="Choose a question. Use arrow keys to move."></div>
+          <div class="paging">
+            <span id="position"></span>
+            <button aria-label="Previous question" id="previous">←</button>
+            <button aria-label="Next question" id="next">→</button>
+          </div>
+          <div class="question" aria-live="polite" aria-atomic="true">
+            <div class="identity"><strong id="change"></strong> <a id="permalink"></a></div>
+            <p id="prompt"></p>
+            <dl>
+              <div><dt>Before</dt><dd id="before"></dd></div>
+              <div><dt>After</dt><dd id="after"></dd></div>
+              <div><dt>Expected</dt><dd id="expected"></dd></div>
+            </dl>
+            <p id="control"></p>
+          </div>
+        </div>
+      </div>
+    </section>
+    <section class="context" id="method">
+      <div class="wrap">
+        <h2>Why both mistakes led to <code>log</code></h2>
+        <div class="misses">
+          <div>
+            <h3><a href="?case=BLIND-10#cases">Export a TensorBoard chart ↗</a></h3>
+            <p>Adding “loss” and “history” to the log reader helped it find training records. Together those words outweighed “TensorBoard” in a request to export a chart. The right command was <code>curves</code>.</p>
+          </div>
+          <div>
+            <h3><a href="?case=BLIND-25#cases">Install a training tool ↗</a></h3>
+            <p>The word “trainer” pushed the same log reader ahead of <code>tools</code>. Search was confident enough to skip the model on both questions. Qwen answered both correctly when asked directly.</p>
+          </div>
+        </div>
+        <div class="history">
+          <div>
+            <h2>From a faster reply to a better answer</h2>
+            <p>We tested Qwen2.5 0.5B Instruct in 4-bit on an Apple M4 Pro with MLX. The assistant returned a single command name. It never executed a command.</p>
+            <a href="https://github.com/yoomi-labs/yoomi/blob/main/docs/cli-assistant-study.md">Check the recordings on a CPU ↗</a>
+          </div>
+          <ol>
+            <li><h3>Speed up the same 12 questions</h3><p>A warm prefix cache cut median time to first token from 109.3 to 12.5 ms after a 104.4 ms setup. Both runs missed the same three commands. <a href="../#latency">Inspect the timings →</a></p></li>
+            <li><h3>Test the simplest alternative</h3><p>We improved the instructions and added command search. On 24 fresh questions, the revised assistant scored 24/24. Search alone matched it. Across all 60 earlier questions, search missed one.</p></li>
+            <li><h3>Ask Qwen only on close matches</h3><p>In three paired trials, Codex chose the same rule with and without Yoomi history. The rule got 60/60 with one model call, then 24/36 on new questions. Those 12 mistakes became the next target.</p></li>
+            <li><h3>Try new search terms</h3><p>In an experimental script, Codex proposed two batches of edits. Yoomi tested 13 combinations, rejecting the first batch because it broke a correct answer. The final version passed 96/96 with five model calls, down from seven.</p></li>
+            <li><h3>Test a frozen version on 48 fresh questions</h3><p>We required every answer to pass. The new search needed eight model calls, down from nine. It still missed 17 questions, including the two regressions. Those 17 now come first in the next test queue.</p></li>
+          </ol>
+        </div>
+      </div>
+    </section>
+  </main>
+  <footer class="wrap">
+    <a href="../">Yoomi home</a>
+    <a href="../ai-agent-evaluation/">Evaluate your agent</a>
+    <a href="https://github.com/yoomi-labs/yoomi/blob/main/docs/regression.md">Check regressions in CI ↗</a>
+  </footer>
+</body>
+</html>
