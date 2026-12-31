@@ -1,5 +1,7 @@
 # Can a CLI assistant answer faster with the same instructions?
 
+[Auto improve on 600 CLI questions](auto-improve/) fixed two known mistakes and left three new ones unresolved. See why Yoomi kept the original assistant.
+
 A developer asks how to export metrics to TensorBoard. Yoomi's command for this is `curves`. Our small language model suggested `log` in both trials. The cached version returned its first token sooner, and the same mistake survived.
 
 We used [Qwen2.5-0.5B-Instruct 4-bit](https://huggingface.co/mlx-community/Qwen2.5-0.5B-Instruct-4bit/tree/a5339a4131f135d0fdc6a5c8b5bbed2753bbe0f3) on one Apple M4 Pro to answer [12 questions](questions.json) about the [actual Yoomi CLI](help.txt). The model chose a single subcommand. The benchmark never executed a generated command.

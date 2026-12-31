@@ -1,3 +1,4 @@
+import { LabelImprovement } from "@/parts/label-improvement"
 import { Reproduce } from "@/parts/reproduction"
 import { useEffect, useRef, useState } from "react"
 import { ArrowLeftRight, ArrowUpRight, Columns2, Play } from "lucide-react"
@@ -348,6 +349,7 @@ export function RegressionPage({ project, changeId, selectedRun, runs, traces, r
     (before === source?.version ? matching?.version : undefined) ?? versions.find(v => v !== before)
   const [limits, setLimits] = useState<Limits>(noLimits)
   const [pendingRules, setPendingRules] = useState(false)
+  const [improving, setImproving] = useState(false)
   const [repeating, setRepeating] = useState(false)
   const plan_id = source?.changeKind && before === source.version ? source.id : undefined
   const comparison = useCall<Report>(after ? "agent_scorecard" : null, { project, before, after, ...limits, plan_id })
@@ -375,6 +377,7 @@ export function RegressionPage({ project, changeId, selectedRun, runs, traces, r
         actions={before && <>
           {after && comparison.data && !comparison.problem && <DecisionReport key={comparison.data.stamp} disabled={pendingRules}
             args={{ project, before, after, plan_id, stamp: comparison.data.stamp, ...limits }} />}
+          <Button variant="outline" onClick={() => setImproving(true)}>Auto improve</Button>
           <Button variant="ghost" onClick={() => setRepeating(true)}>Check repeatability</Button>
           <Button variant={plan_id && after ? "outline" : "default"} onClick={() => setBaseline(before)}><Play aria-hidden="true" />Score a new version</Button>
         </>} />
@@ -415,6 +418,7 @@ export function RegressionPage({ project, changeId, selectedRun, runs, traces, r
           <ul className="divide-y divide-border">{cases.map(t => <li key={t.id} className="flex justify-between gap-4 py-3 text-sm"><span className="min-w-0 [overflow-wrap:anywhere]">{t.name}</span><ResultLink trace={t} /></li>)}</ul>
         </Panel>}
       </>}
+      {improving && before && <LabelImprovement key={project} project={project} initial={before} versions={versions} close={() => setImproving(false)} />}
       {repeating && before && <RepeatTrials key={before} project={project} baseline={before} strict={limits.require_checks} close={() => setRepeating(false)} />}
       {baseline && <NewVersion selectedRun={selectedRun} project={project} baseline={baseline} versions={versions} runs={runs} onClose={() => setBaseline("")}
         onScore={result => { setBaseline(""); setSelection([baseline, result.version]); setScore(result); reload() }} />}
