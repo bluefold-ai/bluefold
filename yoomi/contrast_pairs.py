@@ -79,23 +79,42 @@ def _rank(pool, target):
     ]
 
 
-def _candidates(a, b, target):
+def _candidates(a, b, target, sides=None):
     def score(pair):
         left, right = pair
         shared = left[2] & right[2]
         relevance = len((left[2] | right[2]) & target)
+        # A term from a mistaken request is strongest evidence for its true action.
+        direct = (
+            0 if sides is None else len(left[2] & sides[0]) + len(right[2] & sides[1])
+        )
         return (
+            -direct,
             -(2 * relevance + len(shared)),
             -len(shared),
             len(left[2]) + len(right[2]),
         )
 
-    return sorted(product(_rank(a, target), _rank(b, target)), key=score)
+    ta, tb = sides if sides is not None else (target, target)
+    return sorted(product(_rank(a, ta or target), _rank(b, tb or target)), key=score)
 
 
-def generate(rows, *, actions=None, seed=(), per_edge=2, limit=48, focused=True):
+def generate(
+    rows,
+    *,
+    actions=None,
+    seed=(),
+    per_edge=2,
+    limit=48,
+    focused=True,
+    directional=False,
+):
     """Use only training-side rows to identify confusions, rank and deduplicate pairs."""
-    if type(focused) is not bool:
+    if (
+        type(focused) is not bool
+        or type(directional) is not bool
+        or (directional and not focused)
+    ):
         raise Problem("Choose whether to use the wording of mistakes.")
     if (
         type(per_edge) is not int
@@ -106,6 +125,7 @@ def generate(rows, *, actions=None, seed=(), per_edge=2, limit=48, focused=True)
         raise Problem("Choose 1–6 pairs per confusion and at most 48 pairs.")
     edges = Counter()
     targets = defaultdict(set)
+    by_label = defaultdict(set)
     seen = {key(q) for q, _ in seed}
     for row in rows:
         seen.add(key(row["prompt"]))
@@ -113,7 +133,10 @@ def generate(rows, *, actions=None, seed=(), per_edge=2, limit=48, focused=True)
             edge = tuple(sorted((row["expected"], row["response"])))
             edges[edge] += 1
             if focused:
-                targets[edge].update(_tokens(row["prompt"]))
+                words = _tokens(row["prompt"])
+                targets[edge].update(words)
+                if directional:
+                    by_label[edge, row["expected"]].update(words)
     rejected = Counter()
     pool = _pool(rows, actions, rejected)
     queues = {}
@@ -122,7 +145,8 @@ def generate(rows, *, actions=None, seed=(), per_edge=2, limit=48, focused=True)
         if not pool[a] or not pool[b]:
             rejected["missing support"] += 1
             continue
-        queues[edge] = iter(_candidates(pool[a], pool[b], targets[edge]))
+        sides = (by_label[edge, a], by_label[edge, b]) if directional else None
+        queues[edge] = iter(_candidates(pool[a], pool[b], targets[edge], sides))
     pairs = []
     used = set()
     for turn in range(per_edge):

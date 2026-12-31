@@ -9,15 +9,18 @@ from pathlib import Path
 
 import pair_loop as p8
 
+from bluefold.auto_improve import key
 from bluefold.engine.files import digest, write_json
 from yoomi import classifier_architecture as arch
 from yoomi import classifier_memory as memory
 from yoomi.auto_improve import _measure
 from yoomi.generalization import fold_assignment
+from yoomi.pair_experts import GAP_CONTROLS
 from yoomi.research_program import (
     _packed,
     compile_model,
     discover_experts,
+    discover_gaps,
     fit,
     review_capacity,
     track_reviews,
@@ -63,7 +66,7 @@ def model_sha(model):
 
 
 def older(rows):
-    return [r for r in rows if not r["id"].startswith(("PAIR-", "ARCH-"))]
+    return [r for r in rows if not r["id"].startswith(("PAIR-", "ARCH-", "EXPERT-"))]
 
 
 def reference(seed, rows, ops, pairs):
@@ -117,6 +120,7 @@ class Study:
     reference: Callable
     menu: Callable
     experts: bool = False
+    gaps: bool = False
 
 
 DEFAULT = Study(
@@ -132,13 +136,36 @@ DEFAULT = Study(
 )
 
 
-def plan_experts(seed, rows, ops, batches, splits):
+def new_examples(plan):
+    return [
+        (ex["prompt"], ex["label"])
+        for entry in plan
+        for ex in entry.get("examples", ())
+    ]
+
+
+def discover_plan(seed, rows, ops, extra, batch, study):
+    def group(name):
+        return name.split("-")[0]
+
+    if study.gaps:
+        actions = p6.p5.checked(p8.DATA / "actions.json", p8.ACTIONS)
+        return discover_gaps(
+            rows, group, ops, actions=actions, seed=seed, exclude=[*extra, *batch]
+        )
+    return discover_experts(rows, group, ops, seed=seed)
+
+
+def plan_experts(seed, rows, ops, batches, splits, *, extra=(), study=DEFAULT):
     """Nest discovery inside each training split. No derived pair enters a probe."""
     index = {r["prompt"]: r for r in rows}
     plans = {}
+    prompts = {key(q) for q in index}
     for data, split in zip(batches, splits, strict=True):
         subset = [index[q] for q, _ in data]
-        plan = discover_experts(subset, lambda name: name.split("-")[0], ops, seed=seed)
+        plan = discover_plan(seed, subset, ops, extra, batches[data], study)
+        if any(key(q) in prompts for q, _ in new_examples(plan)):
+            raise ValueError("Generated expert training text overlaps development.")
         plans[data] = plan
         split["experts"] = plan
     return plans
@@ -148,7 +175,11 @@ def select(folder, seed, rows, ops, extra, pairs, *, study=DEFAULT):
     models = study.menu(ops)
     baseline = study.reference(seed, rows, ops, pairs)
     batches, splits = supplements(seed, rows, ops, extra, pairs)
-    plans = plan_experts(seed, rows, ops, batches, splits) if study.experts else None
+    plans = (
+        plan_experts(seed, rows, ops, batches, splits, extra=extra, study=study)
+        if study.experts
+        else None
+    )
     summary = dict(expanded=dict(recommended=list(models)), splits=splits)
     selection, _ = p6.select(
         folder,
@@ -161,8 +192,12 @@ def select(folder, seed, rows, ops, extra, pairs, *, study=DEFAULT):
         supplements=lambda data, name: batches[tuple(data)],
         challenger=True,
         expert_plans=plans,
+        require_examples=study.gaps,
     )
     selection["refitSha256"] = model_sha(p7.refit(seed, rows, (ops, pairs)))
+    if study.gaps and selection["chosen"]:
+        name, matched = unaugmented(study, selection, seed, rows, ops, pairs)
+        selection["withoutExamples"] = dict(name=name, sha256=model_sha(matched))
     write_json(folder / "selection.json", selection)
     write_json(folder / "freeze.json", digest([selection, study.fresh, study.previous]))
     return selection
@@ -189,12 +224,67 @@ def reviews(model, questions, answers, *, prefix="ARCH"):
     return arch.review_summary(events, rows)
 
 
+def unaugmented(study, selection, seed, rows, ops, pairs):
+    """Change only the new expert examples, retaining all routing decisions."""
+    programs = study.menu(ops)
+    target = programs[selection["chosen"]]
+    recipe = (*target[:-1], GAP_CONTROLS[target[-1]])
+    name = next(n for n, value in programs.items() if value == recipe)
+    plan = selection["memory"]["splits"][-1]["experts"]
+    training = [*seed, *pairs, *((r["prompt"], r["expected"]) for r in rows)]
+    model = fit(training, recipe, expert_plan=plan)
+    if model_sha(model["primary"]) != selection["refitSha256"] or model["extra"]:
+        raise ValueError("The unaugmented control changed.")
+    return name, model
+
+
+def compare_examples(
+    study, selection, seed, rows, ops, pairs, fresh, report, *, candidate=None
+):
+    name, control = unaugmented(study, selection, seed, rows, ops, pairs)
+    if selection["withoutExamples"] != dict(name=name, sha256=model_sha(control)):
+        raise ValueError("The expert control changed after selection.")
+    predict = compile_model(control)
+    if candidate is None:
+        answers = [predict(q) for q, _ in fresh]
+    else:
+        measured, timing = _measure(
+            predict,
+            None,
+            [dict(prompt=q) for q, _ in fresh],
+            10,
+            compile_model(candidate),
+        )
+        if measured["after"] != report["answers"]["after"]:
+            raise ValueError("Expert answers changed during timing.")
+        report["live"]["fresh"]["timing"]["unaugmented"] = timing["before"]
+        answers = measured["before"]
+    review = reviews(control, fresh, answers, prefix=study.prefix)
+    if review["routed"] != report["review"]["routed"]:
+        raise ValueError("The expert control used different routes.")
+    comparison = p8.compare_control(
+        selection,
+        dict(answers=dict(refit=answers, after=report["answers"]["after"])),
+        fresh,
+        control=name,
+        prefix=study.prefix,
+    )
+    comparison.pop("reasons")
+    return dict(
+        name=name,
+        correct=sum(a == y for a, (_, y) in zip(answers, fresh, strict=True)),
+        answers=answers,
+        review=review,
+        **comparison,
+    )
+
+
 def evaluate(folder, selection, seed, rows, ops, extra, pairs, *, study=DEFAULT):
     if not selection["chosen"]:
         return dict(decision="keep_baseline", reasons=["no_candidate"], live={})
     batches, splits = supplements(seed, rows, ops, extra, pairs)
     if study.experts:
-        plan_experts(seed, rows, ops, batches, splits)
+        plan_experts(seed, rows, ops, batches, splits, extra=extra, study=study)
     if splits != selection["memory"]["splits"]:
         raise ValueError("Training folds changed.")
     previous = study.reference(seed, rows, ops, pairs)
@@ -206,6 +296,8 @@ def evaluate(folder, selection, seed, rows, ops, extra, pairs, *, study=DEFAULT)
         if model_sha(candidate["primary"]) != selection["refitSha256"]:
             raise ValueError("Expert primary differs from the text refit.")
     all_pairs = [q for batch in batches.values() for q in batch]
+    if study.gaps:
+        all_pairs.extend(q for split in splits for q in new_examples(split["experts"]))
     report = p6.verify(
         folder,
         [*seed, *extra, *all_pairs],
@@ -231,6 +323,13 @@ def evaluate(folder, selection, seed, rows, ops, extra, pairs, *, study=DEFAULT)
         report["review"] = reviews(
             model, fresh, report["answers"]["after"], prefix=study.prefix
         )
+    if study.gaps:
+        report["vsUnaugmented"] = compare_examples(
+            study, selection, seed, rows, ops, pairs, fresh, report, candidate=model
+        )
+        if report["vsUnaugmented"]["regressed"]:
+            report["decision"] = "blocked"
+            report["reasons"].append("regression_vs_unaugmented")
     return report
 
 
@@ -380,11 +479,11 @@ def replay(folder, *, study=DEFAULT):
         or report["reservedSha256"] != study.fresh
     ):
         raise ValueError("No matching frozen architecture.")
-    seed, rows, ops, _, pairs = study.inputs()
+    seed, rows, ops, extra, pairs = study.inputs()
     prev = study.reference(seed, rows, ops, pairs)
     refit = p7.refit(seed, rows, (ops, pairs))
     if study.experts:
-        plan = discover_experts(rows, lambda name: name.split("-")[0], ops, seed=seed)
+        plan = discover_plan(seed, rows, ops, extra, pairs, study)
         if plan != selection["memory"]["splits"][-1]["experts"]:
             raise ValueError("Discovered label pairs changed.")
         training = [*seed, *pairs, *[(r["prompt"], r["expected"]) for r in rows]]
@@ -407,6 +506,10 @@ def replay(folder, *, study=DEFAULT):
         != report["review"]
     ):
         raise ValueError("Review routing changed.")
+    if study.gaps and compare_examples(
+        study, selection, seed, rows, ops, pairs, fresh, report
+    ) != report.get("vsUnaugmented"):
+        raise ValueError("Unaugmented expert predictions changed.")
     if "review" in report and not study.experts:
         audit = review_capacity(
             candidate,

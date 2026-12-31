@@ -133,14 +133,25 @@ def _check(ops):
         raise Problem("Unknown research program.")
 
 
-def discover_experts(rows, group, primary_ops, *, seed=()):
-    """Group-disjoint predictions from training data only. Omit derived examples here."""
+def _probe(primary_ops, seed):
 
     def build(training):
         model = fit([*seed, *training], primary_ops)
         return model["labels"], _packed(model, True)
 
-    return pair_experts.discover(rows, group, build)
+    return build
+
+
+def discover_experts(rows, group, primary_ops, *, seed=()):
+    """Group-disjoint predictions from training data only. Omit derived examples here."""
+    return pair_experts.discover(rows, group, _probe(primary_ops, seed))
+
+
+def discover_gaps(rows, group, primary_ops, *, seed=(), actions=None, exclude=()):
+    """Reserve prior supplements for deduplication without training the probes on them."""
+    return pair_experts.discover_gaps(
+        rows, group, _probe(primary_ops, seed), actions=actions, seed=[*seed, *exclude]
+    )
 
 
 def fit(pairs, ops, *, expert_plan=None):
@@ -153,13 +164,16 @@ def fit(pairs, ops, *, expert_plan=None):
     if expert:
         method = expert.pop()
         primary = fit(pairs, tuple(t for t in ops if t != method))
+        experts = pair_experts.train(pairs, labels, expert_plan, method)
         return dict(
             schema="research-1",
             ops=list(ops),
             labels=labels,
-            extra=0,
+            extra=sum(len(e.get("examples", [])) for e in expert_plan)
+            if method in pair_experts.GAP_CONTROLS
+            else 0,
             primary=primary,
-            experts=pair_experts.train(pairs, labels, expert_plan, method),
+            experts=experts,
         )
     if expert_plan is not None:
         raise Problem("An expert plan requires an expert classifier.")

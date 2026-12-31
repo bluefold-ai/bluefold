@@ -5,8 +5,10 @@ import re
 from collections import Counter
 from itertools import islice
 
+from bluefold.auto_improve import key
 from bluefold.engine import Problem
 
+from . import contrast_pairs
 from .generalization import fold_assignment
 
 # Expert shape and reciprocal of the largest relative gap that permits review.
@@ -16,9 +18,38 @@ METHODS = {
     "expert_words_wide": (False, 2),
     "expert_fragments_wide": (True, 2),
 }
+# The matched control uses identical routing and features, without extra rows.
+GAP_CONTROLS = {name.replace("expert_", "gap_"): name for name in METHODS}
+METHODS.update({name: METHODS[base] for name, base in GAP_CONTROLS.items()})
 LIMIT = 24
 CUES = 128
 MIN_SUPPORT = 3
+
+
+def _predictions(rows, group, build, folds):
+    groups, assignment, sizes = fold_assignment(rows, group, folds=folds)
+    for slot in range(len(sizes)):
+        train, held = [], []
+        for r, g in zip(rows, groups, strict=True):
+            if assignment[g] == slot:
+                held.append(r)
+            else:
+                train.append((r["prompt"], r["expected"]))
+        labels, score = build(train)
+        if len(labels) < 2:
+            continue
+        for row in held:
+            scores, bias = score(row["prompt"])
+            first, second = sorted(
+                range(len(labels)), key=scores.__getitem__, reverse=True
+            )[:2]
+            yield (
+                row,
+                labels[first],
+                labels[second],
+                scores[first] - bias,
+                scores[first] - scores[second],
+            )
 
 
 def discover(rows, group, build):
@@ -26,32 +57,75 @@ def discover(rows, group, build):
     support = Counter(r["expected"] for r in rows)
     if sum(n >= MIN_SUPPORT for n in support.values()) < 2:
         return []
-    groups, assignment, sizes = fold_assignment(rows, group, folds=3)
     errors = Counter()
-    for slot in range(len(sizes)):
-        train, held = [], []
-        for r, g in zip(rows, groups, strict=True):
-            (held if assignment[g] == slot else train).append(
-                (r["prompt"], r["expected"])
-            )
-        labels, score = build(train)
-        if len(labels) < 2:
-            continue
-        for q, expected in held:
-            scores, bias = score(q)
-            first, second = sorted(
-                range(len(labels)), key=scores.__getitem__, reverse=True
-            )[:2]
-            if scores[first] > bias and labels[second] == expected:
-                edge = tuple(sorted((labels[first], expected)))
-                if all(support[y] >= MIN_SUPPORT for y in edge):
-                    errors[edge] += 1
+    for row, first, second, top, _ in _predictions(rows, group, build, 3):
+        if top > 0 and second == row["expected"]:
+            edge = tuple(sorted((first, second)))
+            if all(support[y] >= MIN_SUPPORT for y in edge):
+                errors[edge] += 1
     return [
         dict(
             labels=list(edge), mistakes=errors[edge], support=[support[y] for y in edge]
         )
         for edge in sorted(errors, key=lambda edge: (-errors[edge], edge))[:LIMIT]
     ]
+
+
+def discover_gaps(rows, group, build, *, actions=None, seed=()):
+    """Prioritize recurring close errors and prepare balanced, expert-only examples."""
+    support = Counter(r["expected"] for r in rows)
+    folds = min(4, len({group(r["id"]) for r in rows}))
+    if folds < 3 or sum(n >= MIN_SUPPORT for n in support.values()) < 2:
+        return []
+    errors = Counter()
+    correct, misses = [], []
+    for row, first, second, top, gap in _predictions(rows, group, build, folds):
+        if top <= 0:
+            continue
+        if first == row["expected"]:
+            correct.append(dict(row, response=first))
+        elif (
+            second == row["expected"]
+            and 2 * gap <= top
+            and min(support[first], support[second]) >= MIN_SUPPORT
+        ):
+            errors[first, second] += 1
+            misses.append(dict(row, response=first))
+
+    candidates = []
+    for a, b in sorted({tuple(sorted(edge)) for edge in errors}):
+        directions = [errors[a, b], errors[b, a]]
+        if sum(directions) >= 2:
+            candidates.append(
+                dict(
+                    labels=[a, b],
+                    directions=directions,
+                    mistakes=sum(directions),
+                    support=[support[a], support[b]],
+                    examples=[],
+                )
+            )
+    candidates.sort(
+        key=lambda x: (not all(x["directions"]), -x["mistakes"], x["labels"])
+    )
+    plan = candidates[:LIMIT]
+    if not plan:
+        return []
+    index = {tuple(x["labels"]): x for x in plan}
+    focused = [
+        r for r in misses if tuple(sorted((r["response"], r["expected"]))) in index
+    ]
+    batch = contrast_pairs.generate(
+        [*correct, *focused],
+        actions=actions,
+        seed=[*seed, *((r["prompt"], r["expected"]) for r in rows)],
+        per_edge=2,
+        directional=True,
+    )
+    for pair in batch["examples"]:
+        left, right = pair["left"], pair["right"]
+        index[left["label"], right["label"]]["examples"].extend([left, right])
+    return plan
 
 
 def _fragments(word):
@@ -112,6 +186,35 @@ def _check(plan, labels):
         seen.add(tuple(edge))
 
 
+def _augmented(item, seen, counts, sizes, fragments):
+    """Do not let a sample for (a, b) influence a second expert for (a, c)."""
+    a, b = item["labels"]
+    examples = item.get("examples", [])
+    if not isinstance(examples, list) or len(examples) not in (0, 2, 4):
+        raise Problem("Expected up to two balanced pairs per expert.")
+    if not examples:
+        return _weights(counts[a], counts[b], sizes[a], sizes[b])
+    local = {y: counts[y].copy() for y in (a, b)}
+    added = Counter()
+    for ex in examples:
+        if (
+            not isinstance(ex, dict)
+            or ex.get("label") not in (a, b)
+            or not isinstance(ex.get("prompt"), str)
+        ):
+            raise Problem("Expected examples for the matching expert labels.")
+        normalized = key(ex["prompt"])
+        if not normalized or normalized in seen:
+            raise Problem("Expected distinct expert training examples.")
+        seen.add(normalized)
+        y = ex["label"]
+        local[y].update(_features(ex["prompt"], fragments))
+        added[y] += 1
+    if added[a] != added[b]:
+        raise Problem("Expected balanced expert training examples.")
+    return _weights(local[a], local[b], sizes[a] + added[a], sizes[b] + added[b])
+
+
 def train(pairs, labels, plan, method):
     _check(plan, labels)
     fragments, _ = METHODS[method]
@@ -121,12 +224,17 @@ def train(pairs, labels, plan, method):
         if y in counts:
             counts[y].update(_features(q, fragments))
             sizes[y] += 1
+    seen = {key(q) for q, _ in pairs} if method in GAP_CONTROLS else None
     experts = []
     for item in plan:
         a, b = item["labels"]
         if any(sizes[y] < n for y, n in zip((a, b), item["support"], strict=True)):
             raise Problem("Expert support exceeds training data.")
-        weights = _weights(counts[a], counts[b], sizes[a], sizes[b])
+        weights = (
+            _augmented(item, seen, counts, sizes, fragments)
+            if seen is not None
+            else _weights(counts[a], counts[b], sizes[a], sizes[b])
+        )
         experts.append(
             dict(
                 labels=[a, b],
