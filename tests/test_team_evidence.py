@@ -144,7 +144,7 @@ def test_rebuild_linked_practice_evidence_without_test_access(place, new, monkey
     monkeypatch.setattr(Project, "test", lambda *_: pytest.fail("must not open held-out tests"))
     card = lookup(place, "run:" + TWO, "training")
     assert "Practice passes 2/30 → 3/30" in card["context"]
-    assert "Steps 10 → 5" in card["context"] and "held-out" in card["context"]
+    assert "Steps 10 → 5" in card["context"] and "on fresh questions" in card["context"]
     private(place, card)
     result = api.training_comparison(place, TWO, ONE)
     review = api.record_training_review(place, TWO, result["stamp"], "advance", "PRIVATE notes", ONE)

@@ -51,6 +51,12 @@ def paired(n, fixed, broken):
     )
 
 
+def clean(n, fixed):
+    """Fixes with nothing lost: an improvement, or only a candidate while luck can do it. And how often luck does."""
+    chance = paired(n, fixed, 0)["p"]
+    return "improved" if chance <= LUCK else "candidate", chance
+
+
 def needed(n, better, worse):
     """About how many new questions would settle it, planned with half of the difference seen here. None if there is none.
 

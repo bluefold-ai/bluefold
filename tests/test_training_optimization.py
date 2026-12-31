@@ -35,6 +35,7 @@ def test_mixed_results_narrow_the_search_and_stop_on_clean_gains(trial):  # noqa
     finish(trial, fourth, matches=(0, 1, 4), step=8)
     history = api.training_optimization(".", ONE)
     assert history["action"] == "verify" and history["focus"] == fourth and not history["trial"]
+    assert [a["status"] for a in history["attempts"] if a["run"] == fourth] == ["candidate"]  # one fix can be luck
     assert improve.fixed(trial, ONE)["stop"]
     assert not trial.used()
 

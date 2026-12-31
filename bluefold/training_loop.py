@@ -234,6 +234,12 @@ class _Loop:
 
     def finish(self, text):
         s = self.session
+        candidates = [row for row in s["rounds"] if row.get("result", {}).get("status") == "candidate"]
+        if candidates and not s["best"]:  # a gain that can be luck is named here, and never the best run
+            top = max(candidates, key=lambda row: row["result"]["fixed"])  # the earliest of equals
+            self.config["candidate"] = top["run"]
+            text += (f" {top['run']} is the strongest candidate. {top['result']['reason']} "
+                     f"Compare it with {self.config['baseline']} on fresh questions before adopting it.")
         s.update(sentence=text, outcome=text)
         self.save("Finished")
         return dict(id=s["id"], best=s["best"], sentence=text, outcome=text,
@@ -411,6 +417,8 @@ class _Loop:
                 if result["status"] == "improved":
                     s["best"] = last["run"]
                     return self.finish(f"{last['run']} improved on {base}. {result['reason']} Verify on fresh questions before adopting it.")
+                if result["status"] == "candidate" and result["after"] == result["paired"]:
+                    return self.finish(f"{last['run']} gets every practice answer right, so these questions cannot show more.")
                 if result["status"] in ("inconclusive", "failed") and result.get("code") != "out_of_memory":
                     return self.finish(f"Stopped after {last['run']}. {result['reason']}")
             if not last or "result" in last:

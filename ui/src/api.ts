@@ -171,7 +171,7 @@ export type Questions = { days: number; agents: (Spent & { agent: string; name: 
 export type LoopTarget = { name: string; host: string; index: string; nameOfGPU: string; memory: number }
 export type TrainingLoop = {
   goal: string; setting: string; values: number[] | null; target: LoopTarget | null
-  needsReference: boolean; baseline: string | null; phase: string; deadline?: number; asking?: number
+  needsReference: boolean; baseline: string | null; candidate?: string; phase: string; deadline?: number; asking?: number
 }
 type TrialResult = {
   status: string; reason: string; fixed: number; regressed: number; paired: number

@@ -15,6 +15,7 @@ from . import (
 )
 from .engine import Problem
 from .engine.api import call
+from .engine.evidence import clean
 from .engine.files import digest
 from .engine.project import Project
 
@@ -119,7 +120,7 @@ def _entry(project, base, row, key):
     if p["regressed"]:
         item.update(status="mixed" if p["fixed"] else "regressed", reason="Lost previously correct answers.")
     elif p["fixed"]:
-        item.update(status="improved", reason="More correct practice answers with no regressions.")
+        item.update(status=clean(p["paired"], p["fixed"])[0], reason="More correct practice answers with no regressions.")
     else:
         item.update(status="unchanged", reason="No change in exact matches.")
     return item, report["stamp"]
@@ -136,9 +137,9 @@ def _plan(attempts, tried):
     for row in attempts:
         grouped[row["setting"], row["after"]].append(row)
     # A favorable repeat cannot erase a contradictory result at the same setting.
-    clean = [group for group in grouped.values() if all(r["status"] == "improved" for r in group)]
-    if clean:
-        winner = max(clean, key=lambda group: (min(r["delta"] for r in group), len(group)))[0]
+    unbroken = [group for group in grouped.values() if all(r["status"] in ("improved", "candidate") for r in group)]
+    if unbroken:
+        winner = max(unbroken, key=lambda group: (min(r["delta"] for r in group), len(group)))[0]
         return "verify", winner["run"], None, "Verify the strongest regression-free result on fresh cases before adoption."
     if any(r["status"] == "pending" for r in attempts):
         return "wait", None, None, "Finish or review the pending trial before planning another change."

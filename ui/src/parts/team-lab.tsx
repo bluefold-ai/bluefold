@@ -111,7 +111,7 @@ function Controls({ project, team, worker, refresh }: TaskProps) {
   const [command, setCommand] = useState(previous?.command ?? "")
   const [values, setValues] = useState("")
   const [trials, setTrials] = useState(previous?.trials ?? 3)
-  const [seconds, setSeconds] = useState(previous?.seconds ?? 180)
+  const [seconds, setSeconds] = useState(previous?.seconds ?? 300)
   const [retries, setRetries] = useState(previous?.retries ?? 1)
   const [advisor, setAdvisor] = useState(previous?.advisor ?? false)
   const [preview, setPreview] = useState<Plan & { diff: string }>()
@@ -176,7 +176,7 @@ function Controls({ project, team, worker, refresh }: TaskProps) {
       }}>
       <code className="break-all">{team.root} · {team.head.slice(0, 8)}</code>
       <p>{preview.setting.path} · {preview.setting.name} = {preview.setting.value} → {preview.config.values.join(", ")}</p>
-      <p>{metrics[preview.config.metric]} · up to {preview.config.trials} candidates, {preview.config.retries} retries total and two confirmation checks.</p>
+      <p>{metrics[preview.config.metric]} · up to {preview.config.trials} candidates, {preview.config.retries} retries total and six repeats, three of the best value and three of the current one.</p>
       <p>At most {preview.maxRuns} command runs in {preview.config.seconds} seconds. Each command has a 3-minute limit.</p>
       {preview.config.advisor && <p>Up to {preview.maxRequests} requests to {identity(worker, worker.accountName)} with numeric choices, metric, area and aggregate results. If unavailable, Yoomi can continue locally.</p>}
       <pre className="rounded-lg bg-muted p-3 whitespace-pre-wrap">{preview.config.command}</pre>

@@ -36,7 +36,7 @@ def run_loop(**options):
     return done(api.start_training_loop(**options, stamp=preview["stamp"], approved=True))
 
 
-def test_remote_reference_then_verified_trial_stops_early(original, linux_box, planner):  # noqa: F811
+def test_remote_reference_then_full_marks_stop_early(original, linux_box, planner):  # noqa: F811
     api.add_computer("box", "me@box")
     opts = request(on="box", agent="planner")
     before = (linux_box / "commands.txt").read_text()
@@ -48,15 +48,20 @@ def test_remote_reference_then_verified_trial_stops_early(original, linux_box, p
     completed = run_loop(**opts)
     session, = api.improvements(".")
     assert completed["state"] == "done", (completed, session)
-    assert session["loop"]["baseline"] == "run-0002" and session["best"] == "run-0003", session
+    assert session["loop"]["baseline"] == "run-0002", session
     row, = session["rounds"]
     assert row["changed"] == dict(maxSteps=9)
     assert "-max_steps: 10" in row["patch"] and "+max_steps: 9" in row["patch"]
     assert "PRIVATE" not in row["patch"]
     result = row["result"]
-    assert result["status"] == "improved" and result["before"] == 29 and result["after"] == 30
+    assert result["status"] == "candidate" and result["before"] == 29 and result["after"] == 30
     assert result["paired"] == 30 and not result["regressed"] and result["fixed"] == 1
     assert len(original.runs()) == 3 and not original.used()
+    # One more right answer can be luck, so the run is named and never called the best.
+    assert session["best"] is None and session["loop"]["candidate"] == "run-0003"
+    assert "run-0003 gets every practice answer right" in session["outcome"]
+    assert "run-0003 is the strongest candidate. 1 more" in session["outcome"] and "50.0%" in session["outcome"]
+    assert session["outcome"].endswith("Compare it with run-0002 on fresh questions before adopting it.")
     for run in ("run-0002", "run-0003"):
         assert api.run(".", run)["computer"] == "box" and api.run(".", run)["device"] == "cuda"
     prompt, = planner.prompts()
@@ -141,25 +146,60 @@ def test_deadline_blocks_new_work(original, monkeypatch):
     assert len(original.runs()) == 1
 
 
-def test_local_planner_produces_verified_configuration(original, tmp_path):
+@pytest.fixture
+def trainer(tmp_path):
+    """Reuse the full answer schema for local training without installing a model. The rule says which answers are right."""
     from bluefold.engine import tools
 
     from .test_training_loop_transport import setup_linux_box
 
-    # Reuse the full answer schema for local training without installing a model.
-    (tmp_path / "bin").mkdir()
-    binary = tools.folder("trl") / "bin/python"
-    (tmp_path / "fake-python").write_text(binary.read_text())
-    setup_linux_box(tmp_path)
-    binary.write_text((tmp_path / "fake-python").read_text())
+    def write(rule):
+        (tmp_path / "bin").mkdir()
+        binary, fake = tools.folder("trl") / "bin/python", tmp_path / "fake-python"
+        fake.write_text(binary.read_text())
+        setup_linux_box(tmp_path)
+        code, usual = fake.read_text(), "i != 0 or spec['limits']['maxSteps'] != 10"
+        assert usual in code
+        binary.write_text(code.replace(usual, rule))
+
+    return write
+
+
+@pytest.mark.parametrize(("before", "status", "best"), [(27, "candidate", None), (25, "improved", "run-0002")])
+def test_local_planner_produces_verified_configuration(place, new, trainer, before, status, best):
+    new("--system", "PRIVATE SYSTEM", "--device", "cpu")
+    p = Project(place)
+    finish(p, ONE, matches=range(before))
+    trainer("True")
     task = run_loop(**request())
-    assert task["state"] == "done" and task["result"]["best"] == "run-0002", task
+    assert task["state"] == "done" and task["result"]["best"] == best, task
     session, = api.improvements(".")
     assert session["loop"]["baseline"] == ONE and not session["loop"]["target"]
     row, = session["rounds"]
-    assert row["result"]["fixed"] == 3
-    assert row["result"]["status"] == "improved" and not original.used()
-    assert not any(e["event"] == "sent" for e in original.events())
+    assert row["result"]["fixed"] == 30 - before
+    assert row["result"]["status"] == status and not p.used()
+    assert not any(e["event"] == "sent" for e in p.events())
+
+
+def test_a_candidate_does_not_end_the_search(original, trainer):
+    trainer("i < 37 - spec['limits']['maxSteps']")  # 28 right after nine steps, 29 after eight
+    assert "Only 3 practice answers are still wrong" in api.training_loop_preview(**request())["diagnosis"]
+    task = run_loop(**request())
+    session, = api.improvements(".")
+    assert [(r["run"], r["result"]["status"], r["result"]["fixed"]) for r in session["rounds"]] == [
+        ("run-0002", "candidate", 1), ("run-0003", "candidate", 2)]
+    assert task["state"] == "done" and task["result"]["best"] is None and not original.used()
+    assert session["loop"]["candidate"] == "run-0003"
+    assert "run-0003 is the strongest candidate. 2 more practice answers right and none lost." in session["outcome"]
+
+
+def test_suggested_changes_also_go_on_after_a_candidate(original, trainer):
+    trainer("i < 28")
+    run_loop(**request(setting="auto", values=None))
+    session, = api.improvements(".")
+    assert [r["result"]["status"] for r in session["rounds"]] == ["candidate"] * 3 and session["best"] is None
+    assert len({json.dumps(r["changed"]) for r in session["rounds"]}) == 3
+    assert session["loop"]["candidate"] == "run-0002" and "trial limit" in session["outcome"]  # the first of equals
 
 
 def test_missing_hardware_stops_before_scheduling(original):
@@ -224,7 +264,7 @@ def test_dpo_on_an_existing_remote_baseline(place, linux_box):  # noqa: F811
     args = request(run=run, on="box")
     assert not api.training_loop_preview(**args)["needsReference"]
     result = run_loop(**args)
-    assert result["state"] == "done" and result["result"]["best"] == "run-0002", result
+    assert result["state"] == "done" and "run-0002 is the strongest candidate. 1 more" in result["result"]["outcome"], result
     assert p.made("run-0002")["method"] == "dpo" and p.made("run-0002")["set"] == p.made(run)["set"]
     assert not p.used()
 

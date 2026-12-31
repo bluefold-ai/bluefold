@@ -15,12 +15,14 @@ from . import (
     training_workflow,
 )
 from .engine import Problem, job
+from .engine.evidence import clean
 from .engine.project import Project
+from .verdict import luck
 
 _MIN_SAMPLES = 3
 _MIN_GAIN = .02
 _GOALS = {
-    "quality": "Fix at least one practice answer without losing any previously correct answer.",
+    "quality": "Fix as many practice answers as possible without losing any previously correct answer. Fewer than five fixes can be luck.",
     "speed": "Raise median token throughput by at least 2% with no practice regression.",
     "memory": "Lower peak sampled GPU memory by at least 2% with no practice regression.",
 }
@@ -123,8 +125,10 @@ def assess(project, baseline, candidate, goal, setting):
     if scores["regressed"]:
         return dict(**facts, status="regressed", reason="At least one previously correct practice answer regressed.")
     if goal == "quality":
-        if scores["fixed"]:
-            return dict(**facts, status="improved", reason="More correct practice answers with no regressions.")
+        if fixed := scores["fixed"]:
+            status, chance = clean(scores["paired"], fixed)
+            reason = f"{fixed} more practice answer{'s' * (fixed != 1)} right and none lost. {luck(chance)}."
+            return dict(**facts, status=status, reason=reason)
         return dict(**facts, status="unchanged", reason="No change in the paired practice answers.")
     if not facts["samples"]:
         return dict(**facts, status="inconclusive", reason="Need at least three matched hardware readings and comparable peaks.")
@@ -176,7 +180,7 @@ def _rounds(rounds):
             if key not in training_sweep._AXES or type(value) not in (int, float):
                 continue
             item = dict(setting=key, value=value)
-            if result.get("status") in ("failed", "improved", "unchanged", "regressed", "inconclusive"):
+            if result.get("status") in ("failed", "improved", "candidate", "unchanged", "regressed", "inconclusive"):
                 item["status"] = result["status"]
             if result.get("code") in training_optimization._FAILURES:
                 item["failure"] = result["code"]
@@ -196,7 +200,7 @@ def proposal(project, baseline, goal, setting, values, rounds, *, fresh=False, r
     report = training_workflow.training_workflow(project, baseline)
     facts = training_workflow.agent_facts(report)
     history, tried, attempts, failures = [], set(), [], []
-    diagnosis = ""
+    diagnosis = notice = ""
     if fresh:
         facts = {k: facts[k] for k in ("method", "tuning", "settings", "rows")}
         report = {}
@@ -218,9 +222,14 @@ def proposal(project, baseline, goal, setting, values, rounds, *, fresh=False, r
                 diagnosis = f"Collect at least three {name} on the reference before spending another run."
         else:
             practice = facts["practice"].get("practice", {})
+            wrong = practice.get("rows", 0) - practice.get("matches", 0)
             if practice.get("rows") and practice.get("matches") == practice["rows"]:
                 # The loop verifies trained answer provenance before asking for a plan.
                 diagnosis = "All verified practice answers are correct. Use a more challenging practice set."
+            elif wrong > 0 and clean(practice["rows"], wrong)[0] != "improved":
+                # Even fixing all of them can be luck. The trials stay open, because a candidate can still help.
+                notice = (f" Only {wrong} practice answer{'s are' if wrong > 1 else ' is'} still wrong, so this loop can find a "
+                          "candidate but no clear gain. A clear gain needs a larger or harder practice set.")
     recent = list(_rounds(rounds))
     for item in recent:
         tried.add((item["setting"], item["value"]))
@@ -256,4 +265,5 @@ def proposal(project, baseline, goal, setting, values, rounds, *, fresh=False, r
             diagnosis = "Measure a new reference on the selected GPU before choosing a change."
     packet = dict(goal=_GOALS[goal], baseline=facts, practiceHistory=history, rounds=recent, candidates=choices)
     message = training_sweep._GUIDE + "\n\n" + json.dumps(packet, indent=2, allow_nan=False)
-    return dict(candidates=choices, message=message, diagnosis=f"{diagnosis} {_GOALS[goal]}")
+    # The window compares the start of the diagnosis with the first suggestion, so the notice comes last.
+    return dict(candidates=choices, message=message, diagnosis=f"{diagnosis} {_GOALS[goal]}{notice if choices else ''}")

@@ -42,7 +42,7 @@ def samples(p, run, **metrics):
 def test_quality_requires_matching_evidence_and_no_regressions(reference):
     candidate(reference, timeLimitMinutes=1)
     result = assess(".", ONE, TWO, "quality", "batch")
-    assert result["status"] == "improved" and result["fixed"] == 1 and result["paired"] == 30
+    assert result["status"] == "candidate" and result["fixed"] == 1 and result["paired"] == 30
     assert (result["before"], result["after"]) == (2, 3)
     assert assess(".", ONE, TWO, "quality", "maxSteps")["status"] == "inconclusive"
     other = candidate(reference, matches=(0, 2, 3, 4))
@@ -53,6 +53,17 @@ def test_quality_requires_matching_evidence_and_no_regressions(reference):
     assert assess(".", ONE, changed, "quality", "batch")["status"] == "inconclusive"
     (reference.folder(TWO) / "answers/practice.jsonl").unlink()
     assert assess(".", ONE, TWO, "quality", "batch")["status"] == "inconclusive"
+
+
+@pytest.mark.parametrize(("fixed", "status", "chance"), [(1, "candidate", "50.0%"), (4, "candidate", "6.2%"), (5, "improved", "3.1%")])
+def test_a_gain_that_can_be_luck_is_a_candidate(reference, fixed, status, chance):
+    trial = candidate(reference, matches=range(2 + fixed))
+    result = assess(".", ONE, trial, "quality", "batch")
+    assert (result["status"], result["fixed"], result["regressed"]) == (status, fixed, 0) and chance in result["reason"]
+    # An agent reads the same word for the same trial in the history and in the rounds.
+    plan = proposal(".", ONE, "quality", "batch", [8], [dict(run=trial, changed=dict(batch=2), result=result)])
+    facts = json.loads(plan["message"].split("\n\n", 1)[1])
+    assert [facts[k][0]["status"] for k in ("practiceHistory", "rounds")] == [status, status]
 
 
 def test_remote_context_and_replanning(reference):
@@ -143,6 +154,22 @@ def test_perfect_practice_set_blocks_quality_trials(reference):
     plan = proposal(".", perfect, "quality", "auto", None, [])
     assert not plan["candidates"] and "correct" in plan["diagnosis"]
     assert proposal(".", perfect, "quality", "auto", None, [], fresh=True)["candidates"]
+
+
+@pytest.mark.parametrize(("right", "said"), [
+    (25, None), (26, "Only 4 practice answers are still wrong"), (29, "Only 1 practice answer is still wrong")])
+def test_too_few_wrong_answers_are_said_and_trials_stay_open(reference, right, said):
+    run = candidate(reference, matches=range(right))
+    samples(reference, run, tokens_per_second=[100, 100, 100])
+    plan = proposal(".", run, "quality", "auto", None, [])
+    # The window looks for the first suggestion at the start of this text.
+    assert plan["candidates"] and plan["diagnosis"].startswith(plan["candidates"][0]["reason"])
+    assert said in plan["diagnosis"] if said else "still wrong" not in plan["diagnosis"]
+    assert "still wrong" not in plan["message"]
+    # A new GPU reference has no answers yet, and hardware goals are not judged by new right answers.
+    for goal, fresh in (("quality", True), ("speed", False)):
+        other = proposal(".", run, goal, "auto", None, [], fresh=fresh)
+        assert other["candidates"] and "still wrong" not in other["diagnosis"]
 
 
 def test_ambiguous_hardware_or_mismatched_capacity_is_inconclusive(reference):

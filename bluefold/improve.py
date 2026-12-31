@@ -24,7 +24,8 @@ from .engine.project import ENDED, Project
 from .engine.run import environment
 
 tasks.WORK["improve"] = __name__
-CHANGES = [{**s, "text": s["text"].split(" By default ")[0]} for s in job.SETTINGS if s["group"] == "training" and s["name"] != "evalEvery"]  # null keeps the value of the starting run, not our default
+CHANGES = [{**s, "text": s["text"].split(" By default ")[0]} for s in job.SETTINGS if s["group"] == "training" and s["name"] not in ("evalEvery", "seed")]  # null keeps the value of the starting run, not our default
+SHOWN = [*(s["name"] for s in CHANGES), "seed"]  # another seed moves the score by luck alone, so it is shown and never proposed
 MOST_RUNS, MOST_EXAMPLES, LONG = 20, 30, 600
 OUR_WORDS = ("done", "you", "time_limit", "not_a_number", "out_of_memory", "killed", "disappeared")  # endedBy of runs whose reason is a sentence of our own
 
@@ -101,7 +102,7 @@ def numbers(project, row, id):
     before = (row["answers"] or {}).get("practice-before") or {}
     settings = row["settings"] or {}
     result = {
-        "run": row["run"], "settings": {s["name"]: settings.get(s["name"]) for s in CHANGES}, "ended": row["state"], "why": why(row), "steps": f"{row['step']} of {row['totalSteps'] or '?'}",
+        "run": row["run"], "settings": {name: settings.get(name) for name in SHOWN}, "ended": row["state"], "why": why(row), "steps": f"{row['step']} of {row['totalSteps'] or '?'}",
         "trainingLoss": few([[r["step"], round(r["loss"], 4)] for r in rows if r.get("loss") is not None]),
         "practiceLoss": few([[r["step"], round(r["evalLoss"], 4)] for r in rows if r.get("evalLoss") is not None]),
         "practiceRight": found.get("matches"), "practiceRightBeforeTraining": before.get("matches"), "practiceQuestions": found.get("rows") or (row["rows"] or {}).get("practice"),
@@ -192,10 +193,11 @@ def proposal(project, run, answer):
     if not isinstance(answer, dict) or not isinstance(answer.get("reason"), str) or not answer["reason"].strip() or not isinstance(answer.get("settings") or {}, dict):
         raise Problem("It needs a reason and settings.", "agent_reply")
     names = [s["name"] for s in CHANGES]
-    given = {k: v for k, v in (answer.get("settings") or {}).items() if v is not None}
+    start = next(r for r in api.runs(str(project.root)) if r["run"] == run)["settings"] or {}
+    # An agent that repeats all it was shown repeats the seed as well, and that changes nothing.
+    given = {k: v for k, v in (answer.get("settings") or {}).items() if v is not None and (k, v) != ("seed", start.get("seed"))}
     if unknown := sorted(set(given) - set(names)):
         raise Problem(f"{', '.join(unknown)} cannot be changed.", "agent_reply")
-    start = next(r for r in api.runs(str(project.root)) if r["run"] == run)["settings"] or {}
     settings = {s["name"]: start.get(s["name"]) for s in job.SETTINGS if s["name"] not in ("evalEvery", "timeLimitMinutes")}
     if "epochs" in given or "batch" in given and settings["maxSteps"] == steps_of(project, run, settings):
         settings["maxSteps"] = None  # it followed from the rows, and does so again
@@ -204,7 +206,7 @@ def proposal(project, run, answer):
         settings = job.checked({k: v for k, v in settings.items() if v is not None})
     except Problem as e:
         raise Problem(f"{e}.", "agent_reply") from None
-    look = lambda s: tuple(s.get(n) for n in names if n not in ("epochs", "maxSteps"))  # noqa: E731
+    look = lambda s: tuple(s.get(n) for n in SHOWN if n not in ("epochs", "maxSteps"))  # noqa: E731
     steps = settings["maxSteps"] or steps_of(project, run, settings)
     if settings["epochs"] and steps != steps_of(project, run, settings):
         settings["epochs"] = None  # only the steps were set, so the times through the rows of the starting run are not true here

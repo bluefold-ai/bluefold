@@ -84,6 +84,19 @@ def test_an_agent_changes_the_training_and_nothing_else(planner, new):
         assert "answersAtOnce" not in text and "default" not in text and "Steps between two checks" not in text and "How many times to go through the training rows." in text
 
 
+def test_another_seed_is_never_a_proposal(planner, new):
+    """It moves the score by luck alone. It is shown, so that a person's own run with another one is not taken for the same settings."""
+    new()
+    new("--seed", 7, "--max-steps", 20)
+    planner.plan(propose("A luckier start.", seed=137), propose("Longer.", seed=42, maxSteps=20))
+    assert done(api.improve(".", "run-0001", "planner", runs=1, minutes=5))["state"] == "done"
+    first, second = planner.prompts()
+    assert "- seed" not in first and '"seed": 42' in first and "seed" not in json.dumps(improve.SCHEMA)
+    assert "Your last proposal was refused: seed cannot be changed." in second
+    assert [(r["settings"]["seed"], r["settings"]["maxSteps"]) for r in api.runs(".")] == [(42, 10), (7, 20), (42, 20)]
+    assert api.improvements(".")[0]["rounds"][0]["changed"] == {"maxSteps": 20}
+
+
 def test_practice_questions_only_when_asked_and_test_questions_never(planner, new):
     new("--system", "Answer in one word.")
     planner.plan(propose(maxSteps=3))
