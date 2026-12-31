@@ -164,6 +164,8 @@ def run(
     metrics=None,
     propose=None,
     history: History | None = None,
+    on_trial=None,
+    expected_plan=None,
 ):
     """Compare a predictor with zero-argument builders of new predictors.
 
@@ -172,16 +174,21 @@ def run(
     After the initial list, propose(feedback) may return (name, builder) or None.
     When local evidence contradicts history, remaining recommendations wait
     until other builders and fresh proposals have had a chance.
+    on_trial receives a snapshot of each development decision after selection,
+    so a runner can update progress and release superseded models.
+    Supply the reviewed history.plan(...) as expected_plan to stop if the
+    available evidence has changed before the experiment starts.
     Only a qualifying winner opens validation(), using the original fitted
     predictor. The returned report contains no predictors or raw predictions.
     """
     if not isinstance(goal, Goal) or type(budget) is not int or budget < 1:
         raise Problem("Supply a Goal and a positive integer trial budget.")
     if not (callable(baseline) and callable(check)) or any(
-        f is not None and not callable(f) for f in (metrics, validation, propose)
+        f is not None and not callable(f)
+        for f in (metrics, validation, propose, on_trial)
     ):
         raise Problem(
-            "Supply callable predictors, checks, metrics, planners and validation loaders."
+            "Supply callable predictors, checks, metrics, planners, observers and validation loaders."
         )
     if candidates is None:
         candidates = {}
@@ -199,6 +206,8 @@ def run(
         if not isinstance(history, History):
             raise Problem("Use History to opt into local project history.")
         order = history.plan(builders, goal=goal)
+    if expected_plan is not None and expected_plan != order:
+        raise Problem("The trial plan changed. Review it again before running.", "changed")
 
     goal = _guarded(goal)
     ids, inputs = set(), set()
@@ -243,6 +252,8 @@ def run(
         schedule.observe(trial)
         if trial["accepted"]:
             winner, current = predict, measured
+        if on_trial is not None:
+            on_trial(trial)
         del predict
 
     verification = None

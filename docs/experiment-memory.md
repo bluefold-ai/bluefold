@@ -18,6 +18,8 @@ Adjust the similarity, agreement, project count and age limits in the trial plan
 
 For real data, only an opted-in run with development trials updates `goal-experiments.json` in the Yoomi data folder. Each project contributes one current summary per goal and protocol. The file holds up to 512 summaries with dates, hashed identifiers and attributes, and development votes. Keep it private because predictable values can be guessed. It excludes raw inputs, outputs, case IDs and validation results. [Storage and compatibility details](../examples/transfer/#what-gets-remembered).
 
+[Train models](desktop.md#train-models) keeps its development votes separately in `goal-training-history.json`. Its preview uses the context you provide, before any baseline is fitted. It includes the trainer version or entry source, baseline, metric reducers and initial configuration mapping in the compatibility check. Change the protocol if you change dependencies or scoring assumptions. Only initial methods can be reordered. Newly generated settings come from local development feedback. A changed plan between review and launch requires a new preview.
+
 ## Post-training
 
 Open a finished Yoomi run or a linked trial in **Post-training**. **Experiment memory** appears when there are related attempts. Refresh it after another run finishes. Select a completed pair to inspect the original practice answers. The comparison uses the same model revision, trainer version, device type, recorded computer, data splits and settings apart from the variable being tested. The device type and computer name cannot establish physical GPU identity.

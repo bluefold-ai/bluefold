@@ -1,3 +1,4 @@
+import type { ReactNode } from "react"
 import { Download, Undo2 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { CopyButton } from "@/components/ui/copy-button"
@@ -20,12 +21,16 @@ export type Plan = {
 type Stage = { baseline: number; value: number; targetGap: number | null; failed: string[]; requiredFailed: string[] }
 type Comparison = { metrics: Record<string, number>; fixed: string[]; regressed: string[] }
 export type Report = {
-  goal: { minimums: Record<string, number>; maximums: Record<string, number>; maxIncreasePct: Record<string, number> }
+  goal: { direction: "maximize" | "minimize"; minimums: Record<string, number>; maximums: Record<string, number>; maxIncreasePct: Record<string, number> }
   baseline: Record<string, number>; validation: (Comparison & { baseline: Record<string, number> }) | null
   budget: number; selected: string | null; decision: "review" | "blocked" | "needs_validation" | "keep_baseline"
   reasons: string[]; stop: "goal" | "budget" | "exhausted"; memoryWarning?: string
   progress: { metric: string; development: Stage; validation: Stage | null }
   history: (Comparison & { name: string; accepted: boolean; reasons: string[] })[]
+  training?: {
+    dynamic: boolean; trainer: string; trainingCases: number; hasModel: boolean; exportWarning?: string; baseline: object
+    trials: { name: string; config: object; generated: boolean; reason: string }[]
+  }
   plan?: Plan; fallback?: { method: string; reasons: string[]; remaining: string[] }
 }
 
@@ -119,24 +124,32 @@ function Score({ title, metric, stage, baseline, trial }: {
   </div>
 }
 
-function save(report: Report) {
+export function download(name: string, body: string, type = "application/json") {
   const link = document.createElement("a")
-  link.href = URL.createObjectURL(new Blob([JSON.stringify(report, null, 2)], { type: "application/json" }))
-  link.download = "example" in report ? "yoomi-example-experiment.json" : "yoomi-goal-experiment.json"
+  link.href = URL.createObjectURL(new Blob([body], { type }))
+  link.download = name
   link.click()
   setTimeout(() => URL.revokeObjectURL(link.href), 30000)
 }
 
-export function GoalResults({ report, example, edit }: { report: Report; example: boolean; edit: () => void }) {
-  const { decision, selected, history, progress, plan, fallback } = report
+export function GoalResults({ report, example, edit, modelButton }: { report: Report; example: boolean; edit: () => void; modelButton?: ReactNode }) {
+  const { decision, selected, history, progress, plan, fallback, training } = report
+  const best = training && !selected && history.length > 0 ? history.reduce((leader, row) => {
+    const delta = row.metrics[progress.metric] - leader.metrics[progress.metric]
+    return (report.goal.direction === "minimize" ? delta < 0 : delta > 0) ? row : leader
+  }) : null
+  const stop = training?.dynamic && report.stop === "exhausted" ? "No more candidates proposed" : stops[report.stop]
   const exported = example ? { ...report, example: true } : report
+  const filename = example ? "yoomi-example-experiment.json" : "yoomi-goal-experiment.json"
   return <div className="grid min-w-0 gap-5">
     <PageHeader title={titles[decision]} description={<>{example && "Example · "}{selected ? "Development choice · " + selected : "No new method selected"}. No changes applied.</>}
       actions={<>
-        <Button variant="ghost" onClick={edit}><Undo2 />Edit experiment</Button>
+        <Button variant="ghost" onClick={edit}><Undo2 />{training ? "Back to setup" : "Edit experiment"}</Button>
+        {modelButton}
         <CopyButton label="Copy report JSON" value={() => JSON.stringify(exported, null, 2)} />
-        <Button onClick={() => save(exported)}><Download />Export report</Button>
+        <Button onClick={() => download(filename, JSON.stringify(exported, null, 2))}><Download />Export report</Button>
       </>} />
+    {training?.exportWarning && <p role="alert" className="text-warning">{training.exportWarning}</p>}
     {report.memoryWarning && <p role="alert" className="text-warning">{report.memoryWarning}</p>}
     {report.reasons.length > 0 && <p className="text-warning">{report.reasons.join(" · ")}</p>}
     <div className="grid gap-4 border-y py-4 @lg:grid-cols-2">
@@ -145,35 +158,68 @@ export function GoalResults({ report, example, edit }: { report: Report; example
         <Score title="Validation" metric={progress.metric} stage={progress.validation} baseline={report.validation.baseline} trial={report.validation} />
         <p className="text-xs text-muted-foreground">{limits(report.goal, report.validation.baseline, report.validation.metrics)}</p>
       </div> :
-        <div><h3 className="font-medium">Validation skipped</h3>
+        <div className="min-w-0 [overflow-wrap:anywhere]"><h3 className="font-medium">Validation skipped</h3>
           <p className="mt-1 text-muted-foreground">{decision === "needs_validation" ? "Supply independent cases before relying on this change." : "No change qualified for validation."}</p>
+          {best && <div className="mt-2 space-y-1 text-xs">
+            <p className="font-medium">Best trial by {progress.metric} · {best.name} · {reading(progress.metric, best.metrics[progress.metric])}</p>
+            <p>{progress.metric === "accuracy" && <>{best.metrics.correct}/{best.metrics.total} correct · </>}{best.fixed.length} fixed · {best.regressed.length} regressed</p>
+            <p className="text-warning">{best.reasons.join(" · ")}</p>
+          </div>}
         </div>}
     </div>
     <div className="grid items-start gap-6 @3xl:grid-cols-[1.3fr_1fr]">
       <section className="min-w-0 space-y-3">
-        <SectionHeader title="Development trials" description={history.length + " of " + report.budget + " used · " + stops[report.stop]} />
+        <SectionHeader title="Development trials" description={history.length + " of " + report.budget + " used · " + stop} />
         {fallback && <p className="border-l-2 border-action pl-3">
           Yoomi stopped relying on history after <strong>{fallback.method}</strong> fell short ({fallback.reasons.join(", ")}).
           {fallback.remaining.length > 0 && <span className="block">{history.at(-1)?.name === fallback.method && report.stop === "budget" ?
             "No budget remained for further trials." : "Remaining order · " + fallback.remaining.join(" → ")}</span>}
         </p>}
         <ol aria-label="Development trials" className="divide-y border-y">
-          {history.map((row, i) => <li key={row.name} className="grid min-w-0 gap-1 py-2.5">
-            <div className="flex flex-wrap justify-between gap-x-2 font-medium">
-              <span>{i + 1}. {row.name} · {reading(progress.metric, row.metrics[progress.metric])}</span>
-              <span>{row.name === selected ? "Selected" : row.accepted ? "Accepted" : "Rejected"}</span>
-            </div>
-            <p className="text-xs text-muted-foreground">{row.fixed.length} fixed · {row.regressed.length} regressed
-              {row.reasons.length > 0 && " · " + row.reasons.join(" · ")}</p>
-            <p className="text-xs text-muted-foreground">{limits(report.goal, report.baseline, row.metrics)}</p>
-          </li>)}
+          {history.map((row, i) => {
+            const config = training?.trials.find(trial => trial.name === row.name)
+            return <li key={row.name} className="grid min-w-0 gap-1 py-2.5 [overflow-wrap:anywhere]">
+              <div className="flex flex-wrap justify-between gap-x-2 font-medium">
+                <span>{i + 1}. {row.name} · {reading(progress.metric, row.metrics[progress.metric])}</span>
+                <span>{row.name === selected ? "Selected" : row.accepted ? "Accepted" : "Rejected"}</span>
+              </div>
+              {config && <div className="space-y-1 text-xs">
+                {config.generated ?
+                  <p><span className="font-medium text-action-ink">Generated</span> · {config.reason}</p> :
+                  <p className="text-muted-foreground">Initial candidate</p>}
+                <details>
+                  <summary className="cursor-pointer rounded-sm focus-ring">Configuration and case changes</summary>
+                  <div className="mt-1 max-h-52 space-y-1 overflow-auto">
+                    <pre className="whitespace-pre-wrap">{JSON.stringify(config.config, null, 2)}</pre>
+                    {row.fixed.length > 0 && <p>Fixed case IDs · {row.fixed.join(", ")}</p>}
+                    {row.regressed.length > 0 && <p className="text-warning">Regressed case IDs · {row.regressed.join(", ")}</p>}
+                  </div>
+                </details>
+              </div>}
+              <p className="text-xs text-muted-foreground">{row.fixed.length} fixed · {row.regressed.length} regressed
+                {row.reasons.length > 0 && " · " + row.reasons.join(" · ")}</p>
+              <p className="text-xs text-muted-foreground">{limits(report.goal, report.baseline, row.metrics)}</p>
+            </li>
+          })}
         </ol>
-        <p className="text-xs text-muted-foreground">Export before leaving. The report includes case IDs and measurements.{progress.validation && " Use fresh validation cases after tuning."}</p>
+        <p className="text-xs text-muted-foreground">{training ? "Reopen this report under Recent training runs." : "Export before leaving."} The report includes case IDs and measurements.{progress.validation && " Use fresh validation cases after tuning."}</p>
       </section>
-      {plan && <section className="min-w-0 space-y-2 rounded-lg bg-muted/40 p-4">
-        <SectionHeader title={example ? "Initial plan · simulated history" : "Initial plan · local history"} description={"Original order · " + plan.cold.join(" → ")} />
-        <Priorities plan={plan} completed />
-      </section>}
+      <div className="grid min-w-0 gap-4">
+        {training && <section className="min-w-0 space-y-2 rounded-lg bg-muted/40 p-4">
+          <SectionHeader title="Model training" description={training.trainer === "text-classifier-v1" ? "Text classifier · CPU" : training.trainer} />
+          <p>{count(training.trainingCases, "training case")} · Candidate generation {training.dynamic ? "on" : "off"}</p>
+          <details className="text-xs">
+            <summary className="cursor-pointer rounded-sm focus-ring">Baseline configuration</summary>
+            <pre className="max-h-44 overflow-auto whitespace-pre-wrap">{JSON.stringify(training.baseline, null, 2)}</pre>
+          </details>
+          <p className="text-xs text-muted-foreground">{training.hasModel ? "The exported model may contain information learned from training data." :
+            decision === "review" ? "The trainer did not export a model." : "Only models that pass validation can be exported."}</p>
+        </section>}
+        {plan && <section className="min-w-0 space-y-2 rounded-lg bg-muted/40 p-4">
+          <SectionHeader title={example ? "Initial plan · simulated history" : "Initial plan · local history"} description={"Original order · " + plan.cold.join(" → ")} />
+          <Priorities plan={plan} completed />
+        </section>}
+      </div>
     </div>
   </div>
 }

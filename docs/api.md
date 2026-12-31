@@ -323,6 +323,38 @@ History is off by default. For real work remove the sample's `"example":true`, s
 
 When history is enabled, pass the same optional `policy` to preview and run. Defaults are `{"minProjects":2,"minSimilarity":0.6,"minAgreement":0.75,"maxAgeDays":90}`. The project count must be a positive integer. Similarity must exceed zero and agreement must exceed 0.5. Both are fractions up to 1. Use a nonnegative whole number of days. Raising `minProjects` to 3 in the example leaves too few comparable projects, so Yoomi starts with the original order. These settings apply only to the current request and stay out of stored experience.
 
+### Train models
+
+The training entry points run [goal-based training](desktop.md#train-models) on this computer. Start with `goal_training_example()`. It returns UTF-8 JSON in `data`, the default `goal`, trial `budget`, `dynamic` switch and `timeout` in seconds. Save the optional `starter` string separately as a project Python file.
+
+- `preview_goal_training(data, goal, budget, dynamic=True, timeout=300, project=None, trainer=None, history=False, policy=None)` checks the request and returns split counts, metric names, the initial method order, an optional history plan and a `stamp`. For a project-relative Python `trainer` it includes the entry source, interpreter and available hooks for review. Preview does not execute project code or train a baseline.
+- `start_goal_training(data, goal, budget, stamp, dynamic=True, timeout=300, project=None, trainer=None, history=False, policy=None, approved=False)` starts a background task. Use the same request and the stamp returned by preview. Custom code requires explicit approval after reviewing the trainer, project dependencies and interpreter. The worker checks the source and interpreter again before launch. Reopen the preview if they or the settings change.
+- `goal_training_runs(project=None)` lists up to 12 recent tasks in that project or in the no-project workspace. Use `task(id)` for progress and `cancel(id)` to stop the worker. A baseline fit and one qualifying final check are additional to the trial budget of 1–64. The time limit is 1–86,400 seconds.
+- `goal_training_result(id, project=None)` returns a completed experiment report. The `training` section includes baseline settings, the exact configuration of each trial, whether it was generated, the reason and `hasModel`. Read `decision` before using a model. If an export fails after validation the report can include `training.exportWarning`.
+- `goal_training_model(id, project=None)` returns a JSON model only after a successful independent check and export. The built-in classifier can be loaded with `yoomi.text_trainer.load_model(model)`. Custom artifacts use the trainer's own format.
+
+Use a separate `data` object for training. Supply a baseline configuration and up to 64 named initial candidates. With generation enabled the initial list may be empty. Candidate names must be distinct and cannot be `baseline`. Each new configuration must differ from those already registered. This minimal example uses the built-in text classifier.
+
+```json
+{
+  "baseline": {"unit": "word", "ngram": 1, "maxFeatures": 512},
+  "candidates": [{"name": "phrases", "config": {"unit": "word", "ngram": 2}}],
+  "metrics": {"features": "max"},
+  "training": [
+    {"id": "t1", "input": "invoice total", "expected": "billing"},
+    {"id": "t2", "input": "parcel status", "expected": "shipping"}
+  ],
+  "development": [{"id": "d1", "input": "missing parcels", "expected": "shipping"}],
+  "validation": [{"id": "v1", "input": "parcel tracking", "expected": "shipping"}]
+}
+```
+
+Each row needs a unique ID and a distinct input across all splits. Use non-null JSON inputs and expected outputs, up to 5,000 rows combined and 4 MiB of JSON text. Only development and validation rows may have a boolean `required` flag. Use at least one training and development row. Without validation a qualifying change still needs independent testing. The built-in CPU trainer requires text inputs, at least two labels and either the optional `features` metric shown above or no custom metrics.
+
+Set `dynamic=True` to use `propose(feedback)` after the initial trials. Feedback contains the development goal, baseline, current metrics, selected method, failed case IDs, trial history, remaining budget and `configs` by name. Return `{"name":"…","config":{},"reason":"…"}` or `None`. The callback receives no validation feedback. [Custom trainer contract and trust boundary](desktop.md#project-python-trainers).
+
+For optional history, supply an open project, a versioned `protocol` and 1–32 text `context` attributes on your own data. Thresholds use the replay `policy` format above. Matching includes the trainer implementation, baseline, initial candidate settings and metric reducers. History reorders the initial methods only. Generated candidates come from current development feedback. Example data never contributes to shared history.
+
 ## Project experiments
 
 Use `project_experiments(project)` to read the local experiment list, with pinned entries first. Each entry has an opaque `id`, a `stamp`, `workspace`, `kind`, `status`, `title`, `subtitle`, `updatedAt`, `detail`, `ref`, `pinned`, `archived` and optionally `metric`. The reference identifies the original case, run, decision or saved comparison. The index omits prompts, replies, change text, decision notes and training log text.

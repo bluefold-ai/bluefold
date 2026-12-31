@@ -217,14 +217,42 @@ The [project API](api.md#project-experiments) exposes the same list and organiza
 
 ### Goal-based experiments
 
-In a source build, choose **Experiments → New experiment → Goal-based experiment**. The example uses simulated support tickets and three fictional projects. Open **Project similarity** to see why only two projects count. Both favor `full`. Choose **Run experiment** to see what happens on the current tickets. At 200 ms, `full` exceeds the 150 ms limit. With one trial left, Yoomi tries `compact`. Its p95 latency is 100 ms on development and 90 ms on separate validation cases. It gets both validation answers right.
+In a source build, choose **Experiments → New experiment → Goal-based experiment**. Choose [**Train models**](#train-models) to fit a classifier or use your own Python trainer. Choose **Replay predictions** to compare outputs you already recorded.
+
+The replay example uses simulated support tickets and three fictional projects. Open **Project similarity** to see why only two projects count. Both favor `full`. Choose **Run experiment** to see what happens on the current tickets. At 200 ms, `full` exceeds the 150 ms limit. With one trial left, Yoomi tries `compact`. Its p95 latency is 100 ms on development and 90 ms on separate validation cases. It gets both validation answers right.
 
 1. **Bring your own results.** Choose **Edit or import JSON**. Use the [case format](api.md#goal-based-experiments) for recorded outputs from an agent, model or inference configuration. Remove `"example": true` for your own data. The desktop runs the comparison locally without executing code from the file.
 2. **Define success.** Choose the metric, direction and trial budget. Set a target or leave it blank to search for improvements. Add limits such as a maximum latency or minimum accuracy. Required cases must pass. The budget counts development trials, regardless of the cost of generating the recorded outputs.
 3. **Review the order.** For real data, history starts off. To enable it, open a project before importing and provide a protocol and comparable text attributes. Review the proposed order and [adjust the criteria](experiment-memory.md#goal-based-experiments). Switching history off restores the original order and prevents a history write.
 4. **Check the decision.** Only the development winner can reach validation. Without separate cases a qualifying change still needs validation. If you tune again after seeing validation results, use fresh cases. **Ready for review** leaves deployment to you.
 
-Export the report before leaving the page. It contains case IDs, metrics, decisions and the order actually tried. The project list does not store the full report. The optional history keeps a separate development summary.
+Export the replay report before leaving the page. It contains case IDs, metrics, decisions and the order actually tried. The project list does not store the full replay report. The optional history keeps a separate development summary.
+
+### Train models
+
+Choose **Experiments → New experiment → Goal-based experiment → Train models**. Start with **Text classifier**. No account, GPU or download is needed. The example trains a baseline on four labeled tickets. The first candidate still misses a development case. **Generate candidates** lets Yoomi use those results to suggest a model that matches three-character fragments. Choose **Start training** and inspect the configuration and reason for each trial.
+
+1. **Edit or import JSON** accepts [training data and configurations](api.md#train-models). Use different inputs and IDs across training, development and validation. Split related groups yourself so variants of one question do not leak across splits. For the CPU classifier use 2–64 text labels, inputs up to 4,096 characters each and up to 512,000 training characters. Remove the example flag for your own datasets.
+2. Set a baseline and optional named starting configurations. Choose word or character sequences of length 1–5 and a vocabulary limit of 1–2,048 features. Yoomi fits each model independently on the training split. It scores the results on development cases. The `features` metric counts retained model features.
+3. Set the goal, limits, trial budget and time limit. Dynamic candidates share the same budget as the starting configurations. Yoomi can also start directly from the baseline with no initial candidates. Turn generation off to run only your named configurations. [Project history](experiment-memory.md#goal-based-experiments) can reorder comparable initial trials.
+4. Follow progress, cancel, or leave and reopen the task under **Recent training runs**. Once a candidate qualifies, Yoomi checks the fitted baseline and winner on validation inputs. That check cannot start another trial. The report includes the tried configurations and explains the decision. Use new validation cases after tuning.
+5. **Export model** is available after successful validation when the trainer supplies a JSON model. You decide whether to deploy it. Reload a text classifier with `from yoomi.text_trainer import load_model` and `predict = load_model(json.loads(path.read_text()))`. Calling `predict("Where is my parcel?")` returns a response and feature count.
+
+Training requests are stored locally while a task runs and removed on normal completion, failure or cancellation. An abrupt process exit can leave the request behind. Reports and exported models stay under `tasks/<task-id>` in the Yoomi data folder. Reports include case IDs, metrics, settings and proposal reasons. Models can contain labels or other information learned from training. Keep both private. The list shows the 12 most recent tasks for the current project or the workspace without a project.
+
+### Project Python trainers
+
+Open a project, choose **Custom Python**, and select **Download starter trainer** for a working example. Put that file in the project as `trainer.py` and enter its relative path. Use macOS, Linux or WSL 2. Preview shows the actual source and interpreter. Yoomi looks for `.venv/bin/python`, then `venv/bin/python`, then uses its own Python. Install dependencies in the project environment beforehand.
+
+**Review the code and environment before approving.** A trainer runs in a separate process with your account's file and network access. It can change files or send data. Only run trusted code. Yoomi checks the reviewed entry source and interpreter identity again at launch. Imported modules and installed dependencies can still change. The working directory and home are temporary. Use `Path(__file__).parent` to locate project resources. Imported datasets cannot select an executable.
+
+| Synchronous function | Contract |
+| --- | --- |
+| `train(training, config)` | Receive training rows and one configuration. Return an independent callable taking one JSON input and returning `{"response": ..., "ms": ...}` with exactly the declared numeric metrics. Predictions should leave the model unchanged. Yoomi grades by exact JSON answer. |
+| `propose(feedback)` | Required for dynamic generation. Use the current score, development failures, trial history, previous configurations and remaining budget to return a new name, configuration and reason. Return `None` when out of ideas. See [the feedback contract](api.md#train-models). |
+| `export_model(predictor)` | Optional. Return a JSON object for the validated predictor. Keep the reply within 8 MiB including the response envelope. Other replies are limited to 128 KiB each. |
+
+For other scoring rules, use the [Python predictor API](#run-a-custom-experiment-in-python) directly.
 
 ### Benchmark a model server
 

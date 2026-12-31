@@ -111,6 +111,32 @@ def _check(prediction, expected):
     return prediction["response"] == expected
 
 
+def _reducers(payload):
+    reducers = payload.get("metrics", {})
+    if (not isinstance(reducers, dict) or len(reducers) > 16 or _RESERVED.intersection(reducers)
+            or not all(_name(k) and isinstance(v, str) and v in _REDUCERS for k, v in reducers.items())):
+        raise Problem("Give up to 16 custom metrics a reducer of mean, p95, max, min or sum.")
+    return reducers
+
+
+def _metrics(reducers, predictions):
+    return {name: _REDUCERS[op]([p[name] for p in predictions]) for name, op in reducers.items()}
+
+
+def _policy(policy):
+    if policy is None:
+        return {}
+    if not isinstance(policy, dict) or policy.keys() - _POLICY_KEYS.keys() or any(v is None for v in policy.values()):
+        raise Problem("Use a policy object with minSimilarity, minAgreement, maxAgeDays or minProjects.")
+    return {_POLICY_KEYS[k]: v for k, v in policy.items()}
+
+
+def _valid_reading(reading, reducers):
+    return (isinstance(reading, dict) and reading.keys() == {"response", *reducers}
+            and reading["response"] is not None
+            and all(type(reading[k]) in (int, float) and abs(reading[k]) < 2**53 for k in reducers))
+
+
 class _Replay:
     def __init__(self, payload):
         fields = {"protocol", "context", "methods", "metrics", "development", "validation", "example"}
@@ -127,10 +153,7 @@ class _Replay:
         if (not isinstance(self.methods, list) or not 1 <= len(self.methods) <= 64
                 or not all(map(_name, self.methods)) or len(set(self.methods)) != len(self.methods)):
             raise Problem("List 1 to 64 distinct method names in the order you would try them.")
-        self.reducers = payload.get("metrics", {})
-        if (not isinstance(self.reducers, dict) or len(self.reducers) > 16 or _RESERVED.intersection(self.reducers)
-                or not all(_name(k) and isinstance(v, str) and v in _REDUCERS for k, v in self.reducers.items())):
-            raise Problem("Give up to 16 custom metrics a reducer of mean, p95, max, min or sum.")
+        self.reducers = _reducers(payload)
         dev, self.validation = payload.get("development"), payload.get("validation", [])
         if (not isinstance(dev, list) or not dev or not isinstance(self.validation, list)
                 or len(dev) + len(self.validation) > 5000):
@@ -171,9 +194,7 @@ class _Replay:
         if method not in predictions:
             raise Problem(f"Provide the {method} prediction for {id}.")
         reading = predictions[method]
-        if (not isinstance(reading, dict) or reading.keys() != {"response", *self.reducers}
-                or reading["response"] is None or not all(
-                    type(reading[k]) in (int, float) and abs(reading[k]) < 2**53 for k in self.reducers)):
+        if not _valid_reading(reading, self.reducers):
             raise Problem(f"Include a response and every declared numeric metric in the prediction on {id}.")
         # Canonical strings preserve nested JSON types and avoid passing large
         # recursive objects through the predictor snapshot machinery.
@@ -183,7 +204,7 @@ class _Replay:
         return lambda key: self.reading(key, method)
 
     def metrics(self, predictions):
-        return {name: _REDUCERS[op]([p[name] for p in predictions]) for name, op in self.reducers.items()}
+        return _metrics(self.reducers, predictions)
 
     def history(self, project, memory, **policy):
         if not self.protocol or len(self.context) < 2:
@@ -220,11 +241,7 @@ def _project(project):
 
 
 def _experiment(data, goal, budget, project, history, policy, *, preview):
-    if policy is None:
-        policy = {}
-    if not isinstance(policy, dict) or policy.keys() - _POLICY_KEYS.keys():
-        raise Problem("Use a policy object with minSimilarity, minAgreement, maxAgeDays or minProjects.")
-    thresholds = {_POLICY_KEYS[k]: v for k, v in policy.items()}
+    thresholds = _policy(policy)
     goal = _options(goal, budget, history)
     replay = _Replay(_load(data))
     with TemporaryDirectory() if replay.example and history else nullcontext() as temporary:

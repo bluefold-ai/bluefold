@@ -109,6 +109,12 @@ The [training and cache adapters](recordings.py) derive the scores from the reco
 
 To inspect the same 144 questions in a [desktop source build](../../docs/desktop.md#goal-based-experiments), run `python -m examples.improvement.assistant --desktop > cli-cases.json`. Import the file, leave project history off, set the accuracy target to 100, trial budget to 1 and **Max rise %** for `calls` to 0. The two regressions on validation block the revision even though it solved all 96 development questions.
 
+### Train a new CLI classifier on desktop
+
+Run `python -m examples.improvement.assistant --training > cli-training.json`. In [**Train models**](../../docs/desktop.md#train-models), import the file, leave **Generate candidates** on and choose **Start training** with the import defaults. This fits a new CPU classifier on the [archived study splits](../inference/docs-assistant/model-study/plan.md). It uses 228 training examples, 216 development questions and 96 reserved questions. The baseline is a word classifier trained on the same 228 examples. The original assistant and its stored predictions do not participate.
+
+In this retrospective exercise, expanding the vocabulary from 512 to 1,024 features improved the development total from 155/216 to 159/216. It fixed ten answers but lost six previous passes. None of the seven trials met the default checks, so the runner stopped before scoring the 96 reserved questions. The results describe this small classifier and dataset only.
+
 To actually refit the CLI Assistant’s lexical classifier on CPU, install the development dependencies and NumPy, then run the following check. It uses saved baseline replies. The candidate fixes all three development misses but trades three old passes for three new ones on 72 reserved questions.
 
 ```sh

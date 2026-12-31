@@ -91,6 +91,14 @@ from .goal_experiments import (
     preview_goal_experiment,
     run_goal_experiment,
 )
+from .goal_training import (
+    goal_training_example,
+    goal_training_model,
+    goal_training_result,
+    goal_training_runs,
+    preview_goal_training,
+    start_goal_training,
+)
 from .gpu_hardware import gpu_architectures
 from .home_agent import (
     ask_home_agent,
@@ -354,6 +362,7 @@ __all__ = [
     "read_post", "save_post", "saved_posts", "update_post", "remove_post",
     "train_agent_classifier", "auto_improve_agent", "agent_failure_analysis", "import_agent_run", "agent_efficiency", "case_contrast", "decision_report", "agent_scorecard", "trace_reliability", "plan_trace_change", "research_experiments", "record_iteration", "iterations", "delete_iteration",
     "automatic_diagnosis", "diagnosis_groups", "diagnosis_preview", "diagnose_traces", "prompt_preview", "run_prompt_trial",
+    "goal_training_example", "goal_training_model", "goal_training_result", "goal_training_runs", "preview_goal_training", "start_goal_training",
     "goal_experiment_example", "preview_goal_experiment", "run_goal_experiment",
     "draft_preview", "draft_prompt", "experiment_preview", "run_experiment", "prompt_experiments", "experiment_result",
     "discover_sessions", "preview_session", "import_sessions", "link_trace",
