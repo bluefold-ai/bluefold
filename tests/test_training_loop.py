@@ -183,6 +183,7 @@ def test_local_planner_produces_verified_configuration(place, new, trainer, befo
 
 def test_a_candidate_does_not_end_the_search(original, trainer):
     trainer("i < 37 - spec['limits']['maxSteps']")  # 28 right after nine steps, 29 after eight
+    assert "Only 3 practice answers are still wrong" in api.training_loop_preview(**request())["diagnosis"]
     task = run_loop(**request())
     session, = api.improvements(".")
     assert [(r["run"], r["result"]["status"], r["result"]["fixed"]) for r in session["rounds"]] == [

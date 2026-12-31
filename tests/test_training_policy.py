@@ -156,6 +156,22 @@ def test_perfect_practice_set_blocks_quality_trials(reference):
     assert proposal(".", perfect, "quality", "auto", None, [], fresh=True)["candidates"]
 
 
+@pytest.mark.parametrize(("right", "said"), [
+    (25, None), (26, "Only 4 practice answers are still wrong"), (29, "Only 1 practice answer is still wrong")])
+def test_too_few_wrong_answers_are_said_and_trials_stay_open(reference, right, said):
+    run = candidate(reference, matches=range(right))
+    samples(reference, run, tokens_per_second=[100, 100, 100])
+    plan = proposal(".", run, "quality", "auto", None, [])
+    # The window looks for the first suggestion at the start of this text.
+    assert plan["candidates"] and plan["diagnosis"].startswith(plan["candidates"][0]["reason"])
+    assert said in plan["diagnosis"] if said else "still wrong" not in plan["diagnosis"]
+    assert "still wrong" not in plan["message"]
+    # A new GPU reference has no answers yet, and hardware goals are not judged by new right answers.
+    for goal, fresh in (("quality", True), ("speed", False)):
+        other = proposal(".", run, goal, "auto", None, [], fresh=fresh)
+        assert other["candidates"] and "still wrong" not in other["diagnosis"]
+
+
 def test_ambiguous_hardware_or_mismatched_capacity_is_inconclusive(reference):
     candidate(reference)
     samples(reference, ONE, gpu_memory_used_gib=[6, 8, 10], gpu_memory_total_gib=[12] * 3)

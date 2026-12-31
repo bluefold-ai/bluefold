@@ -200,7 +200,7 @@ def proposal(project, baseline, goal, setting, values, rounds, *, fresh=False, r
     report = training_workflow.training_workflow(project, baseline)
     facts = training_workflow.agent_facts(report)
     history, tried, attempts, failures = [], set(), [], []
-    diagnosis = ""
+    diagnosis = notice = ""
     if fresh:
         facts = {k: facts[k] for k in ("method", "tuning", "settings", "rows")}
         report = {}
@@ -222,9 +222,14 @@ def proposal(project, baseline, goal, setting, values, rounds, *, fresh=False, r
                 diagnosis = f"Collect at least three {name} on the reference before spending another run."
         else:
             practice = facts["practice"].get("practice", {})
+            wrong = practice.get("rows", 0) - practice.get("matches", 0)
             if practice.get("rows") and practice.get("matches") == practice["rows"]:
                 # The loop verifies trained answer provenance before asking for a plan.
                 diagnosis = "All verified practice answers are correct. Use a more challenging practice set."
+            elif wrong > 0 and clean(practice["rows"], wrong)[0] != "improved":
+                # Even fixing all of them can be luck. The trials stay open, because a candidate can still help.
+                notice = (f" Only {wrong} practice answer{'s are' if wrong > 1 else ' is'} still wrong, so this loop can find a "
+                          "candidate but no clear gain. A clear gain needs a larger or harder practice set.")
     recent = list(_rounds(rounds))
     for item in recent:
         tried.add((item["setting"], item["value"]))
@@ -260,4 +265,5 @@ def proposal(project, baseline, goal, setting, values, rounds, *, fresh=False, r
             diagnosis = "Measure a new reference on the selected GPU before choosing a change."
     packet = dict(goal=_GOALS[goal], baseline=facts, practiceHistory=history, rounds=recent, candidates=choices)
     message = training_sweep._GUIDE + "\n\n" + json.dumps(packet, indent=2, allow_nan=False)
-    return dict(candidates=choices, message=message, diagnosis=f"{diagnosis} {_GOALS[goal]}")
+    # The window compares the start of the diagnosis with the first suggestion, so the notice comes last.
+    return dict(candidates=choices, message=message, diagnosis=f"{diagnosis} {_GOALS[goal]}{notice if choices else ''}")
