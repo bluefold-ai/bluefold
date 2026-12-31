@@ -331,7 +331,7 @@ When history is enabled, pass the same optional `policy` to preview and run. Def
 
 ### Selective reranking
 
-`route_example()` returns synthetic support requests as JSON text in `data` and a 50% call limit in `maxCallPct`. Pass both fields to `run_routing(data, maxCallPct=50, strategy="rules", lossWeight=2, costWeight=0, verify=False)`. This replays recorded predictions locally without calling a model, writing to a project or deploying a policy. The default strategy learns rules directly from signal thresholds. Choose `strategy="gain"` to [estimate the benefit of a call](#expected-gain). Both strategies support [verification after reranking](#verify-reranked-answers).
+`route_example()` returns synthetic support requests as JSON text in `data` and a 50% call limit in `maxCallPct`. Pass both fields to `run_routing(data, maxCallPct=50, strategy="rules", lossWeight=2, costWeight=0, verify=False, reliability=False)`. This replays recorded predictions locally without calling a model, writing to a project or deploying a policy. The default strategy learns rules directly from signal thresholds. Choose `strategy="gain"` to [estimate the benefit of a call](#expected-gain). Gain routing can also [adjust estimates for low confidence](#confidence-reliability). Both strategies support [verification after reranking](#verify-reranked-answers).
 
 Supply up to 4 MiB of UTF-8 JSON with a nonempty `development` array, optional `regression` and `validation` arrays and an optional boolean `example` flag. The gain strategy also accepts an optional `evidence` array. Use at most 5,000 cases across all arrays. Each case records the fast prediction, the prediction obtained by reranking and the expected label.
 
@@ -354,6 +354,19 @@ Include the same 1–12 finite numeric `signals` on every case. Use only values 
 The report gives the learned `rules`, the development `frontier` of call counts, correct counts and costs, and a `decision` with `reasons`. When a known regression rules out the development leader, Yoomi can select another rule from the same search. The `vetoed` entry records the original rule and the failed checks. Fresh validation cannot trigger another selection. `keep_baseline` means no policy qualified, `needs_validation` means no independent cases were supplied, `blocked` means a check prevented approval and `review` means the policy passed. Only `review` includes a non-null `policy` for use with [`yoomi.routing.bind`](../examples/improvement/#learn-when-to-rerank).
 
 Each evaluated split reports `total`, `fastCorrect`, `rerankCorrect`, routed `correct`, `calls`, `cost`, `fullCost` for reranking every case and the IDs in `fixed`, `regressed` and `requiredFailed`. In the example the rule `margin <= 0.5` reranks two of four validation requests and gets all four answers right.
+
+#### Diagnose remaining errors
+
+To check where correct answers were lost, add a top-level `candidates` list to each case of any scored split. Record the actual shortlist presented to the reranker. Include both predictions and use 1–256 distinct text labels. For example, a row with `"fast": "orders"` and `"reranked": "billing"` might have `"candidates": ["orders", "billing", "access"]`. Each split can opt in independently. The list only affects reporting.
+
+The split's `diagnosis` assigns each final error to exactly one list of IDs.
+
+| Field | What the paired recording shows |
+| --- | --- |
+| `absent` | The shortlist omitted the expected label. |
+| `ranking` | The shortlist contained the expected label but the full reranker chose another, even if the route skipped the call. |
+| `skipped` | The route skipped a call that would have corrected the answer. |
+| `rejected` | The route called the reranker and verification rejected a correct replacement. |
 
 #### Verify reranked answers
 
@@ -388,7 +401,7 @@ net = P(fix) - lossWeight * P(loss) - costWeight * cost
 
 To estimate rates from separate data, supply a nonempty array of paired records in `evidence`, for example predictions for each training fold made by models fitted on the other folds. Use the same signals and distinct IDs and inputs across all arrays. Yoomi does not score this array as a split. Without separate evidence Yoomi uses development outcomes to estimate rates. Keep regression and fresh validation cases out of the estimates.
 
-Yoomi divides records into at most 16 groups using up to four pre-call signals. Development values supply the candidate boundaries. Each group counts fixes, losses and unchanged correctness. Adding half a count per outcome smooths small groups. A group with no observations never triggers a call. The search tests minimum net gains from 0 through 0.95 in steps of 0.05. A qualifying policy must show positive observed net gain on both development and fresh validation, in addition to all the usual protections.
+Yoomi divides records into at most 16 groups using up to four pre-call signals. Development values supply the candidate boundaries. Each group counts fixes, losses and unchanged correctness. Adding half a count per outcome smooths small groups. By default, a group with no observations never triggers a call. The search tests minimum net gains from 0 through 0.95 in steps of 0.05. A qualifying policy must show positive observed net gain on both development and fresh validation, in addition to all the usual protections.
 
 ```python
 from yoomi import api, routing
@@ -402,6 +415,18 @@ if report["decision"] == "review":
 `estimate` returns `fix`, `loss`, `net` and the boolean `call` without invoking the reranker or spending any budget. Use the same signal definitions and cost units at prediction time. A predictor created with `routing.bind` can still bypass a recommended call if its absolute budget would be exceeded.
 
 For a selected gain policy, `report["gain"]` includes `threshold`, `lossWeight` and `costWeight`. Each split's `gain` gives estimated totals for the requests selected for reranking in `expectedFixes`, `expectedLosses` and `net`. Compare those estimates with the observed `fixed` and `regressed` lists on fresh data. The `observedNet` score subtracts weighted losses and the weighted cost of all calls from the actual fix count. For skipped requests, `skippedFixes` and `avoidedLosses` count actual changes in the paired recordings. Estimates may be unreliable with few examples or a change in traffic.
+
+#### Confidence reliability
+
+Enable `reliability=True` with `strategy="gain"` to adjust estimates when a signal group has few examples. Supply a separate, nonempty `evidence` array. Include a top-level `confidence` beside `signals` on every case in every array, including evidence. Use a finite number from 0 to 1 available before reranking. Higher values mean more confidence in the fast answer. Leave this option off when you lack independent evidence or a consistent confidence score.
+
+`report["reliability"]` gives `minSupport` (32 evidence cases) and a `cutoff`. Yoomi tries cutoffs covering the lowest 5%, 10% and 20% of development confidence scores, keeping tied scores together and skipping cutoffs that include all cases. A null cutoff leaves estimates unchanged. Only requests at or below the cutoff qualify for an adjustment.
+
+If a group has fewer than 32 evidence cases and no observed losses, Yoomi can borrow fix and loss rates from other groups. This requires at least 32 low-confidence evidence cases outside the group. For a group of size *n*, Yoomi uses the other groups’ smoothed rates for the missing 32 − *n* observations and smooths the combined counts. An empty group can qualify. Yoomi uses the adjusted estimate only if net gain increases. A call still requires net gain strictly above the selected threshold. The call limit and protections for correct and required answers stay in effect. You can also enable [answer verification](#verify-reranked-answers).
+
+For live use, supply `confidence` on every `routing.Fast` prediction even if the cutoff is null, for example `routing.Fast("orders", {"margin": 0.2}, cost=0.02, confidence=0.4)`. With this option enabled, `routing.estimate` also returns `support` (the number of evidence cases in the group), `adjusted` (whether the estimate used the additional evidence) and `baseNet` (the net gain before adjustment).
+
+Each split’s `reliability` lists case IDs in `adjusted` and `extraCalls`. An extra call is one the same policy would have skipped using `baseNet` at the same threshold. The nested `fixed` and `regressed` lists cover only those extra calls. Their outcomes already count toward the split totals.
 
 ### Train models
 

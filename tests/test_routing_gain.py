@@ -206,6 +206,7 @@ def test_price_changes_decision_for_identical_signals_before_live_caps(budget):
         {"counts": [[1, 1, 1], [1, 0, 0]]},
         {"counts": [[0, 0, 0], [0, 0, 0]]},
         {"counts": [[1, 1, 0], [5000, 0, 0]]},
+        {"counts": [[10**500, 0, 0], [1, 0, 0]]},
         {"counts": [[1, True, 0], [1, 0, 0]]},
         {"counts": [[1, -1, 0], [1, 0, 0]]},
         {"tests": [{"signal": "unknown", "threshold": 0.5}]},

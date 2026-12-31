@@ -293,6 +293,28 @@ The new study learned an advantage floor of 0.6875 from 216 development requests
 
 In one Apple M4 Pro run, the combined policy averaged 46.56 ms per fresh request with p95 of 118.90 ms. Reranking all averaged 102.67 ms with p95 of 127.68 ms. Future studies should keep these cases for regression checks and validate on new inputs.
 
+### Check confidence when evidence is scarce
+
+Use [confidence reliability](../../docs/api.md#confidence-reliability) with gain routing and separate evidence. Supply a pre-call `confidence` between 0 and 1 on every recording and live `routing.Fast` prediction. The CLI example uses the ridge classifier's top-two gap divided by the sum of the absolute scores (zero when both scores are zero). This measures ambiguity in the ridge ranking. A large gap can favor a different answer from the fast classifier. Agreement is a separate signal.
+
+```sh
+python -m examples.improvement.cli_routing --gain --verify --reliability --record-candidates --loss-weight 2 --cost-weight 0.01 --max-call-pct 50 --reranker "$RERANKER_PATH" --validate --output dist/p26/cli.json --replay dist/p26/recordings.json
+```
+
+For desktop replay, open the recordings in **Route requests**. Enable **Estimate reranking gain**, **Check confidence reliability** and **Verify reranked answers**. Set the cost weight to 0.01. The optional `--record-candidates` flag adds the shortlists for [error diagnosis](../../docs/api.md#diagnose-remaining-errors) with any strategy.
+
+The study used 228 out-of-fold predictions to estimate rates. It selected a confidence cutoff of 0.06556 (rounded), a net gain threshold of 0.20 and a verification floor of 0.6875. The previous policy is replayed on the same inputs. Both columns show correct answers and reranker calls.
+
+| Split | Fast correct | All reranked correct | Previous correct / calls | New correct / calls | Candidate pairs scored / full |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Development (216) | 165 | 213 | 213 / 70 | 213 / 71 | 241 / 695 |
+| Known checks (418) | 333 | 389 | 400 / 141 | 402 / 149 | 522 / 1,394 |
+| Fresh check (114) | 82 | 104 | 105 / 42 | 105 / 42 | 142 / 375 |
+
+**Blocked on two required cases.** Eight extra calls recovered both previous misses without losing a pass. On [114 new synthetic requests](cli-reliability-check.json), three per command, two estimates changed but neither changed a call. The policy preserved all 82 fast passes and fixed 23 errors. It skipped two useful calls, `reliable-check-006` and `reliable-check-019`. Both belonged to a group with a previous loss. The other seven errors lacked the expected command in the shortlist. Shortlists reconstructed after evaluation reproduced the same decisions. Use these cases as regression checks from now on.
+
+In one Apple M4 Pro run, mean latency was 39.42 ms for the new route and 102.55 ms for full reranking. P95 was 123.59 and 127.69 ms respectively. No policy was exported.
+
 ## Use your own evaluator
 
 This small example uses synthetic timings. Replace each callback with a benchmark, a training job or an agent run that returns a `Measurement`. The objective can be any measured number. The engine computes `correct`, `total` and `accuracy` (percent) from boolean case results.

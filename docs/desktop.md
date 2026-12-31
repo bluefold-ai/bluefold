@@ -242,6 +242,12 @@ Enable **Estimate reranking gain** to weigh the chance of fixing a mistake again
 
 If you have separate paired predictions for estimating these rates, include them in the optional `evidence` array in your JSON file. Keep them distinct from all three scored sets. Compare predicted fixes and losses with the actual changes on fresh cases. Also check what happened when Yoomi kept the fast answer. A skipped fix means reranking would have corrected the answer. An avoided loss means reranking would have spoiled it.
 
+When a group has few examples, enable **Check confidence reliability** under **Estimate reranking gain**. Supply separate `evidence` and add [`confidence`](api.md#confidence-reliability) beside `signals` on every case, including evidence. Use a score from 0 to 1 available before reranking. Higher values mean more confidence in the fast answer.
+
+Yoomi can adjust estimates for a group with fewer than 32 evidence cases and no observed losses. It needs at least 32 low-confidence cases from other groups. Check **Extra calls** in the case IDs to see which requests the same policy would otherwise have skipped. Compare their fixes and regressions on fresh validation cases. These calls count toward the usual limit and cost.
+
+To see **Remaining errors**, include the [candidate labels](api.md#diagnose-remaining-errors) on every case of a split. If the correct answer was missing from the shortlist, consider changing how candidates are retrieved. If the reranker would have fixed it, check whether routing skipped the call or verification rejected the fix. A ranking error means the full reranker had the correct option and chose another.
+
 Enable **Verify reranked answers** to require evidence before replacing a fast answer. Include an [`advantage` score](api.md#verify-reranked-answers) beside the pre-call `signals` in each recording. For example, subtract the fast answer’s reranker score from the proposed answer’s score. Yoomi keeps the fast answer if the advantage is missing, nonpositive or below the threshold learned on development cases.
 
 Check how many proposed changes were accepted and rejected. Compare protected answers with missed fixes to see the effect on quality. The reranker has already run, so rejecting its answer still uses the call and its full cost. You can use this check with either routing strategy. When estimating gain from a separate `evidence` array, include the scores there too. A missing score counts as keeping the fast answer.

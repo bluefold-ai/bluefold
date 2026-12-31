@@ -26,7 +26,11 @@ _VERIFY_CHECK = Path(__file__).with_name("cli-acceptance-check.json")
 _VERIFY_DIGEST = "7da5a309106e79c02307b81a424423bb00d27cd3a2162ee090bdc72f783cc7e9"
 
 
-def predictors(training, base, scorer, *, gain=False, verify=False):
+_RELIABILITY_CHECK = Path(__file__).with_name("cli-reliability-check.json")
+_RELIABILITY_DIGEST = "d70a48d0f3a5fbf5eac2197f88ba64309b215454b2594ffbdae0f9c445074ef3"
+
+
+def predictors(training, base, scorer, *, gain=False, verify=False, reliability=False):
     """Expose the same shortlist to the always-on control and the learned route."""
     docs = cli._documents(training)
     ridge = research_text.train(training, "ridge")
@@ -47,9 +51,14 @@ def predictors(training, base, scorer, *, gain=False, verify=False):
             catalogAgrees=int(extra == current),
             ridgeLead=(scores[top] - scores[second]) / scale if scale else 0,
         )
+        # This measures ridge ambiguity even when its winner differs from
+        # the fast answer. Agreement is a separate feature of the gain model.
+        confidence = signals["ridgeLead"] if reliability else None
         if features:
             signals = features(text, current, ordered, extra, signals["ridgeLead"])
-        return routing.Fast(current, signals, context=choices, cost=len(choices))
+        return routing.Fast(
+            current, signals, context=choices, cost=len(choices), confidence=confidence
+        )
 
     def slow(text, result):
         if verify:
@@ -59,10 +68,12 @@ def predictors(training, base, scorer, *, gain=False, verify=False):
     return fast, slow
 
 
-def _fresh(used, *, gain=False, verify=False):
+def _fresh(used, *, gain=False, verify=False, reliability=False):
     path, digest = (_GAIN_CHECK, _GAIN_DIGEST) if gain else (_CHECK, _DIGEST)
     if verify:
         path, digest = _VERIFY_CHECK, _VERIFY_DIGEST
+    if reliability:
+        path, digest = _RELIABILITY_CHECK, _RELIABILITY_DIGEST
     raw = path.read_bytes()
     if hashlib.sha256(raw).hexdigest() != digest:
         raise ValueError("The reserved CLI questions changed.")
@@ -75,7 +86,15 @@ def _fresh(used, *, gain=False, verify=False):
     return rows
 
 
-def _measure(rows, predict, reference=None, *, decisions=None, threshold=None):
+def _measure(
+    rows,
+    predict,
+    reference=None,
+    *,
+    decisions=None,
+    threshold=None,
+    record_candidates=False,
+):
     samples = []
     paired = []
     for row in rows:
@@ -86,6 +105,10 @@ def _measure(rows, predict, reference=None, *, decisions=None, threshold=None):
         if reference is None:
             quick, answer = result
             extra = {}
+            if quick.confidence is not None:
+                extra["confidence"] = quick.confidence
+            if record_candidates:
+                extra["candidates"] = list(quick.context)
             if isinstance(answer, routing.Reranked):
                 extra["advantage"] = answer.advantage
                 answer = answer.response
@@ -130,11 +153,13 @@ def _measure(rows, predict, reference=None, *, decisions=None, threshold=None):
     return cli._metrics(samples), paired
 
 
-def _evidence(training, config, scorer, *, verify=False):
+def _evidence(training, config, scorer, *, verify=False, reliability=False):
     paired = []
     for train, held in cli_gain.folds(training):
         base = text_trainer.train(train, config)
-        fast, slow = predictors(train, base, scorer, gain=True, verify=verify)
+        fast, slow = predictors(
+            train, base, scorer, gain=True, verify=verify, reliability=reliability
+        )
 
         def predict(text, first=fast, second=slow):
             quick = first(text)
@@ -153,12 +178,23 @@ def study(
     log=None,
     gain=False,
     verify=False,
+    reliability=False,
+    record_candidates=False,
     loss_weight=2,
     cost_weight=0,
 ):
+    if reliability and not gain:
+        raise ValueError("Use gain estimation with confidence reliability.")
     data = training_cases(include_validation=False)
     base, previous = cli._ordinary(data)
-    fast, slow = predictors(data["training"], base, scorer, gain=gain, verify=verify)
+    fast, slow = predictors(
+        data["training"],
+        base,
+        scorer,
+        gain=gain,
+        verify=verify,
+        reliability=reliability,
+    )
     readings = {}
     recordings = {}
     routed = policy = None
@@ -166,7 +202,7 @@ def study(
     if gain:
         config = previous["configs"][previous["selected"]]
         recordings["evidence"] = _evidence(
-            data["training"], config, scorer, verify=verify
+            data["training"], config, scorer, verify=verify, reliability=reliability
         )
         if log:
             log("Out-of-fold recordings", len(recordings["evidence"]))
@@ -180,7 +216,13 @@ def study(
         if gain:
             estimates[split] = {
                 r["id"]: routing.estimate(
-                    policy, routing.Fast(r["fast"], r["signals"], cost=r["cost"])
+                    policy,
+                    routing.Fast(
+                        r["fast"],
+                        r["signals"],
+                        cost=r["cost"],
+                        confidence=r.get("confidence"),
+                    ),
                 )
                 for r in rows
             }
@@ -197,7 +239,7 @@ def study(
 
     def record(split, rows):
         readings[split] = {}
-        timing, paired = _measure(rows, full)
+        timing, paired = _measure(rows, full, record_candidates=record_candidates)
         readings[split]["always"] = timing
         recordings[split] = paired
         if routed is not None:
@@ -211,7 +253,10 @@ def study(
         if log:
             if verify:
                 log("Frozen verification floor", choice["threshold"])
-            log("Frozen policy", choice.get("route", choice)["tests"])
+            route = choice.get("route", choice)
+            log("Frozen policy", route["tests"])
+            if reliability:
+                log("Frozen confidence cutoff", route["reliability"]["cutoff"])
         for split in readings:
             timed_route(split)
 
@@ -222,9 +267,13 @@ def study(
         ]
         if gain or verify:
             former.extend(_fresh(data["training"] + data["development"] + former))
-        if verify:
+        if verify or reliability:
             former.extend(
                 _fresh(data["training"] + data["development"] + former, gain=True)
+            )
+        if reliability:
+            former.extend(
+                _fresh(data["training"] + data["development"] + former, verify=True)
             )
         return record("regression", former)
 
@@ -235,6 +284,7 @@ def study(
                 data["training"] + data["development"] + recordings["regression"],
                 gain=gain,
                 verify=verify,
+                reliability=reliability,
             ),
         )
 
@@ -246,6 +296,7 @@ def study(
         on_selected=freeze,
         strategy="gain" if gain else "rules",
         verify=verify,
+        reliability=reliability,
         evidence=recordings.get("evidence"),
         loss_weight=loss_weight,
         cost_weight=cost_weight,
@@ -257,6 +308,8 @@ def study(
         ):
             raise ValueError("Live call counts differ from replay.")
     digest = _VERIFY_DIGEST if verify else _GAIN_DIGEST if gain else _DIGEST
+    if reliability:
+        digest = _RELIABILITY_DIGEST
     return dict(
         base=previous["selected"],
         training=len(data["training"]),
@@ -293,6 +346,16 @@ def main():
         action="store_true",
         help="Require score support for a changed answer after reranking",
     )
+    parser.add_argument(
+        "--reliability",
+        action="store_true",
+        help="Use low-confidence evidence from other groups with --gain",
+    )
+    parser.add_argument(
+        "--record-candidates",
+        action="store_true",
+        help="Include shortlists in scored splits to diagnose remaining errors",
+    )
     parser.add_argument("--loss-weight", type=float, default=2)
     parser.add_argument(
         "--cost-weight",
@@ -307,6 +370,8 @@ def main():
         help="Optional paired recordings including prompts for the desktop",
     )
     args = parser.parse_args()
+    if args.reliability and not args.gain:
+        parser.error("Use --gain with --reliability.")
     if not args.gain and (args.cost_weight or args.loss_weight != 2):
         parser.error("Use --gain for gain weights.")
     if not 1 <= args.loss_weight <= 100 or not 0 <= args.cost_weight <= 100:
@@ -328,6 +393,8 @@ def main():
         log=print,
         gain=args.gain,
         verify=args.verify,
+        reliability=args.reliability,
+        record_candidates=args.record_candidates,
         loss_weight=args.loss_weight,
         cost_weight=args.cost_weight,
     )

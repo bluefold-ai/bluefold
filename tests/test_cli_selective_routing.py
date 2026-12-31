@@ -127,3 +127,40 @@ def test_live_verification_rejects_a_mismatch_even_when_call_and_cost_match():
     assert reading["calls"] == 1 and reading["pairs"] == 3
     with pytest.raises(ValueError, match="verification"):
         study._measure([row], lambda _: rejected, {"q": row}, threshold=0.25)
+
+
+@pytest.mark.parametrize("top,runner_up,lead", [(0, 0, 0), (3, 2, 0.2), (1, -1, 1)])
+def test_confidence_uses_the_ridge_gap_before_reranking(
+    monkeypatch, top, runner_up, lead
+):
+    class Ridge:
+        def scores(self, text):
+            return {"a": top, "b": runner_up, "c": -2}
+
+    monkeypatch.setattr(study.research_text, "train", lambda *_: Ridge())
+    monkeypatch.setattr(study.cli, "_catalog", lambda: lambda _: "b")
+    monkeypatch.setattr(
+        study.cli_gain,
+        "signals_for",
+        lambda *_: lambda *args: {"agreement": int(args[1] == args[2][0])},
+    )
+    training = [dict(input=x, expected=x) for x in "abc"]
+    fast, _ = study.predictors(
+        training, lambda _: {"response": "c"}, pytest.fail, gain=True, reliability=True
+    )
+    # Even under disagreement the margin measures ridge ambiguity. Agreement
+    # remains a distinct signal, and no proposed answer or score is needed.
+    quick = fast("different")
+    assert quick.confidence == lead and quick.signals == {"agreement": 0}
+    _, rows = study._measure(
+        [dict(id="q", input="different", expected="a")],
+        lambda _: (quick, routing.Reranked("a", 7)),
+        record_candidates=True,
+    )
+    assert rows[0]["confidence"] == lead and rows[0]["advantage"] == 7
+    assert rows[0]["candidates"] == ["c", "a", "b"]
+
+
+def test_cli_reliability_requires_gain_before_training():
+    with pytest.raises(ValueError, match="gain"):
+        study.study(pytest.fail, reliability=True)

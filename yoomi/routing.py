@@ -55,8 +55,25 @@ def _cost(value):
     return value
 
 
+def _check_candidates(row):
+    labels = row.get("candidates")
+    if (
+        not isinstance(labels, list)
+        or not 1 <= len(labels) <= 256
+        or not all(_text(label) for label in labels)
+        or len(set(labels)) != len(labels)
+        or row["fast"] not in labels
+        or row["reranked"] not in labels
+    ):
+        raise Problem(
+            "Provide 1–256 distinct candidate labels including both predictions "
+            "on every case in the split."
+        )
+
+
 class _Splits:
-    def __init__(self):
+    def __init__(self, reliability):
+        self.reliability = reliability
         self.names = None
         self.ids, self.inputs = set(), set()
 
@@ -69,12 +86,14 @@ class _Splits:
             raise Problem(
                 "Provide nonempty routing splits with at most 5,000 cases in total."
             )
+        diagnose = any(isinstance(r, dict) and "candidates" in r for r in rows)
         for row in rows:
             if (
                 not isinstance(row, dict)
                 or not _FIELDS
                 <= row.keys()
-                <= _FIELDS | {"cost", "required", "advantage"}
+                <= _FIELDS
+                | {"cost", "required", "advantage", "confidence", "candidates"}
                 or not all(
                     _text(row[k]) for k in ("id", "fast", "reranked", "expected")
                 )
@@ -88,6 +107,10 @@ class _Splits:
             names = _names(row["signals"])
             _cost(row.get("cost", 1))
             verification.validate(row.get("advantage"))
+            if self.reliability or "confidence" in row:
+                routing_gain.validate_confidence(row.get("confidence"))
+            if diagnose:
+                _check_candidates(row)
             if self.names is not None and names != self.names:
                 raise Problem("Use the same signal names on every case and split.")
             self.names = names
@@ -112,6 +135,7 @@ class Fast:
     signals: Mapping[str, int | float]
     context: object = None
     cost: int | float = 1
+    confidence: int | float | None = None
 
 
 def _gate(policy):
@@ -165,10 +189,10 @@ def _gain_scorer(policy):
         raise Problem("Use the original sorted signal names.")
     score = routing_gain.scorer(policy, names)
 
-    def predict(signals, cost):
+    def predict(signals, cost, confidence):
         if _names(signals) != names:
             raise Problem("Prediction signals do not match the learned policy.")
-        return score(signals, cost)
+        return score(signals, cost, confidence)
 
     return predict
 
@@ -178,11 +202,14 @@ def estimate(policy, quick):
     if not isinstance(quick, Fast) or not _text(quick.response):
         raise Problem("Supply a fast prediction with a text label.")
     route, _ = verification.unpack(policy)
-    return _gain_scorer(route)(quick.signals, _cost(quick.cost))
+    return _gain_scorer(route)(quick.signals, _cost(quick.cost), quick.confidence)
 
 
 def _uses_gain(policy):
-    return isinstance(policy, dict) and policy.get("schema") == routing_gain.SCHEMA
+    return isinstance(policy, dict) and policy.get("schema") in (
+        routing_gain.SCHEMA,
+        routing_gain.RELIABLE_SCHEMA,
+    )
 
 
 def bind(policy, fast, rerank, *, max_calls=None, max_cost=None):
@@ -224,7 +251,11 @@ def bind(policy, fast, rerank, *, max_calls=None, max_cost=None):
                 "Return a Fast prediction with a text label and numeric signals."
             )
         cost = _cost(result.cost)
-        call = gain(result.signals, cost)["call"] if gain else decide(result.signals)
+        call = (
+            gain(result.signals, cost, result.confidence)["call"]
+            if gain
+            else decide(result.signals)
+        )
         if call and not reserve(cost):
             return dict(response=result.response, called=False, cost=0, limited=True)
         if not call:
@@ -410,7 +441,23 @@ def _fit(rows, names, cap, allows=None):
     return selected, frontier, len(seen)
 
 
-def _stage(rows, policy, *, verify=False, threshold=None):
+def _failure(row, called):
+    """Explain a final error using the paired control, after all decisions."""
+    if row["expected"] not in row["candidates"]:
+        return "absent"
+    if row["reranked"] != row["expected"]:
+        return "ranking"
+    return "rejected" if called else "skipped"
+
+
+def _stage(rows, policy, *, verify=False, threshold=None, reliability=False):
+    diagnosis = (
+        dict(absent=[], ranking=[], skipped=[], rejected=[])
+        if "candidates" in rows[0]
+        else None
+    )
+    if reliability:
+        confidence = dict(adjusted=[], extraCalls=[], fixed=[], regressed=[])
     audit = verification.summary() if verify else None
     gain = _gain_scorer(policy) if _uses_gain(policy) else None
     gate = _gate(policy) if policy and not gain else lambda _: False
@@ -421,9 +468,15 @@ def _stage(rows, policy, *, verify=False, threshold=None):
     for row in rows:
         fast = row["fast"] == row["expected"]
         slow = row["reranked"] == row["expected"]
+        extra = False
         if gain:
-            score = gain(row["signals"], row.get("cost", 1))
+            score = gain(row["signals"], row.get("cost", 1), row.get("confidence"))
             use = score["call"]
+            if reliability and score["adjusted"]:
+                confidence["adjusted"].append(row["id"])
+                extra = use and score["baseNet"] <= policy["threshold"]
+                if extra:
+                    confidence["extraCalls"].append(row["id"])
             if use:
                 predictions.append(score)
             else:
@@ -437,6 +490,8 @@ def _stage(rows, policy, *, verify=False, threshold=None):
             passed = verification.record(audit, row, use, threshold) == row["expected"]
         else:
             passed = slow if use else fast
+        if extra and passed != fast:
+            confidence["fixed" if passed else "regressed"].append(row["id"])
         before += fast
         after += passed
         full += slow
@@ -446,6 +501,8 @@ def _stage(rows, policy, *, verify=False, threshold=None):
             regressed.append(row["id"])
         if not passed and row.get("required"):
             missed.append(row["id"])
+        if not passed and diagnosis is not None:
+            diagnosis[_failure(row, use)].append(row["id"])
     stage = dict(
         total=len(rows),
         fastCorrect=before,
@@ -471,6 +528,10 @@ def _stage(rows, policy, *, verify=False, threshold=None):
         )
     if verify:
         stage["verification"] = audit
+    if reliability:
+        stage["reliability"] = confidence
+    if diagnosis is not None:
+        stage["diagnosis"] = diagnosis
     return stage
 
 
@@ -501,6 +562,7 @@ def run(
     cost_weight=0,
     evidence=None,
     verify=False,
+    reliability=False,
 ):
     """Fit once, optionally check known regressions, then open fresh validation once.
 
@@ -522,14 +584,22 @@ def run(
     routing_gain.weights(loss_weight, cost_weight)
     if strategy != "gain" and evidence is not None:
         raise Problem("Use separate evidence only for gain estimation.")
-    splits = _Splits()
+    if type(reliability) is not bool:
+        raise Problem("Choose whether to check confidence reliability.")
+    if reliability and (strategy != "gain" or evidence is None):
+        raise Problem(
+            "Use gain estimation with separate evidence for confidence reliability."
+        )
+    splits = _Splits(reliability)
     rows = splits.read(development)
     rates = splits.read(evidence) if evidence is not None else ()
 
     threshold = verification.learn(rows) if verify else None
 
     def evaluate(records, policy):
-        return _stage(records, policy, verify=verify, threshold=threshold)
+        return _stage(
+            records, policy, verify=verify, threshold=threshold, reliability=reliability
+        )
 
     def outcomes(records):
         return list(verification.checked(records, threshold)) if verify else records
@@ -549,6 +619,7 @@ def run(
                 fit_rates,
                 known,
                 _cost_sum([r.get("cost", 1) for r in rows]),
+                reliability=reliability,
             )
         allows = _protections(known, max_call_pct) if known else None
         return _fit(fit_rows, splits.names, max_call_pct, allows)
@@ -580,6 +651,8 @@ def run(
             evidenceCases=len(rates) or len(rows),
             source="evidence" if rates else "development",
         )
+    if reliability:
+        report["reliability"] = routing_gain.reliability_summary(choice)
     if verify:
         report["verification"] = dict(threshold=threshold)
         if threshold is None:
@@ -604,6 +677,9 @@ def run(
                 regression=checked,
             )
             choice = alternative
+            if reliability:
+                report["vetoed"]["reliability"] = report["reliability"]
+                report["reliability"] = routing_gain.reliability_summary(choice)
             if strategy == "gain":
                 report["gain"]["threshold"] = choice["threshold"]
             report.update(

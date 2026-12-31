@@ -306,6 +306,7 @@ try {
   const routed = JSON.parse(readFileSync(await (await reportDownload).path(), "utf8"))
   assert.equal(routed.example, true)
   assert.equal(routed.validation.calls, 2)
+  assert.equal(routed.validation.diagnosis, undefined)
   assert.ok(routed.rules.length)
   const policyDownload = page.waitForEvent("download")
   await button("Export example policy").click()
@@ -334,6 +335,7 @@ try {
   const scored = JSON.parse(readFileSync(await (await gainDownload).path(), "utf8"))
   assert.equal(scored.gain.lossWeight, 1)
   assert.equal(scored.gain.costWeight, 0.5)
+  assert.equal(scored.reliability, undefined)
   assert.ok(scored.validation.gain.net > 0)
   assert.equal(scored.validation.gain.avoidedLosses, 1)
   await button("Edit routing").click()
@@ -345,6 +347,38 @@ try {
   await button("Edit routing").click()
   await button("Load example").click()
   assert.equal(await gain.isChecked(), false)
+
+  // Confidence adjustments use separate evidence and only apply to gain routing.
+  const reliability = page.getByRole("switch", { name: "Check confidence reliability" })
+  assert.equal(await reliability.count(), 0)
+  await gain.click()
+  assert.equal(await reliability.isChecked(), false)
+  await reliability.click()
+  await page.getByText(/including evidence/).waitFor()
+  const confident = structuredClone(replay)
+  for (const row of [...confident.development, ...confident.validation]) row.confidence = row.signals.margin
+  confident.evidence = confident.development.map(row => ({ ...row, id: "e-" + row.id, input: "Evidence " + row.input }))
+  await routingData.fill(JSON.stringify(confident))
+  await shot("goal-routing-reliability-narrow")
+  await button("Run routing").click()
+  await heading("Ready for review").waitFor()
+  await heading("Confidence reliability").waitFor()
+  assert.equal(await page.getByText("Confidence check", { exact: true }).count(), 2)
+  assert.match(await validation.innerText(), /Routed\s+4\s+2\s+0\.04/)
+  await shot("goal-routing-reliability-result-narrow")
+  const confidenceDownload = page.waitForEvent("download")
+  await button("Export report").click()
+  const checked = JSON.parse(readFileSync(await (await confidenceDownload).path(), "utf8"))
+  assert.ok(checked.reliability.minSupport > 0)
+  assert.ok(checked.validation.reliability.extraCalls.length <= checked.validation.calls)
+  assert.equal(checked.verification, undefined)
+  await button("Edit routing").click()
+  assert.equal(await reliability.isChecked(), true)
+  await gain.click()
+  assert.equal(await reliability.count(), 0)
+  await gain.click()
+  assert.equal(await reliability.isChecked(), false)
+  await button("Load example").click()
 
   // Reranking still costs two calls when a weak change gets rejected.
   const verify = page.getByRole("switch", { name: "Verify reranked answers" })
@@ -371,11 +405,24 @@ try {
   await button("Edit routing").click()
   assert.equal(await verify.isChecked(), true)
   await gain.click()
-  delete guarded.validation[0].advantage
+  // The four wrong validation answers each fail at a different step.
+  const [rejectedFix, skippedFix, absentLabel, rankingError] = guarded.validation
+  delete rejectedFix.advantage
+  Object.assign(skippedFix, { fast: skippedFix.reranked, reranked: skippedFix.expected })
+  absentLabel.fast = absentLabel.reranked
+  rankingError.fast = rankingError.reranked = "orders"
+  for (const row of guarded.validation) row.candidates = [...new Set([row.fast, row.reranked])]
+  rankingError.candidates.push(rankingError.expected)
   await routingData.fill(JSON.stringify(guarded))
   await button("Run routing").click()
   await heading("Change blocked").waitFor()
   await page.getByText("1 change rejected for missing evidence.").waitFor()
+  await page.getByText(/1 missing from shortlist · 1 skipped fix · 1 rejected fix · 1 ranking error/).waitFor()
+  await page.getByText("Validation case IDs", { exact: true }).click()
+  for (const item of ["Rejected fixes · v1", "Skipped fixes · v2", "Answer absent from shortlist · v3", "Ranking errors · v4"]) {
+    await page.getByText(item, { exact: true }).waitFor()
+  }
+  await shot("goal-routing-diagnosis-narrow")
   assert.equal(await button(/Export .*policy/).count(), 0)
   await button("Edit routing").click()
   await button("Load example").click()

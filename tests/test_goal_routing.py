@@ -12,6 +12,23 @@ def _sample():
     return json.loads(api.route_example()["data"])
 
 
+def _sample_with_evidence():
+    data = _sample()
+    data["evidence"] = [
+        dict(row, id="e-" + row["id"], input="Alternative " + row["input"])
+        for row in data["development"]
+    ]
+    return data
+
+
+def _sample_with_confidence():
+    data = _sample_with_evidence()
+    for split in ("development", "evidence", "validation"):
+        for row in data[split]:
+            row["confidence"] = row["signals"]["margin"]
+    return data
+
+
 def test_routing_example_runs_locally_with_half_the_calls(place):
     assert {"route_example", "run_routing"} <= server.CALLS
     before = set(place.rglob("*"))
@@ -169,11 +186,7 @@ def test_invalid_gain_parameters(params):
 
 
 def test_gain_evidence_is_optional_and_separate_from_scored_cases():
-    data = _sample()
-    data["evidence"] = [
-        dict(row, id="e-" + row["id"], input="Alternative " + row["input"])
-        for row in data["development"]
-    ]
+    data = _sample_with_evidence()
     with pytest.raises(api.Problem, match="gain"):
         api.run_routing(json.dumps(data))
     report = api.run_routing(json.dumps(data), strategy="gain")
@@ -272,11 +285,7 @@ def test_post_call_advantage_is_reserved_in_pre_call_signals():
 
 
 def test_gain_learns_from_verified_outcomes_in_separate_evidence():
-    payload = _sample()
-    payload["evidence"] = [
-        dict(row, id="e-" + row["id"], input="Alternative " + row["input"])
-        for row in payload["development"]
-    ]
+    payload = _sample_with_evidence()
     assert api.run_routing(json.dumps(payload), strategy="gain", verify=True)["decision"] == "review"
     for row in payload["evidence"]:
         del row["advantage"]
@@ -285,3 +294,62 @@ def test_gain_learns_from_verified_outcomes_in_separate_evidence():
     verified = api.run_routing(data, strategy="gain", verify=True)
     assert verified["decision"] == "keep_baseline"
     assert verified["policy"] is verified["validation"] is None
+
+
+def test_confidence_does_not_change_default_gain_replay():
+    baseline = api.run_routing(json.dumps(_sample_with_evidence()), strategy="gain")
+    data = json.dumps(_sample_with_confidence())
+    assert api.run_routing(data, strategy="gain") == baseline
+    assert api.run_routing(data, strategy="gain", reliability=False) == baseline
+
+
+@pytest.mark.parametrize("verify", [False, True])
+def test_small_evidence_sample_exports_a_working_policy_without_adjustments(verify):
+    payload = _sample_with_confidence()
+    report = api.run_routing(json.dumps(payload), strategy="gain", reliability=True, verify=verify)
+    assert report["decision"] == "review"
+    assert report["reliability"]["minSupport"] > len(payload["evidence"])
+    assert ("verification" in report) == verify
+    stage = report["validation"]
+    assert stage["correct"] == 4 and stage["calls"] == 2
+    assert stage["reliability"] == dict(adjusted=[], extraCalls=[], fixed=[], regressed=[])
+    assert "My account is locked" not in json.dumps(report)
+    for row in payload["validation"]:
+        quick = routing.Fast(row["fast"], row["signals"], cost=row["cost"], confidence=row["confidence"])
+        score = routing.estimate(report["policy"], quick)
+        assert score["support"] == 4 and not score["adjusted"]
+        assert score["baseNet"] == score["net"]
+        assert score["call"] == (row["id"] in stage["fixed"])
+
+
+@pytest.mark.parametrize("flag", [None, 0, 1, "false"])
+def test_reliability_requires_a_boolean(flag):
+    with pytest.raises(api.Problem):
+        api.run_routing(json.dumps(_sample_with_confidence()), strategy="gain", reliability=flag)
+
+
+def test_reliability_requires_gain_and_separate_evidence():
+    payload = _sample_with_confidence()
+    del payload["evidence"]
+    for strategy in ("rules", "gain"):
+        with pytest.raises(api.Problem):
+            api.run_routing(json.dumps(payload), strategy=strategy, reliability=True)
+    with pytest.raises(api.Problem):
+        api.run_routing(json.dumps(payload | {"evidence": []}), strategy="gain", reliability=True)
+
+
+@pytest.mark.parametrize("split", ["development", "evidence", "regression", "validation"])
+def test_reliability_requires_confidence_on_each_split(split):
+    payload = _sample_with_confidence()
+    payload["regression"] = [dict(payload["validation"][3], id="r1", input="Remember my password")]
+    del payload[split][0]["confidence"]
+    with pytest.raises(api.Problem, match="confidence"):
+        api.run_routing(json.dumps(payload), strategy="gain", reliability=True)
+
+
+@pytest.mark.parametrize("value", [None, True, -0.1, 1.1, "0.5"])
+def test_reliability_rejects_invalid_confidence(value):
+    payload = _sample_with_confidence()
+    payload["development"][0]["confidence"] = value
+    with pytest.raises(api.Problem, match="confidence"):
+        api.run_routing(json.dumps(payload), strategy="gain", reliability=True)

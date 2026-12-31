@@ -15,22 +15,33 @@ type Point = { calls: number; correct: number; cost: number }
 type Stage = Point & {
   total: number; fastCorrect: number; rerankCorrect: number; fullCost: number
   fixed: string[]; regressed: string[]; requiredFailed: string[]
+  diagnosis?: { absent: string[]; skipped: string[]; rejected: string[]; ranking: string[] }
   gain?: { expectedFixes: number; expectedLosses: number; net: number; observedNet: number; skippedFixes: number; avoidedLosses: number }
+  reliability?: { adjusted: string[]; extraCalls: string[]; fixed: string[]; regressed: string[] }
   verification?: { beforeCorrect: number; accepted: string[]; rejected: string[]; protected: string[]; missed: string[]; missing: string[] }
 }
 const titles = { review: "Ready for review", blocked: "Change blocked", needs_validation: "Needs validation", keep_baseline: "Keep the baseline" }
 type Report = {
   example: boolean; decision: keyof typeof titles; reasons: string[]; maxCallPct: number
   policy: object | null; development: Stage; validation: Stage | null; regression?: Stage | null
-  vetoed?: { rules: string[]; reasons: string[]; regression: Stage }
+  vetoed?: { rules: string[]; reasons: string[]; regression: Stage; reliability?: { cutoff: number | null } }
   frontier: Point[]; patterns: number; rules: string[]
   gain?: { lossWeight: number; costWeight: number; threshold: number | null }
+  reliability?: { minSupport: number; cutoff: number | null }
   verification?: { threshold: number | null }
 }
 
 function Comparison({ title, stage }: { title: string; stage: Stage }) {
-  const { total, calls, fastCorrect, rerankCorrect, correct, cost, fullCost, fixed, regressed, requiredFailed, gain, verification } = stage
+  const { total, calls, fastCorrect, rerankCorrect, correct, cost, fullCost, fixed, regressed, requiredFailed, diagnosis, gain, reliability, verification } = stage
   const groups: [string, string[]][] = [["Fixed", fixed], ["Regressed", regressed], ["Required failures", requiredFailed]]
+  if (diagnosis) groups.push(
+    ["Answer absent from shortlist", diagnosis.absent], ["Skipped fixes", diagnosis.skipped],
+    ["Rejected fixes", diagnosis.rejected], ["Ranking errors", diagnosis.ranking],
+  )
+  if (reliability) groups.push(
+    ["Adjusted estimates", reliability.adjusted], ["Extra calls", reliability.extraCalls],
+    ["Fixed by extra calls", reliability.fixed], ["Regressed on extra calls", reliability.regressed],
+  )
   if (verification) groups.push(
     ["Accepted changes", verification.accepted], ["Rejected changes", verification.rejected],
     ["Protected answers", verification.protected], ["Missed fixes", verification.missed], ["Missing advantage", verification.missing],
@@ -51,6 +62,9 @@ function Comparison({ title, stage }: { title: string; stage: Stage }) {
     </table>
     <p className="text-xs">{fixed.length} fixed · <span className={regressed.length ? "text-warning" : undefined}>{regressed.length} regressed</span> ·
       {" "}<span className={requiredFailed.length ? "text-warning" : undefined}>{count(requiredFailed.length, "required failure")}</span></p>
+    {diagnosis && <p className="text-xs tabular-nums">
+      <strong className="font-medium">Remaining errors</strong> · {diagnosis.absent.length} missing from shortlist · {count(diagnosis.skipped.length, "skipped fix", "skipped fixes")} · {count(diagnosis.rejected.length, "rejected fix", "rejected fixes")} · {count(diagnosis.ranking.length, "ranking error")}
+    </p>}
     {verification && <div className="space-y-1 text-xs tabular-nums">
       <p><strong className="font-medium">Proposed changes</strong> · {verification.accepted.length} accepted · {verification.rejected.length} rejected</p>
       <p className="text-muted-foreground">Keeping the fast answer protected {count(verification.protected.length, "answer")} and missed {count(verification.missed.length, "fix", "fixes")}.</p>
@@ -59,6 +73,10 @@ function Comparison({ title, stage }: { title: string; stage: Stage }) {
     {gain && <div className="space-y-1 text-xs tabular-nums">
       <p><strong className="font-medium">Estimated for {count(calls, "call")}</strong> · {number(gain.expectedFixes)} fixes · {number(gain.expectedLosses)} losses · {number(gain.net)} net points</p>
       <p className="text-muted-foreground">Recorded net gain {number(gain.observedNet)} points. Skipping reranks in replay avoided {count(gain.avoidedLosses, "loss", "losses")} and missed {count(gain.skippedFixes, "fix", "fixes")}.</p>
+    </div>}
+    {reliability && <div className="space-y-1 text-xs tabular-nums">
+      <p><strong className="font-medium">Confidence check</strong> · {count(reliability.adjusted.length, "adjusted estimate")}</p>
+      <p>{count(reliability.extraCalls.length, "extra call")} · {reliability.fixed.length} fixed · <span className={reliability.regressed.length ? "text-warning" : undefined}>{reliability.regressed.length} regressed</span></p>
     </div>}
     {groups.some(([, ids]) => ids.length) && <details className="text-xs">
       <summary className="cursor-pointer rounded-sm focus-ring">{title} case IDs</summary>
@@ -70,7 +88,7 @@ function Comparison({ title, stage }: { title: string; stage: Stage }) {
 }
 
 function Results({ report, edit }: { report: Report; edit: () => void }) {
-  const { decision, example, reasons, validation, development, regression, rules, frontier, gain, verification } = report
+  const { decision, example, reasons, validation, development, regression, rules, frontier, gain, reliability, verification } = report
   const policy = decision === "review" ? report.policy : null
   const prefix = example ? "yoomi-example-routing-" : "yoomi-routing-"
   return <>
@@ -87,6 +105,12 @@ function Results({ report, edit }: { report: Report; edit: () => void }) {
       <SectionHeader title="Expected gain per request" />
       <p className="tabular-nums">Estimated fixes − {number(gain.lossWeight)} × estimated losses − {number(gain.costWeight)} × extra cost</p>
       <p className="text-xs text-muted-foreground">Rerank only when the score is positive and exceeds {number(gain.threshold)}. Each split shows the estimated totals for calls alongside the recorded outcomes.</p>
+    </section>}
+    {reliability && <section className="space-y-1">
+      <SectionHeader title="Confidence reliability" />
+      <p>{reliability.cutoff == null ? "No confidence cutoff selected." :
+        <>At or below <strong title={String(reliability.cutoff)}>{Number(reliability.cutoff.toPrecision(5))}</strong> confidence, groups with fewer than {count(reliability.minSupport, "evidence case")} and no observed losses can use rates from at least {reliability.minSupport} low-confidence cases in other groups.</>}</p>
+      <p className="text-xs text-muted-foreground">Extra calls are requests the same policy would skip without this adjustment. Their fixes and regressions count toward the totals. Each call costs the full amount.</p>
     </section>}
     {verification && <section className="space-y-1">
       <SectionHeader title="Answer verification" />
@@ -111,6 +135,9 @@ function Results({ report, edit }: { report: Report; edit: () => void }) {
         {report.vetoed && <details className="text-xs">
           <summary className="cursor-pointer font-medium focus-ring">Why the first rule was rejected</summary>
           <p className="mt-2">{report.vetoed.rules.join(" ")}</p>
+          {report.vetoed.reliability && <p>{report.vetoed.reliability.cutoff == null
+            ? "The first rule used no confidence adjustment."
+            : "The first rule used a confidence cutoff of " + Number(report.vetoed.reliability.cutoff.toPrecision(5)) + "."}</p>}
           <p>{report.vetoed.reasons.join(" · ")}</p>
           {report.vetoed.regression.requiredFailed.length > 0 && <p>Required failures · {report.vetoed.regression.requiredFailed.join(", ")}</p>}
           {report.vetoed.regression.regressed.length > 0 && <p>Regressed · {report.vetoed.regression.regressed.join(", ")}</p>}
@@ -145,6 +172,7 @@ function Editor({ example }: { example: Setup }) {
   const [data, setData] = useState(example.data)
   const [limit, setLimit] = useState(String(example.maxCallPct))
   const [gain, setGain] = useState(false)
+  const [reliability, setReliability] = useState(false)
   const [verify, setVerify] = useState(false)
   const [lossWeight, setLossWeight] = useState("2")
   const [costWeight, setCostWeight] = useState("0")
@@ -167,7 +195,10 @@ function Editor({ example }: { example: Setup }) {
     <form onSubmit={event => {
       event.preventDefault()
       if (!action.going) void action.run(async () => {
-        const options = gain ? { strategy: "gain", lossWeight: Number(lossWeight), costWeight: Number(costWeight) } : {}
+        const options = gain ? {
+          strategy: "gain", lossWeight: Number(lossWeight), costWeight: Number(costWeight),
+          ...(reliability && { reliability: true }),
+        } : {}
         setReport(await call<Report>("run_routing", { data, maxCallPct, verify, ...options }))
         window.scrollTo(0, 0)
       })
@@ -180,13 +211,14 @@ function Editor({ example }: { example: Setup }) {
             <Button type="button" variant="secondary" onClick={() => upload.current?.click()}><Upload />Open JSON</Button>
             <Button type="button" variant="ghost" onClick={() => {
               action.clear(); setData(example.data); setLimit(String(example.maxCallPct))
-              setGain(false); setVerify(false); setLossWeight("2"); setCostWeight("0")
+              setGain(false); setReliability(false); setVerify(false); setLossWeight("2"); setCostWeight("0")
             }}>Load example</Button>
           </>} />
           <Textarea aria-label="Routing JSON" required spellCheck={false} value={data} onChange={event => { action.clear(); setData(event.target.value) }}
             className="h-56 min-w-0 field-sizing-fixed font-mono text-xs @3xl:h-80 md:text-xs" />
           <p className="text-xs text-muted-foreground">Supply a <code>development</code> array. Optionally add <code>regression</code> for known cases and <code>validation</code> for fresh cases. Use unique inputs and IDs across all arrays. Up to 5,000 cases and 4 MiB.</p>
           <p className="text-xs text-muted-foreground">Include the same numeric signals on every case, using only values available before reranking.</p>
+          <p className="text-xs text-muted-foreground">To diagnose remaining errors, add <code>candidates</code> to every case in a split. List each shortlisted label once, including the fast and reranked answers.</p>
           <p className="text-xs text-muted-foreground">For your own data, remove <code>"example": true</code>. Set <code>cost</code> to the extra cost of one rerank in a consistent unit. It defaults to 1.</p>
         </section>
         <section className="grid min-w-0 gap-4 rounded-lg border bg-muted/20 p-4">
@@ -204,7 +236,7 @@ function Editor({ example }: { example: Setup }) {
           <div className="grid min-w-0 gap-2 border-t pt-3">
             <label className="flex items-center justify-between gap-2 font-medium">
               Estimate reranking gain
-              <Switch checked={gain} onCheckedChange={checked => { action.clear(); setGain(checked) }} />
+              <Switch checked={gain} onCheckedChange={checked => { action.clear(); setGain(checked); if (!checked) setReliability(false) }} />
             </label>
             <p className="text-xs text-muted-foreground">For each request, weigh the chance of a fix against the risk of losing a correct answer and the extra cost.</p>
             {gain && <>
@@ -216,7 +248,15 @@ function Editor({ example }: { example: Setup }) {
                   <Input type="number" min={0} max={100} step="any" required value={costWeight} onChange={event => { action.clear(); setCostWeight(event.target.value) }} />
                 </label>
               </div>
-              <p className="text-xs text-muted-foreground">Use optional <code>evidence</code> records to estimate rates separately from development. One fix earns one point. Set the points to subtract for each lost answer (1–100) and each unit of extra cost (0–100). Only positive scores above the learned threshold qualify.</p>
+              <p className="text-xs text-muted-foreground">One fix earns one point. Set the points to subtract for each lost answer (1–100) and each unit of extra cost (0–100). Only positive scores above the learned threshold qualify.</p>
+              <label className="flex items-center justify-between gap-2 font-medium">
+                Check confidence reliability
+                <Switch checked={reliability} onCheckedChange={checked => { action.clear(); setReliability(checked) }} />
+              </label>
+              <p className="text-xs text-muted-foreground">When a group has little evidence and the fast answer has low confidence, Yoomi also uses fix and loss rates from other low-confidence cases.</p>
+              <p className="text-xs text-muted-foreground">{reliability
+                ? <>Supply a separate <code>evidence</code> array. Add <code>confidence</code> beside <code>signals</code> on every case, including evidence. Use a score from 0 to 1 available before reranking. Higher values favor the fast answer.</>
+                : <>Use optional <code>evidence</code> records to estimate rates separately from development.</>}</p>
             </>}
           </div>
           <div className="grid min-w-0 gap-2 border-t pt-3">

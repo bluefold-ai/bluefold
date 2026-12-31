@@ -14,6 +14,8 @@ from bluefold.engine import Problem
 from .improvement import _finite
 
 SCHEMA = "yoomi-rerank-gain-v1"
+RELIABLE_SCHEMA = "yoomi-rerank-reliable-v1"
+_MIN_SUPPORT = 32
 # A fixed grid lets known cases veto choices without supplying new cutoffs.
 _THRESHOLDS = tuple(i / 20 for i in range(19, -1, -1))
 
@@ -32,20 +34,83 @@ def _rates(counts):
     return (fixes + 0.5) / (n + 1.5), (losses + 0.5) / (n + 1.5)
 
 
+def validate_confidence(value):
+    if not _finite(value) or not 0 <= value <= 1:
+        raise Problem("Supply a finite pre-call confidence from 0 to 1.")
+
+
+def _valid_counts(row):
+    return (
+        isinstance(row, list)
+        and len(row) == 3
+        and all(type(x) is int and x >= 0 for x in row)
+        and row[1] + row[2] <= row[0] <= 5000
+    )
+
+
+def _pooled(local, within, total, loss):
+    """Fill missing support with evidence from *other* low-confidence cells."""
+    n, fixes, harms = local
+    if harms or n >= _MIN_SUPPORT or total[0] - within[0] < _MIN_SUPPORT:
+        return None
+    other = [a - b for a, b in zip(total, within, strict=True)]
+    fix, harm = _rates(other)
+    missing = _MIN_SUPPORT - n
+    rates = _rates((_MIN_SUPPORT, fixes + missing * fix, missing * harm))
+    base = _rates(local)
+    return rates if rates[0] - loss * rates[1] > base[0] - loss * base[1] else None
+
+
+def _reliable_table(config, counts, loss):
+    if (
+        not isinstance(config, dict)
+        or config.keys() != {"minSupport", "cutoff", "lowCounts"}
+        or type(config["minSupport"]) is not int
+        or config["minSupport"] != _MIN_SUPPORT
+        or not isinstance(config["lowCounts"], list)
+        or len(config["lowCounts"]) != len(counts)
+    ):
+        raise Problem("Invalid reliability settings.")
+    cutoff = config["cutoff"]
+    if cutoff is not None:
+        validate_confidence(cutoff)
+    low = config["lowCounts"]
+    for local, within in zip(counts, low, strict=True):
+        if (
+            not _valid_counts(within)
+            or (cutoff is None and within[0])
+            or not _valid_counts([a - b for a, b in zip(local, within, strict=True)])
+        ):
+            raise Problem("Invalid low-confidence evidence counts.")
+    total = tuple(map(sum, zip(*low, strict=True)))
+    return cutoff, [
+        _pooled(local, within, total, loss)
+        for local, within in zip(counts, low, strict=True)
+    ]
+
+
+def reliability_summary(policy):
+    config = policy["reliability"] if policy else {}
+    return dict(minSupport=_MIN_SUPPORT, cutoff=config.get("cutoff"))
+
+
 def scorer(policy, names):
     """Compile a defensive copy of a bounded, data-only scoring table."""
+    reliable = policy.get("schema") == RELIABLE_SCHEMA
+    keys = {
+        "schema",
+        "signals",
+        "tests",
+        "counts",
+        "threshold",
+        "lossWeight",
+        "costWeight",
+    }
+    if reliable:
+        keys.add("reliability")
     if (
-        policy.keys()
-        != {
-            "schema",
-            "signals",
-            "tests",
-            "counts",
-            "threshold",
-            "lossWeight",
-            "costWeight",
-        }
-        or policy["schema"] != SCHEMA
+        policy.keys() != keys
+        or policy["schema"] not in (SCHEMA, RELIABLE_SCHEMA)
         or not isinstance(policy["tests"], list)
         or len(policy["tests"]) > 4
         or not isinstance(policy["counts"], list)
@@ -74,25 +139,39 @@ def scorer(policy, names):
     table = []
     total = 0
     for row in policy["counts"]:
-        if (
-            not isinstance(row, list)
-            or len(row) != 3
-            or any(type(x) is not int or x < 0 for x in row)
-            or row[1] + row[2] > row[0]
-        ):
+        if not _valid_counts(row):
             raise Problem("Invalid gain evidence counts.")
         total += row[0]
         table.append(_rates(row))
     if not 1 <= total <= 5000:
         raise Problem("Invalid gain evidence size.")
 
-    def score(signals, cost):
+    if reliable:
+        support = [row[0] for row in policy["counts"]]
+        cutoff, adjusted = _reliable_table(
+            policy["reliability"], policy["counts"], loss
+        )
+
+    def score(signals, cost, confidence=None):
         i = 0
         for name, cut in tests.items():
             i = 2 * i + int(signals[name] > cut)
         fix, harm = table[i]
+        extra = {}
+        if reliable:
+            validate_confidence(confidence)
+            use = (
+                cutoff is not None and confidence <= cutoff and adjusted[i] is not None
+            )
+            extra = dict(
+                support=support[i],
+                baseNet=fix - loss * harm - price * cost,
+                adjusted=use,
+            )
+            if use:
+                fix, harm = adjusted[i]
         net = fix - loss * harm - price * cost
-        return dict(fix=fix, loss=harm, net=net, call=net > threshold)
+        return dict(fix=fix, loss=harm, net=net, call=net > threshold, **extra)
 
     return score
 
@@ -141,7 +220,57 @@ def _affordable(rows, price):
     return eligible
 
 
-def fit(dev, names, cap, loss, price, evidence, known, total_cost):
+def _confidence_masks(rows, n):
+    # Derive boundaries only from development, never split confidence ties.
+    values = sorted(row["confidence"] for row in rows[:n])
+    cuts = {values[max(0, n * pct // 100 - 1)] for pct in (5, 10, 20)}
+    for cut in sorted(cuts - {values[-1]}):
+        yield cut, _mask(row["confidence"] <= cut for row in rows)
+
+
+def _tables(axes, training, targets, fixes, losses, loss, eligible, cuts):
+    def count(g):
+        return [g.bit_count(), (fixes & g).bit_count(), (losses & g).bit_count()]
+
+    def add(calls, group, rates):
+        value = rates[0] - loss * rates[1]
+        if value > 0:
+            for i, mask in enumerate(eligible(value)):
+                calls[i] |= group & mask
+
+    pools = [(cut, low, count(low & training)) for cut, low in cuts]
+    for depth in range(min(4, len(axes)) + 1):
+        for subset in combinations(axes, depth):
+            for tests in product(*subset):
+                groups = [training | targets]
+                for _, _, lower in tests:
+                    groups = [
+                        child for g in groups for child in (g & lower, g & ~lower)
+                    ]
+                calls = [0] * len(_THRESHOLDS)
+                counts = [count(group & training) for group in groups]
+                for group, local in zip(groups, counts, strict=True):
+                    add(calls, group, _rates(local))
+                yield tests, counts, calls, None, None
+                for cut, low, total in pools:
+                    if total[0] < _MIN_SUPPORT:
+                        continue
+                    low_counts = [count(group & training & low) for group in groups]
+                    boosted = calls.copy()
+                    for group, local, within in zip(
+                        groups, counts, low_counts, strict=True
+                    ):
+                        if group & targets & low:
+                            rates = _pooled(local, within, total, loss)
+                            if rates:
+                                add(boosted, group & low, rates)
+                    if boosted != calls:
+                        yield tests, counts, boosted, cut, low_counts
+
+
+def fit(
+    dev, names, cap, loss, price, evidence, known, total_cost, *, reliability=False
+):
     n = len(dev)
     rows = [*dev, *known, *evidence]
     development = (1 << n) - 1
@@ -162,61 +291,46 @@ def fit(dev, names, cap, loss, price, evidence, known, total_cost):
     baseline = (fast & development).bit_count()
     seen, best = set(), {}
     selected = key = None
-    for depth in range(min(4, len(axes)) + 1):
-        for subset in combinations(axes, depth):
-            for tests in product(*subset):
-                groups = [training | development | checks]
-                for _, _, lower in tests:
-                    groups = [
-                        child for g in groups for child in (g & lower, g & ~lower)
-                    ]
-                calls = [0] * len(_THRESHOLDS)
-                counts = []
-                for group in groups:
-                    g = group & training
-                    row = [
-                        g.bit_count(),
-                        (fixes & g).bit_count(),
-                        (losses & g).bit_count(),
-                    ]
-                    counts.append(row)
-                    fix, harm = _rates(row)
-                    value = fix - loss * harm
-                    if value > 0:
-                        for i, mask in enumerate(eligible(value)):
-                            calls[i] |= group & mask
-                for threshold, mask in zip(_THRESHOLDS, calls, strict=True):
-                    if mask & forbid or (mask & checks).bit_count() * 100 > cap * len(
-                        known
-                    ):
-                        break  # Lower cutoffs can only add calls.
-                    if must_call & ~mask:
-                        continue
-                    active = mask & development
-                    if active in seen:
-                        continue
-                    seen.add(active)
-                    size = active.bit_count()
-                    correct = baseline + (fixes & active).bit_count()
-                    cost = total_cost(active)
-                    rank = (price * cost - correct, -correct, cost, size, depth)
-                    # One displayed point per call count, ranked like selection.
-                    # A pricier option with more hits can have a lower net gain.
-                    if size not in best or rank[:3] < best[size]:
-                        best[size] = rank[:3]
-                    if 100 * size <= cap * n and (key is None or rank < key):
-                        key = rank
-                        selected = dict(
-                            schema=SCHEMA,
-                            signals=list(names),
-                            counts=counts,
-                            tests=[
-                                dict(signal=name, threshold=t) for name, t, _ in tests
-                            ],
-                            lossWeight=loss,
-                            costWeight=price,
-                            threshold=threshold,
-                        )
+    cuts = _confidence_masks(rows, n) if reliability else ()
+    tables = _tables(
+        axes, training, development | checks, fixes, losses, loss, eligible, cuts
+    )
+    for tests, counts, calls, cut, low_counts in tables:
+        for threshold, mask in zip(_THRESHOLDS, calls, strict=True):
+            if mask & forbid or (mask & checks).bit_count() * 100 > cap * len(known):
+                break  # Lower cutoffs can only add calls.
+            if must_call & ~mask:
+                continue
+            active = mask & development
+            if active in seen:
+                continue
+            seen.add(active)
+            size = active.bit_count()
+            correct = baseline + (fixes & active).bit_count()
+            cost = total_cost(active)
+            rank = (price * cost - correct, -correct, cost, size, len(tests))
+            # One displayed point per call count, ranked like selection.
+            # A pricier option with more hits can have a lower net gain.
+            if size not in best or rank[:3] < best[size]:
+                best[size] = rank[:3]
+            if 100 * size <= cap * n and (key is None or rank < key):
+                key = rank
+                selected = dict(
+                    schema=SCHEMA,
+                    signals=list(names),
+                    counts=counts,
+                    tests=[dict(signal=name, threshold=t) for name, t, _ in tests],
+                    lossWeight=loss,
+                    costWeight=price,
+                    threshold=threshold,
+                )
+                if reliability:
+                    selected["schema"] = RELIABLE_SCHEMA
+                    selected["reliability"] = dict(
+                        minSupport=_MIN_SUPPORT,
+                        cutoff=cut,
+                        lowCounts=low_counts or [[0, 0, 0] for _ in counts],
+                    )
     frontier = []
     for size, (_, negative, cost) in sorted(best.items()):
         if not any(p["correct"] >= -negative and p["cost"] <= cost for p in frontier):

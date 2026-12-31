@@ -1,0 +1,572 @@
+[
+  {
+    "id": "reliable-check-001",
+    "input": "I want to uninstall a training backend to reclaim the space it takes up.",
+    "expected": "tools"
+  },
+  {
+    "id": "reliable-check-002",
+    "input": "Retrieve the planner's earlier proposals so I can see why it chose those hyperparameters.",
+    "expected": "improvements"
+  },
+  {
+    "id": "reliable-check-003",
+    "input": "Write out the model's completions for every item in the practice set.",
+    "expected": "answer"
+  },
+  {
+    "id": "reliable-check-004",
+    "input": "I copied some base weights from a colleague. How do I add that local directory to the catalog?",
+    "expected": "models"
+  },
+  {
+    "id": "reliable-check-005",
+    "input": "The Python trainer dependency is missing on my laptop. Where can I install it through Yoomi?",
+    "expected": "tools"
+  },
+  {
+    "id": "reliable-check-006",
+    "input": "I'd like to resume the planner's interrupted series of tuning trials.",
+    "expected": "carry-on"
+  },
+  {
+    "id": "reliable-check-007",
+    "input": "Use the tuned checkpoint to fill in the responses for my practice dataset.",
+    "expected": "answer"
+  },
+  {
+    "id": "reliable-check-008",
+    "input": "I have the prepared installation files on a network-free PC. Apply them here.",
+    "expected": "unpack"
+  },
+  {
+    "id": "reliable-check-009",
+    "input": "The external trainer exited with a strange error. Show me what it printed.",
+    "expected": "log"
+  },
+  {
+    "id": "reliable-check-010",
+    "input": "I'd like to visualize the learning trajectory in TensorBoard. How do I export the metrics?",
+    "expected": "curves"
+  },
+  {
+    "id": "reliable-check-011",
+    "input": "Where do I register the cloud GPU server my team just leased?",
+    "expected": "servers"
+  },
+  {
+    "id": "reliable-check-012",
+    "input": "The holdout questions have been corrected. Replace the old exam file on the job with this version.",
+    "expected": "set-test"
+  },
+  {
+    "id": "reliable-check-013",
+    "input": "What will the tokenizer count for the questions in this input file?",
+    "expected": "tokens"
+  },
+  {
+    "id": "reliable-check-014",
+    "input": "Which planning assistants can Yoomi currently reach, and what model does each use?",
+    "expected": "agents"
+  },
+  {
+    "id": "reliable-check-015",
+    "input": "I have the evaluator's JSON output on disk. Which command lets me inspect that one file?",
+    "expected": "results"
+  },
+  {
+    "id": "reliable-check-016",
+    "input": "I need to look up the supported training options from the shell.",
+    "expected": "settings"
+  },
+  {
+    "id": "reliable-check-017",
+    "input": "Let other applications use the checkpoint via an OpenAI-compatible HTTP API.",
+    "expected": "serve"
+  },
+  {
+    "id": "reliable-check-018",
+    "input": "Create a file that lets TensorBoard plot the per-step loss for this training job.",
+    "expected": "curves"
+  },
+  {
+    "id": "reliable-check-019",
+    "input": "I'd like everyone using my local projects to see the same announcement in their inbox.",
+    "expected": "notify"
+  },
+  {
+    "id": "reliable-check-020",
+    "input": "My SSH host alias for the training box changed. Where can I update the entry?",
+    "expected": "computers"
+  },
+  {
+    "id": "reliable-check-021",
+    "input": "Cancel the active training process before it consumes any more compute.",
+    "expected": "stop"
+  },
+  {
+    "id": "reliable-check-022",
+    "input": "I'm still online. Build a portable installation kit for use inside our isolated lab.",
+    "expected": "pack"
+  },
+  {
+    "id": "reliable-check-023",
+    "input": "Show all the remote GPU server entries currently configured in Yoomi.",
+    "expected": "servers"
+  },
+  {
+    "id": "reliable-check-024",
+    "input": "Launch the desktop UI for me so I can drag in a dataset.",
+    "expected": "open"
+  },
+  {
+    "id": "reliable-check-025",
+    "input": "Show the history of optimization plans for this project.",
+    "expected": "improvements"
+  },
+  {
+    "id": "reliable-check-026",
+    "input": "Show me which fine-tuning utilities are currently installed here.",
+    "expected": "tools"
+  },
+  {
+    "id": "reliable-check-027",
+    "input": "Start an automated search for a better training configuration using my existing job.",
+    "expected": "improve"
+  },
+  {
+    "id": "reliable-check-028",
+    "input": "Combine the trained adapter and its base into a standalone model for deployment.",
+    "expected": "merge"
+  },
+  {
+    "id": "reliable-check-029",
+    "input": "I trained without an exam set. How can I assign one to this job now?",
+    "expected": "set-test"
+  },
+  {
+    "id": "reliable-check-030",
+    "input": "A teammate started a long fine-tune this morning. Can I join the live progress display?",
+    "expected": "watch"
+  },
+  {
+    "id": "reliable-check-031",
+    "input": "Can my end-of-training script trigger a Yoomi alert on this laptop?",
+    "expected": "notify"
+  },
+  {
+    "id": "reliable-check-032",
+    "input": "Add a lab workstation using its SSH hostname so I can train on its GPU.",
+    "expected": "computers"
+  },
+  {
+    "id": "reliable-check-033",
+    "input": "Can you launch the prepared fine-tune and keep me posted as each step finishes?",
+    "expected": "run"
+  },
+  {
+    "id": "reliable-check-034",
+    "input": "List the machines I've configured as SSH training hosts.",
+    "expected": "computers"
+  },
+  {
+    "id": "reliable-check-035",
+    "input": "Did the later checkpoint beat the earlier one? Use the existing evaluation files only.",
+    "expected": "compare"
+  },
+  {
+    "id": "reliable-check-036",
+    "input": "Fail the pull request if our updated agent breaks any previously passing scenario.",
+    "expected": "regression"
+  },
+  {
+    "id": "reliable-check-037",
+    "input": "I misplaced the identifier of a fine-tune I completed last Tuesday. Can I browse the training history?",
+    "expected": "runs"
+  },
+  {
+    "id": "reliable-check-038",
+    "input": "I need the official test-set evaluation of this trained checkpoint.",
+    "expected": "verdict"
+  },
+  {
+    "id": "reliable-check-039",
+    "input": "How do I authorize a single read of the protected test file?",
+    "expected": "release"
+  },
+  {
+    "id": "reliable-check-040",
+    "input": "Send a single troubleshooting question to the local model and print its reply.",
+    "expected": "ask"
+  },
+  {
+    "id": "reliable-check-041",
+    "input": "I'd like to chat with this checkpoint once to see how it handles a greeting.",
+    "expected": "ask"
+  },
+  {
+    "id": "reliable-check-042",
+    "input": "Tell me how much of my context window these input questions consume.",
+    "expected": "tokens"
+  },
+  {
+    "id": "reliable-check-043",
+    "input": "Training is still going in a detached session. I'd like to follow the remaining steps from here.",
+    "expected": "watch"
+  },
+  {
+    "id": "reliable-check-044",
+    "input": "What command prints the list of parameters I can configure for this experiment?",
+    "expected": "settings"
+  },
+  {
+    "id": "reliable-check-045",
+    "input": "Put a reminder about tomorrow's maintenance in the inbox of every project on this workstation.",
+    "expected": "notify"
+  },
+  {
+    "id": "reliable-check-046",
+    "input": "Which pretrained checkpoints are already on this machine and ready for use?",
+    "expected": "models"
+  },
+  {
+    "id": "reliable-check-047",
+    "input": "Initialize the workspace for a fine-tune I plan to start after the current one finishes.",
+    "expected": "new"
+  },
+  {
+    "id": "reliable-check-048",
+    "input": "Produce a side-by-side breakdown of yesterday's and today's scores without retraining.",
+    "expected": "compare"
+  },
+  {
+    "id": "reliable-check-049",
+    "input": "Start a local endpoint for this model that accepts OpenAI chat completion requests.",
+    "expected": "serve"
+  },
+  {
+    "id": "reliable-check-050",
+    "input": "Which CLI operation turns one corpus into the three partitions needed for this evaluation workflow?",
+    "expected": "split"
+  },
+  {
+    "id": "reliable-check-051",
+    "input": "How can I bring up an inference listener that works with the OpenAI Python client?",
+    "expected": "serve"
+  },
+  {
+    "id": "reliable-check-052",
+    "input": "I'd like to inspect the trial strategies Yoomi suggested in previous rounds.",
+    "expected": "improvements"
+  },
+  {
+    "id": "reliable-check-053",
+    "input": "Display the contents of yesterday's saved grading report without scoring anything again.",
+    "expected": "results"
+  },
+  {
+    "id": "reliable-check-054",
+    "input": "Pick up the existing automatic search from its saved progress after the restart.",
+    "expected": "carry-on"
+  },
+  {
+    "id": "reliable-check-055",
+    "input": "I want to browse the history of saved before-and-after score analyses.",
+    "expected": "comparisons"
+  },
+  {
+    "id": "reliable-check-056",
+    "input": "Reserve some rows for practice and some for the final exam. The rest of the source file goes to training.",
+    "expected": "split"
+  },
+  {
+    "id": "reliable-check-057",
+    "input": "Can I move the deadline for the active fine-tune up to ten minutes from now?",
+    "expected": "limit"
+  },
+  {
+    "id": "reliable-check-058",
+    "input": "I gave the trainer the wrong learning rate. Please abort the job immediately.",
+    "expected": "stop"
+  },
+  {
+    "id": "reliable-check-059",
+    "input": "Can you turn this finished fine-tune into a single Ollama-ready checkpoint?",
+    "expected": "merge"
+  },
+  {
+    "id": "reliable-check-060",
+    "input": "Our GPU booking was extended. Add another ninety minutes to the ongoing experiment.",
+    "expected": "limit"
+  },
+  {
+    "id": "reliable-check-061",
+    "input": "Bring an externally completed fine-tune into Yoomi's history.",
+    "expected": "import"
+  },
+  {
+    "id": "reliable-check-062",
+    "input": "Show me the queue of in-flight requests on this computer.",
+    "expected": "tasks"
+  },
+  {
+    "id": "reliable-check-063",
+    "input": "My laptop woke up halfway through the experiment. Reconnect to its progress feed.",
+    "expected": "watch"
+  },
+  {
+    "id": "reliable-check-064",
+    "input": "The checkpoint has been chosen. Unlock the final exam data for its single permitted use.",
+    "expected": "release"
+  },
+  {
+    "id": "reliable-check-065",
+    "input": "Can Yoomi parse this train, dev and test trio? Just report data errors and leave the workspace untouched.",
+    "expected": "check"
+  },
+  {
+    "id": "reliable-check-066",
+    "input": "Test my planner connection before I hand over any experiments.",
+    "expected": "agents"
+  },
+  {
+    "id": "reliable-check-067",
+    "input": "Give me a list of the training jobs this workspace has seen so far.",
+    "expected": "runs"
+  },
+  {
+    "id": "reliable-check-068",
+    "input": "Can I see which of the background downloads are still outstanding?",
+    "expected": "tasks"
+  },
+  {
+    "id": "reliable-check-069",
+    "input": "Attach the final evaluation questions to my experiment and leave them sealed.",
+    "expected": "set-test"
+  },
+  {
+    "id": "reliable-check-070",
+    "input": "Read the saved evaluation file and show me the scores it contains.",
+    "expected": "results"
+  },
+  {
+    "id": "reliable-check-071",
+    "input": "Is there a way to create dummy training data from the CLI to see what the files should contain?",
+    "expected": "sample"
+  },
+  {
+    "id": "reliable-check-072",
+    "input": "Prepare a self-contained offline installer I can copy to a colleague's USB drive.",
+    "expected": "pack"
+  },
+  {
+    "id": "reliable-check-073",
+    "input": "I'm waiting for the trainer installation to finish. Where's the status of that operation?",
+    "expected": "tasks"
+  },
+  {
+    "id": "reliable-check-074",
+    "input": "I'm in a shell on my Mac. Which invocation brings up Yoomi's point-and-click dashboard?",
+    "expected": "open"
+  },
+  {
+    "id": "reliable-check-075",
+    "input": "Start the training process now with live progress on screen.",
+    "expected": "run"
+  },
+  {
+    "id": "reliable-check-076",
+    "input": "Fetch a base model from the hub now so I can work offline this weekend.",
+    "expected": "models"
+  },
+  {
+    "id": "reliable-check-077",
+    "input": "I received one large JSONL of labeled support tickets. Make separate train, practice and test sets from it.",
+    "expected": "split"
+  },
+  {
+    "id": "reliable-check-078",
+    "input": "Set up an experiment folder with my three data paths and leave the GPU idle for now.",
+    "expected": "new"
+  },
+  {
+    "id": "reliable-check-079",
+    "input": "Gather Yoomi and its training dependencies into a bundle for a machine with no internet.",
+    "expected": "pack"
+  },
+  {
+    "id": "reliable-check-080",
+    "input": "Give the evaluator one-time access to the sealed holdout questions.",
+    "expected": "release"
+  },
+  {
+    "id": "reliable-check-081",
+    "input": "Can Yoomi propose its own follow-up trials and actually train them for me?",
+    "expected": "improve"
+  },
+  {
+    "id": "reliable-check-082",
+    "input": "Show the inventory of my previous training sessions.",
+    "expected": "runs"
+  },
+  {
+    "id": "reliable-check-083",
+    "input": "Our optimization loop paused during a power outage. Continue where it left off.",
+    "expected": "carry-on"
+  },
+  {
+    "id": "reliable-check-084",
+    "input": "Where can I read the captured console output of the third-party fine-tuning tool?",
+    "expected": "log"
+  },
+  {
+    "id": "reliable-check-085",
+    "input": "I need one set of weights for vLLM with the LoRA changes baked in.",
+    "expected": "merge"
+  },
+  {
+    "id": "reliable-check-086",
+    "input": "What pairs of evaluation reports have I examined in past sessions?",
+    "expected": "comparisons"
+  },
+  {
+    "id": "reliable-check-087",
+    "input": "We have finished development. Measure how well the fine-tuned model does on the exam now.",
+    "expected": "verdict"
+  },
+  {
+    "id": "reliable-check-088",
+    "input": "Remove an expired rental from the remote GPU server list.",
+    "expected": "servers"
+  },
+  {
+    "id": "reliable-check-089",
+    "input": "The job is ready. Kick off training and stream updates in this shell.",
+    "expected": "run"
+  },
+  {
+    "id": "reliable-check-090",
+    "input": "Which CI step checks a candidate agent against the stable version for newly broken cases?",
+    "expected": "regression"
+  },
+  {
+    "id": "reliable-check-091",
+    "input": "I quit the browser tab by accident and need the local project interface back.",
+    "expected": "open"
+  },
+  {
+    "id": "reliable-check-092",
+    "input": "Let me try a tiny built-in demonstration job on this laptop.",
+    "expected": "sample"
+  },
+  {
+    "id": "reliable-check-093",
+    "input": "Use this completed fine-tune as the baseline and have the planner train some alternative recipes.",
+    "expected": "improve"
+  },
+  {
+    "id": "reliable-check-094",
+    "input": "I'd like a length estimate for these prompts in the model's own units rather than characters.",
+    "expected": "tokens"
+  },
+  {
+    "id": "reliable-check-095",
+    "input": "Do a dry read of the three inputs before I spend time on training.",
+    "expected": "check"
+  },
+  {
+    "id": "reliable-check-096",
+    "input": "I'm teaching a workshop without access to production data. Generate some example records for the class.",
+    "expected": "sample"
+  },
+  {
+    "id": "reliable-check-097",
+    "input": "The portable kit is on my isolated workstation already. Install Yoomi from that directory.",
+    "expected": "unpack"
+  },
+  {
+    "id": "reliable-check-098",
+    "input": "I need a usage summary for the available AI planners.",
+    "expected": "agents"
+  },
+  {
+    "id": "reliable-check-099",
+    "input": "I trained a job on another machine. Add its output directory to this workspace as an existing experiment.",
+    "expected": "import"
+  },
+  {
+    "id": "reliable-check-100",
+    "input": "Can I register the training session I finished outside Yoomi so it shows up alongside my local work?",
+    "expected": "import"
+  },
+  {
+    "id": "reliable-check-101",
+    "input": "Before deciding on a recipe, I'd like to see all the knobs available on a training job.",
+    "expected": "settings"
+  },
+  {
+    "id": "reliable-check-102",
+    "input": "Write TensorBoard events for the loss and accuracy values recorded during training.",
+    "expected": "curves"
+  },
+  {
+    "id": "reliable-check-103",
+    "input": "The trainer is about to time out. How do I increase its remaining wall-clock budget?",
+    "expected": "limit"
+  },
+  {
+    "id": "reliable-check-104",
+    "input": "We need this GPU for a production incident. End the current fine-tune early.",
+    "expected": "stop"
+  },
+  {
+    "id": "reliable-check-105",
+    "input": "Show me a list of the score matchups I've already generated.",
+    "expected": "comparisons"
+  },
+  {
+    "id": "reliable-check-106",
+    "input": "Please test my agent patch locally for lost passes relative to the baseline.",
+    "expected": "regression"
+  },
+  {
+    "id": "reliable-check-107",
+    "input": "I want to create a training job directory today but won't launch it until Monday.",
+    "expected": "new"
+  },
+  {
+    "id": "reliable-check-108",
+    "input": "I already unlocked the holdout. Produce predictions for all of its questions, without grading them.",
+    "expected": "answer"
+  },
+  {
+    "id": "reliable-check-109",
+    "input": "Can I feed the model just the prompt in this text file for a quick spot test?",
+    "expected": "ask"
+  },
+  {
+    "id": "reliable-check-110",
+    "input": "I suspect a trailing comma in the practice data. Please validate all three files without writing a job.",
+    "expected": "check"
+  },
+  {
+    "id": "reliable-check-111",
+    "input": "Grade the selected model against the final holdout and tell me its score.",
+    "expected": "verdict"
+  },
+  {
+    "id": "reliable-check-112",
+    "input": "Retrieve the diagnostic messages written by the external training program.",
+    "expected": "log"
+  },
+  {
+    "id": "reliable-check-113",
+    "input": "Take these two saved score reports and calculate the difference between them.",
+    "expected": "compare"
+  },
+  {
+    "id": "reliable-check-114",
+    "input": "Set up the software using the offline bundle the administrator handed me.",
+    "expected": "unpack"
+  }
+]
