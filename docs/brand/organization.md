@@ -2,15 +2,21 @@
 
 Yoomi is an open-source agent for improving AI agents, fine-tuning models and optimizing inference. Set a goal and a budget. Compare each trial with your baseline and see what got faster, what improved and what broke.
 
-[Download for macOS, Windows or Linux](https://yoomi-labs.github.io/yoomi/#download) · [Source code](https://github.com/yoomi-labs/yoomi) · [Docs](https://github.com/yoomi-labs/yoomi/blob/main/docs/desktop.md) · [Contribute](https://github.com/yoomi-labs/yoomi/blob/main/CONTRIBUTING.md)
+[Download for macOS, Windows or Linux](https://yoomi-labs.github.io/yoomi/#download) · **[Python quickstart](https://github.com/yoomi-labs/yoomi/tree/main/examples/improvement#start-with-a-predictor)** · [Source code](https://github.com/yoomi-labs/yoomi) · [Docs](https://github.com/yoomi-labs/yoomi/blob/main/docs/desktop.md) · [Contribute](https://github.com/yoomi-labs/yoomi/blob/main/CONTRIBUTING.md)
 
 ## What would you like to optimize?
 
-- [**Agents**](https://github.com/yoomi-labs/yoomi/blob/main/docs/eval.md#start-with-your-own-results) · Replay a failure and check whether a routing change breaks a previously correct answer.
-- [**Model post-training**](https://github.com/yoomi-labs/yoomi/blob/main/docs/post-training.md#auto-training) · Set a trial budget and compare the answers that changed after fine-tuning.
-- [**Inference**](https://github.com/yoomi-labs/yoomi/blob/main/docs/remote-gpu.md#optimize-inference) · Benchmark serving settings on the same prompts and compare latency and cost per correct answer.
+Choose a metric, set limits and decide how many changes to try. Yoomi compares candidates on the same cases and checks the winner once on fresh cases you provide. You decide what to keep.
 
-[Replay three comparisons on CPU or bring your own Python evaluator](https://github.com/yoomi-labs/yoomi/tree/main/examples/improvement).
+- [**Agents**](https://github.com/yoomi-labs/yoomi/tree/main/examples/improvement/workflow) · In a simulation with four retry policies, checking receipts raised held-out completions from **2/9 to 7/9**. The agent stayed within six calls per order and never duplicated a write.
+- [**Post-training**](https://github.com/yoomi-labs/yoomi/tree/main/examples/improvement/finetune) · Training SmolLM2 longer raised its development score from **39/80 to 64/80**. It also misrouted three tickets the baseline got right and used 32 extra tokens. We kept the baseline.
+- [**Inference**](https://github.com/yoomi-labs/yoomi/tree/main/examples/transfer/serving) · With one trial per search, prior results helped choose a larger cache for SmolLM2 on an Apple M4 Pro. Median warm time to first token fell from **24.87 ms to 10.40 ms**. All 24 held-out outputs matched. Setup cost 14.13 ms more.
+
+**[Try your own predictor in Python](https://github.com/yoomi-labs/yoomi/tree/main/examples/improvement#start-with-a-predictor)** with `yoomi.experiment.run`. In the [CPU example](https://github.com/yoomi-labs/yoomi/blob/main/examples/improvement/custom.py), a limit of six comparisons per request selects a small index at **4/6** correct. Allow nine and a larger index wins at **6/6** on the same development requests.
+
+**[Desktop Auto improve](https://github.com/yoomi-labs/yoomi/blob/main/docs/desktop-classifier.md)** uses built-in strategies to test corrections or train classifiers on recorded short-label answers.
+
+<a name="would-you-ship-a-cli-assistant-that-scored-9696"></a>
 
 ## Worked example · Would you ship a CLI Assistant that scored 96/96?
 

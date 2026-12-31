@@ -86,7 +86,7 @@
             </dialog>
             <div class="actions">
               <a class="primary" id="get-app" href="#download"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg> <span>Download Yoomi</span></a>
-              <a class="tour-link" href="#overnight">See how it works <span aria-hidden="true">↓</span></a>
+              <a class="tour-link" href="#overnight">Try the demo <span aria-hidden="true">↓</span></a>
             </div>
             <div class="release-links">
               <a href="https://github.com/yoomi-labs/yoomi/blob/main/LICENSE">Open source</a>
@@ -144,25 +144,52 @@
           </fieldset>
         </div>
         <section id="overnight" class="project-loop" aria-labelledby="goal-title">
-          <h2 id="goal-title">What would you change, and what has to stay right?</h2>
+          <div class="budget-demo" id="budget">
+            <div>
+              <div class="eyebrow">Recorded CPU example · Python</div>
+              <h2 id="goal-title">Which router fits your budget?</h2>
+              <p>A library routes requests to three desks. Its router compares each request with three examples. Raise the limit to see which change earns a test on fresh requests.</p>
+              <fieldset class="budget-choices">
+                <legend>Maximum comparisons per request</legend>
+                <input type="radio" name="budget" id="limit-3" value="3" class="sr"><label for="limit-3">3</label>
+                <input type="radio" name="budget" id="limit-6" value="6" class="sr" checked><label for="limit-6">6</label>
+                <input type="radio" name="budget" id="limit-9" value="9" class="sr"><label for="limit-9">9</label>
+              </fieldset>
+              <a href="https://github.com/yoomi-labs/yoomi/blob/main/examples/improvement/custom.py">Run this example in Python →</a>
+            </div>
+            <div class="router-results">
+              <h3>Correct routes on six development requests</h3>
+              <div class="router-score" data-work="3"><span>3 examples</span><i style="--hits:2"></i><strong>2/6</strong></div>
+              <div class="router-score" data-work="6"><span>6 examples</span><i style="--hits:4"></i><strong>4/6</strong></div>
+              <div class="router-score" data-work="9"><span>9 examples</span><i style="--hits:6"></i><strong>6/6</strong></div>
+              <div class="router-verdict" role="status" aria-atomic="true">
+                <p data-limit="3"><strong>Keep the baseline.</strong> Both alternatives exceed the limit. Yoomi leaves the validation set untouched.</p>
+                <p data-limit="6"><strong>Review the 6-example router.</strong> The 9-example version exceeds your limit. The smaller one went from 2/6 to 4/6 on its own validation set.</p>
+                <p data-limit="9"><strong>Review the 9-example router.</strong> Both alternatives fit. The larger one went from 2/6 to 6/6 on a separate validation set.</p>
+              </div>
+            </div>
+          </div>
           <ol>
             <li>
-              <h3>Change an agent’s behavior</h3>
-              <p>Start with a failed request. Try a routing change or train a classifier for short answers. Check the winner on new requests and inspect every answer that went from right to wrong.</p>
+              <h3>Improve an agent</h3>
+              <p>Start with a failed request. Try a routing rule or train a short-label classifier. Check which answers changed on new requests.</p>
               <a href="https://github.com/yoomi-labs/yoomi/blob/main/docs/desktop-classifier.md">Try Auto improve →</a>
             </li>
             <li>
               <h3>Fine-tune a model</h3>
-              <p>Set a budget of three trials in eight hours. Yoomi changes one training setting at a time. Compare the resulting answers to see whether another training step helped.</p>
+              <p>Allow three trials in eight hours. Yoomi changes one training setting at a time and shows which answers improved or regressed.</p>
               <a href="https://github.com/yoomi-labs/yoomi/blob/main/docs/post-training.md#auto-training">Set up auto training →</a>
             </li>
             <li>
               <h3>Speed up inference</h3>
-              <p>Set a latency limit and a minimum pass rate. Compare serving settings on the same prompts, then repeat the best setting to see whether the gain holds.</p>
+              <p>Set a latency limit and a minimum pass rate. Compare serving settings on the same prompts, then retest the fastest qualifying option.</p>
               <a href="https://github.com/yoomi-labs/yoomi/blob/main/docs/remote-gpu.md#optimize-inference">Benchmark your endpoint →</a>
             </li>
           </ol>
-          <p class="replay-guide"><a href="https://github.com/yoomi-labs/yoomi/tree/main/examples/improvement">Use the same Python optimizer for all three →</a></p>
+          <p class="replay-guide">
+            <a href="https://github.com/yoomi-labs/yoomi/tree/main/examples/improvement#start-with-a-predictor">Test your own Python function →</a>
+            <a href="https://github.com/yoomi-labs/yoomi/tree/main/examples/transfer">See when another project’s results help →</a>
+          </p>
         </section>
         <section id="inside" class="product-shots" aria-label="Inside Yoomi">
           <h2>Inside Yoomi</h2>

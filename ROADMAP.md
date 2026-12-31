@@ -6,21 +6,27 @@ We want engineers to be able to optimize agents, fine-tune models and improve in
 
 ## Now
 
-You can start each of these reviews without a GPU or an account. [Replay the three optimization decisions](examples/improvement/) and use the same Python interface to test a change in your own project.
+You can start each review without a GPU or an account. From the repository root, run `python -m examples.improvement` to [replay three decisions](examples/improvement/#run-the-cross-workload-check). Use [`yoomi.experiment.run`](examples/improvement/#start-with-a-predictor) to test your own predictor. Pick a goal, mark the cases that must pass and reserve fresh inputs before proposing changes.
 
 ### Agents · Did a targeted fix help on everyday requests?
 
 In the [CLI Assistant study](examples/inference/docs-assistant/scope-loop/), we trained a classifier to distinguish a requested action from one the user wanted to avoid. Adding that training raised the score from **78/108 to 81/108** on targeted questions. Both versions scored **114/120** on general questions. Yoomi blocked the change.
 
-Inspect the three fixes. All involve the word “without”. Can you write a pair of requests that swap the two actions and express the same distinction another way? [Try Auto improve](docs/desktop-classifier.md) in the source build with your own short-label examples.
+Inspect the three fixes. All involve the word “without”. Can you write a pair of requests that swap the two actions and express the same distinction another way? [Try Auto improve](docs/desktop-classifier.md) in Yoomi 0.2.12 with your own short-label examples.
+
+For a multi-step agent, [replay an order workflow](examples/improvement/workflow/). Checking receipts after a timeout raised held-out completions from 2/9 to 7/9 without duplicate writes. Can you reproduce a case where checking a receipt costs too many calls?
 
 ### Post-training · Which run should we keep?
 
-[Replay the simulated LoRA run](docs/post-training.md#inspect-a-run-without-training). The 60-step run gets more answers right but breaks RF-030. The 90-step run scores one point lower and keeps the original passes. Which one deserves an independent test?
+[Replay six SmolLM2 adapter fits](examples/improvement/finetune/). With intent names, training for 24 steps raised the development score from 39/80 to 64/80 but lost three previous passes and used 32 more tokens. Switching to short codes equalized token counts and still lost passes. Neither search opened its reserved set.
+
+Compare this with the [simulated LoRA run](docs/post-training.md#inspect-a-run-without-training). Which requests would you mark as required in a [Python experiment](examples/improvement/#choose-what-counts-as-success)? Explain which tradeoffs you would accept before running a fresh check.
 
 Help us catch misleading comparisons. Add a [training comparison test](tests/test_training_comparison.py) with a different data split or an answer cut short by a token limit. Make it clear which answers the reviewer can still compare.
 
 ### Inference · Which replies are both correct and on time?
+
+[Compare two cache lengths](examples/improvement/serving/). On 24 held-out catalog requests on an Apple M4 Pro, the selected cache cut median warm time to first token from 40.33 to 12.12 ms. Building it took 36.97 ms. How often would the prefix need to repeat on your workload to recover that cost?
 
 [Inspect the eight simulated replies](https://yoomi-labs.github.io/yoomi/llm-inference-benchmark/). A faster answer can be wrong, and a correct answer can miss the deadline. Change one timing or label in a [goodput test](tests/test_benchmark_goodput.py) and predict whether the recommended setting should change.
 
@@ -38,9 +44,9 @@ Help us keep server timings, GPU observations and kernel measurements separate. 
 
 ### Which strategies transfer to other workloads?
 
-The CLI Assistant is one worked example. We want to test whether a routing change helps a support agent, whether extra training helps on a different ticket dataset and when a prompt cache pays off under a different traffic mix.
+Run `python -m examples.transfer` to [compare three pairs of projects](examples/transfer/). Each search had one trial. On 24 held-out booking requests, the cache chosen from catalog history reduced median warm time to first token by **58.2%** relative to the default choice, with 14.13 ms more setup. On queue delivery, the suggested policy exceeded the call limit. On intent classification, both training choices lost previous passes.
 
-For each experiment, set a budget and reserve fresh inputs before tuning. Compare the selected change with the baseline on both common requests and targeted failures. Report fixes, regressions and latency separately for each workload, including trials where nothing improved.
+Would requiring evidence from two projects help? Use [`History.plan`](examples/improvement/#connect-a-workload) to preview the order with `min_projects=1` and `min_projects=2` before running either search. Keep goals, budgets and cases identical. Report whether each choice met the target on fresh inputs, including failures and setup costs.
 
 ### Can a smaller model replace an existing deployment?
 

@@ -65,10 +65,16 @@ Start a new project for your own data. [Choose a local session](eval.md#connect-
 - **To compare two prompts**, open [**Improve → Prompt experiment**](eval.md#compare-two-prompts). Write a candidate instruction or ask your agent for a draft. Review and approve two requests to test both instructions on the same inputs. Yoomi scores the replies locally and shows fixes and regressions.
 - **To test just the proposed instruction**, save a **Prompt** plan and choose [**Verify change → Test prompt**](eval.md#test-a-prompt). This sends one request.
 - **To test an agent change**, [record a plan](eval.md#plan-and-verify-a-change) and apply it in your own agent. Choose **Verify change → Score a new version**, run the cases in your test environment, and [import the answers](eval.md#keep-a-regression-suite).
-- **To correct short labels**, open [**Regression → Auto improve**](desktop-classifier.md). Replay rules on recorded answers or train a local classifier. Use a separate version with new requests to check for regressions before you adopt a fix.
+- **To correct short labels**, open [**Regression → Auto improve**](desktop-classifier.md). Choose **Replay rules** to test corrections on saved answers or **Train classifier** to compare local models. Use a separate version with new requests to check accuracy, lost passes and prediction time. Nothing is activated automatically.
 - **To test a model change**, [prepare corrections from separate examples](eval.md#send-corrections-to-train) and fine-tune a model. In **Post-training → Plan runs**, use **Fixed plan** to work without an agent or **Use agent** for suggested settings. Check the model against the same regression cases, then test the full agent separately.
 
 Once you have results for the same case, [record your decision](eval.md#record-a-decision) and open **Repeat** to plan the next change.
+
+### Run a custom experiment in Python
+
+The desktop app offers built-in strategies. To test your own predictor, use [`yoomi.experiment.run`](../examples/improvement/#start-with-a-predictor) in a separate environment with Python 3.11 or later. Set a [`Goal`](../examples/improvement/#choose-what-counts-as-success) and a trial budget. You can require specific cases to pass and use development feedback to propose more candidates. Supply a validation loader to check the selected candidate once on fresh inputs. A training job or batch benchmark can also [provide measurements directly](../examples/improvement/#use-your-own-evaluator).
+
+Desktop [**Strategy history**](desktop-classifier.md#experiment-memory) tracks classifier research. Python's optional [`History`](../examples/transfer/#what-gets-remembered) uses a separate file you choose. Preview the order with `history.plan` before running any trials. Version 1 Python summaries remain in the file under the 512-record limit. They lack the evidence needed for current ranking, so Yoomi skips their votes.
 
 <a name="updating-bluefold"></a>
 

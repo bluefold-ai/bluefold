@@ -7,7 +7,7 @@
 
 <p align="center">
   <strong><a href="#download-the-desktop-app">Download</a></strong>
-   ·  <a href="examples/improvement/">Try the optimizer</a>
+   ·  <strong><a href="examples/improvement/#start-with-a-predictor">Python quickstart</a></strong>
    ·  <a href="https://yoomi-labs.github.io/yoomi/#inside">Product tour</a>
    ·  <a href="docs/desktop.md">Docs</a>
    ·  <a href="CONTRIBUTING.md">Contribute</a>
@@ -18,16 +18,32 @@
 
 ## What would you change?
 
-| Experiment | What improved | What Yoomi caught |
-| --- | --- | --- |
-| [Change an agent’s search terms](https://yoomi-labs.github.io/yoomi/cli-assistant/) | Our CLI Assistant went from 84/96 to **96/96** on known questions. | On 48 new questions it fixed 7 answers and [broke 2](https://yoomi-labs.github.io/yoomi/cli-assistant/?case=BLIND-10#cases). We kept the original search. |
-| [Fine-tune a ticket router](examples/post-training/banking77/) | SmolLM2 scored **62/80 → 64/80** when we doubled training from 12 to 24 steps. | All [7 new errors](https://yoomi-labs.github.io/yoomi/#routing) sent transfer cancellations to the refund queue. |
-| [Reuse a prompt cache](examples/inference/prefix-cache/) | Qwen2.5’s median time to first token fell from 142.135 to **13.008 ms** on an Apple M4 Pro. | All 24 replies matched. Building the cache took 141.918 ms. We still need an independent run. |
+Choose a metric, set limits and decide how many candidates to try. Yoomi compares them on the same development cases. By default, every passing case must keep passing. Set aside fresh cases for one independent check of the winner against the baseline. You decide whether to deploy it.
 
-[Replay all three experiments on CPU](examples/improvement/) or bring your own evaluator. Pick a metric, set limits on speed or cost, and test the winner on separate cases. Yoomi flags every lost pass before you decide what to keep.
+| Experiment | What changed | What the checks showed |
+| --- | --- | --- |
+| [Retry failed tool calls](examples/improvement/workflow/) | An order agent tried four policies with simulated timeouts. Checking receipts after a timeout raised held-out completions from **2/9 to 7/9**. | No duplicate writes. Tool calls rose from 26 to 40, within the limit of six per order. |
+| [Fine-tune a ticket router](examples/improvement/finetune/) | We tried 12 and 24 steps against a 6-step baseline. At 24 steps, SmolLM2 went from **39/80 to 64/80** correct on development tickets. | It misrouted three tickets the baseline got right and used 32 extra tokens. Neither candidate qualified for independent testing. |
+| [Choose a prompt cache](examples/transfer/serving/) | With one trial per search, prior catalog results led us to cache 32 examples instead of 16. On an Apple M4 Pro, SmolLM2’s median warm time to first token fell from **24.87 ms to 10.40 ms**. | All 24 held-out bookings were correct with identical output tokens. The larger cache took 14.13 ms more to build. |
+
+[Replay the experiments on CPU](examples/improvement/#run-the-cross-workload-check) · [See when another project’s history helped or hurt](examples/transfer/)
+
+## Try two candidates on CPU
+
+From the repository root with Python 3.11 or later, run the [library request router](examples/improvement/custom.py). It builds the search indexes locally without downloading a model.
+
+```sh
+python -m examples.improvement.custom
+```
+
+With six comparisons allowed per request, the smaller index wins at **4/6** correct on development requests. Allow nine comparisons and the larger index wins at **6/6** on those same requests. Each winner then faces a separate set of new requests.
+
+**[Python quickstart](examples/improvement/#start-with-a-predictor)** · Give `yoomi.experiment.run` your predictor, candidate builders, cases and goal. **[Desktop Auto improve](docs/desktop-classifier.md)** uses built-in strategies to test corrections or train classifiers on recorded short-label answers.
+
+<a name="our-cli-assistant-scored-9696-why-didnt-we-ship-it"></a>
 
 <details>
-<summary>Why we kept the original CLI Assistant after a perfect development score</summary>
+<summary>Why we kept the original CLI Assistant after scoring 96/96 on development questions</summary>
 
 Codex suggested new search terms. Yoomi tested 13 combinations, then checked the winner on 48 questions we’d set aside.
 
@@ -41,6 +57,13 @@ The revised search sent both [a TensorBoard export](https://yoomi-labs.github.io
 In a separate [CLI cache benchmark](examples/inference/docs-assistant/) on an Apple M4 Pro, Qwen2.5’s median time to first token fell from **109.3 ms to 12.5 ms** (−88.6%). Cache setup took 104.4 ms. [All 12 replies](https://yoomi-labs.github.io/yoomi/#latency) stayed identical, including three wrong commands.
 
 [Inspect all 144 answers](https://yoomi-labs.github.io/yoomi/cli-assistant/) · [Rescore both controls](docs/cli-assistant-study.md) · [Check your agent in CI](docs/regression.md)
+
+</details>
+
+<details>
+<summary>Why a higher score on Banking77 still needed work</summary>
+
+In a [separate SmolLM2 experiment](examples/post-training/banking77/), doubling training from 12 to 24 steps raised the practice score (**62/80 → 64/80**). The model fixed nine tickets but introduced [seven new errors](https://yoomi-labs.github.io/yoomi/#routing). All seven sent transfer cancellations to the refund queue.
 
 </details>
 
@@ -83,8 +106,6 @@ Open the [notification bell](docs/desktop.md#notifications) for local messages a
 </details>
 
 ## Try it on your project
-
-Using Python? [Give Yoomi a predictor, a few cases and a goal](examples/improvement/#start-with-a-predictor). Try the local CPU example from this source checkout.
 
 <a name="what-can-you-test"></a>
 
@@ -130,7 +151,7 @@ At concurrency 4, two correct BF16 replies miss the 250 ms deadline. At 3, **all
 ### Where did the time go?
 
 - **Profiling** · A request in the [simulated vLLM report](docs/remote-gpu.md#analyze-a-vllm-report) waits 350 ms for the first token. It spends 280 ms in the server queue. [Inspect request 4](https://yoomi-labs.github.io/yoomi/#profiling) before tuning a kernel.
-- **Experiments** · On one M4 Pro, a warm prefix cache cut median time to first token from 142.1 ms to 13.0 ms. Building it took 141.9 ms. [Vary the number of requests](https://yoomi-labs.github.io/yoomi/#experiments) to see when it pays off, or [rerun the MLX script](examples/inference/prefix-cache/).
+- **Experiments** · On one Apple M4 Pro, a warm prefix cache cut Qwen2.5’s median time to first token from 142.1 ms to 13.0 ms. Building it took 141.9 ms. All 24 replies matched. An independent check is still needed. [Vary the number of requests](https://yoomi-labs.github.io/yoomi/#experiments) to see when it pays off, or [rerun the MLX script](examples/inference/prefix-cache/).
 
 </details>
 

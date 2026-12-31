@@ -69,10 +69,11 @@ async function checkAgentTour(page) {
   assert(await page.locator(".paths").evaluate(el => el.scrollWidth <= el.clientWidth + 1))
   for (const step of [1, 2, 3, 4]) {
     if (step > 1) await tour.locator(".next").click()
-    const img = tour.locator(`.slide[data-step="${step}"] img`)
-    await img.waitFor()
     const suffix = page.viewportSize().width <= 700 ? "-mobile" : ""
-    assert((await img.getAttribute("src")).endsWith(`/agents-${step}${suffix}.webp`))
+    // After resizing an offscreen tour the old image remains until the new one decodes.
+    const img = tour.locator(`.slide[data-step="${step}"] img[src$="/agents-${step}${suffix}.webp"]`)
+    await img.waitFor()
+    assert(await img.evaluate(el => el.naturalWidth > 0))
   }
   await tour.locator(".next").click()
   await tour.locator('.slide[data-step="1"] img').waitFor()
@@ -111,6 +112,12 @@ try {
   assert(galleries.length)
   for (const width of [320, 390, 700, 701, 960, 1024, 1204, 1440]) {
     await checkCalculator(page, width)
+    for (const limit of [3, 9, 6]) {
+      await page.locator(`label[for="limit-${limit}"]`).click()
+      const visible = page.locator(".router-verdict [data-limit]:visible")
+      assert.equal(await visible.getAttribute("data-limit"), String(limit))
+      assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+    }
     if ([320, 1204].includes(width)) {
       for (const gallery of galleries) await checkGallery(gallery)
       await checkAgentTour(page)
