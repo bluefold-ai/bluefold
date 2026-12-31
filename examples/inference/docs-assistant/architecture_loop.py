@@ -11,7 +11,7 @@ from bluefold.engine.files import digest, write_json
 from yoomi import classifier_architecture as arch
 from yoomi import classifier_memory as memory
 from yoomi.generalization import fold_assignment
-from yoomi.research_program import compile_model, track_reviews
+from yoomi.research_program import compile_model, review_capacity, track_reviews
 
 p6 = p8.p6
 p7 = p8.p7
@@ -270,6 +270,18 @@ def replay(folder):
         and reviews(candidate, fresh, report["answers"]["after"]) != report["review"]
     ):
         raise ValueError("Review routing changed.")
+    if "review" in report:
+        audit = review_capacity(
+            candidate,
+            [
+                dict(id=f"ARCH-{i:03}", prompt=q, expected=y)
+                for i, (q, y) in enumerate(fresh, 1)
+            ],
+        )
+        audit["additionalFixesFromWiderRouting"] = sorted(
+            set(audit["correctable"]) - set(report["review"]["fixed"])
+        )
+        write_json(folder / "review.json", audit)
     verified = dict(
         selected=chosen,
         samePredictions=True,

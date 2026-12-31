@@ -10,6 +10,7 @@ from bluefold import home_stream, traces
 from bluefold.auto_improve import diagnose, guard
 from bluefold.engine import Problem
 
+from . import classifier_architecture as arch
 from . import classifier_diagnosis, contrast_pairs
 from . import classifier_memory as memory
 from . import research_program as programs
@@ -153,6 +154,7 @@ def train(
     previous=None,
     share_memory=False,
     paired=False,
+    architectures=False,
 ):
     if (
         type(research) is not bool
@@ -165,6 +167,12 @@ def train(
     ):
         raise Problem(
             "Choose 1–8 strategies, a positive accuracy up to 100% and a latency limit up to 60,000 ms."
+        )
+    if type(architectures) is not bool or (
+        architectures and (paired or research or trials < len(arch.DESKTOP))
+    ):
+        raise Problem(
+            "Compare architectures separately with a budget of at least three strategies."
         )
     if type(paired) is not bool or (paired and (research or trials % 2)):
         raise Problem("Choose 2, 4, 6 or 8 strategies for paired training.")
@@ -198,6 +206,9 @@ def train(
     }
     details = {}
     controls = {}
+    routes = {}
+    if architectures:
+        controls = {name: arch.TEXT for name in arch.DESKTOP if name != arch.TEXT}
     if paired:
         home_stream.progress("Finding confused labels and checking contrast pairs")
         by_prompt = {r["prompt"]: r for r in rows}
@@ -251,9 +262,14 @@ def train(
                 grouped=grouped,
                 **details,
             )
-    names = [*kinds, *controls] if paired else list(specs)[:trials]
+    if architectures:
+        names = list(arch.DESKTOP)
+    else:
+        names = [*kinds, *controls] if paired else list(specs)[:trials]
 
     def fit(data, name):
+        if architectures and name in arch.DESKTOP:
+            return programs.fit(data, arch.DESKTOP[name])
         if research:
             return programs.fit(data, specs[name])
         if name in controls:
@@ -265,7 +281,10 @@ def train(
 
     def trainer(name):
         def build(data):
-            return _classifier(fit(data, name))
+            model = fit(data, name)
+            if architectures and name == arch.CASCADE:
+                return programs.track_reviews(model, routes)
+            return _classifier(model)
 
         return build
 
@@ -287,7 +306,7 @@ def train(
     development = None
     for name in cv["ranking"]:
         candidate = fit(pairs, name)
-        # A paired candidate can only qualify ahead of its lower-scoring control.
+        # A qualifying challenger ranks strictly above its matching control.
         if controls.get(chosen) == name:
             matched = candidate
         score = _measure(candidate, dev)
@@ -305,11 +324,25 @@ def train(
         if (
             chosen is None
             and (name not in controls or correct[name] > correct[controls[name]])
+            and (name != arch.CASCADE or bool(routes))
             and not score["regressed"]
             and score["fixed"]
             and max(score["meanMs"], score["p95Ms"]) <= max_ms
         ):
             chosen, model, development = name, candidate, score
+    if architectures:
+        details["architectureStudy"] = dict(
+            control=arch.TEXT,
+            comparisons=[
+                dict(
+                    name=name,
+                    correct=correct[name],
+                    routed=len(routes) if name == arch.CASCADE else None,
+                )
+                for name in names
+            ],
+            review=arch.review_summary(routes, rows),
+        )
     if paired:
         control = controls.get(chosen, chosen)
         details["pairStudy"] = dict(
@@ -327,7 +360,7 @@ def train(
     if model is None:
         reasons.append(
             "No strategy met all development, comparison and latency checks."
-            if paired
+            if paired or architectures
             else "No strategy improved development accuracy without regressions inside the time limit."
         )
     else:
@@ -336,19 +369,25 @@ def train(
         if chosen in controls:
             plain = _measure(matched, fresh)
             lost = sorted(set(check["failed"]) - set(plain["failed"]))
-            details["pairStudy"]["validation"] = dict(
-                plain=plain["correct"],
-                paired=check["correct"],
-                total=check["total"],
-                regressed=lost,
-            )
+            study = details["architectureStudy" if architectures else "pairStudy"]
+            scores = dict(plain=plain["correct"], total=check["total"], regressed=lost)
+            scores["candidate" if architectures else "paired"] = check["correct"]
+            if chosen == arch.CASCADE:
+                # Separate this audit from the measured inference path.
+                misses = [
+                    dict(id=n, prompt=r["prompt"], expected=r["expected"])
+                    for n, r in fresh.items()
+                ]
+                scores["review"] = programs.review_capacity(model, misses)
+            study["validation"] = scores
+            subject = "The new architecture" if architectures else "Generated pairs"
             if check["correct"] <= plain["correct"]:
                 reasons.append(
-                    "Generated pairs did not beat the matching refit on validation."
+                    f"{subject} did not beat the matching refit on validation."
                 )
             if lost:
                 reasons.append(
-                    "Generated pairs lost validation passes from the matching refit."
+                    f"{subject} lost validation passes from the matching refit."
                 )
         if check["regressed"]:
             reasons.append("Previously correct validation answers were lost.")

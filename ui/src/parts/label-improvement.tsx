@@ -53,6 +53,15 @@ type PairStudy = {
   comparisons: { name: string; plain: number; paired: number }[]
   validation?: { plain: number; paired: number; total: number; regressed: string[] }
 }
+type ArchitectureStudy = {
+  control: string
+  comparisons: { name: string; correct: number; routed: number | null }[]
+  review: { changed: string[]; fixed: string[]; regressed: string[] }
+  validation?: {
+    plain: number; candidate: number; total: number; regressed: string[]
+    review?: { primaryMisses: string[]; correctable: string[] }
+  }
+}
 type Training = {
   decision: "review" | "blocked" | "keep_baseline"; chosen: string | null; reasons: string[]; grouped: boolean
   development: Evaluation | null; validation: Evaluation | null
@@ -62,6 +71,7 @@ type Training = {
   memory?: ExperimentMemory
   bottleneck?: Bottleneck
   pairStudy?: PairStudy
+  architectureStudy?: ArchitectureStudy
 }
 
 function paperLink(url: string) {
@@ -181,12 +191,41 @@ function PairSummary({ study, total }: { study: PairStudy; total: number }) {
   </div>
 }
 
+function ArchitectureSummary({ study, total }: { study: ArchitectureStudy; total: number }) {
+  const { control, comparisons, review, validation } = study
+  return <div className="grid min-w-0 gap-1 rounded-md bg-muted p-2 text-xs">
+    <h4 className="font-medium">Architecture comparison</h4>
+    <table className="w-full tabular-nums">
+      <caption className="sr-only">Cross-validation scores by architecture</caption>
+      <thead><tr>
+        <th scope="col" className="text-left font-medium">Classifier</th>
+        <th scope="col" className="pl-2 text-right font-medium">Correct</th>
+        <th scope="col" className="pl-2 text-right font-medium">Reviewed</th>
+      </tr></thead>
+      <tbody>{comparisons.map(row => <tr key={row.name}>
+        <th scope="row" className="text-left font-normal">{row.name}{row.name === control && <span className="text-muted-foreground"> (control)</span>}</th>
+        <td className="pl-2 text-right whitespace-nowrap">{row.correct}/{total}</td>
+        <td className="pl-2 text-right whitespace-nowrap">{row.routed ?? "—"}</td>
+      </tr>)}</tbody>
+    </table>
+    <p className="text-muted-foreground">Across four folds, stage 2 changed {review.changed.length} answers, fixed {review.fixed.length} and lost {review.regressed.length} passes.</p>
+    {validation && <>
+      <p>Validation · <span className="whitespace-nowrap">Control {validation.plain}/{validation.total}</span> · <span className="whitespace-nowrap">Candidate {validation.candidate}/{validation.total}</span></p>
+      {validation.review && validation.review.primaryMisses.length > 0 && <p className="text-muted-foreground">
+        Even if every case went to stage 2, its vote could fix at most {validation.review.correctable.length} of {validation.review.primaryMisses.length} control errors.
+      </p>}
+      {validation.regressed.length > 0 && <p className="text-warning">Lost control passes · {validation.regressed.join(", ")}</p>}
+    </>}
+  </div>
+}
+
 function TrainingReport({ report }: { report: Training }) {
   const reviewed = report.research ? "New validation needed" : "Ready for review"
   const total = report.cv.sizes.reduce((sum, n) => sum + n, 0)
   return <section role="status" className="grid gap-2 rounded-md border border-border p-3 text-sm tabular-nums [overflow-wrap:anywhere]">
     <h3 className="font-medium">{report.decision === "review" ? reviewed : decisions[report.decision]}{report.chosen && " · " + report.chosen}</h3>
     {report.pairStudy && <PairSummary study={report.pairStudy} total={total} />}
+    {report.architectureStudy && <ArchitectureSummary study={report.architectureStudy} total={total} />}
     {report.bottleneck && <BottleneckSummary finding={report.bottleneck} />}
     {report.memory && <MemorySummary memory={report.memory} />}
     {report.research && <ResearchEvidence research={report.research} />}
@@ -226,7 +265,9 @@ export function LabelImprovement({ project, initial, versions, close }: {
   const [trials, setTrials] = useState("8")
   const [result, setResult] = useState<Result>()
   const [training, setTraining] = useState<Training>()
-  const [paired, setPaired] = useState(false)
+  const [variant, setVariant] = useState<"plain" | "paired" | "architectures">("plain")
+  const paired = variant === "paired"
+  const architectures = variant === "architectures"
   const [shareMemory, setShareMemory] = useState(false)
   const [mode, setMode] = useState("train")
   const [speed, setSpeed] = useState("1")
@@ -237,10 +278,15 @@ export function LabelImprovement({ project, initial, versions, close }: {
   const data = diagnosis.data
   const failed = data?.groups.reduce((n, g) => n + g.cases.length, 0)
   const invalidPairBudget = train && paired && ![2, 4, 6, 8].includes(+trials)
-  const valid = !invalidPairBudget && Number.isInteger(+trials) && +trials >= 1 && +trials <= (train ? 8 : 32) && (!train || (!!validation && +speed > 0 && +speed <= 60000)) && +goal > 0 && +goal <= 100
+  const validBudget = Number.isInteger(+trials) && +trials >= 1 && +trials <= (train ? 8 : 32)
+  const valid = !invalidPairBudget && validBudget && (!train || (!!validation && +speed > 0 && +speed <= 60000)) && +goal > 0 && +goal <= 100
   const reset = () => { act.clear(); setResult(undefined); setTraining(undefined); setProgress(""); setShareMemory(false) }
   async function trainClassifier(prior?: Training) {
-    const args = { project, baseline, validation, goal: +goal, trials: +trials, max_ms: +speed, stamp: data?.stamp, ...(!prior && paired && { paired: true }) }
+    const args = {
+      project, baseline, validation, goal: +goal, trials: architectures ? 3 : +trials, max_ms: +speed, stamp: data?.stamp,
+      ...(!prior && paired && { paired: true }),
+      ...(!prior && architectures && { architectures: true }),
+    }
     let previous
     if (prior) {
       const { decision, chosen, reasons, history, development, validation } = prior
@@ -258,7 +304,7 @@ export function LabelImprovement({ project, initial, versions, close }: {
         <DialogTitle>Auto improve</DialogTitle>
         <DialogDescription>{train ? "Train a local classifier for short labels. Compare strategies on four folds, then check the selected model on separate cases. Your agent stays unchanged." : "Test rules on saved answers without running your agent. Use the Python runner to verify live responses and speed."}</DialogDescription>
       </DialogHeader>
-      <SegmentedControl aria-label="Improvement method" disabled={act.going} value={mode} onValueChange={v => { reset(); setMode(v); setPaired(false); if (v === "train" && +trials > 8) setTrials("8") }}>
+      <SegmentedControl aria-label="Improvement method" disabled={act.going} value={mode} onValueChange={v => { reset(); setMode(v); setVariant("plain"); if (v === "train" && +trials > 8) setTrials("8") }}>
         <SegmentedControlItem value="train">Train classifier</SegmentedControlItem>
         <SegmentedControlItem value="rules">Replay rules</SegmentedControlItem>
       </SegmentedControl>
@@ -280,8 +326,8 @@ export function LabelImprovement({ project, initial, versions, close }: {
         </Field>
         <Field><FieldLabel htmlFor="auto-goal">Target accuracy (%)</FieldLabel><Input disabled={act.going} id="auto-goal" type="number" step="any" min="0" max="100" value={goal} onChange={e => { reset(); setGoal(e.target.value) }} /></Field>
         <Field>
-          <FieldLabel htmlFor="auto-trials">{!train ? "Trial budget (1–32)" : paired ? "Strategies (2, 4, 6 or 8)" : "Strategies (1–8)"}</FieldLabel>
-          <Input disabled={act.going} id="auto-trials" type="number" min={paired ? 2 : 1} step={paired ? 2 : 1} max={train ? 8 : 32} value={trials} aria-invalid={invalidPairBudget} aria-describedby={invalidPairBudget ? "auto-budget-error" : undefined} onChange={e => { reset(); setTrials(e.target.value) }} />
+          <FieldLabel htmlFor="auto-trials">{!train ? "Trial budget (1–32)" : architectures ? "Strategies (fixed)" : paired ? "Strategies (2, 4, 6 or 8)" : "Strategies (1–8)"}</FieldLabel>
+          <Input disabled={act.going || architectures} id="auto-trials" type="number" min={paired ? 2 : 1} step={paired ? 2 : 1} max={train ? 8 : 32} value={architectures ? "3" : trials} aria-invalid={invalidPairBudget} aria-describedby={invalidPairBudget ? "auto-budget-error" : undefined} onChange={e => { reset(); setTrials(e.target.value) }} />
           {invalidPairBudget && <FieldError id="auto-budget-error">Choose 2, 4, 6 or 8 strategies to compare matched runs.</FieldError>}
         </Field>
       </div>
@@ -290,10 +336,21 @@ export function LabelImprovement({ project, initial, versions, close }: {
         <p className="text-xs text-muted-foreground">Applies to local classifier mean and P95 over three warm passes. Original agent latency is unknown.</p>
       </div>}
       {train && <Field orientation="horizontal">
-        <Switch id="auto-paired" size="sm" aria-describedby="auto-paired-hint" checked={paired} disabled={act.going} onCheckedChange={v => { reset(); setPaired(v) }} />
+        <Switch id="auto-paired" size="sm" aria-describedby="auto-paired-hint" checked={paired} disabled={act.going} onCheckedChange={v => { reset(); setVariant(v ? "paired" : "plain") }} />
         <FieldContent>
           <FieldLabel htmlFor="auto-paired">Generate contrast pairs</FieldLabel>
           <FieldDescription id="auto-paired-hint">Half the strategies use original examples. The other half add pairs generated from each fold’s training examples.</FieldDescription>
+        </FieldContent>
+      </Field>}
+      {train && <Field orientation="horizontal">
+        <Switch id="auto-architectures" size="sm" aria-describedby="auto-architectures-hint" checked={architectures} disabled={act.going} onCheckedChange={v => {
+          reset()
+          setVariant(v ? "architectures" : "plain")
+          if (v && (!validBudget || invalidPairBudget)) setTrials("8")
+        }} />
+        <FieldContent>
+          <FieldLabel htmlFor="auto-architectures">Compare architectures</FieldLabel>
+          <FieldDescription id="auto-architectures-hint">Compare a text classifier, semantic vectors learned from local training text and a two-stage classifier on the same folds.</FieldDescription>
         </FieldContent>
       </Field>}
       {train && !validation && !act.going && <p className="text-sm">Use distinct IDs and prompts for validation. <a className="underline" href={at("baseline", "improve")}>Import another version</a></p>}
@@ -338,7 +395,7 @@ export function LabelImprovement({ project, initial, versions, close }: {
           <p className="text-xs text-muted-foreground">{result.stop === "goal" ? "Target reached on development cases." : result.stop === "budget" ? "Trial budget reached." : "No further supported changes."} The report contains case IDs, labels and input terms.</p>
         </section>)}
       <DialogFooter>
-        {training && <Button variant="outline" onClick={() => save(training)}>Save report</Button>}
+        {training && <Button variant="outline" disabled={act.going} onClick={() => save(training)}>Save report</Button>}
         {result && <Button variant="outline" onClick={() => save(result)}>Save report</Button>}
         <Button variant="outline" disabled={act.going} onClick={close}>Done</Button>
         <Button loading={act.going && !training} disabled={!data || !valid || act.going} onClick={() => void act.run(async () => {

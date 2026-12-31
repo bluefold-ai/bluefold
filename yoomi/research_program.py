@@ -236,6 +236,44 @@ def _multiscale_vector(packed):
     return vector
 
 
+def review_capacity(model, rows):
+    """Audit a frozen cascade after evaluation. Never use this to select a threshold."""
+    ops = tuple(model["ops"])
+    _check(ops)
+    if not set(ops).intersection(architecture.REVIEWS):
+        raise Problem("Expected a two-stage classifier.")
+    first, second = architecture.checked_stages(model, ops)
+    primary, reviewer = _packed(first, True), _packed(second, True)
+    labels = model["labels"]
+    missed, runner_up, supported, reachable = [], [], [], []
+    for row in rows:
+        scores, _ = primary(row["prompt"])
+        order = sorted(range(len(labels)), key=scores.__getitem__, reverse=True)
+        expected, name = row["expected"], row["id"]
+        if labels[order[0]] == expected:
+            continue
+        missed.append(name)
+        eligible = len(order) > 1 and labels[order[1]] == expected
+        if eligible:
+            runner_up.append(name)
+        review, offset = reviewer(row["prompt"])
+        top = max(review)
+        if (
+            top > offset
+            and review.count(top) == 1
+            and labels[review.index(top)] == expected
+        ):
+            supported.append(name)
+            if eligible:
+                reachable.append(name)
+    return dict(
+        primaryMisses=missed,
+        runnerUp=runner_up,
+        reviewerCorrect=supported,
+        correctable=reachable,
+    )
+
+
 def track_reviews(model, events):
     """Record held-out routes separately from timed prediction."""
     labels = []

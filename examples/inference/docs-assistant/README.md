@@ -6,6 +6,8 @@
 
 [Generating targeted training pairs](pair-loop/) recovered one more correct answer than a plain refit on the next 120 questions. The candidate scored 114/120 with no regressions and stayed within the 25 µs classification limit.
 
+[Comparing classifier architectures](architecture-loop/) found that a second stage improved all four development folds. On a separate 120 questions it tied a plain refit at 110 correct and lost one previous pass. Yoomi blocked the change.
+
 A developer asks how to export metrics to TensorBoard. Yoomi's command for this is `curves`. Our small language model suggested `log` in both trials. The cached version returned its first token sooner, and the same mistake survived.
 
 We used [Qwen2.5-0.5B-Instruct 4-bit](https://huggingface.co/mlx-community/Qwen2.5-0.5B-Instruct-4bit/tree/a5339a4131f135d0fdc6a5c8b5bbed2753bbe0f3) on one Apple M4 Pro to answer [12 questions](questions.json) about the [actual Yoomi CLI](help.txt). The model chose a single subcommand. The benchmark never executed a generated command.

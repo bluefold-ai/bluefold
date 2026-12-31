@@ -1,0 +1,30 @@
+{
+  "primaryMisses": [
+    "ARCH-014",
+    "ARCH-015",
+    "ARCH-019",
+    "ARCH-022",
+    "ARCH-023",
+    "ARCH-025",
+    "ARCH-038",
+    "ARCH-059",
+    "ARCH-104",
+    "ARCH-112"
+  ],
+  "runnerUp": [
+    "ARCH-019",
+    "ARCH-022",
+    "ARCH-023",
+    "ARCH-025",
+    "ARCH-038",
+    "ARCH-104",
+    "ARCH-112"
+  ],
+  "reviewerCorrect": [
+    "ARCH-038"
+  ],
+  "correctable": [
+    "ARCH-038"
+  ],
+  "additionalFixesFromWiderRouting": []
+}

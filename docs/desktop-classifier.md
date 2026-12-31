@@ -36,6 +36,16 @@ Review **Plain** and **With pairs** for the four-fold totals. A paired model mus
 
 The [CLI Assistant study](../examples/inference/docs-assistant/pair-loop/) also tests a command-specific action catalog and a ridge classifier.
 
+## Compare architectures
+
+In **Train classifier**, turn on **Compare architectures**. This option uses three strategies and turns off **Generate contrast pairs**. The text control is an averaged perceptron with words and word pairs. The semantic model learns a vector for each term from the labels it appears with, then compares the request with a typical vector for each label. A two-stage classifier starts with the text control and consults the semantic model on close calls. Training runs locally without downloading embeddings.
+
+Read **Correct** and **Reviewed** across the same four held-out folds. The second stage runs when the top two scores tie or the gap is at most 25% of a positive top score. It changes an answer only when the runner-up is its unique positive first choice. The report counts corrected answers and lost passes separately.
+
+To qualify, a new architecture must beat the text control in cross-validation and satisfy the usual development and latency checks. A two-stage model must have routed at least one held-out request. The text control can itself qualify. On independent validation a new architecture must also beat the text control and preserve its passes, in addition to improving on the recorded agent. A final diagnostic checks how many control errors the reviewer could correct even if every case were routed. This check runs after scoring and cannot change the selection.
+
+The [CLI Assistant experiment](../examples/inference/docs-assistant/architecture-loop/) uses a ridge text classifier and additionally tests latent semantic analysis. Its Python runner requires NumPy.
+
 ## Bottleneck analysis
 
 When initial training is blocked or no strategy qualifies, open **Compare training data and features**. Yoomi runs four additional diagnostic fits per development fold. It splits each training fold into complementary halves by label, then compares a word classifier on each half and the full fold. A fourth fit adds character trigrams and word pairs to the full fold. All four predict the same held-out cases. Independent validation prompts and labels stay outside these probes.
