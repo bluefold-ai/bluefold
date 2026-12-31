@@ -25,3 +25,11 @@ report = json.loads(Path("yoomi-improvement.json").read_text())
 if report.get("model"):
     print(report["decision"], predict(report["model"], "When is the next train?"))
 ```
+
+## Research alternatives
+
+If the first report is blocked or no strategy qualifies, choose **Research alternatives**. Yoomi matches the previous outcome against saved local reading and bundled paper notes. It displays hypotheses and links, builds up to eight new combinations of supported methods, and tests them with the same time and accuracy limits. This desktop step uses local resources only. No remote code is downloaded or executed.
+
+The validation set has now influenced the research question. Treat any gains as exploratory. Check new inputs before adoption. The exported research report includes `research.plan` and, if selected, a Python training module in `research.source`. To inspect repeated predictions efficiently, load `report["model"]` once with `yoomi.research_program.compile_model` and call the resulting function on each prompt.
+
+The [CLI Assistant experiment](../examples/inference/docs-assistant/research-loop/) also demonstrates public paper search, a second training round with a ridge control and evaluation on a new set.

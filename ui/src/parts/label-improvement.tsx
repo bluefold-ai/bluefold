@@ -1,4 +1,5 @@
 import { useState } from "react"
+import { ExternalLink } from "lucide-react"
 import { call, useAction, useCall } from "@/api"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
@@ -24,24 +25,66 @@ const decisions = {
 
 type Timing = { meanMs: number; p95Ms: number }
 type Evaluation = Score & Timing & { before: number }
+type Research = {
+  question: string
+  methods: { id: string; title: string; url: string; hypothesis: string }[]
+  stop: string
+}
 type Training = {
   decision: "review" | "blocked" | "keep_baseline"; chosen: string | null; reasons: string[]; grouped: boolean
   development: Evaluation | null; validation: Evaluation | null
   cv: { rounds: { name: string; correct: number }[]; sizes: number[] }
   history: (Timing & { name: string; correct: number; lost: number; extra: number })[]
+  research?: Research
+}
+
+function paperLink(url: string) {
+  try {
+    const link = new URL(url)
+    if (link.protocol === "https:" && !link.username && !link.password) return link.href
+  } catch { /* Keep the title available when the source has no public link. */ }
+}
+
+function ResearchEvidence({ research }: { research: Research }) {
+  return <div className="grid min-w-0 gap-2">
+    <p className="font-medium">{research.question}</p>
+    {research.stop && <p>{research.stop}</p>}
+    {research.methods.length > 0 && <>
+      <p className="text-xs text-warning">Exploratory results only. This run reused validation cases. Check the selected model on unseen inputs before adopting it.</p>
+      <details>
+        <summary className="w-fit cursor-pointer rounded-sm focus-ring">Methods and sources · {research.methods.length}</summary>
+        <ul className="max-h-56 divide-y divide-border overflow-auto">
+          {research.methods.map(method => {
+            const href = paperLink(method.url)
+            return <li key={method.id} className="grid gap-1 py-2">
+              <strong className="font-medium">{method.id}</strong>
+              <p>{method.hypothesis}</p>
+              <div className="text-xs text-muted-foreground">
+                {href ? <a href={href} target="_blank" rel="noreferrer" className="underline underline-offset-2 focus-ring">
+                  {method.title} <ExternalLink aria-hidden="true" className="inline size-3" />
+                </a> : method.title}
+              </div>
+            </li>
+          })}
+        </ul>
+      </details>
+    </>}
+  </div>
 }
 
 function TrainingReport({ report }: { report: Training }) {
+  const reviewed = report.research ? "New validation needed" : "Ready for review"
   const total = report.cv.sizes.reduce((sum, n) => sum + n, 0)
   return <section role="status" className="grid gap-2 rounded-md border border-border p-3 text-sm tabular-nums [overflow-wrap:anywhere]">
-    <h3 className="font-medium">{report.decision === "review" ? "Ready for review" : decisions[report.decision]}{report.chosen && " · " + report.chosen}</h3>
+    <h3 className="font-medium">{report.decision === "review" ? reviewed : decisions[report.decision]}{report.chosen && " · " + report.chosen}</h3>
+    {report.research && <ResearchEvidence research={report.research} />}
     {[report.development, report.validation].map((s, i) => s && <div key={i}>
       <p>{i ? "Validation" : "Development"} · {s.before} → {s.correct} of {s.total} correct · {s.fixed.length} fixed · {s.regressed.length} regressed</p>
       <p className="text-xs text-muted-foreground">Mean {s.meanMs.toFixed(4)} ms · P95 {s.p95Ms.toFixed(4)} ms</p>
       {s.regressed.length > 0 && <p className="text-warning">Lost cases · {s.regressed.join(", ")}</p>}
     </div>)}
     {report.reasons.map(text => <p key={text}>{text}</p>)}
-    <details open={!report.chosen}>
+    {report.history.length > 0 && <details open={!report.chosen}>
       <summary className="cursor-pointer">{report.history.length} strategies · 4 folds {report.grouped ? "by ID prefix" : "by case"}</summary>
       <div className="max-h-52 divide-y divide-border overflow-auto">
         {report.history.map(t => <div className="py-2" key={t.name}>
@@ -49,7 +92,7 @@ function TrainingReport({ report }: { report: Training }) {
           <p className="text-xs text-muted-foreground">{t.correct}/{total} on development · {t.lost} lost · {t.extra} extra examples · P95 {t.p95Ms.toFixed(4)} ms</p>
         </div>)}
       </div>
-    </details>
+    </details>}
     <p className="text-xs text-muted-foreground">No changes applied. The report includes case IDs, labels and {report.chosen ? "model weights with input terms" : "trial results"}.</p>
   </section>
 }
@@ -57,7 +100,7 @@ function TrainingReport({ report }: { report: Training }) {
 function save(result: Result | Training) {
   const a = document.createElement("a")
   a.href = URL.createObjectURL(new Blob([JSON.stringify(result, null, 2)], { type: "application/json" }))
-  a.download = "yoomi-improvement.json"
+  a.download = "research" in result && result.research ? "yoomi-research-improvement.json" : "yoomi-improvement.json"
   a.click()
   setTimeout(() => URL.revokeObjectURL(a.href), 30000)
 }
@@ -81,6 +124,18 @@ export function LabelImprovement({ project, initial, versions, close }: {
   const failed = data?.groups.reduce((n, g) => n + g.cases.length, 0)
   const valid = Number.isInteger(+trials) && +trials >= 1 && +trials <= (train ? 8 : 32) && (!train || (!!validation && +speed > 0 && +speed <= 60000)) && +goal > 0 && +goal <= 100
   const reset = () => { act.clear(); setResult(undefined); setTraining(undefined); setProgress("") }
+  async function trainClassifier(prior?: Training) {
+    const args = { project, baseline, validation, goal: +goal, trials: +trials, max_ms: +speed, stamp: data?.stamp }
+    let previous
+    if (prior) {
+      const { decision, chosen, reasons, history, development, validation } = prior
+      previous = { decision, chosen, reasons, history, development, validation }
+      setProgress("Looking for methods in local sources…")
+    }
+    setTraining(await call<Training>("train_agent_classifier", previous ? { ...args, research: true, previous } : args, frame => {
+      if (frame.type === "delta") setProgress(frame.text)
+    }))
+  }
   return <Dialog open onOpenChange={open => { if (!open && !act.going) close() }}>
     <DialogContent className="sm:max-w-2xl" showCloseButton={!act.going}>
       <DialogHeader>
@@ -115,8 +170,7 @@ export function LabelImprovement({ project, initial, versions, close }: {
         <p className="text-xs text-muted-foreground">Applies to local classifier mean and P95 over three warm passes. Original agent latency is unknown.</p>
       </div>}
       {train && !validation && !act.going && <p className="text-sm">Use distinct IDs and prompts for validation. <a className="underline" href={at("baseline", "improve")}>Import another version</a></p>}
-      {act.going && train && <p role="status" className="text-sm">{progress || "Preparing local training…"}</p>}
-      <ProblemNote problem={diagnosis.problem ?? act.problem} />
+      <ProblemNote problem={diagnosis.problem} />
       {data && <section className="grid gap-2 text-sm [overflow-wrap:anywhere]">
         <h3 className="font-medium">Failure analysis · {failed} of {data.cases} cases need attention</h3>
         <div className="max-h-44 overflow-y-auto divide-y divide-border">
@@ -129,6 +183,12 @@ export function LabelImprovement({ project, initial, versions, close }: {
         </div>
       </section>}
       {training && <TrainingReport report={training} />}
+      {training && !training.research && training.decision !== "review" && <div className="grid gap-2 sm:grid-cols-[1fr_auto] sm:items-center">
+        <p className="text-xs leading-5 text-muted-foreground">Try methods from saved sources and built-in paper summaries under the same limits. Reusing validation cases makes this an exploratory run.</p>
+        <Button variant="secondary" loading={act.going} disabled={!data || !valid} onClick={() => void act.run(() => trainClassifier(training))}>Research alternatives</Button>
+      </div>}
+      {act.going && train && <p role="status" className="text-sm">{progress || "Preparing local training…"}</p>}
+      <ProblemNote problem={act.problem} />
       {result && (result.decision === "unsupported" ? <p role="status">{result.reason}</p> :
         <section role="status" className="grid gap-2 rounded-md border border-border p-3 text-sm [overflow-wrap:anywhere]">
           <h3 className="font-medium">{decisions[result.decision]}</h3>
@@ -143,12 +203,10 @@ export function LabelImprovement({ project, initial, versions, close }: {
         {training && <Button variant="outline" onClick={() => save(training)}>Save report</Button>}
         {result && <Button variant="outline" onClick={() => save(result)}>Save report</Button>}
         <Button variant="outline" disabled={act.going} onClick={close}>Done</Button>
-        <Button loading={act.going} disabled={!data || !valid} onClick={() => void act.run(async () => {
+        <Button loading={act.going && !training} disabled={!data || !valid || act.going} onClick={() => void act.run(async () => {
           reset()
           if (train) {
-            setTraining(await call<Training>("train_agent_classifier", { project, baseline, validation, goal: +goal, trials: +trials, max_ms: +speed, stamp: data?.stamp }, frame => {
-              if (frame.type === "delta") setProgress(frame.text)
-            }))
+            await trainClassifier()
             return
           }
           setResult(await call<Result>("auto_improve_agent", { project, baseline, goal: +goal, trials: +trials, validation: validation || null, stamp: data?.stamp }))

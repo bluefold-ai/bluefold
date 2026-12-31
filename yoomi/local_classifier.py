@@ -10,7 +10,9 @@ from bluefold import home_stream, traces
 from bluefold.auto_improve import diagnose, guard
 from bluefold.engine import Problem
 
+from . import research_program as programs
 from .generalization import contrasts, cross_validate
+from .research_planner import plan
 
 
 def _features(q, kind):
@@ -34,6 +36,8 @@ def _vote(weights, keys, default):
 
 def predict(model, prompt):
     """Return a label from the model in an exported Auto improve report."""
+    if model.get("schema") == "research-1":
+        return programs.compile_model(model)(prompt)
     return _vote(model["weights"], _features(prompt, model["kind"]), model["default"])
 
 
@@ -59,12 +63,13 @@ def _train(pairs, kind, augment):
 
 
 def _measure(model, rows):
+    classify = _classifier(model)
     times = []
     fixed, regressed, failed = [], [], []
     for i in range(4):
         for name, r in rows.items():
             start = perf_counter_ns()
-            answer = predict(model, r["prompt"])
+            answer = classify(r["prompt"])
             if i:
                 times.append((perf_counter_ns() - start) / 1e6)
                 continue
@@ -95,9 +100,59 @@ def _read(project, baseline, validation):
         return dev, fresh
 
 
-def train(project, baseline, validation, goal, trials, max_ms, stamp):
+def _classifier(model):
+    if model.get("schema") == "research-1":
+        return programs.compile_model(model)
+    return lambda q: predict(model, q)
+
+
+def _research(previous, max_ms, trials):
+    if not isinstance(previous, dict) or previous.get("decision") not in (
+        "blocked",
+        "keep_baseline",
+    ):
+        raise Problem("Use a previous blocked classifier report.")
+    home_stream.progress("Finding research methods for the earlier result")
+    proposal = plan(
+        [previous],
+        programs.SOURCES,
+        library=True,
+        max_ms=max_ms,
+        max_methods=min(trials, 4),
+    )
+    methods = [
+        dict(
+            id=p["method"],
+            title=p["evidence"][0]["title"],
+            url=p["evidence"][0]["url"],
+            hypothesis=p["hypothesis"],
+        )
+        for p in proposal["proposals"]
+    ]
+    return programs.synthesize(proposal, trials), dict(
+        question=proposal["question"],
+        methods=methods,
+        stop=proposal["reason"] if not methods else "",
+        plan=proposal,
+        exploratory=True,
+    )
+
+
+def train(
+    project,
+    baseline,
+    validation,
+    goal,
+    trials,
+    max_ms,
+    stamp,
+    *,
+    research=False,
+    previous=None,
+):
     if (
-        type(goal) not in (int, float)
+        type(research) is not bool
+        or type(goal) not in (int, float)
         or not 0 < goal <= 100
         or type(max_ms) not in (int, float)
         or not 0 < max_ms <= 60000
@@ -130,17 +185,43 @@ def train(project, baseline, validation, goal, trials, max_ms, stamp):
         for aug in (False, True)
         for kind in ("words", "characters", "phrases", "mixed")
     }
+    details = {}
+    if research:
+        specs, evidence = _research(previous, max_ms, trials)
+        details["research"] = evidence
+        if not specs:
+            return dict(
+                kind="local-classifier",
+                baseline=baseline,
+                independent=validation,
+                goal=goal,
+                maxMs=max_ms,
+                decision="keep_baseline",
+                chosen=None,
+                model=None,
+                history=[],
+                development=None,
+                validation=None,
+                cv=dict(rounds=[], sizes=[]),
+                reasons=[],
+                grouped=grouped,
+                **details,
+            )
     names = list(specs)[:trials]
+
+    def fit(data, name):
+        if research:
+            return programs.fit(data, specs[name])
+        return _train(data, *specs[name])
 
     def trainer(name):
         def build(data):
-            model = _train(data, *specs[name])
-            return lambda q: predict(model, q)
+            return _classifier(fit(data, name))
 
         return build
 
     def progress(i, name):
-        home_stream.progress(f"Cross-validation {i} of {trials} · {name}")
+        home_stream.progress(f"Cross-validation {i} of {len(names)} · {name}")
 
     cv = cross_validate(
         rows,
@@ -154,7 +235,7 @@ def train(project, baseline, validation, goal, trials, max_ms, stamp):
     model = None
     development = None
     for name in cv["ranking"]:
-        candidate = _train(pairs, *specs[name])
+        candidate = fit(pairs, name)
         score = _measure(candidate, dev)
         history.append(
             dict(
@@ -190,9 +271,12 @@ def train(project, baseline, validation, goal, trials, max_ms, stamp):
             reasons.append("Accuracy target missed.")
         if max(check["meanMs"], check["p95Ms"]) > max_ms:
             reasons.append("Validation latency exceeded the limit.")
+    if research and model is not None:
+        evidence["source"] = programs.emit(specs[chosen])
     if [traces.suite_stamp(t) for t in _read(project, baseline, validation)] != stamps:
         raise Problem("Inputs changed while training. Run again.")
     return dict(
+        **details,
         kind="local-classifier",
         baseline=baseline,
         independent=validation,

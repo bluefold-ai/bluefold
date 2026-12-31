@@ -1,6 +1,6 @@
 # Can a CLI assistant answer faster with the same instructions?
 
-[Auto improve on 600 CLI questions](auto-improve/) fixed two known mistakes and left three new ones unresolved. In the [next 672-question study](strategy/), Yoomi tested 14 strategies and caught three new regressions. [Grouped training and speed checks](generalization/) then tested the fast classifier on 144 more questions.
+[Auto improve on 600 CLI questions](auto-improve/) fixed two known mistakes and left three new ones unresolved. In the [next 672-question study](strategy/), Yoomi tested 14 strategies and caught three new regressions. [Grouped training and speed checks](generalization/) then tested the fast classifier on 144 more questions. The [research loop](research-loop/) tried 22 combinations and checked the winner on 120 reserved questions.
 
 A developer asks how to export metrics to TensorBoard. Yoomi's command for this is `curves`. Our small language model suggested `log` in both trials. The cached version returned its first token sooner, and the same mistake survived.
 

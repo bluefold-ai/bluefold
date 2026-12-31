@@ -1059,11 +1059,11 @@ def import_agent_run(project, version, answers):
 
 
 @call
-def train_agent_classifier(project, baseline, validation, goal=100, trials=8, max_ms=1, stamp=None):
+def train_agent_classifier(project, baseline, validation, goal=100, trials=8, max_ms=1, stamp=None, research=False, previous=None):
     """Train and benchmark local label classifiers on independent recorded inputs."""
     from yoomi.local_classifier import train
 
-    return train(project, baseline, validation, goal, trials, max_ms, stamp)
+    return train(project, baseline, validation, goal, trials, max_ms, stamp, research=research, previous=previous)
 
 
 @call
