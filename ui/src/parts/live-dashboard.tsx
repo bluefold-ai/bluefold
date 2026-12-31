@@ -1,11 +1,11 @@
-import { useState, type ReactNode } from "react"
+import { useRef, useState, type ReactNode } from "react"
 import { ArrowRight, ChevronLeft, ChevronRight, Cpu, Network, Server, Workflow } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { SectionHeader } from "@/components/ui/page-header"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { planSweep, proposedLevels, type SweepSuggestion } from "@/lib/diagnosis-sweep"
-import { liveFlow, openLiveFlow } from "@/lib/inference-flow-live"
+import { liveFlow } from "@/lib/inference-flow-live"
 import { CoDesign } from "./inference-codesign"
 import { GpuTopology, placement, type Topology, type TpPlan } from "./gpu-topology"
 import { FlowMap } from "./inference-flow-map"
@@ -145,6 +145,7 @@ export function LiveDashboard({ project, samples, scope, interval, analysis, ses
   target: SweepSuggestion["target"]; selectDevice: (uuid: string) => void
 }) {
   const windows = useNativeWindows()
+  const snapshot = useRef<HTMLButtonElement>(null)
   const [selected, setSelected] = useState<string>()
   function select(uuid: string) {
     setSelected(uuid)
@@ -240,8 +241,10 @@ export function LiveDashboard({ project, samples, scope, interval, analysis, ses
         <Button size="icon-xs" variant="ghost" aria-label="Next sample" disabled={index === samples.length - 1}
           onClick={() => setCursor(samples[index + 1].at)}><ChevronRight /></Button>
         {cursor != null && <Button size="xs" variant="outline" onClick={() => setCursor(undefined)}>Latest</Button>}
-        <CoDesign key={track} project={project} point={capture(sample)} monitor={() => ({
+        <CoDesign triggerRef={snapshot} key={JSON.stringify([track, project])} project={project} point={capture(sample)} monitor={() => ({
           history: samples.map(capture), interval, stopped,
+          identity: JSON.stringify(["inference", project, scope.stamp, track, last.engine?.framework, last.engine?.version]),
+          environment: scope.host ? "SSH" : scope.address ? "Server" : "Local GPU",
           placement: tp && compareTP ? { text: placement(tp), plan: () => compareTP(tp) } : undefined,
           plan: canReplay ? (s, path, finding) => {
             if (finding?.test === "concurrency" && s.metrics && destination.gpuReference)
@@ -264,9 +267,9 @@ export function LiveDashboard({ project, samples, scope, interval, analysis, ses
             monitor={{ sample: sample.at + "/" + track, pin: () => { setHover(undefined); setCursor(sample.at) } }} />
         </div>
         <div className="flex min-w-0 flex-wrap items-center justify-end gap-x-2 gap-y-1">
-          {!stopped && <span className="text-xs text-muted-foreground" id="snapshot-note">Opening a snapshot stops monitoring.</span>}
+          {!stopped && <span className="text-xs text-muted-foreground" id="snapshot-note">Monitoring continues while you inspect a snapshot.</span>}
           <Button size="xs" variant="outline" disabled={!hasReadings} aria-describedby={stopped ? undefined : "snapshot-note"}
-            onClick={() => openLiveFlow(at("inference", "flow", "live"), flow)}>
+            onClick={() => snapshot.current?.click()}>
             Open snapshot <ArrowRight />
           </Button>
         </div>

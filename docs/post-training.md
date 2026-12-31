@@ -20,6 +20,16 @@ Choose **Compare example answers**. The simulated 60-step run improves from 30 t
 
 Choose **Try 90 steps** to see a possible outcome halfway between the two training budgets. The simulated follow-up gets 33 receipts right, keeps RF-030 correct and has no regressions against the original 120-step run. Both comparisons use fictional answers and stay out of your experiments. This walkthrough never launches a trainer.
 
+## Inspect training while it runs
+
+Open **Inspect training** from a watched log, a saved job or a remote training mirror. Select a finding in **Diagnosis**. The chart, recipe and proposed experiment use a pinned snapshot. The current step and latest reading keep updating while monitoring is active. **Follow latest** returns to the incoming data.
+
+**Source** links a job to its project. For watched files, Yoomi checks recent local imports for the nearest enclosing repository. Without a match it looks only for eligible recipes beside the selected log. Database run labels never select paths. Select another imported project if needed. Follow a parameter to its declaration and check overrides before editing.
+
+In **Experiment**, preview a patch request with one local file, the finding, numeric evidence and previous observations for this phase. Inspect the exact request before sending. Review the agent’s plan and diff, then apply or discard the local change. A remote checkout stays read-only. Start or deploy the candidate separately.
+
+Use **Verify** to compare the next three readings against a pinned baseline, or enter a single candidate log to compare the last three matching steps of the selected signal. Keep the inspector open while waiting. The last 40 local observations are available when reopening this baseline. A lower training loss later in the same job is a trend. Check the token budget, validation loss and paired practice answers before crediting a change. Linked jobs also show the experiment memory for the matching trainer, model, device and data splits.
+
 ## Compare a training code change
 
 Open a log in **Watch** or a saved run. Choose **Edit training code** on a recommended trial, or **Edit experiment code** on a metric finding. Review the proposed change in [Code](connect.md#code-experiments). For a rollout issue, expand a group and choose **Edit reward code** to prepare a scorer check without copying the prompt or answers into the request.

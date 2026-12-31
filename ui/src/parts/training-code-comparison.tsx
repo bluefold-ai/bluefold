@@ -98,7 +98,9 @@ function Results({ baseline, candidate }: { baseline: TrainingBaseline; candidat
   </div>
 }
 
-export function TrainingCodeComparison({ baseline }: { baseline: TrainingBaseline }) {
+export function TrainingCodeComparison({ baseline, record, signal }: {
+  baseline: TrainingBaseline; signal?: string; record?: (candidate: TrainingReport) => Promise<string>
+}) {
   const [path, setPath] = useState("")
   const [candidate, setCandidate] = useState<TrainingBaseline>()
   const [notice, setNotice] = useState("")
@@ -115,12 +117,14 @@ export function TrainingCodeComparison({ baseline }: { baseline: TrainingBaselin
         const snapshot = trainingBaseline(log.workflow)
         if (!log.runs.length || !snapshot.metrics.length) return setNotice(snapshot.issue ?? "No supported candidate measurements found.")
         setCandidate(snapshot)
+        if (record) setNotice(await record(log.workflow))
       })
     }}>
     <h3 className="font-medium">Compare training logs{baseline.step != null && " · baseline step " + number(baseline.step)}</h3>
     {baseline.ambiguous > 0 && <p className="text-warning">Ambiguous baseline metrics excluded · {baseline.ambiguous}</p>}
     {baseline.issue && <p role="alert" className="text-warning">Baseline · {baseline.issue}. Check the last successful step.</p>}
     <p className="text-muted-foreground">Local only. Compares the latest reading for each metric at matching steps.</p>
+    {record && signal && <p className="text-muted-foreground">Three matching steps for {signal} will be saved to local observation history. Choose the metric below.</p>}
     <div className="flex min-w-0 flex-wrap gap-2">
       <Input size="sm" className="flex-1 basis-48 text-xs md:text-xs" aria-label="Candidate log file or folder"
         placeholder="Candidate log file or folder" value={path} autoComplete="off" spellCheck={false} disabled={action.going}

@@ -13,14 +13,24 @@ Open **Inference → Inference flow → Co-design** for an offline example. Sele
 | Additional GPUs fail to improve throughput | Parallelism | Rank placement, [GPU paths](multi-gpu.md), transfer rates and collective overlap | Compare two deployments with different tensor-parallel widths. |
 | Throughput drifts under load | Throughput | Clock, power, temperature and competing work | Replay the same workload before and after warm-up. |
 
-**Evidence** keeps each measurement in its original scope. A client trace measures one request. A service poll may summarize many requests. GPU counters may include other processes. Verify device placement with the worker before drawing conclusions. Independent percentiles cannot be added or subtracted to reconstruct one request.
+**Diagnosis → Evidence** keeps each measurement in its original scope. A client trace measures one request. A service poll may summarize many requests. GPU counters may include other processes. Verify device placement with the worker before drawing conclusions. Independent percentiles cannot be added or subtracted to reconstruct one request.
 
 ### Explore a live window
 
 1. Start approved monitoring, generate representative traffic separately and select a GPU. **Co-design** pins the selected poll. **Follow latest** tracks new values. Click a plot or adjust the time slider to inspect another poll.
 2. Choose a software counter and a hardware counter. The charts use independent scales and the same timestamps. Pearson correlation requires at least six finite pairs with variation in both series. Missing values stay missing. Correlation alone cannot establish the cause.
 3. Choose **Set reference**, then select another poll to compare values. The reference is local to the open view. A deployment or inventory reset restarts the window. Hardware screening remains subject to the monitor’s single-GPU checks.
-4. Open **Settings** with a source project selected. Check literal declarations against reported runtime settings. Follow a file and line into the built-in reader. Multiple declarations, generic serving files and dynamic values need manual verification. Confirm the deployed revision separately. Rescan older imports to collect missing locations.
+4. Open **Source**. The selected project takes priority. Without an attached source, Yoomi can suggest a recent project when only one scan matches the framework. Switch the source project here without changing the monitored endpoint. Check literal declarations against reported runtime settings. Follow a file and line into the built-in reader. Multiple declarations, generic serving files and dynamic values need manual verification. Confirm the deployed revision separately. Rescan older imports to collect missing locations.
+
+### Review and verify a change
+
+**Open snapshot** keeps the live monitor running. The inspector shows the pinned evidence alongside current readings. Switch between **Diagnosis**, **Source**, **Experiment** and **Verify** without leaving the monitor. Escape closes the reader first.
+
+In **Experiment**, select one eligible local file and choose **Preview patch request**. Review the file, measurements, proposed control and recent observations before sharing them with an agent. The response includes an experiment summary and a diff when the agent proposes edits. Python and JSON syntax checks run automatically. Applying a patch requires a separate click. Undo is available until the review closes. Changes stay on the local disk and do not deploy a new endpoint.
+
+Pin three complete baseline polls before a change. After the candidate is serving, choose a metric under **Verify** and select **Start verification**. Keep the inspector open. Yoomi compares the baseline median to three new polls, even while another tab is active. Missing samples, a reset or a long gap invalidate the window. Missing or inactive request rates and median rate shifts over 20% make the trend inconclusive. Check increases in preemptions and request failures before judging a speedup.
+
+The last 40 comparisons stay local to the workload and device. A directional trend cannot prove the change caused an improvement. Run a controlled benchmark using the same cases, warm-up and scoring rules. **Verify** on a saved benchmark shows the recorded verdict, hardware check and prior trials when available.
 
 ### Explore a trace
 

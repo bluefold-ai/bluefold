@@ -2,7 +2,7 @@
 import assert from "node:assert/strict"
 import { spawn } from "node:child_process"
 import { once } from "node:events"
-import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs"
+import { mkdirSync, mkdtempSync, realpathSync, rmSync, readFileSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { fileURLToPath } from "node:url"
@@ -13,7 +13,22 @@ const screens = process.argv[2]
 if (screens) mkdirSync(screens, { recursive: true })
 const home = realpathSync(mkdtempSync(join(tmpdir(), "bluefold-training-hardware-")))
 const env = { HOME: home, BLUEFOLD_HOME: join(home, ".bluefold"), PATH: "/usr/bin:/bin", UV_OFFLINE: "1" }
-const backend = spawn(join(root, ".venv/bin/yoomi"), ["open", "--no-browser", "--port", "0"], { cwd: home, env })
+// Exercise the same draft, syntax, apply and undo paths with an offline answer.
+const backend = spawn(join(root, ".venv/bin/python"), ["-B", "-c", `
+from pathlib import Path
+from bluefold import agents, api, server
+
+def ask(agent, prompt, *args, **kwargs):
+    Path("request.json").write_text(prompt)
+    return {"answer": {"summary": "Test a smaller batch on the same workload.",
+                       "edits": [{"path": "train.py", "old": "train_batch_size=4", "new": "train_batch_size=2"}]}}
+
+agents.ask = ask
+agents.listing = lambda: [agents.shown("codex", agents.known("codex"), "program", offline=False)]
+api.agent_choices = lambda **kwargs: None
+api.set_agent_preference("codex")
+server.serve(port=0, browser=False)
+`], { cwd: home, env: { ...env, PYTHONPATH: root } })
 let browser, page
 try {
   const address = await new Promise((resolve, reject) => {
@@ -73,6 +88,88 @@ try {
     assert.ok(await region.evaluate(el => el.scrollWidth <= el.clientWidth + 1))
     if (screens) await region.screenshot({ path: join(screens, width === 1240 ? "training-hardware.png" : "training-hardware-narrow.png"), animations: "disabled" })
   }
+  await page.setViewportSize({ width: 1240, height: 850 })
+  await button("Resume updates").click()
+  const lab = page.getByRole("dialog", { name: "Training investigation" })
+  const tab = name => lab.getByRole("radio", { name, exact: true }).click()
+  const save = async name => {
+    if (screens) await page.screenshot({ path: join(screens, name + ".png"), animations: "disabled" })
+  }
+  await button("Inspect training").click()
+  await lab.getByText(/Pinned · Step 12/).waitFor()
+  await save("training-diagnosis")
+  await tab("Source")
+  const file = lab.getByRole("button", { name: /train\.py/ }).last()
+  await file.waitFor()
+  await save("training-sources")
+  await file.click()
+  const reader = lab.getByRole("region", { name: "Source reader" })
+  await reader.getByText(/SFTConfig/).first().waitFor()
+  await save("training-reader")
+  const sample = (step, value) => rows.push(JSON.stringify({ step, loss: value }))
+  sample(13, .9)
+  writeFileSync(join(logs, "metrics.jsonl"), rows.join("\n") + "\n")
+  await lab.getByText(/Monitoring · Step 13/).waitFor()
+  assert.match(await lab.innerText(), /Pinned · Step 12/)
+  assert.equal(await reader.isVisible(), true)
+  await page.keyboard.press("Escape")
+  await reader.waitFor({ state: "hidden" })
+  await tab("Experiment")
+  await save("training-experiment")
+  await button("Preview patch request").click()
+  const review = page.getByRole("dialog", { name: "Review patch request" })
+  const consent = review.getByRole("checkbox")
+  await consent.waitFor()
+  assert.equal(await button("Generate patch").isDisabled(), true)
+  await consent.check()
+  await button("Generate patch").click()
+  await page.getByText(/Syntax passed/).waitFor()
+  const prompt = JSON.parse(readFileSync(join(home, "request.json"), "utf8"))
+  assert.deepEqual(Object.keys(prompt.files), ["train.py"])
+  assert.match(prompt.requests[0], /Limited GPU memory headroom/)
+  assert.doesNotMatch(prompt.requests[0], /654321|metrics\.jsonl/)
+  const original = readFileSync(join(logs, "train.py"), "utf8")
+  assert.equal(original, prompt.files["train.py"])
+  await save("training-patch")
+  await button("Apply patch locally").click()
+  await button("Undo patch").waitFor()
+  assert.match(readFileSync(join(logs, "train.py"), "utf8"), /train_batch_size=2/)
+  await button("Undo patch").click()
+  await button("Undo patch").waitFor({ state: "hidden" })
+  assert.equal(readFileSync(join(logs, "train.py"), "utf8"), original)
+  await tab("Verify")
+  const candidate = join(home, "candidate")
+  mkdirSync(candidate)
+  writeFileSync(join(candidate, "train.py"), original.replace("train_batch_size=4", "train_batch_size=2"))
+  writeFileSync(join(candidate, "metrics.jsonl"), rows.slice(0, 12).map(row =>
+    JSON.stringify({ ...JSON.parse(row), "gpu/memory_gib": 15 })).join("\n") + "\n")
+  await lab.getByLabel("Candidate log file or folder").fill(candidate)
+  await button("Compare logs").click()
+  await lab.getByText(/Saved paired observation/).waitFor()
+  await lab.getByText(/Paired logs · steps 10, 11, 12/).waitFor()
+  await lab.getByLabel("Verification metric").click()
+  await page.getByRole("option", { name: "Training loss", exact: true }).click()
+  await button("Start verification").click()
+  await lab.getByText(/0 of 3 new readings/).waitFor()
+  await tab("Source")
+  await file.click()
+  const saved = page.waitForResponse(r => r.url().endsWith("/api/observation_history") && !!r.request().postDataJSON()?.record)
+  sample(14, .85)
+  sample(15, .8)
+  sample(16, .75)
+  writeFileSync(join(logs, "metrics.jsonl"), rows.join("\n") + "\n")
+  assert.equal((await (await saved).json())[0].outcome, "improved")
+  assert.equal(await reader.isVisible(), true)
+  await tab("Verify")
+  await lab.getByText(/Window · train/).waitFor()
+  await save("training-verify")
+  await page.keyboard.press("Escape")
+  await button("Inspect training").click()
+  await tab("Verify")
+  await lab.getByText(/Observation history · 2/).waitFor()
+  await page.setViewportSize({ width: 390, height: 850 })
+  await save("training-narrow")
+  assert.ok(await lab.locator(".cd-inspector").evaluate(el => el.scrollWidth <= el.clientWidth + 1))
   assert.deepEqual(errors, [])
   console.log("Training hardware passed. Offline memory pressure, phase timers, charts, batch plan and mobile layout.")
 } catch (error) {

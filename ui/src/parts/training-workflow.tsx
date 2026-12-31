@@ -25,6 +25,7 @@ import { trainingBaseline } from "./training-code-comparison"
 import { TrainingHardware, type Hardware } from "./training-hardware"
 import { TrainingSweep } from "./training-sweep"
 import { TrainingMemory } from "./training-memory"
+import { TrainingInvestigation } from "./training-investigation"
 import { TrainingMetrics, type MetricSeries } from "./training-metrics"
 
 const stages = [
@@ -206,7 +207,8 @@ function StageDetail({ stage, report }: { stage: Stage; report: TrainingReport }
     "Waiting for training metrics. A recipe alone cannot confirm that a run started." : "No validation loss recorded. Check a fixed validation split at regular steps."}</p>
 }
 
-export function TrainingWorkflow({ report, source, example = false, pause, seek }: {
+export function TrainingWorkflow({ report, source, example = false, pause, seek, paused, job }: {
+  paused?: boolean; job?: Run
   report: TrainingReport; source: Source; example?: boolean; pause?: () => void; seek?: (step: number) => void
 }) {
   const windows = useNativeWindows()
@@ -284,6 +286,9 @@ export function TrainingWorkflow({ report, source, example = false, pause, seek 
     </>} />
   return <section aria-label="Post-training workflow" className="@container grid min-w-0 gap-3 rounded-(--radius-panel) border border-border bg-card p-panel text-xm">
     <SectionHeader title="Post-training workflow" description={summary || "Only observed signals are shown. Select a stage to inspect the evidence."} actions={<>
+      <TrainingInvestigation active={active} report={report} source={source} example={example} job={job} paused={paused}
+        trial={s => !windows && s.trialOptions && !s.comparison && !s.remote &&
+          <NewTrial key={s.trialOptions.stamp} source={source} trial={s.trial} options={s.trialOptions}/>}/>
       {!!report.metricSeries?.length && <TrainingMetrics series={report.metricSeries} />}
       {hasRollouts && <Button asChild size="sm" variant="outline"><a href={at("watch", "inspect", "rollouts")}>Inspect rollouts</a></Button>}
       {!experiment && !comparison && edit}
@@ -377,5 +382,5 @@ export function RunWorkflow({ project, run }: { project: string; run: Run }) {
       reload()
     }
   }, [revision, reload])
-  return data ? <TrainingWorkflow report={data} source={source} /> : <ProblemNote problem={problem} />
+  return data ? <TrainingWorkflow report={data} source={source} job={run} /> : <ProblemNote problem={problem} />
 }

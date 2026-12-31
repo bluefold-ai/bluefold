@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState, type CSSProperties } from "react"
+import { useMemo, useRef, useState, type CSSProperties, type Ref } from "react"
 import {
   ArrowRight, ArrowRightLeft, Boxes, ChartNoAxesCombined, ChevronRight, CircuitBoard, CodeXml,
   Cpu, FileCode2, FlaskConical, Layers, MemoryStick, Network, Pin, Radio, Waypoints, Zap,
@@ -18,7 +18,7 @@ import type { Kernel } from "@/lib/nsight"
 import { count } from "@/lib/words"
 import { useNativeWindows } from "@/platform"
 import { CodeDivider } from "./code-divider"
-import { useCodeLaunch } from "./code-launch"
+import { EditExperiment, useCodeLaunch } from "./code-launch"
 import { Capacity } from "./inference-capacity"
 import { GpuPathMatrix, placement } from "./gpu-topology"
 import { exampleKernel, KernelBrief, stagePaths, TraceEvidence } from "./inference-stage-evidence"
@@ -29,11 +29,17 @@ import { FlowProfile } from "./inference-flow-import"
 import { PairChart, Readings } from "./inference-pair"
 import { KernelRoofline } from "./kernel-roofline"
 import { ProjectReader, useProjectReader, type Location } from "./project-reader"
+import { sources, inferenceStreams, singleChange } from "@/lib/investigation"
+import { InvestigationTabs, SourceList, SourceProject, useSourceProject, type Links, type View } from "./investigation"
+import { InvestigationPatch } from "./investigation-patch"
+import { ObservationCheck, PastResult, observationBrief, useObservations } from "./observation-check"
+import type { Optimization, Verification } from "./optimization-results"
+import { at as route } from "@/route"
 import { ProblemNote } from "./state"
 import "@/styles/inference-codesign.css"
 
-const tabs = ["Evidence", "Settings", "Capacity", "Kernel", "Experiment"] as const
-type Tab = typeof tabs[number]
+const tabs = ["Evidence", "Capacity", "Kernel"] as const
+type Tab = typeof tabs[number] | Exclude<View, "Diagnosis">
 const icons = { queue: Waypoints, prefill: Boxes, kv: Layers, decode: MemoryStick, links: Network, power: Zap }
 const missing = {
   queue: "Trace dispatch gaps", prefill: "Collect tensor activity", decode: "Collect memory traffic",
@@ -46,7 +52,7 @@ const nodePath = (id: NodeId): PathId =>
 const reading = ([name, value, unit]: Axis) => name + " · " + fmt(value, unit)
 const observed = (row: Axis) => row[1] != null
 type Window = {
-  history: Capture[]; stopped: boolean; interval: number
+  history: Capture[]; stopped: boolean; interval: number; identity: string; environment: string
   plan?: (s: FlowSnapshot, path: Path, finding?: Capture["finding"]) => void
   placement?: { text: string; plan: () => void }
 }
@@ -77,7 +83,8 @@ function Routes({ routes, active, select, s }: {
   </section>
 }
 
-function Experiment({ path, s, bench, tp, report, file, kernel, trial, finding, cursor }: {
+function Experiment({ path, s, bench, tp, report, file, kernel, trial, finding, cursor, files, observations, verify }: {
+  files: Links; observations: ReturnType<typeof useObservations>; verify: () => void
   cursor?: Cell
   trial?: CapacityTrial; finding?: Capture["finding"]
   path: Path; s: FlowSnapshot; bench?: Window["plan"]; tp?: Window["placement"]
@@ -98,7 +105,7 @@ function Experiment({ path, s, bench, tp, report, file, kernel, trial, finding, 
   const check = trial?.check ?? finding?.verification ?? path.check
   const instruction = [s.source === "example" ? "Simulated inference example." :
     s.source === "live" ? "Service interval and device-wide counters. Placement unverified." : "Single inference request.",
-    path.question, evidence, "Propose one reversible change.", change, "Verification", check].filter(Boolean).join("\n")
+    path.question, evidence, ...(finding ? [finding.title, finding.observation, finding.alternative] : []), "Propose one reversible change.", change, "Verification", check].filter(Boolean).join("\n")
   return <section className="cd-body">
     <div className="cd-row"><h3>Test one change</h3><CopyButton label="Copy experiment" value={instruction}/></div>
     <p>{change}</p>
@@ -107,6 +114,9 @@ function Experiment({ path, s, bench, tp, report, file, kernel, trial, finding, 
     <p>{check}</p>
     <p className="cd-muted">Keep a baseline. Match model revision, prompt set and warm-up. Reject an apparent speedup if the candidate loses previously correct cases.</p>
     {!!readings && <details><summary>Readings and settings in this draft</summary><p className="whitespace-pre-wrap">{readings}</p></details>}
+    <PastResult observations={observations} stage={path.id}/>
+    <InvestigationPatch report={report} instruction={[instruction, observationBrief(observations, path.id)].filter(Boolean).join("\n")} files={files} preferred={file}/>
+    <Button size="sm" variant="outline" onClick={verify}>Review verification <ArrowRight/></Button>
     {!trial && path.id === "links" && tp && <><p>{tp.text}</p><Button onClick={tp.plan}>Review TP comparison <ArrowRight/></Button></>}
     {!trial && (path.id === "queue" || finding?.test === "concurrency") && bench && <Button onClick={() => bench(s, path, finding)}>Review concurrency sweep <ArrowRight/></Button>}
     {!windows && <Button variant="secondary" onClick={() => launch({
@@ -118,8 +128,34 @@ function Experiment({ path, s, bench, tp, report, file, kernel, trial, finding, 
   </section>
 }
 
+function BenchmarkCheck({ project, id }: { project: string; id: string }) {
+  const { data, problem } = useCall<{ verification?: Verification; optimization?: Optimization; stale: boolean }>(
+    "benchmark_result", { project, id })
+  const check = data?.verification
+  return <>
+    <h3>Paired benchmark</h3>
+    <ProblemNote problem={problem}/>
+    {data?.stale && <p className="text-warning">Inputs changed. Run a fresh benchmark.</p>}
+    {check ? <>
+      <h4>{check.status} · {check.reason}</h4>
+      {check.hardware && <p>Hardware · {check.hardware.status} · {check.hardware.reason}</p>}
+      {check.hypothesis && <p>{check.hypothesis.reason}</p>}
+    </> : <p>{data?.optimization?.reason ?? "A saved request alone cannot confirm an improvement."}</p>}
+    {data?.optimization?.memory?.trials.map((trial, i) => <p key={i}>Concurrency {trial.level} · {trial.status}
+      {trial.changePct != null && " · " + fmt(trial.changePct, "%")} · {trial.reason}</p>)}
+    <Button variant="outline" asChild><a href={route("benchmark", id)}>Open benchmark results</a></Button>
+  </>
+}
+
 function Lab({ point, project, monitor, profile, reader }: Props & { reader: ReturnType<typeof useProjectReader> }) {
-  const [pin, freeze] = useState<Capture | null>(monitor ? point : null)
+  // A patch review can outlast the monitor's rolling history.
+  const tail = (p: Capture) => monitor?.history.filter(row => p.at != null && row.at != null && row.at <= p.at).slice(-3) ?? []
+  const [pin, setPin] = useState<Capture | null>(monitor ? point : null)
+  const [baseline, keep] = useState(() => tail(point))
+  function freeze(p: Capture | null) {
+    if (p && p.at !== pin?.at) keep(tail(p))
+    setPin(p)
+  }
   const [reference, compare] = useState<Capture>()
   const latest = monitor?.history.at(-1) ?? point
   const current = pin ?? latest
@@ -139,18 +175,26 @@ function Lab({ point, project, monitor, profile, reader }: Props & { reader: Ret
   const launch = kernel ?? example
   const frame = useRef<HTMLDivElement>(null)
   const panel = useRef<HTMLDivElement>(null)
-  const agentOrigin = useMemo(() => ({ s, kernel, chosen, cursor, reference }), [s, kernel, chosen, cursor, reference])
-  const { data: report, problem } = useCall<ProjectOverview | null>(s.source === "live" && project ? "project_overview" : null, { project })
+  const override = useSourceProject(reader.reset)
+  const agentOrigin = useMemo(() => ({ s, kernel, chosen, cursor, reference, source: override.project }), [s, kernel, chosen, cursor, reference, override.project])
+  const { data: link, problem } = useCall<{ report: ProjectOverview | null; match: "none" | "framework" | "ambiguous" | "selected" }>(
+    s.source === "live" || (project && (s.benchmarkId || s.source === "vllm")) ? "inference_sources_for_capture" : null,
+    { project, framework: point.s.framework })
+  const report = override.project ? override.data : link?.report
   const settings = useMemo(() => compareSettings(s, report), [s, report])
   const conflicts = settings.filter(r => r.status === "Different" || r.status === "Multiple")
   const matching = path.settings.map(k => settings.find(row => row.key === k)).filter((r): r is Setting => !!r)
+  const files = useMemo(() => sources(report?.modules, "inference", path.settings.map(k => parameters[k]), s.framework),
+    [report, path.settings, s.framework])
+  const observations = useObservations(monitor?.identity ?? null, inferenceStreams(monitor?.history ?? [], chosen), monitor?.interval)
+  const view = tab === "Source" || tab === "Experiment" || tab === "Verify" ? tab : "Diagnosis"
   const locations = [...new Set(matching.flatMap(r => r.declarations.map(d => d.path)))]
   const file = locations.length === 1 ? locations[0] : undefined
   const series = useMemo(() => monitor?.history.flatMap((p, index) => p.at == null ? [] :
     [{ index, at: p.at, path: pathsFor(p).find(r => r.id === chosen)! }]) ?? [], [monitor?.history, chosen])
   function setTab(next: Tab, plan?: CapacityTrial) {
-    if (monitor && (next === "Experiment" || next === "Capacity")) freeze(current)
-    setTrial(plan)
+    if (monitor && next !== "Evidence") freeze(current)
+    if (plan || next === "Evidence" || next === "Capacity") setTrial(plan)
     changeTab(next)
     if (reader.visible) reader.hide()
     if (panel.current) panel.current.scrollTop = 0
@@ -167,17 +211,19 @@ function Lab({ point, project, monitor, profile, reader }: Props & { reader: Ret
   }
   function open(place: Location) {
     if (monitor) freeze(current)
+    changeTab("Source")
     reader.open(place)
     reveal()
   }
   const tp = topology?.plan && monitor?.placement?.text === placement(topology.plan) ? monitor.placement : undefined
   const status = monitor && at != null ? (pin ? "Pinned " : "Latest ") + clock(at) : s.label
+  const livePath = monitor && pathsFor(latest).find(r => r.id === chosen)
   const priority = inspectFlow(s)
   return <>
     <div className="cd-head">
       <div>
         <DialogTitle>Inference co-design</DialogTitle>
-        <DialogDescription>{[s.framework, s.model, s.gpu && "GPU " + s.gpu.index + " · " + s.gpu.name, status].filter(Boolean).join(" · ")}</DialogDescription>
+        <DialogDescription>{[monitor?.environment, s.framework, s.model, s.gpu && "GPU " + s.gpu.index + " · " + s.gpu.name, status].filter(Boolean).join(" · ")}</DialogDescription>
       </div>
       <div className="cd-controls">
         {monitor && <>
@@ -188,6 +234,10 @@ function Lab({ point, project, monitor, profile, reader }: Props & { reader: Ret
             <ArrowRightLeft/>{reference ? "Clear reference" : "Set reference"}</Button>
         </>}
         <FlowAgent origin={agentOrigin} sourceId={s.benchmarkId} pause={() => { if (monitor) freeze(current) }}
+          handoff={report?.source.kind === "local" && files.length ? (_, goal) => <>
+            <InvestigationPatch report={report} files={files} preferred={file} instruction={goal}/>
+            <EditExperiment label="Draft code change" experiment={{ workspace: "inference", name: "Inference experiment", instruction: goal }}/>
+          </> : undefined}
           snapshot={() => designEvidence(current, reference, path.node, cursor ? cursor.token + 1 : chosen === "prefill" ? 1 : s.outputTokens ?? 0, kernel, cursor?.layer)}
           locate={row => { if (row.node) inspect(row.node === "layers" && row.token === 1 ? "prefill" : nodePath(row.node), row.token) }} />
       </div>
@@ -195,10 +245,15 @@ function Lab({ point, project, monitor, profile, reader }: Props & { reader: Ret
     <div ref={frame} className="cd-split" style={{ "--cd-right": width + "%" } as CSSProperties}>
       <section className="cd-left">
         <div className="cd-row"><h3>Execution paths</h3>
-          <Button size="xs" variant="outline" onClick={() => setTab("Settings")}>
+          <Button size="xs" variant="outline" onClick={() => setTab("Source")}>
             <FileCode2/>{conflicts.length ? count(conflicts.length, "setting") + " to check" : "View settings"}</Button>
         </div>
         <p className="cd-muted">{s.scope}</p>
+        {monitor && livePath && latest.at != null && <div className="iv-live">
+          <span>{monitor.stopped ? "Stopped" : "Latest"} · {clock(latest.at)}</span>
+          {[livePath.software.find(observed), livePath.hardware.find(observed)].map((axis, i) =>
+            axis && <b key={i}>{reading(axis)}</b>)}
+        </div>}
         <Routes routes={routes} active={path} select={p => inspect(p.id)} s={s}/>
         <div className="cd-observation">
           <h4><ChartNoAxesCombined/> {finding?.title ?? priority.title}</h4>
@@ -213,14 +268,13 @@ function Lab({ point, project, monitor, profile, reader }: Props & { reader: Ret
         <CodeDivider label="Co-design panel width" container={frame} initial={46} move={resize} size={width} min={36} max={62}/>
       </div>
       <section className="cd-inspector" ref={panel} aria-label="Co-design inspector">
-        <div className="cd-row cd-tabs">
-          <SegmentedControl aria-label="Co-design view" value={reader.visible ? "" : tab} className="h-auto flex-wrap"
+        <InvestigationTabs view={view} reading={reader.visible} select={v => setTab(v === "Diagnosis" ? "Evidence" : v)}/>
+        {view === "Diagnosis" && !reader.visible && <div className="px-3 pt-3">
+          <SegmentedControl aria-label="Diagnosis details" value={tab} className="h-auto flex-wrap"
             onValueChange={v => setTab(v as Tab)}>
             {tabs.map(t => <SegmentedControlItem key={t} value={t}>{t}</SegmentedControlItem>)}
           </SegmentedControl>
-          {!reader.visible && reader.current && <Button variant="ghost" size="sm" onClick={() => reader.activate(reader.current!.path)}>
-            <FileCode2/>Source</Button>}
-        </div>
+        </div>}
         {reader.visible && report ? <ProjectReader reader={reader} report={report}/> : <>
           {tab === "Evidence" && <section className="cd-body">
             <h3>{path.question}</h3>
@@ -244,7 +298,7 @@ function Lab({ point, project, monitor, profile, reader }: Props & { reader: Ret
             {s.source === "live" && <p className="cd-muted">P95 values are independent. Device counters cover all processes. Verify worker placement before attributing GPU activity to a request.</p>}
             {!!matching.length && <div className="cd-knobs">{matching.map(r => {
               const d = r.declarations.length === 1 && r.declarations[0]
-              return <Button size="xs" variant="secondary" key={r.key} onClick={() => d ? open(d) : setTab("Settings")}>
+              return <Button size="xs" variant="secondary" key={r.key} onClick={() => d ? open(d) : setTab("Source")}>
                 {r.label} · {r.runtime ?? "Source only"}{d && <><FileCode2/>L{d.line}</>}
               </Button>
             })}</div>}
@@ -254,9 +308,25 @@ function Lab({ point, project, monitor, profile, reader }: Props & { reader: Ret
                 <Button variant="outline" onClick={() => setTab("Kernel")}><Cpu/>Inspect kernel</Button>}
             </div>
           </section>}
-          {tab === "Settings" && <><ProblemNote problem={problem}/><DesignSettings s={s} settings={settings} report={report} read={open}/></>}
+          {tab === "Source" && <>
+            {s.source !== "example" && <SourceProject link={override}/>}
+            {!override.project && <ProblemNote problem={problem}/>}
+            {!override.project && link?.match === "framework" && <p className="cd-emphasis m-3">One recent project uses {point.s.framework}. Verify that {report?.name} is the deployed source before editing.</p>}
+            {!override.project && link?.match === "ambiguous" && <p className="cd-emphasis m-3">Several projects use {point.s.framework}. Choose the deployed source project above.</p>}
+            <DesignSettings s={s} settings={settings} report={report} read={open}/>
+            <SourceList report={report} files={files} open={open} context={[path.title, path.resource, s.framework, monitor?.environment, status].filter(Boolean).join(" · ")}/>
+          </>}
+          {tab === "Verify" && <section className="cd-body">
+            <h3>{path.title} · verification</h3>
+            <p>{trial?.check ?? screen?.verification ?? path.check}</p>
+            {monitor ? <ObservationCheck observations={observations} action={chosen} stopped={monitor.stopped}
+              change={singleChange(s.config, latest.s.config)} baseline={inferenceStreams(pin ? baseline : monitor.history.slice(-3), chosen)}/> :
+              project && s.benchmarkId ? <BenchmarkCheck project={project} id={s.benchmarkId}/> :
+              <p>Open a live monitor to compare observation windows or select a paired benchmark for a measured verdict. Examples and isolated traces are excluded from history.</p>}
+          </section>}
+          {tab === "Experiment" && !override.project && link?.match === "framework" && <p className="cd-emphasis m-3">Suggested project · {report?.name}. Only the serving framework matched. Confirm the checkout before proposing edits.</p>}
           {tab === "Experiment" && <Experiment s={s} path={path} cursor={cursor} trial={trial} finding={screen} report={report} file={file} kernel={kernel} bench={monitor?.plan}
-            tp={tp}/>}
+            tp={tp} files={files} observations={observations} verify={() => setTab("Verify")}/>}
         </>}
         <div hidden={tab !== "Capacity" || reader.visible}><Capacity s={s} review={plan => {
           move(undefined)
@@ -279,11 +349,11 @@ function Lab({ point, project, monitor, profile, reader }: Props & { reader: Ret
   </>
 }
 
-export function CoDesign(props: Omit<Props, "monitor"> & { monitor?: () => Window }) {
+export function CoDesign({ triggerRef, ...props }: Omit<Props, "monitor"> & { monitor?: () => Window; triggerRef?: Ref<HTMLButtonElement> }) {
   const [open, show] = useState(false)
   const [initial, start] = useState<Capture>()
   return <>
-    <Button variant="secondary" size="sm" onClick={() => { start(props.point); show(true) }}>
+    <Button ref={triggerRef} variant="secondary" size="sm" onClick={() => { start(props.point); show(true) }}>
       <CircuitBoard/>Co-design</Button>
     {open && initial && <OpenedDesign {...props} point={initial} monitor={props.monitor?.()} close={() => show(false)}/>}
   </>

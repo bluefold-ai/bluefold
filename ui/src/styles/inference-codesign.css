@@ -172,3 +172,18 @@
   display: flex; align-items: center; gap: .35rem;
   i { height: .5rem; width: 4rem; background: linear-gradient(90deg, var(--cd-accent), var(--action-ink)); }
 }
+
+.iv-finding {
+  display: grid; grid-template-columns: minmax(3.8rem, 16%) 1fr auto; align-items: center;
+  text-align: left; width: 100%; padding: .8rem .6rem; gap: .5rem;
+  b { font-weight: 540; }
+  &:hover { background: var(--control-hover); }
+  &[aria-pressed="true"] { background: var(--cd-accent); color: var(--action-ink); box-shadow: inset 2px 0 var(--action-ink); }
+}
+
+.iv-live {
+  display: flex; align-items: center; flex-wrap: wrap; gap: .3rem .95rem; font-size: .75rem;
+  padding: .6rem 0; border-block: 1px solid var(--border);
+  span { color: var(--muted-foreground); }
+  b { font-weight: 530; }
+}
