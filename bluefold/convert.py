@@ -17,8 +17,8 @@ from .engine.files import lines, write
 from .engine.project import Project
 
 ROLES = {"human": "user", "user": "user", "gpt": "assistant", "assistant": "assistant", "bot": "assistant", "model": "assistant", "chatgpt": "assistant", "system": "system"}
-QUESTION = ("prompt", "instruction", "question", "query", "input", "text")
-ANSWER = ("response", "completion", "output", "answer", "generation", "target", "label")
+QUESTION = ("prompt", "instruction", "question", "query", "input", "text", "problem")
+ANSWER = ("response", "completion", "output", "answer", "generation", "target", "label", "solution")
 PREFERENCES = ("chosen", "rejected", "preferred_output", "non_preferred_output")
 MOST = data.LIMIT
 SPLIT_NAME = re.compile(r"(train|practice|validation|valid|val|dev|test)(?:-(\d{1,6})-of-(\d{1,6}))?")
