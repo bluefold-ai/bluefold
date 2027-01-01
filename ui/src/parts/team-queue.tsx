@@ -6,25 +6,35 @@ import { Textarea } from "@/components/ui/textarea"
 import type { Worker } from "@/lib/team"
 
 export type QueueChange = {
-  action: "edit_queued" | "remove_queued" | "move_earlier" | "move_later" | "steer_queued" | "discard_queue"
+  action: "edit_queued" | "remove_queued" | "move_earlier" | "move_later" | "steer_queued" | "discard_queue" | "hold_queue" | "resume_queue"
   position?: number
   text?: string
   approved?: boolean
 }
 
-type Edit = { position: number; text: string; stamp: string }
+type Edit = { position: number; text: string; hold: string; before?: string }
 
-export function MessageQueue({ worker, blocked, change }: {
+export function MessageQueue({ worker, blocked, change, runNext }: {
   worker: Worker
   blocked: boolean
-  change: (request: QueueChange, done?: () => void) => void
+  runNext: () => void
+  change: (request: QueueChange, done?: (updated: Worker) => void) => void
 }) {
   const [edit, setEdit] = useState<Edit>()
-  const { queue, inboxStamp } = worker
-  // An earlier turn can finish while the editor is open. Keep the unsaved
-  // text available even when that was the last item in the queue.
+  const { queue, inboxStamp, queueHold } = worker
+  const running = worker.state === "waiting" || worker.state === "running"
+  function startEdit(position: number) {
+    const text = queue[position]
+    if (queueHold) return setEdit({ position, text, hold: queueHold })
+    // Only open the editor once automatic dispatch has stopped on the worker.
+    change({ action: "hold_queue" }, updated => {
+      if (updated.queueHold) setEdit({ position, text, hold: updated.queueHold, before: inboxStamp })
+    })
+  }
+  // The original job may finish without changing the held queue. Only a
+  // different queue (or another window releasing it) invalidates the edit.
   if (edit) {
-    const stale = edit.stamp !== inboxStamp
+    const stale = edit.hold !== queueHold && (!edit.before || edit.before !== inboxStamp)
     function cancel() { setEdit(undefined) }
     return <div className="grid min-w-0 gap-1 border-t pt-2 text-xs">
       <div className="flex items-center justify-between gap-1">
@@ -37,7 +47,8 @@ export function MessageQueue({ worker, blocked, change }: {
               () => setEdit(current => current === edit ? undefined : current))}>Save</Button>
         </div>
       </div>
-      {stale && <p role="status" className="text-warning">The queue changed. Copy your edit before closing.</p>}
+      {stale ? <p role="status" className="text-warning">The queue changed. Copy your edit before closing.</p>
+        : <p className="text-muted-foreground">The queue stays paused until you resume it.</p>}
       <Textarea autoFocus aria-label="Queued message" className="max-h-[14dvh] min-h-12 resize-none" maxLength={4000}
         value={edit.text} onChange={e => setEdit({ ...edit, text: e.target.value })}
         onKeyDown={e => { if (e.key === "Escape" && !e.nativeEvent.isComposing) cancel() }}/>
@@ -46,7 +57,13 @@ export function MessageQueue({ worker, blocked, change }: {
   if (!queue.length) return null
   return <div className="min-w-0 border-t pt-1.5 text-xs">
     <div className="flex items-center justify-between gap-1">
-      <span>Queued for the next turn</span>
+      <span className="mr-auto">{queueHold ? "Queue paused" : running ? "Queued for the next turn" : "Waiting for review"}</span>
+      {running && inboxStamp && <Button variant="outline" size="xs" disabled={blocked} onClick={() =>
+        change(queueHold ? { action: "resume_queue", approved: true } : { action: "hold_queue" })}>
+        {queueHold ? "Resume queue" : "Pause queue"}
+      </Button>}
+      {!running && inboxStamp && <Button variant="outline" size="xs" disabled={blocked || !!worker.terminal?.running || worker.applied}
+        onClick={runNext}>Review next</Button>}
       {(queue.length > 1 || !inboxStamp) && <Button size="xs" variant="ghost" disabled={blocked}
         onClick={() => change({ action: "discard_queue" })}>Clear queue</Button>}
     </div>
@@ -69,7 +86,7 @@ export function MessageQueue({ worker, blocked, change }: {
                 aria-label={"Move queued message " + n + " later"} onClick={() => change({ action: "move_later", position })}><ArrowDown/></Button>
             </>}
             <Button size="icon-xs" variant="ghost" disabled={blocked} title="Edit" aria-label={"Edit queued message " + n}
-              onClick={() => setEdit({ text, position, stamp: inboxStamp })}><Pencil/></Button>
+              onClick={() => startEdit(position)}><Pencil/></Button>
             <Button size="icon-xs" variant="ghost" disabled={blocked} title="Remove" aria-label={"Remove queued message " + n}
               onClick={() => change({ action: "remove_queued", position })}><X/></Button>
           </div>}

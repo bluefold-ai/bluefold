@@ -91,7 +91,11 @@ def _turn(task, project, id, worker):
                 target["canSteer"] = update["canSteer"]
             elif kind == "status":
                 target.update(reason=update["text"], canSteer=update["canSteer"])
-                progress(target, update["text"])
+                step = progress(target, update["text"])["steps"][-1]
+                if "retryAtMs" in update:
+                    step["retryAtMs"] = update["retryAtMs"]
+                else:
+                    step.pop("retryAtMs", None)
                 task.tell(reason=update["text"])
             elif kind in ("steer", "sent"):
                 for steer in target["steers"]:
@@ -132,11 +136,11 @@ def _turn(task, project, id, worker):
         else:
             progress(row, "Checked reply · No file changes")
         finish_activity(row, "done")
-        event(row, "agent", message)
+        event(row, "agent", message, changedFiles=sorted(edits))
         for steer in row["steers"]:
             event(row, "system", "Turn ended before delivery. Send again if needed.\n" + steer["text"], unconfirmed=True)
         row.update(steers=[], canSteer=False, stream="", handoff=None)
-        if not row["queue"]:
+        if not row["queue"] or row.get("queueHold"):
             settle(row, "done", "Review changes" if row["changed"] else "Review findings")
             return False
         text = row["queue"].pop(0)
@@ -161,6 +165,7 @@ def work(task, project, id, worker, terminal=False):
                         settle(row, "paused", "Paused. Resume to retry this turn with the saved conversation.")
                     else:
                         row["queue"] = []
+                        row.pop("queueHold", None)
                         settle(row, "stopped", "Stopped")
                 else:
                     settle(row, "failed", str(error) if isinstance(error, Problem) else "Worker failed. Check the worktree before resuming.")

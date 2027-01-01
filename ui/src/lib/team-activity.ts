@@ -26,6 +26,13 @@ export function workerHealth(workerAt: string | undefined, now: number) {
   return age <= 15 ? "Local worker responding" : "Local worker last seen " + elapsed(age) + " ago"
 }
 
+export function retryCountdown(entry: TurnActivity, now: number) {
+  const due = entry.steps.at(-1)?.retryAtMs
+  if (entry.endedAt || !due || !Number.isFinite(due)) return
+  // Passing the deadline is not evidence that a new request succeeded.
+  return due > now ? "Next attempt in " + elapsed(Math.ceil((due - now) / 1000)) : "Waiting for a provider update"
+}
+
 export function statistics(entry: TurnActivity) {
   const delay = entry.firstTextAt && secondsSince(entry.at, entry.firstTextAt)
   const { scope, inputTokens, outputTokens } = entry.usage ?? {}

@@ -36,11 +36,23 @@ def _preview(raw):
 _PHASES = {
     "connected": "Waiting for a response",
     "retry": "Provider retrying request",
+    "compacting": "Compacting context",
     "analyzing": "Analyzing request",
     "responding": "Receiving response",
     "structured": "Receiving structured reply",
     "awaiting_receipt": "Previous reply finished",
 }
+
+
+def _retry_label(retry):
+    reason = {"rate_limit": "Rate limited", "overloaded": "Provider overloaded",
+              "server": "Provider error", "connection": "Connection interrupted"}.get(retry.get("kind"))
+    text = reason + " · Retrying" if reason else _PHASES["retry"]
+    if "attempt" in retry:
+        text += f" · Attempt {retry['attempt']}"
+        if "limit" in retry:
+            text += f" of {retry['limit']}"
+    return text
 
 
 class _Live:
@@ -55,10 +67,13 @@ class _Live:
         self.dirty = False
         self.reason, self.next_signal = "Starting agent", 0
 
-    def activity(self, phase, *, usage=None, scope=None):
+    def activity(self, phase, *, usage=None, scope=None, retry=None):
         self.confirm()
         if phase == "usage":
             self.emit(dict(type="usage", usage=dict(usage, scope=scope)))
+            return
+        if retry is not None:
+            self.status(_retry_label(retry), self.ready, retry.get("delayMs"))
             return
         if phase == "sent":
             self.emit(dict(type="sent", id=self.inflight))
@@ -70,9 +85,12 @@ class _Live:
             self.next_signal = time.monotonic() + 2
             self.status(text, self.ready)
 
-    def status(self, text, ready=False):
+    def status(self, text, ready=False, delay=None):
         self.ready, self.reason = ready, text
-        self.emit(dict(type="status", text=text, canSteer=ready))
+        event = dict(type="status", text=text, canSteer=ready)
+        if delay:
+            event["retryAtMs"] = round(time.time() * 1000) + delay
+        self.emit(event)
 
     def confirm(self):
         if self.receipt and self.receipt.done():

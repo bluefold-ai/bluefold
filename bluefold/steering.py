@@ -97,6 +97,28 @@ class _Turn:
         if self.activity:
             self.activity(phase)
 
+    def retry(self, status=None, error=None, attempt=None, limit=None, delay=None):
+        # A provider error string can contain project data. Forward only fixed
+        # categories and bounded numbers from the retry notification.
+        if not self.activity:
+            return
+        fields = {}
+        if status == 429 or error in ("rate_limit", "rate_limit_error", "rate_limit_exceeded"):
+            fields["kind"] = "rate_limit"
+        elif status == 529 or error in ("overloaded", "overloaded_error", "serverOverloaded"):
+            fields["kind"] = "overloaded"
+        elif type(status) is int and 500 <= status <= 599:
+            fields["kind"] = "server"
+        elif error in ("connection_error", "api_connection_error"):
+            fields["kind"] = "connection"
+        if type(attempt) is int and 0 < attempt < 1000:
+            fields["attempt"] = attempt
+            if type(limit) is int and attempt <= limit < 1000:
+                fields["limit"] = limit
+        if type(delay) in (int, float) and 0 < delay <= 3_600_000:
+            fields["delayMs"] = round(delay)
+        self.activity("retry", retry=fields)
+
     def take(self):
         with _lock:
             if not self.update or self.stopped:
@@ -163,8 +185,11 @@ class _Claude(_Turn):
             self.session = event.get("session_id", "")
             self.ready = True
             self.signal("connected")
-        elif kind == "system" and event.get("subtype") == "api_retry":
-            self.signal("retry")
+        elif kind == "system" and event.get("subtype") == "api_retry" and not event.get("parent_tool_use_id"):
+            self.retry(event.get("error_status"), event.get("error"), event.get("attempt"),
+                       event.get("max_retries"), event.get("retry_delay_ms"))
+        elif kind == "system" and event.get("subtype") == "status" and event.get("status") == "compacting":
+            self.signal("compacting")
         elif kind == "stream_event" and self.stream and not event.get("parent_tool_use_id"):
             part = event.get("event") or {}
             if part.get("type") == "message_start":
@@ -297,12 +322,26 @@ class _Codex(_Turn):
                 if self.activity:
                     self.activity("usage", usage=dict(self.usage), scope="turn")
         elif method == "error" and params.get("willRetry") is True:
-            self.signal("retry")
+            error = params.get("error")
+            error = error if isinstance(error, dict) else {}
+            info, status = error.get("codexErrorInfo"), None
+            if isinstance(info, dict):
+                detail = next(iter(info.values()), None)
+                if isinstance(detail, dict):
+                    status = detail.get("httpStatusCode")
+            message = error.get("message")
+            attempt = limit = None
+            if isinstance(message, str) and len(message) <= 80:
+                if match := re.fullmatch(r"Reconnecting(?:…|\.{3})\s+(\d{1,3})\s*/\s*(\d{1,3})", message.strip(), re.I):
+                    attempt, limit = map(int, match.groups())
+            self.retry(status, info, attempt, limit)
         elif method in ("item/reasoning/summaryTextDelta", "item/reasoning/textDelta"):
             self.signal("analyzing")
         elif method == "item/started" and self.stream:
             item = params["item"]
-            if item.get("type") == "reasoning":
+            if item.get("type") == "contextCompaction":
+                self.signal("compacting")
+            elif item.get("type") == "reasoning":
                 self.signal("analyzing")
             elif item.get("type") == "agentMessage" and item.get("phase") != "commentary":
                 self.signal("responding")
@@ -313,7 +352,9 @@ class _Codex(_Turn):
             self.stream(params["delta"])
         elif method == "item/completed":
             item = params["item"]
-            if item.get("type") == "agentMessage" and item.get("phase") != "commentary":
+            if item.get("type") == "contextCompaction":
+                self.signal("connected")
+            elif item.get("type") == "agentMessage" and item.get("phase") != "commentary":
                 self.answer = item["text"]
         elif method == "turn/completed":
             if turn["status"] != "completed":

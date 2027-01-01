@@ -22,7 +22,7 @@ export type TeamPlan = {
   selected: string[]
 }
 export type Brief = { kind: Area | "research" | "memory"; title: string; context: string }
-export type TeamPreview = { briefing?: Brief[]; queue?: string[]; stamp: string; sources: Record<string, string>; handoff?: string; history?: {type: string; text: string}[] }
+export type TeamPreview = { briefing?: Brief[]; queue?: string[]; queueHeld?: boolean; stamp: string; sources: Record<string, string>; handoff?: string; history?: {type: string; text: string}[] }
 export type TurnActivity = {
   type: "activity"
   text: string
@@ -32,13 +32,14 @@ export type TurnActivity = {
   usage?: { scope: "message" | "turn"; inputTokens?: number; outputTokens?: number }
   endedAt?: string
   state?: "done" | "paused" | "stopped" | "failed"
-  steps: { at: string; text: string }[]
+  steps: { at: string; text: string; retryAtMs?: number }[]
   omitted?: number
 }
 export type TeamEvent = TurnActivity | {
   type: "user" | "agent" | "system" | "error" | "steer" | "command" | "output" | "experiment"
   text: string
   at: string
+  changedFiles?: string[]
   requestedAt?: string
   unconfirmed?: boolean
 }
@@ -55,6 +56,8 @@ export type Worker = WorkerSpec & {
   canSteer: boolean
   workerAt?: string
   inboxStamp?: string
+  recentSubmissions?: string[]
+  queueHold?: string
   queue: string[]
   pending: string[]
   delivery?: { requestedAt: string | null; sentAt: string | null }

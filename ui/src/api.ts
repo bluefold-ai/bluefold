@@ -12,7 +12,8 @@ export async function call<T>(name: string, args: object = {}, update?: (frame: 
   let answer: Response
   try {
     const headers = { "Content-Type": "application/json", ...(update ? { Accept: "application/x-ndjson" } : {}) }
-    const signal = name === "team_status" ? AbortSignal.timeout?.(8000) : undefined
+    const bounded = name === "team_status" || (name === "team_control" && "submissionId" in args && args.submissionId)
+    const signal = bounded ? AbortSignal.timeout?.(8000) : undefined
     answer = await fetch(`/api/${name}`, { method: "POST", headers, body: JSON.stringify(args), signal })
   } catch {
     if (name === "team_status") throw new Problem("Could not reach Yoomi. Retrying automatically.", "gone", null, null)

@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react"
 import { ArrowUp, Check, ChevronDown, ChevronRight, CircleAlert, Clock3, CornerDownRight, LoaderCircle, Pause, Square } from "lucide-react"
-import { elapsed, phase, receipt, secondsSince, statistics, workerHealth } from "@/lib/team-activity"
+import { elapsed, phase, receipt, retryCountdown, secondsSince, statistics, workerHealth } from "@/lib/team-activity"
 import type { TurnActivity, Worker } from "@/lib/team"
 import { cn } from "@/lib/utils"
 import { provider } from "./team-common"
@@ -18,13 +18,14 @@ function useClock(active: boolean) {
 const endLabels = { failed: "Failed", stopped: "Stopped", paused: "Paused", done: "Finished" }
 const endIcons = { failed: CircleAlert, stopped: Square, paused: Pause, done: Check }
 
-export function ActivityLog({ entry, files, workerAt, disconnected }: {
-  entry: TurnActivity; files: string[]; workerAt?: string; disconnected: boolean
+export function ActivityLog({ entry, files, workerAt, disconnected, openFile }: {
+  entry: TurnActivity; files: string[]; workerAt?: string; disconnected: boolean; openFile: (path: string) => void
 }) {
   const active = !entry.endedAt
   const [open, toggle] = useState(active)
   const now = useClock(active && !disconnected)
   const health = active && !disconnected && workerHealth(workerAt, now)
+  const retry = retryCountdown(entry, now)
   const stats = statistics(entry)
   const duration = secondsSince(entry.at, entry.endedAt ?? now)
   const quiet = active && !disconnected ? secondsSince(entry.updatedAt, now) : undefined
@@ -52,7 +53,10 @@ export function ActivityLog({ entry, files, workerAt, disconnected }: {
           <div className="min-w-0">
             {i === 0 && files.length ? <details>
               <summary className="cursor-pointer rounded-sm focus-ring hover:text-foreground">{step.text}</summary>
-              <ul className="mt-1 space-y-0.5 font-mono">{files.map(path => <li key={path}>{path}</li>)}</ul>
+              <ul className="mt-1 space-y-0.5 font-mono">{files.map(path => <li key={path}>
+                <button type="button" disabled={disconnected} aria-label={"Open " + path + " in Files"}
+                  className="rounded-sm py-0.5 text-left text-action-ink focus-ring hover:underline" onClick={() => openFile(path)}>{path}</button>
+              </li>)}</ul>
             </details> : <span className={cn(last && active && "font-medium text-foreground")}>{step.text}</span>}
             {i === 0 && !!entry.omitted && <p className="mt-1">{entry.omitted} earlier steps omitted</p>}
           </div>
@@ -65,7 +69,7 @@ export function ActivityLog({ entry, files, workerAt, disconnected }: {
     {stats && <p className="mt-1 ml-6 leading-relaxed tabular-nums" aria-live="off">{stats}</p>}
     {quiet != null && <div data-activity-clock className="mt-1 ml-6 leading-relaxed tabular-nums" aria-live="off">
       {health && <><span>{health}</span> · </>}
-      {quiet < 30 ? <>Last update {quiet < 2 ? "just now" : elapsed(quiet) + " ago"}</>
+      {retry ? <span className="text-foreground">{retry}</span> : quiet < 30 ? <>Last update {quiet < 2 ? "just now" : elapsed(quiet) + " ago"}</>
         : <span>No new activity for {elapsed(quiet)}. You can keep waiting or pause this turn.</span>}
     </div>}
   </div>
@@ -74,13 +78,14 @@ export function ActivityLog({ entry, files, workerAt, disconnected }: {
 export function PinnedActivity({ entry, jump }: { entry: TurnActivity; jump: () => void }) {
   const now = useClock(true)
   const quiet = secondsSince(entry.updatedAt, now)
+  const retry = retryCountdown(entry, now)
   const duration = secondsSince(entry.at, now)
   return <button type="button" aria-label="Show current activity" onClick={jump}
     className="absolute inset-x-0 top-0 flex items-center gap-2 border-b bg-background px-5 py-2 text-xs text-muted-foreground focus-ring-inset hover:text-foreground">
     <ArrowUp className="size-3.5 shrink-0"/>
     <span className="truncate">{entry.text}</span>
     <span aria-live="off" className="ml-auto shrink-0 tabular-nums">
-      {quiet != null && quiet >= 30 ? "Quiet for " + elapsed(quiet) : duration != null && elapsed(duration)}
+      {retry ?? (quiet != null && quiet >= 30 ? "Quiet for " + elapsed(quiet) : duration != null && elapsed(duration))}
     </span>
   </button>
 }

@@ -17,7 +17,7 @@ function args({ project, team, worker }: TaskProps) {
 
 type FileData = { text: string; stamp: string }
 
-export function Files(props: TaskProps) {
+export function Files(props: TaskProps & { request?: { path: string } }) {
   const { team, worker, refresh } = props
   const [query, setQuery] = useState("")
   const [path, setPath] = useState(team.files[0] ?? "")
@@ -33,6 +33,16 @@ export function Files(props: TaskProps) {
   useEffect(() => {
     if (!locked || worker.applied) { readFile(); readList() }
   }, [revision, locked, worker.applied, readFile, readList])
+  const opened = useRef<typeof props.request>(undefined)
+  const requested = props.request
+  useEffect(() => {
+    if (!requested || requested === opened.current || draft) return
+    opened.current = requested
+    setQuery("")
+    action.clear()
+    if (path === requested.path) readFile()
+    else setPath(requested.path)
+  }, [requested, draft, path, readFile, action.clear])
   const files = list.data ?? []
   const filtered = files.filter(name => matches(name, query))
   const shared = team.files.includes(path)
@@ -52,6 +62,8 @@ export function Files(props: TaskProps) {
         disabled={!!draft} onChange={e => setQuery(e.target.value)} />
       <Button variant="ghost" size="icon-sm" aria-label="Refresh files" onClick={reload}><RefreshCw /></Button>
     </div>
+    {requested && requested !== opened.current && draft && requested.path !== path &&
+      <p role="status" className="text-xs text-warning">Save or discard your edits to open {requested.path}.</p>}
     <ProblemNote problem={list.problem || file.problem || action.problem} className="max-h-32 overflow-auto" />
     <div className="max-h-[19dvh] shrink-0 overflow-auto">
       {filtered.map(name => <button key={name} disabled={!!draft && path !== name} aria-pressed={path === name}

@@ -26,7 +26,7 @@ function TaskButton({ worker, selected, choose }: { worker: Worker; selected: bo
   const status = worker.terminal?.running ? worker.terminal.loop ? "Optimizing" : "Testing" : worker.applied ? "Applied"
     : worker.state[0].toUpperCase() + worker.state.slice(1)
   const activity = worker.state === "running" || worker.state === "waiting" ? phase(worker) : ""
-  const line = [activity || status, provider[worker.agent], worker.account !== "default" && worker.accountName].filter(Boolean).join(" · ")
+  const line = [activity || status, worker.queueHold && "Queue paused", provider[worker.agent], worker.account !== "default" && worker.accountName].filter(Boolean).join(" · ")
   const description = worker.pending.length ? line + " · Steer pending" : line
   return <button className={cn("@container flex min-w-48 flex-1 flex-col gap-1 border-b-2 border-transparent px-4 py-2.5 text-left focus-ring-inset hover:bg-ghost-hover",
     selected && "border-action bg-muted/40")} aria-label={worker.role} aria-pressed={selected} aria-description={description} title={worker.role + " · " + description} onClick={choose}>
@@ -73,9 +73,10 @@ function GoalMenu({ teams, selected, select }: { teams: TeamSummary[]; selected?
 function Board({ project, id, close, changed, menu }: {
   project: string; id: string; close: () => void; changed: () => void; menu: ReactNode
 }) {
-  const { data: team, problem, reload } = useCall<Team>("team_status", { project, id }, t => t?.active ? 600 : !t ? 4000 : undefined)
+  const { data: team, problem, reload } = useCall<Team>("team_status", { project, id }, t => t?.active ? 600 : !t ? 4000 : t.workers.some(w => w.queue.length) ? 2500 : undefined)
   const [selected, setSelected] = useState("")
   const [view, setView] = useState<Pane>("Conversation")
+  const [fileRequest, requestFile] = useState<{ worker: string; path: string }>()
   const [archive, setArchive] = useState(false)
   const [details, setDetails] = useState(false)
   useEffect(() => { if (team) changed() }, [team?.active, changed])
@@ -119,10 +120,11 @@ function Board({ project, id, close, changed, menu }: {
       return <Activity key={w.id} mode={w.id === worker.id ? "visible" : "hidden"}>
         <div className="flex min-h-0 min-w-0 flex-1">
           <div className={cn("mx-auto flex min-w-0 flex-1 flex-col", view === "Conversation" ? "max-w-3xl" : "hidden @3xl:flex")}>
-            <Conversation {...task} disconnected={!!problem} changes={() => setView("Changes")}/>
+            <Conversation {...task} disconnected={!!problem} changes={() => setView("Changes")}
+              openFile={path => { requestFile({ worker: w.id, path }); setView("Files") }}/>
           </div>
           <aside inert={!!problem} aria-label="Worktree" className={cn("flex min-w-0 flex-1 flex-col border-l bg-muted/20", view === "Conversation" && "hidden")}>
-            <Activity mode={view === "Files" ? "visible" : "hidden"}><Files {...task} /></Activity>
+            <Activity mode={view === "Files" ? "visible" : "hidden"}><Files {...task} request={fileRequest?.worker === w.id ? fileRequest : undefined} /></Activity>
             <Activity mode={view === "Changes" ? "visible" : "hidden"}><Changes {...task} /></Activity>
             <Activity mode={view === "Terminal" ? "visible" : "hidden"}><Terminal {...task} /></Activity>
             <Activity mode={view === "Optimize" ? "visible" : "hidden"}><TeamLab {...task} /></Activity>

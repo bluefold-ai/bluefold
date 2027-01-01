@@ -83,6 +83,10 @@ if mode == "cancel":
 if codex:
     assert change["method"] == "turn/steer" and change["params"]["input"][0]["text"] == "adjust "+profile
     emit(id=change["id"], result=dict(turnId="turn" if mode != "reject" else "old"))
+    rpc("item/started", item=dict(type="contextCompaction"))
+    rpc("item/completed", item=dict(type="contextCompaction"))
+    rpc("error", willRetry=True, error=dict(message="Reconnecting... 2/5", additionalDetails="PRIVATE",
+        codexErrorInfo=dict(responseStreamDisconnected=dict(httpStatusCode=503))))
     rpc("item/started", item=dict(id="draft", type="agentMessage", phase="commentary"))
     rpc("item/agentMessage/delta", itemId="draft", delta='{"message":"PRIVATE comment"}')
     rpc("item/started", item=dict(id="answer", type="agentMessage"))
@@ -94,6 +98,9 @@ else:
     part("content_block_start", content_block=dict(type="tool_use", name="StructuredOutput"))
     part("content_block_delta", delta=dict(type="input_json_delta", partial_json='{"message":"superseded"}'))
     emit(type="user", isReplay=True, uuid=change["uuid"])
+    emit(type="system", subtype="status", status="compacting")
+    emit(type="system", subtype="api_retry", attempt=2, max_retries=4, retry_delay_ms=8000,
+         error_status=429, error_message="PRIVATE")
     part("message_start", message=dict(usage=dict(input_tokens=6,cache_read_input_tokens=2,output_tokens=1,other="PRIVATE")))
     part("message_delta", usage=dict(output_tokens=2,signature="PRIVATE"))
     part("message_delta", usage=dict(output_tokens=2))
@@ -162,7 +169,12 @@ def test_parallel_profile_pinning_stream_and_receipts(providers):
         assert kinds.index("sent") < kinds.index("steer") < kinds.index("delta")
         states = [e["text"] for e in events if e["type"] == "status"]
         assert "Waiting for a response" in states and "Waiting for updated response" in states
-        assert "Analyzing request" in states
+        assert "Analyzing request" in states and "Compacting context" in states
+        if profile.agent == "codex":
+            assert "Provider error · Retrying · Attempt 2 of 5" in states
+        else:
+            assert "Rate limited · Retrying · Attempt 2 of 4" in states
+            assert len([e for e in events if e.get("retryAtMs")]) == 1
         expected = "Receiving response" if profile.agent == "codex" else "Receiving structured reply"
         assert expected in states and "Delivering instruction" not in states
         counts = [event["usage"] for event in events if event["type"] == "usage"]

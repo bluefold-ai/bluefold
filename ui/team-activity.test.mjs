@@ -1,6 +1,6 @@
 import assert from "node:assert/strict"
 import test from "node:test"
-import { elapsed, phase, receipt, secondsSince, statistics, workerHealth } from "./src/lib/team-activity.ts"
+import { elapsed, phase, receipt, retryCountdown, secondsSince, statistics, workerHealth } from "./src/lib/team-activity.ts"
 
 test("track the original turn and its steer independently, even with a delayed receipt", () => {
   const opened = "2026-01-01T12:00:00Z"
@@ -38,4 +38,14 @@ test("worker check-ins and message statistics do not imply model progress", () =
   assert.equal(statistics({ at, usage: { scope: "message", outputTokens: 0 } }), "Message tokens 0 out")
   assert.equal(statistics({ at, firstTextAt: "2026-01-01T12:03:05Z", usage: { scope: "turn", inputTokens: 2500, outputTokens: 20 } }),
     "First text in 3m 5s · Turn tokens 2,500 in / 20 out")
+})
+
+test("show a countdown only for the latest active retry with an explicit deadline", () => {
+  const entry = { steps: [{retryAtMs: 65000}] }
+  assert.equal(retryCountdown(entry, 0), "Next attempt in 1m 5s")
+  assert.equal(retryCountdown(entry, 64900), "Next attempt in 1s")
+  assert.equal(retryCountdown(entry, 65000), "Waiting for a provider update")
+  assert.equal(retryCountdown({ ...entry, endedAt: "done" }, 0), undefined)
+  entry.steps.push({text: "Receiving response"})
+  assert.equal(retryCountdown(entry, 0), undefined)
 })

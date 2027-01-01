@@ -204,6 +204,9 @@ def summary(session):
         text = "Stopped"
     else:
         text = "Review findings"
+    held = sum(len(row["queue"]) for row in rows if row.get("queueHold"))
+    if held:
+        text += f" · {held} queued on hold"
     return dict(id=session["id"], goal=session["goal"], area=session["area"], root=session["root"],
                 count=len(rows), active=active, summary=text, updatedAt=session["updatedAt"])
 

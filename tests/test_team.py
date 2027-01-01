@@ -221,6 +221,7 @@ def test_steer_receipts_and_queued_followup_use_current_files(desk):
     assert turns[0]["steps"][0]["text"] == "Checked 1 selected file"
     assert turns[0]["steps"][-1]["text"] == "Updated 1 file in the worktree"
     assert [e["text"] for e in row["events"] if e["type"] == "steer"] == ["Use two"]
+    assert [e["changedFiles"] for e in row["events"] if e["type"] == "agent"] == [["agent.py"], []]
     assert all(e["type"] != "activity" for e in desk.calls[1]["prompt"]["history"])
     assert sum(bool(e.get("unconfirmed")) for e in row["events"]) == 2
     assert any(e["type"] == "error" and "Rejected" in e["text"] for e in row["events"])
@@ -304,6 +305,98 @@ def test_queue_controls_act_on_one_reviewed_position_and_never_replay_steers(des
     desk.reply = answer
     desk.run()
     assert len(desk.calls) == 2 and not desk.status()["queue"]
+
+
+def test_local_submission_receipts_are_bounded_private_and_independent_of_delivery(desk):
+    desk.start()
+    key = desk.worker()
+    token = "a" * 32
+    first = desk.status()["inboxStamp"]
+    for invalid in (True, 42, "PRIVATE", "a" * 33):
+        with pytest.raises(Problem):
+            team.team_control(*key, "queue", "Ignored", approved=True, stamp=first, submissionId=invalid)
+    with pytest.raises(Problem):
+        team.team_control(*key, "queue", "Ignored", approved=True, submissionId=token)
+    assert "recentSubmissions" not in desk.status()
+    for n in range(9):
+        team.team_control(*key, "queue", "Message", approved=True, stamp=desk.status()["inboxStamp"], submissionId=f"{n:032x}")
+        team.team_control(*key, "discard_queue")
+    assert desk.status()["recentSubmissions"] == [f"{n:032x}" for n in range(1, 9)]
+
+    def answer(prompt, emit, pending, **kw):
+        emit(dict(type="status", text="Working", canSteer=True))
+        team.team_control(*key, "steer", "Only once", approved=True, stamp=desk.status()["inboxStamp"], submissionId=token)
+        assert token in desk.status()["recentSubmissions"] and pending()["text"] == "Only once"
+        assert not any(e["type"] == "steer" for e in desk.status()["events"])
+        with pytest.raises(Problem, match="already received"):
+            team.team_control(*key, "queue", "Duplicate", approved=True, stamp=desk.status()["inboxStamp"], submissionId=token)
+        return dict(message="Ready", edits=[])
+
+    desk.reply = answer
+    desk.run()
+    assert desk.status()["queue"] == [] and token in desk.status()["recentSubmissions"]
+    assert token not in str(team.team_context(*key)) and token not in str(desk.calls)
+    assert any(e.get("unconfirmed") for e in desk.status()["events"])
+
+
+def test_hold_during_edit_survives_completion_and_requires_current_queue_review(desk):
+    desk.start()
+    key = desk.worker()
+    team.team_control(*key, "queue", "Original", approved=True)
+    team.team_control(*key, "queue", "Last", approved=True)
+    original = desk.status()["inboxStamp"]
+    held = team.team_control(*key, "hold_queue", stamp=original)["workers"][0]["queueHold"]
+    with pytest.raises(Problem, match="queue changed"):
+        team.team_control(*key, "discard_queue", stamp=original)
+    desk.run()
+    finished = desk.status()
+    assert len(desk.calls) == 1 and finished["state"] == "done"
+    assert finished["queue"] == ["Original", "Last"] and finished["queueHold"] == held
+    with pytest.raises(Problem, match="Review"):
+        team.team_control(*key, "resume_queue", stamp=finished["inboxStamp"], approved=True)
+    stale = team.team_context(*key)
+    assert stale["queueHeld"]
+    team.team_control(*key, "edit_queued", "Edited", position=0, approved=True, stamp=finished["inboxStamp"])
+    assert desk.status()["queueHold"] != held
+    with pytest.raises(Problem, match="changed"):
+        team.team_control(*key, "send_next", approved=True, stamp=stale["stamp"])
+    preview = team.team_context(*key)
+    assert preview["queue"] == ["Edited", "Last"]
+    with pytest.raises(Problem):
+        team.team_control(*key, "send_next", stamp=preview["stamp"])
+    team.team_control(*key, "send_next", approved=True, stamp=preview["stamp"])
+    assert "queueHold" not in desk.status()
+    with pytest.raises(Problem):
+        team.team_control(*key, "send_next", approved=True, stamp=preview["stamp"])
+    desk.run()
+    assert [c["prompt"]["request"] for c in desk.calls[1:]] == ["Edited", "Last"]
+    assert "Original" not in str(desk.calls)
+
+
+def test_resuming_held_queue_during_current_turn_only_releases_approved_followups(desk):
+    desk.start()
+    key = desk.worker()
+    team.team_control(*key, "queue", "Verify", approved=True)
+    team.team_control(*key, "hold_queue", stamp=desk.status()["inboxStamp"])
+    stamp = desk.status()["inboxStamp"]
+    with pytest.raises(Problem):
+        team.team_control(*key, "resume_queue", stamp=stamp)
+    team.team_control(*key, "resume_queue", stamp=stamp, approved=True)
+    assert "queueHold" not in desk.status()
+    desk.run()
+    assert len(desk.calls) == 2 and desk.calls[-1]["prompt"]["request"] == "Verify"
+
+
+def test_paused_turn_can_advance_after_review_without_replaying_interrupted_request(desk):
+    desk.start()
+    key = desk.worker()
+    team.team_control(*key, "queue", "Next", approved=True)
+    team.team_control(*key, "pause")
+    with pytest.raises(tasks.Cancelled):
+        desk.run()
+    team.team_control(*key, "send_next", stamp=team.team_context(*key)["stamp"], approved=True)
+    desk.run()
+    assert [c["prompt"]["request"] for c in desk.calls] == ["Next"]
 
 
 def test_pause_resume_then_stop_running_turn(desk):

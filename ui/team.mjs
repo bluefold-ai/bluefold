@@ -52,7 +52,7 @@ def respond(profile, prompt, schema, role, model=None, effort=None, **options):
         emit(dict(type="status", text="Receiving structured reply", canSteer=True))
         emit(dict(type="delta", text="The prefill batch is set to 8. I’ll compare a smaller batch against the same workload."))
         emit(dict(type="usage", usage=dict(scope="message", inputTokens=1200, outputTokens=26)))
-        end = time.monotonic() + 70
+        end = time.monotonic() + 100
         while time.monotonic() < end:
             options["check"]()
             steer = options["pending"]()
@@ -70,8 +70,13 @@ def respond(profile, prompt, schema, role, model=None, effort=None, **options):
     if data["role"] == "Output reviewer" and not (home / "review.started").exists():
         (home / "review.started").touch()
         emit(dict(type="status", text="Comparing outputs", canSteer=False))
-        for _ in range(800):
+        retry = False
+        for _ in range(1200):
             options["check"]()
+            if not retry and (home / "retry").exists():
+                emit(dict(type="status", text="Rate limited · Retrying · Attempt 2 of 4", canSteer=False,
+                          retryAtMs=round(time.time() * 1000) + 12000))
+                retry = True
             time.sleep(.05)
     if data["request"] == "Try another batch.":
         assert "PREFILL_BATCH = 4  # local trial" in data["files"]["inference.py"]
@@ -89,7 +94,7 @@ def respond(profile, prompt, schema, role, model=None, effort=None, **options):
         message = "Reviewed the proposed batch change."
     elif data["request"] == "What should we measure next?":
         assert "PREFILL_BATCH = 4" in data["files"]["inference.py"]
-        message = "Compare throughput and pass rate."
+        message = "Compare throughput and pass rate.\\n\\n**Check the batch size**\\n\\n\x60\x60\x60python\\nprint(PREFILL_BATCH)\\n\x60\x60\x60"
     return {"answer": dict(message=message, edits=[])}
 
 team_runtime.invoke = respond
@@ -181,13 +186,26 @@ try {
   await click("Current turn activity")
   await button("Output reviewer").filter({ hasText: "Comparing outputs" }).waitFor()
   await shot("team")
+  await logView.getByText("Checked 1 selected file").click()
+  await click("Open inference.py in Files")
+  assert.equal(await field("File contents").inputValue(), "PREFILL_BATCH = 8\n")
+  assert.equal(await field("File contents").isEditable(), false)
+  await click("Conversation")
   await click("Output reviewer")
   await shown("Comparing outputs")
+  writeFileSync(join(home, "retry"), "yes")
+  await logView.getByText("Rate limited · Retrying · Attempt 2 of 4").waitFor()
+  await logView.getByText(/Next attempt in/).waitFor()
+  await shot("team-retry")
+  await page.clock.setFixedTime(new Date(Date.now() + 15000))
+  await logView.getByText("Waiting for a provider update").waitFor()
+  await page.clock.setFixedTime(new Date())
   await click("Pause")
   await click("Resume")
   await click("Resume task")
   await shown("Compare P95 at the same concurrency.")
   await click("Inference engineer")
+  const original = "What should we check?"
   const next = "What should we measure next?"
   const draft = "Check memory use as well."
   const queue = page.getByRole("list", { name: "Queued follow-ups" })
@@ -202,9 +220,24 @@ try {
   await click("Retry now")
   await button("Retry now").waitFor({state:"hidden"})
   assert.equal(await field("Follow-up").inputValue(), draft)
-  await field("Follow-up").fill(next)
+  await field("Follow-up").fill(original)
+  await page.route("**/api/team_control", route => route.abort(), { times: 1 })
   await click("Queue")
+  await button("Check status").waitFor()
+  assert.ok(await button("Queue").isDisabled())
+  assert.equal(await field("Follow-up").inputValue(), original)
+  await click("Dismiss")
+  // Forward the command once, but drop the response after the worker saved it.
+  await page.route("**/api/team_control", async route => {
+    assert.match(route.request().postDataJSON().submissionId, /^[0-9a-f]{32}$/)
+    assert.ok((await route.fetch()).ok())
+    await route.abort()
+  }, { times: 1 })
+  await field("Follow-up").press("Control+Enter")
   await shown("Queued for the next turn")
+  await page.waitForFunction(() => document.querySelector('[aria-label="Follow-up"]')?.value === "")
+  assert.equal(await queue.locator("li").count(), 1)
+  assert.equal(await button("Check status").count(), 0)
   await field("Follow-up").fill("Try a prefill batch of two.")
   await click("Queue")
   await queue.getByText("Try a prefill batch of two.").waitFor()
@@ -225,6 +258,9 @@ try {
   assert.equal(await field("Follow-up").inputValue(), draft)
   await click("Save")
   await queue.getByText("Try a prefill batch of four.").waitFor()
+  await shown("Queue paused")
+  await click("Resume queue")
+  await shown("Queued for the next turn")
   await click("Move queued message 2 earlier")
   await queue.locator("li").first().getByText("Try a prefill batch of four.").waitFor()
   assert.equal(await field("Follow-up").inputValue(), draft)
@@ -263,17 +299,47 @@ try {
   await click("Inference engineer")
   await shown("Waiting for Codex to confirm")
   await click("Edit queued message 1")
-  await field("Queued message").fill("Unsaved change.")
+  await field("Queued message").fill(next)
   writeFileSync(join(home, "confirm"), "yes")
-  await shown("Compare throughput and pass rate.")
-  await shown("The queue changed. Copy your edit before closing.")
-  assert.equal(await button("Save").isDisabled(), true)
-  assert.equal(await field("Queued message").inputValue(), "Unsaved change.")
+  await shown("Reduced the prefill batch from 8 to 4. Check P95 under identical load.")
+  assert.equal(await field("Queued message").inputValue(), next)
   assert.equal(await field("Follow-up").inputValue(), draft)
-  await click("Cancel")
+  await click("Save")
+  await queue.getByText(next).waitFor()
+  await shown("Queue paused")
+  assert.equal(requests().filter(r => [original, next].includes(r.prompt.request)).length, 0)
+  await shot("team-held")
+  await click("Review next")
+  await page.getByRole("dialog").getByText(next, { exact: true }).waitFor()
+  await click("Send next")
+  await shown("Compare throughput and pass rate.")
+  assert.equal(await field("Follow-up").inputValue(), draft)
+  assert.equal(requests().some(r => r.prompt.request === original), false)
   await logView.getByText(/Turn tokens 1,400 in \/ 63 out/).waitFor()
   assert.equal(requests().filter(r => r.prompt.request === next).length, 1)
   assert.doesNotMatch(JSON.stringify(requests()), /Remove this message|Unsaved change|batch of two|Check memory use/)
+  await button("Copy code").waitFor()
+  await logView.getByText("Compare throughput and pass rate.").evaluate(el => {
+    const range = document.createRange()
+    range.selectNodeContents(el)
+    const selection = window.getSelection()
+    selection.removeAllRanges()
+    selection.addRange(range)
+  })
+  await button("Reply").last().click()
+  assert.equal(await button("Jump to quoted reply").innerText(), "Compare throughput and pass rate.")
+  assert.equal(await field("Follow-up").inputValue(), draft)
+  await shot("team-quote")
+  await page.setViewportSize({ width: 390, height: 780 })
+  await shot("team-quote-mobile")
+  await click("Jump to quoted reply")
+  await page.setViewportSize({ width: 1320, height: 840 })
+  await click("Send")
+  await page.getByRole("dialog").getByText("> Compare throughput and pass rate. " + draft).waitFor()
+  await click("Cancel")
+  await field("Follow-up").press("Escape")
+  assert.equal(await field("Follow-up").inputValue(), draft)
+  assert.equal(await button("Remove quote").count(), 0)
   await field("Follow-up").fill("")
   await logView.getByText(/Confirmed in/).waitFor()
   assert.equal(await logView.getByRole("button", { name: "Past turn activity" }).count(), 2)
@@ -284,6 +350,18 @@ try {
   await click("Jump to latest")
   await button("Jump to latest").waitFor({ state: "hidden" })
   await shown("Try a prefill batch of four.")
+  await click("Open current version of inference.py")
+  await page.waitForFunction(() => document.querySelector('[aria-label="File contents"]')?.value === "PREFILL_BATCH = 4\n")
+  await shot("team-file-link")
+  await click("notes.md")
+  await page.waitForFunction(() => document.querySelector('[aria-label="File contents"]')?.value === "private notes\n")
+  await field("File contents").fill("Unsaved local-only note")
+  await click("Open current version of inference.py")
+  await shown("Save or discard your edits to open inference.py.")
+  assert.equal(await field("File contents").inputValue(), "Unsaved local-only note")
+  await click("Discard edits")
+  await page.waitForFunction(() => document.querySelector('[aria-label="File contents"]')?.value === "PREFILL_BATCH = 4\n")
+  await click("Conversation")
   await click("Review changes · 1 file")
   await shown("+PREFILL_BATCH = 4")
   await shot("team-changes")
@@ -331,7 +409,7 @@ try {
   await shown("Inspecting local changes")
   const correction = "Keep the same input length."
   await field("Follow-up").fill(correction)
-  await click("Steer")
+  await field("Follow-up").press("Control+Shift+Enter")
   await shown("Waiting for Codex to confirm")
   await field("Follow-up").fill(draft)
   await click("Stop")
@@ -404,7 +482,7 @@ echo "{\"p95_ms\":$n,\"cases\":{\"first\":true,\"second\":true}}"`)
   assert.ok(sent.some(r => r.provider === "claude" && r.prompt.handoff))
   assert.doesNotMatch(JSON.stringify(sent), /private notes|local-only|Receiving structured reply|Checked 1 selected file/)
   assert.deepEqual(errors, [])
-  console.log("Passed local planning, approved refinement, three workers, reconnection, activity and counts, pause/resume/stop, queue editing and live promotion, handoff, file editing, terminal, paired checks, apply/undo, optimization, protected memory and recovery.")
+  console.log("Passed local planning, approved refinement, three workers, reconnection, activity and counts, pause/resume/stop, queue holds, safe editing, live promotion, provider retries, lost receipts, quotes, unsaved edits, linked files, handoff, file editing, terminal, paired checks, apply/undo, optimization, protected memory and recovery.")
 } catch (error) {
   if (page) console.error((await page.locator("body").innerText()).slice(-2000))
   throw error
