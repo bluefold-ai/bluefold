@@ -179,7 +179,12 @@ def records(path):
     try:
         if path.suffix.lower() in (".csv", ".tsv"):
             with path.open(encoding="utf-8-sig", newline="") as f:
-                return list(csv.DictReader(f, delimiter="\t" if path.suffix.lower() == ".tsv" else ","))
+                delimiter = "\t"
+                if path.suffix.lower() == ".csv":
+                    header = f.readline()
+                    f.seek(0)
+                    delimiter = max(",;", key=header.count)
+                return list(csv.DictReader(f, delimiter=delimiter))
         text = path.read_text(encoding="utf-8-sig")
         if text.lstrip().startswith("["):
             return json.loads(text)
