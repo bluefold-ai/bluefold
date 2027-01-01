@@ -188,7 +188,15 @@ def records(path):
         text = path.read_text(encoding="utf-8-sig")
         if text.lstrip().startswith("["):
             return json.loads(text)
-        return [json.loads(line) for line in text.split("\n") if line.strip()]
+        result = []
+        for n, line in enumerate(text.split("\n"), 1):
+            if not line.strip():
+                continue
+            try:
+                result.append(json.loads(line))
+            except json.JSONDecodeError as e:
+                raise ValueError(f"{e.msg}: line {n} column {e.colno}") from None
+        return result
     except (ValueError, csv.Error, OSError) as e:
         raise Problem(f"{path.name} is not JSON, JSON Lines, CSV or TSV: {e}") from None
 
