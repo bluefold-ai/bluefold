@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from bluefold import api, logs
+from bluefold import api, logs, platforms
 from bluefold.engine import Problem
 
 FILES = Path(__file__).parent / "files"
@@ -127,6 +127,7 @@ def test_one_of_these_runs_next_to_our_own(place, base, new, ft):
         api.keep_log(".", str(place / "rewards"))
 
 
+@pytest.mark.skipif(platforms.WINDOWS, reason="Training requires WSL2 on Windows")
 def test_our_runs_for_other_tools(place, new, ft):
     run = new()["run"]
     with pytest.raises(Problem, match="no numbers yet"):

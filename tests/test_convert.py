@@ -127,6 +127,7 @@ def test_a_text_can_hold_any_line_separator(place, mark):
 
 def test_a_path_typed_by_hand(place, monkeypatch):
     monkeypatch.setenv("HOME", str(place))
+    monkeypatch.setenv("USERPROFILE", str(place))
     (place / "x.csv").write_text("a")
     assert api.find_file("~/x.csv") == dict(path=str(place / "x.csv"), name="x.csv")
     with pytest.raises(Problem, match="File not found"):
