@@ -50,6 +50,15 @@ def test_preferences(row):
     assert (parsed.turns[-1].content, parsed.chosen, parsed.rejected) == (ASK, SAY, "A dog.")
 
 
+def test_preferences_with_a_problem_column():
+    system = dict(role="system", content="Be exact.")
+    chosen, rejected = ([system, CHAT[0], dict(role="assistant", content=x)] for x in (SAY, "No."))
+    name, made = convert.row_of(dict(problem=ASK, chosen=chosen, rejected=rejected))
+    assert name == "Preferences" and made == dict(messages=[system, CHAT[0]], chosen=SAY, rejected="No.")
+    for answers in ((SAY, "No."), ([chosen[-1]], [rejected[-1]])):  # the answers alone, so the question is in `problem`
+        assert convert.row_of(dict(problem=ASK, chosen=answers[0], rejected=answers[1]))[1] == dict(prompt=ASK, chosen=SAY, rejected="No.")
+
+
 @pytest.mark.parametrize("row, why", [
     (dict(a=1), "Its columns are: a"), (dict(messages=[dict(role="tool", content="x")]), "not supported"), (dict(messages=[dict(role="user", content="x")]), "no answer"),
     (dict(messages=[dict(role="user", content=[dict(type="image_url")]), CHAT[1]]), "images"), (dict(prompt="x"), "no question and answer"),
