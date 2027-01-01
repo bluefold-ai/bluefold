@@ -647,3 +647,31 @@ python -m examples.improvement.cli_check43 --folder dist/protected --digest "$FR
 [Acceptance](cli_check43.py) tests only the frozen candidate and its baseline. A separate author created [20 new requests](cli_acceptance43.py) from engineering tests and third-party file fixtures before seeing candidate predictions. The CLI harness supplies arguments and checks outputs, files and expected refusals. These are synthetic tasks with independent goals, not observations of live users. Both prediction vectors are recorded before grading. A one-time lock prevents accidental repeated assessment. After reading these results, use a new panel for future independent checks.
 
 The first run increased workflows completed under both wordings from 18 to 24 of 34, with 11 corrected decisions and none lost. On independent tasks both policies completed 17 of 20. The candidate changed one incorrect command to a different incorrect command and used more computation. The decision was to keep P28.
+
+## Learn intent differences from previous errors
+
+The [local teacher](cli_teach44.py) mines recurring mistakes across 1,280 historical decisions and 152 development requests. It proposes contrasting pairs and reclassifies each request with the action order reversed. Both members must pass both checks. The resulting labels are model judgments. The same model can repeat the same mistake in either order.
+
+[Training](cli_fit44.py) uses a frozen BGE encoder, 228 practice examples and 1,280 public historical examples. Four linear heads isolate the effects of adding [English action and context cues](cli_cues44.py), screened synthetic examples or both. The combined head is the treatment. Previous workflow panels and the retired 20-task acceptance set are available for rule selection. Only the new panel is held out.
+
+Use the same model environment and archives as the preceding study, with NumPy available. Keep the original P43 folder. The teacher file and the new study directory must have different paths.
+
+```sh
+python -m examples.improvement.cli_teach44 --folder dist/p43 \
+  --server "$LLAMA_SERVER" --model "$QWEN_GGUF" --output dist/teacher44.json
+python -m examples.improvement.cli_fit44 --folder dist/p44 --previous dist/p43 \
+  --teacher dist/teacher44.json --encoder "$BGE_TRAIN_PATH" --reranker "$RERANKER_PATH" \
+  --server "$LLAMA_SERVER" --model "$QWEN_GGUF"
+python -m examples.improvement.cli_search44 --folder dist/p44
+# Record the printed digest as FREEZE_SHA before opening the new tasks.
+python -m examples.improvement.cli_check44 --folder dist/p44 --digest "$FREEZE_SHA" check \
+  --encoder "$BGE_TRAIN_PATH" --reranker "$RERANKER_PATH" \
+  --server "$LLAMA_SERVER" --model "$QWEN_GGUF"
+python -m examples.improvement.cli_check44 --folder dist/p44 --digest "$FREEZE_SHA" verify
+```
+
+[Search](cli_search44.py) starts from the eight P43 rules and permits up to eight additional intent thresholds. It protects every correct decision and passing workflow across 1,538 decisions and 88 workflow executions. The semantic classifier only runs for source labels implicated in eligible confusions. Switching requires an observed confusion, no prior regression for that transition and a sufficient score margin. Each new threshold must fix at least two decisions outside the fitting rows. Development includes examples used by the teacher. These data measure retention and guide selection.
+
+[Acceptance](cli_check44.py) records all three prediction vectors before the first grade. It requires zero losses against both earlier policies and an improvement over P28 within 110% of P28 routing time. Timings sum warm calls, including semantic predictions that leave the answer unchanged. They exclude initialization, controller overhead and CLI execution. Offline verification checks stored predictions, costs, search and grading records. It does not run fresh inference.
+
+In the first study, P44 retained the previous gains and fixed all three errors on the retired panel. On [40 new synthetic requests](cli_acceptance44.py) all three arms completed 28 workflows. The semantic rule corrected one read and broke one export, with 3.70% extra routing time over P28. Yoomi retained P28. Use fresh tasks for any further acceptance.

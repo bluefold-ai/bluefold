@@ -684,6 +684,28 @@ Any lost answer or completed workflow vetoes the change. Every accepted improvem
 
 Freeze `search["rules"]` and the contract before collecting new independent measurements. Call `guard.assess(baseline, selected, max_cost=budget)` once on those separate measurements. The decision is `improved`, `no_gain`, `regression` or `over_budget`. Only an improvement warrants further review. No policy is deployed automatically. See the [CLI study](../examples/improvement/#protect-answers-and-run-an-independent-workflow-check).
 
+### Learn when to delegate an intent decision
+
+Use `yoomi.intent_learning` with a fixed `protected_search.Contract`. Supply a numeric embedding and a collection of named features for each example. Fitting and live scoring require NumPy. The output margin is the difference between the two highest ridge scores. Calibrate it separately for each task.
+
+```python
+from yoomi import intent_learning as intent
+
+head = intent.fit(contract, embeddings, features, training_labels)
+predict = intent.predictor(contract, head)
+blocked = intent.vetoes(primary_choices, head_choices, calibration_labels)
+result = intent.calibrate(
+    contract, evaluate, groups=groups, max_rules=8,
+    reference_cost=original_cost, max_ratio=1.10,
+    margins=(0.03, 0.06, 0.1, 0.15, 0.2, 0.3),
+    support=calibration_ids, blocked=blocked,
+)
+policy = intent.Policy(contract, tuple(result["rules"].items()), blocked)
+label = policy.apply(primary_label, **predict(embedding, cues))
+```
+
+`vetoes` returns directed pairs of labels where a switch would have broken an earlier correct answer. `evaluate(policy)` uses the same measurement format as protected search. Include the cost of each classifier invoked even when the decision stays unchanged. Passing `reference_cost` keeps the total budget relative to the original baseline when starting from an intermediate policy. Each new threshold requires at least two corrected decisions in `support` and an improvement in the workflow or cost objective. Exclude fitting examples from support. Freeze the encoder, head, features, thresholds and all host-side routing conditions before independent acceptance. See the [CLI experiment](../examples/improvement/#learn-intent-differences-from-previous-errors).
+
 ### Search a bounded policy space
 
 `yoomi.policy_search.search` evaluates discrete settings or alternative implementations registered by your application. Each evaluation returns results for the same development IDs in the same order. Use a component name in `stage` to attribute a failure. Only your trusted callback should interpret choices and execute actions.
