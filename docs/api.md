@@ -739,6 +739,46 @@ The host's `encode` returns a sentence vector, one contextual vector per visible
 
 Use `calibrate(baseline, previous, scores, expected, eligible, measure, groups, margins=..., cap=..., max_rules=...)` on development data. The first four mappings use the same request IDs. Pass the structured prediction for each ID in `scores`. Only corrections on `eligible` IDs can justify new rules. The host callback `measure(choices, active_sources)` returns a protected search measurement and charges every invocation for the active source labels. Map workflow IDs to group IDs in `groups`. Calibration prioritizes recovering baseline answers and then gaining complete groups. Check `unrecovered`, compare against both references and verify cost on fresh tasks. Build `thresholds` from the returned rules as `{(r["source"], r["target"]): r["threshold"] for r in result["rules"]}`. See the [CLI example](../examples/improvement/#learn-structured-intent-from-single-field-contrasts).
 
+### Compare models and train a constrained action policy
+
+`yoomi.post_training` works with host-supplied tasks, execution checks and measured model calls. Each request needs a unique correct action. Exclude tasks with multiple valid routes unless the host first maps equivalent routes to the same action. Keep all paraphrases of one source together when splitting training, development and acceptance.
+
+```python
+from yoomi import post_training as post
+
+diagnosis = post.diagnose(expected, groups, {
+    "smaller": {"plain": smaller_menu, "docs": smaller_with_help},
+    "larger": {"plain": larger_menu, "docs": larger_with_help},
+})
+examples = post.curate(training_rows, teacher_choices, checked_receipts)
+result = post.search(protected_labels, groups, primary, candidates,
+                     ratio=1.10, limit=8, margins=(0., 1., 2., 4.))
+policy = result["winner"]["policy"]
+```
+
+For diagnosis, `expected` and `groups` map development IDs to actions and workflow IDs. Each model sees the same inputs with and without the same extra documentation. Predictions map IDs to `{"label": action, "ms": elapsed}`. `union` counts requests for which any recorded first choice was correct. It uses labels and serves only as a diagnostic.
+
+For curation, supply training rows with `id`, `input`, `group` and `expected`, teacher choices by ID, and trusted receipts with `group`, `prediction`, `expected`, `passed` and `receipt`. The host must validate execution and state changes before calling `curate`. It returns IDs from complete, successful workflows. A single failed step excludes its whole group.
+
+For search, `protected_labels`, `primary` and all named `candidates` cover development plus historical IDs. Candidates also report a nonnegative `margin`. Only development IDs appear in `groups`. Historical successes can veto changes. The greedy search compares direct calls with selective corrections from the primary label to a candidate label. It ranks eligible policies by complete groups, correct actions and lower total time. Use `post.apply(policy, primary, secondary)` on new inputs with secondary records only for the active source labels, all records in direct mode or none for the baseline. Each active request pays for one secondary call, including checks that preserve the original decision.
+
+#### Single-token LoRA training
+
+`yoomi.adapter_training.fit` uses optional MLX. The host provides a frozen decoder with a final MLP residual, RMS normalization and a finite one-token action vocabulary. Cache the activation entering its final down projection as `x` and the residual after that projection as `h`. Supply the action token rows of the output projection as `readout` and the RMS weight vector as `norm`. This allows training a rank-limited update without recomputing the frozen prefix. See [the Qwen example](../examples/improvement/cli_student48.py).
+
+```python
+from yoomi import adapter_training as adapters
+
+sft, loss = adapters.fit(features, targets, rank=32, steps=800, rate=0.0008)
+preferred, _ = adapters.fit(features, targets, initial=sft, rank=32,
+                            preferences=rejected_by_index, steps=120, rate=0.00005)
+rewarded, _ = adapters.fit(features, targets, initial=sft, rank=32,
+                           verified_groups=step_indices, steps=120, rate=0.00005)
+scores = adapters.logits(**features, eps=1e-6, adapter=rewarded)
+```
+
+Targets are zero-based action indices. Preference updates compare each preferred action with the rejected index at the same training row using a fixed reference adapter. The reward stage maximizes the exact probability of completing each verified workflow, penalizing KL divergence from the reference. This assumes independent decisions on fixed inputs with a single accepted sequence per workflow. It does not model feedback between generated steps or perform online exploration. The [complete study](../examples/improvement/#train-and-check-a-local-action-model) freezes the policy and runs a separate CLI panel before any deployment decision.
+
 ### Search a bounded policy space
 
 `yoomi.policy_search.search` evaluates discrete settings or alternative implementations registered by your application. Each evaluation returns results for the same development IDs in the same order. Use a component name in `stage` to attribute a failure. Only your trusted callback should interpret choices and execute actions.

@@ -710,3 +710,40 @@ python -m examples.improvement.cli_check45 --folder dist/p45 --digest "$FREEZE_S
 | P45 | 111/128 | 32/48 | 33/48 | 10/24 | 4.139 s |
 
 Both training variants tied on development quality. The template variant had lower recorded routing time. Its standalone structured classifier completed 16 development pairs, versus 17 for the sentence-only control. The selected policy recovered one MLflow export over P44 but inherited two losses against P28. The predeclared rule kept P28. Time excludes startup, orchestration, training and workflow execution. Use new tasks for subsequent acceptance.
+
+## Train and check a local action model
+
+[The CLI study](cli_check50.py) combines teacher comparison, execution-checked demonstrations, single-token LoRA training, alignment and protected route selection. [The Python API](../../docs/api.md#compare-models-and-train-a-constrained-action-policy) accepts other finite action menus and trusted verifiers. A fixed workflow supplies the arguments and expected effects. The predictor only selects one of 38 commands.
+
+1. **Compare models and context.** Give [two local teachers](cli_teacher46.py) the same menu, with and without a short command reference. The 40 P44 and 48 P45 requests are now public development data. All four comparisons use the same one-letter grammar and Qwen3 chat template. This may disadvantage Qwen2.5. Model families, sizes and quantizations differ.
+2. **Verify demonstrations.** [Generate two renderings](cli_demos47.py) of each historical workflow, including the retired P43 panel. Reject the entire rendering if any prediction fails. Run the registered actions in disposable projects and check exit codes and state changes. Equivalent action sequences share execution receipts. The teacher sees only the request, menu and command reference.
+3. **Fit a small student.** [Qwen3-0.6B](cli_student48.py) caches the system prompt and the activations needed for a rank-32 update to the last MLP down projection. The model predicts one constrained token. Training reuses the same frozen activations for all adapters. Ordinary supervised fine-tuning uses 228 practice, 1,280 public historical and 152 additional labeled rows. Hard-label distillation adds only successful teacher demonstrations. The verified supervision arm adds all 212 fixture-confirmed targets instead.
+4. **Compare objectives.** [Two further trials](cli_training49.py) start from the same verified checkpoint. DPO pairs target actions with a teacher mistake or the highest-scoring incorrect student action. The reward trial maximizes exact expected workflow success with a KL penalty. Each fixed sequence has one verified correct action per step. This permits an exact product of conditional success probabilities under independent predictions. No free-form rollout or model-generated shell command is executed.
+5. **Select and validate.** [Search](cli_joint50.py) compares the six stages with and without documentation. It tests direct use and up to eight directed corrections per policy. A correction incurs one model call for each request with an active primary label, even on abstention. P28 successes on 1,538 historical and 88 development requests are protected. Development includes 40 individual tasks and 24 pairs. Only the new [independent panel](cli_acceptance50.py) counts toward acceptance. Save all predictions before grading. Require more complete pairs than P28, no individual losses against P28 or P45, and at most 110% of P28 warm routing time.
+
+### Run the study
+
+Use the pinned P31, P44 and P45 recordings from the preceding studies, the same BGE, reranker, llama.cpp server and Qwen3-8B GGUF, plus Qwen2.5-1.5B GGUF. [The teacher module](cli_teacher46.py) pins both GGUF checksums. The MLX run used Apple silicon, Python 3.12, MLX 0.33.0, mlx-lm 0.32.2 and the [Qwen3-0.6B checkpoint](https://huggingface.co/Qwen/Qwen3-0.6B/tree/c1899de289a04d12100db370d81485cdf75e47ca). Point `STUDENT_PATH` at a clean local copy. Training expects an unused output directory. Record the printed digest in `FREEZE_SHA` before the one-time submission.
+
+```sh
+python -m examples.improvement.cli_check50 --folder dist/p50 train \
+  --server "$LLAMA_SERVER" --small "$QWEN_15B_GGUF" --large "$QWEN_GGUF" --model "$STUDENT_PATH"
+python -m examples.improvement.cli_check50 --folder dist/p50 check --digest "$FREEZE_SHA" \
+  --encoder "$BGE_TRAIN_PATH" --reranker "$RERANKER_PATH" \
+  --student-path "$STUDENT_PATH" --server "$LLAMA_SERVER" --model "$QWEN_GGUF"
+python -m examples.improvement.cli_check50 --folder dist/p50 verify --digest "$FREEZE_SHA"
+```
+
+Offline verification checks the matching source, saved inputs, receipts, model and adapter digests, search and grading. It uses the P50 recording alone and performs no fresh inference. Local hashes and a one-time lock help reproduce a study. Use a separate custodian and fresh cases for future acceptance.
+
+### What transferred
+
+Adding documentation raised the 1.5B teacher from 6 to 17 and the 8B teacher from 46 to 50 correct out of 88. The 8B teacher with documentation produced 125 correct individual training steps. Only 119 in 93 complete workflows survived. The verified, preference and reward policies tied at 71/88 on development, up from 59/88. Recorded time selected the menu-only reward model for selective calls.
+
+| Policy on fresh synthetic requests | Passed out of 48 | Complete pairs out of 24 | Warm routing time |
+| --- | ---: | ---: | ---: |
+| P28 | 32 | 9 | 2.861 s |
+| P45 | 35 | 12 | 3.014 s |
+| P50 with 11 student calls | 33 | 10 | 3.064 s |
+
+P50 fixed one P28 error without losing a P28 success. It lost three P45 successes, so the gate kept P28. On these same new requests, standalone student scores were 3 before training, 24 with ordinary supervision, 25 with distillation, 28 with verified supervision, 19 after DPO and 28 after reward training. The base model emitted the same action 41 times under the constrained menu. This comparison is specific to the prompt and action vocabulary. Timings exclude initialization, orchestration and execution. Development estimates reuse warm measurements and charge an additional readout for adapted policies. Acceptance measures the live calls directly. The tasks use synthetic wording and some shared fixtures, so generalization to user traffic remains unmeasured.
