@@ -26,6 +26,12 @@ def test_template_overlap_sample(capsys):
     assert AUDIT["FIXTURE"].read_text(encoding="utf-8") == expected
 
 
+def test_prompts_can_hold_line_separators(tmp_path):
+    rows = [dict(prompt="one \u2028 two \u2029 three \u0085 four"), dict(prompt="five")]
+    (tmp_path / "rows.jsonl").write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in rows), encoding="utf-8")
+    assert AUDIT["rows"](tmp_path / "rows.jsonl") == rows
+
+
 @pytest.mark.skipif(not shutil.which("node"), reason="Browser masking runs in JavaScript")
 def test_browser_matches_template_audit():
     script = """

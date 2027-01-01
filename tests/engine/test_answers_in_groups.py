@@ -31,8 +31,8 @@ def plan(folder):
 
 @pytest.fixture
 def trained(made, elsewhere, place):  # noqa: F811
-    def call(size=8, count=30, folder=None, **options):
-        write(place / "practice.jsonl", [{"prompt": "practice " + "x" * (n * 7 % 31) + f" {n}", "response": "yes"} for n in range(count)])
+    def call(size=8, count=30, folder=None, end="", **options):
+        write(place / "practice.jsonl", [{"prompt": "practice " + "x" * (n * 7 % 31) + f" {n}{end}", "response": "yes"} for n in range(count)])
         limits = {"answersAtOnce": size, "maxNewTokens": 16}
         run = api.create_run("p", place / "train.jsonl", place / "practice.jsonl", model_dir=place / "models--some--model/snapshots" / REVISION, device="cuda", settings={"maxSteps": 10, **limits, **options})["run"]
         folder = away(place / "p/runs" / run, place)
@@ -215,3 +215,20 @@ def test_progress_is_read_with_and_without_commas():
 def test_a_file_from_elsewhere_says_nothing_about_groups(place):
     write(place / "a.jsonl", [{"id": "x", "response": "yes"}])
     assert answers.groups(place / "a.jsonl") is None and answers.groups(place / "none.jsonl") is None
+
+
+@pytest.mark.parametrize("size", [1, 8])
+def test_texts_with_line_separators(trained, elsewhere, size):  # noqa: F811
+    """JSON allows U+2028, U+2029 and U+0085 unescaped inside a text. The job's own script must read them in questions, rows and saved answers."""
+    marks = "\u2028 \u2029 \u0085"
+    folder = trained(size, end=f" {marks}")
+    assert all(marks in (folder / f).read_text(encoding="utf-8") for f in ("questions/practice.jsonl", "data/validation.jsonl"))
+    assert elsewhere(folder, "answer", "practice", card="new")[0] == 0
+    # The last answer is missing. The others stay, whatever characters the model wrote, except those asked together with it.
+    file = folder / "answers/practice.jsonl"
+    *kept, last = map(json.loads, file.read_text(encoding="utf-8").rstrip("\n").split("\n"))
+    file.write_text("".join(json.dumps({**r, "response": f"kept {marks}"}, ensure_ascii=False) + "\n" for r in kept), encoding="utf-8")
+    assert elsewhere(folder, "answer", "practice", card="new")[0] == 0
+    found = Counter(json.loads(x)["response"] for x in file.read_text(encoding="utf-8").rstrip("\n").split("\n"))
+    again = last["meta"]["group"]["size"] if size > 1 else 1
+    assert found == {f"kept {marks}": 30 - again, "yes": again}

@@ -116,6 +116,15 @@ def test_other_files(place):
         api.split(str(place), str(place / "a.csv"), method="dpo")
 
 
+@pytest.mark.parametrize("mark", ["\u2028", "\u2029", "\u0085"])
+def test_a_text_can_hold_any_line_separator(place, mark):
+    """JSON allows them unescaped inside a text. Only a newline ends a row."""
+    rows = [dict(prompt=f"q{i}{mark}more", response=f"a{i}{mark}more") for i in range(20)]
+    (place / "a.jsonl").write_text("\r\n".join(json.dumps(r, ensure_ascii=False) for r in rows), encoding="utf-8", newline="")
+    made = api.split(str(place), str(place / "a.jsonl"))
+    assert made["rows"] == dict(train=10, practice=5, test=5) and f"{mark}more" in made["example"]["question"]
+
+
 def test_a_path_typed_by_hand(place, monkeypatch):
     monkeypatch.setenv("HOME", str(place))
     (place / "x.csv").write_text("a")

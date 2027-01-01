@@ -39,7 +39,7 @@ class Project:
         if not self.history.exists():
             return []
         result = []
-        for line in self.history.read_text(encoding="utf-8").splitlines():
+        for line in self.history.read_text(encoding="utf-8").split("\n"):
             with contextlib.suppress(ValueError):
                 result.append(json.loads(line))
         return result

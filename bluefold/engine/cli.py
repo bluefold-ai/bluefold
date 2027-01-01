@@ -172,7 +172,7 @@ def cmd_check(a):
 def asked(a):
     if a.file:
         try:
-            return [json.loads(x) for x in a.file.read_text(encoding="utf-8").splitlines() if x.strip()]
+            return [json.loads(x) for x in a.file.read_text(encoding="utf-8").split("\n") if x.strip()]
         except ValueError as e:
             raise Problem(f"{a.file.name} is not JSON Lines: {e}") from None
     if not a.question:

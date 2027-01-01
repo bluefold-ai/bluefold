@@ -19,11 +19,12 @@ def bundled_items():
 
 def rows(path):
     data = []
-    for n, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
-        row = json.loads(line)
-        if not isinstance(row, dict) or not isinstance(row.get("prompt"), str) or not row["prompt"].strip():
-            raise ValueError(f"{path}:{n} needs a text prompt.")
-        data.append(row)
+    with path.open(encoding="utf-8") as file:
+        for n, line in enumerate(file, 1):
+            row = json.loads(line)
+            if not isinstance(row, dict) or not isinstance(row.get("prompt"), str) or not row["prompt"].strip():
+                raise ValueError(f"{path}:{n} needs a text prompt.")
+            data.append(row)
     if not data:
         raise ValueError(f"{path} is empty.")
     return data
