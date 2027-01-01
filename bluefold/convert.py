@@ -203,6 +203,15 @@ def split(project, file, method="sft"):
     found = records(path)
     rows, seen, bad = [], set(), []
     for n, r in enumerate(found, 1):
+        if isinstance(r, dict):
+            # DictReader uses None for extra fields in a row.
+            columns = {}
+            for key, value in r.items():
+                column = key.strip().lower() if isinstance(key, str) else key
+                if column in columns:
+                    raise Problem(f"Row {n} has duplicate columns named {column!r} after ignoring case and surrounding spaces.")
+                columns[column] = value
+            r = columns
         preference = method == "auto" and has_preferences(r)
         try:
             if not isinstance(r, dict):
