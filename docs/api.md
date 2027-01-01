@@ -321,7 +321,23 @@ Pass `data` as UTF-8 JSON text up to 4 MiB. Use one object with an ordered `meth
 }
 ```
 
-Use unique text IDs and distinct inputs across both splits. Inputs, expected answers and responses can be any non-null JSON value. Object key order is ignored. Development rows need a baseline and one prediction per method. Validation rows need only the baseline and the selected method. Each prediction contains a response and every declared numeric metric. Use up to 16 custom metrics with `mean`, nearest-rank `p95`, `min`, `max` or `sum`. Set `required` to protect a case even when regressions are allowed. Only a qualifying winner is checked against the baseline on validation. Supply fresh independent cases for subsequent decisions.
+For a [staged replay](#stage-a-python-experiment), add a top-level `study` object. For example, with `compact` and `full` in `methods`, the following settings prioritize `compact`. Its expected benefit per unit is 1.6 versus 0.75 for `full`. Only the first fits the estimated work budget.
+
+```json
+{
+  "area": "inference",
+  "pilotSize": 16,
+  "estimates": {
+    "compact": {"benefit": 2, "cost": 1, "probability": 0.8},
+    "full": {"benefit": 3, "cost": 4}
+  },
+  "workBudget": 1
+}
+```
+
+All settings are optional. The area defaults to `agent`. When supplied, estimates cover every method, and a work budget requires estimates. The preview exposes `study.order` after prioritization. A separate optional top-level `regression` array uses the validation row format and counts toward the same 5,000-case limit. The frozen winner must pass this check first. Replay timings cover local lookups and comparisons only. Use recorded metrics to compare the original methods.
+
+Use unique text IDs and distinct inputs across all splits. Inputs, expected answers and responses can be any non-null JSON value. Object key order is ignored. Development rows need a baseline and one prediction per method. Validation rows need only the baseline and the selected method. Each prediction contains a response and every declared numeric metric. Use up to 16 custom metrics with `mean`, nearest-rank `p95`, `min`, `max` or `sum`. Set `required` to protect a case even when regressions are allowed. Only a qualifying winner is checked against the baseline on validation. Supply fresh independent cases for subsequent decisions.
 
 Pass `goal` as an object, for example `{"metric":"accuracy","target":100,"maximums":{"ms":150}}`. The default `{}` maximizes accuracy as a percentage. Other fields are `direction` (`maximize` or `minimize`), `minimums`, `maxIncreasePct`, `maxRegressions`, `minGain` and `satisfy`. See [goal semantics](../examples/improvement/#choose-what-counts-as-success). Set `budget` to 1–64 trials.
 
@@ -557,17 +573,66 @@ label = report["labels"][scores.index(max(scores))]
 
 Mining needs NumPy. Training needs NumPy and MLX. Implement `initial()` for a fresh MLX parameter tree, `prepare(texts)` for a pair of frozen states and masks with one row per input, and differentiable `encode(params, states, masks)` for unit sentence vectors. The result contains the adapted parameters and a matrix of unit class vectors. With `contrast_only=True` each class needs original examples. Only those examples define class vectors and cross entropy. Paired rows contribute through their rival loss. See the [CLI Assistant study](../examples/improvement/#train-a-semantic-specialist-and-verify-cli-work) for controls, persistence, fallback calibration and execution checks.
 
+### Stage a Python experiment
+
+Pass `study=Study(...)` to `yoomi.experiment.run` to examine development evidence before building candidates, test a subset first and optionally check known regressions before independent validation. Omit `study` for the original full evaluations. This example uses synthetic inference times and protects every correct answer.
+
+```python
+from yoomi import experiment, study_cost
+from yoomi.improvement import Goal
+from yoomi.study import Estimate, Study
+
+def backend(ms):
+    return lambda n: (2 * n, ms)
+
+def cases(numbers):
+    return [experiment.Case(str(n), n, 2 * n) for n in numbers]
+
+report = experiment.run(
+    backend(12), {"cache": lambda: backend(8)},
+    development=cases(range(4)), validation=lambda: cases([6, 7]),
+    goal=Goal("meanMs", "minimize", minimums={"accuracy": 100}),
+    check=lambda output, expected: output[0] == expected,
+    metrics=lambda outputs: {"meanMs": sum(ms for _, ms in outputs) / len(outputs)},
+    study=Study(
+        area="inference", pilot_size=2, regression=lambda: cases([4, 5]),
+        controls=(((4, 8), 4, True), ((3, 8), 4, False)),
+        estimates={"cache": Estimate(benefit=4, cost=2, probability=0.75)},
+        work_budget=2,
+    ),
+)
+assert report["decision"] == "review"
+totals = study_cost.aggregate([report["study"]["efficiency"]])
+assert totals["validatedImprovements"] == 1
+```
+
+1. **Check the grader.** Supply independent `(prediction, expected, should_pass)` controls. A mismatch stops the run. Missing either positive or negative controls leaves `study.grader.status` at `unverified`. Passing controls only establishes agreement on those examples.
+2. **Plan before fitting candidates.** Choose `agent`, `training`, `inference` or `systems`. After measuring the baseline, Yoomi suggests hypotheses and counterchecks from bundled sources and optionally saved excerpts with `library=True`. Suggestions never execute code. For fixed builders, `arms` maps each recorded method to predictions keyed by every development ID. List in `route_only` just those builders that can only choose among these answers. For accuracy or correct count maximization, Yoomi can skip a routing builder if even perfect selection cannot qualify. An insufficient perfect score across all cases can rule out any builder. These checks do not apply to latency goals.
+3. **Budget the work.** Optional `estimates` must cover all initial builders. Priority is benefit times probability divided by estimated cost. A positive `work_budget` requires estimates and a fixed list without `propose`. A skipped builder spends no trial. Inspect `study.order`, `study.skipped` and `study.estimatedWork`.
+4. **Screen fitted candidates.** The pilot covers up to `pilot_size` development cases (default 16, minimum 2), mixing failures with passes and prioritizing required cases within each group. Predictions must be independent of input order. An unavoidable rejection can stop evaluation early. The runner may finish scoring to support a repair. Expanded trials reuse pilot readings. A stopped pilot spends a trial, appears in `study.trials` and sends `screened=True` to `on_trial`. Only full measurements enter `history` and transferable evidence.
+5. **Check the frozen winner.** Keep IDs and inputs disjoint across development, regression and validation. A `regression` loader can veto the winner for lost passes beyond the allowance, a worse objective, no correct answers or missed limits. Inspect `study.verification`. A veto leaves validation closed and ends selection. Only independent validation can yield `review`. No model is deployed.
+
+With `experiment.History`, use `expected_plan` to pin the reviewed history plan. Estimates prioritize the resulting initial queue, with ties retaining its order. A local contradiction can defer remaining recommendations. Generated methods receive the study brief and pilot summaries in `feedback["study"]`. Check the actual trial order in `report["study"]["trials"]`.
+
+Use `study_cost.aggregate(records)` on comparable `study.efficiency` reports. Each strictly improved, independently accepted objective counts once. Per-improvement figures include unsuccessful runs and are null with no wins. Wall and process CPU seconds cover the study, excluding work done before calling it. `predictions` counts predictions on evaluated splits. `savedPredictions` in the study counts development requests avoided by stopping pilots. To measure charges, supply a trusted zero-argument cumulative `cost_meter` and `cost_unit` such as `"USD"`. Planning estimates never enter measured charges. Unmeasured costs, failed or decreasing final readings and totals across mixed units yield null costs.
+
+For a [follow-up research round](../examples/improvement/#research-a-plateau), `auto_research.run(..., study=...)` accepts pilots and reusable regression checks. Leave `route_only`, `estimates` and `work_budget` for fixed builders in `experiment.run`. Pass the previous report to carry forward split fingerprints. Consecutive staged rounds record combined totals in `study.cumulative`, including earlier unsuccessful attempts and the research lookup. Use only the per-run `efficiency` entries when computing your own totals. Keep earlier validation cases out of regression, and use fresh validation inputs and IDs distinct from all previous checks.
+
 ### Train models
 
 The training entry points run [goal-based training](desktop.md#train-models) on this computer. Start with `goal_training_example()`. It returns UTF-8 JSON in `data`, the default `goal`, trial `budget`, `dynamic` switch and `timeout` in seconds. Save the optional `starter` string separately as a project Python file.
 
-- `preview_goal_training(data, goal, budget, dynamic=True, timeout=300, project=None, trainer=None, history=False, policy=None, autoResearch=False, library=False)` checks the request and returns split counts, metric names, the initial method order, an optional history plan and a `stamp`. For a project-relative Python `trainer` it includes the entry source, interpreter and available hooks for review. Preview does not execute project code or train a baseline.
-- `start_goal_training(data, goal, budget, stamp, dynamic=True, timeout=300, project=None, trainer=None, history=False, policy=None, approved=False, autoResearch=False, library=False)` starts a background task. Use the same request and the stamp returned by preview. Custom code requires explicit approval after reviewing the trainer, project dependencies and interpreter. The worker checks the source and interpreter again before launch. Reopen the preview if they or the settings change.
+- `preview_goal_training(data, goal, budget, dynamic=True, timeout=300, project=None, trainer=None, history=False, policy=None, autoResearch=False, library=False, staged=False)` checks the request and returns split counts, metric names, the initial method order, an optional history plan and a `stamp`. For a project-relative Python `trainer` it includes the entry source, interpreter and available hooks for review. Preview does not execute project code or train a baseline.
+- `start_goal_training(data, goal, budget, stamp, dynamic=True, timeout=300, project=None, trainer=None, history=False, policy=None, approved=False, autoResearch=False, library=False, staged=False)` starts a background task. Use the same request and the stamp returned by preview. Custom code requires explicit approval after reviewing the trainer, project dependencies and interpreter. The worker checks the source and interpreter again before launch. Reopen the preview if they or the settings change.
 - `goal_training_runs(project=None)` lists up to 12 recent tasks in that project or in the no-project workspace. Use `task(id)` for progress and `cancel(id)` to stop the worker. A baseline fit and one qualifying final check are additional to the trial budget of 1–64. The time limit is 1–86,400 seconds.
 - `goal_training_result(id, project=None)` returns a completed experiment report. The `training` section includes baseline settings, the exact configuration of each trial, whether it was generated, the reason and `hasModel`. Read `decision` before using a model. If an export fails after validation the report can include `training.exportWarning`.
 - `goal_training_model(id, project=None)` returns a JSON model only after a successful independent check and export. The built-in classifier can be loaded with `yoomi.text_trainer.load_model(model)`. Custom artifacts use the trainer's own format.
 
-Use `autoResearch=True` with the built-in trainer and `dynamic=True` for up to two additional approaches within the same budget. Add `library=True` to match saved Research excerpts. The report includes `research.diagnosis` based on development results. When research runs, each proposal includes a test, risk, references and an optional `trial` matching an entry in `history`. The local classifier uses up to 16,384 mixed features, fewer for large ridge fits. NumPy is optional and only needed to fit ridge. The [Python interface](../examples/improvement/#research-a-plateau) supports other local builders and opt-in public paper search.
+Check `audit` in the preview and `training.audit` in the result. They use `yoomi.evaluation_audit.audit(training, development, classification=True)` for the built-in trainer and `classification=False` for custom trainers. Validation rows stay outside the audit. Review shared normalized text, missing labels, minimum development support and how often each input contains its own label. Label mentions alone cannot establish leakage. For custom trainers only top-level text inputs participate in overlap checks and class statistics are null.
+
+Set `staged=True` on both preview and start for the built-in classifier. Custom trainers require `staged=False`. **Run a pilot first** starts enabled in the desktop training editor. The RPC default is off. The [staged study](#stage-a-python-experiment) checks exact-match controls, suggests hypotheses and screens fitted models on up to 16 development cases. Its meter includes the baseline fit. Inspect `study.trials` alongside `training.trials` to distinguish early stops from full scores. Staging works with static candidates and does not require automatic research.
+
+Use `autoResearch=True` with the built-in trainer and `dynamic=True` for up to two additional approaches within the same budget. Add `library=True` to match saved Research excerpts. The report includes `research.diagnosis` based on development results. When research runs, each proposal includes a test, risk, references and an optional `trial` matching an entry in `training.trials`. The local classifier uses up to 16,384 mixed features, fewer for large ridge fits. NumPy is optional and only needed to fit ridge. The [Python interface](../examples/improvement/#research-a-plateau) supports other local builders and opt-in public paper search.
 
 Use a separate `data` object for training. Supply a baseline configuration and up to 64 named initial candidates. With generation enabled the initial list may be empty. Candidate names must be distinct and cannot be `baseline`. Each new configuration must differ from those already registered. This minimal example uses the built-in text classifier.
 

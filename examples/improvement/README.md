@@ -474,3 +474,22 @@ On development, frozen BGE scored 198/216 with the original examples and 176/216
 **Blocked.** In this single M4 Pro run, 82 independent requests bypassed P28. The candidate met the 120 ms P95 limit, 50% rerank limit and 25% extra scoring limit on every split. It lost three historical passes and one independent pass. Four historical and eight independent protected cases failed, including those losses. Timings cover command selection only. One generated request was close to historical `u011`, which both routes passed.
 
 Both routes completed 14/16 tasks and 5/7 multi-step tasks. They chose 23 and 22 correct commands respectively, with 22 and 21 steps actually verified. Both read a log instead of listing saved runs on `work-03`. On `work-11` the candidate read the log without importing the run. That command exited successfully but failed the task. P28 imported the run and failed on the next step. No policy was deployed. Use these now-public requests for regression tests and reserve new examples for future decisions.
+
+### Compare pilots with exhaustive checks
+
+Run `python -m examples.improvement.pilot_benchmark --pairs 9 --output dist/p35/live.json` to fit eight fixed text classifiers against the same baseline on CPU. Each pair alternates execution order. Both arms train from scratch on 228 examples and use only the 216 development cases. The script checks for agreement on the decision, selected method and score. Its elapsed and process CPU clocks include the baseline fit. This measures evaluation savings without claiming an independently verified gain.
+
+## Replay the staged CLI Assistant study
+
+Run the [staged experiment](../../docs/api.md#stage-a-python-experiment) on saved predictions from a source checkout with `dist/p23/recordings.json`, `dist/p31/measurements.json` and `dist/p31/screened.json`. Keep the original archive field order. The replay reads the shared files as text and decodes only the development arrays and the P31 historical array. It never decodes the reserved validation rows.
+
+```sh
+python -m examples.improvement.cli_study --root dist --output dist/study/cli.json
+```
+
+Omit `--output` to print JSON. The audit found development coverage for 24 of 38 training labels. The expected command appeared as a whole word in 136 of 348 generated examples and none of the 228 originals. This difference warrants checking for shortcuts.
+
+- **P23** always reranked for this comparison and scored 213/216. Perfect selection between the recorded fast and reranked answers could reach only 213. The runner skipped the routing builder before fitting. This bound concerns answer quality only.
+- **P31** used the specialist with fallback and passed 14 of 16 pilot cases. Reusing those readings, it improved on P28 from 213 to 214 correct out of 216. Historical accuracy rose from 830 to 836 correct out of 874, but the candidate lost three passing cases and failed four protected cases. These counts can overlap. The regression check blocked validation.
+
+The two studies used 2,396 prediction lookups. Times measure local replay. No model ran and no independent improvement was counted. Costs per improvement remain null.

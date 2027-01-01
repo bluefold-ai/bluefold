@@ -115,6 +115,89 @@ def test_early_stop_never_builds_challengers_or_uses_validation():
     assert report["decision"] == "keep_baseline" and report["stop"] == "goal"
 
 
+def test_training_preview_checks_class_coverage_and_binds_pilot_choice():
+    args = setup(
+        development=[dict(id="d", input="parcel tracking", expected="shipping")]
+    )
+    default = api.preview_goal_training(**args)
+    staged = api.preview_goal_training(**args, staged=True)
+    assert not default["staged"] and staged["staged"]
+    audit = staged["audit"]
+    assert audit == default["audit"] and audit["warnings"]
+    assert audit["trainingClasses"] == 2 and audit["developmentClasses"] == 1
+    assert audit["missingClasses"] == 1 and audit["minSupport"] == 0
+    assert "billing" not in json.dumps(audit)
+    with pytest.raises(Problem, match="changed"):
+        api.start_goal_training(**args, staged=True, stamp=default["stamp"])
+    with pytest.raises(Problem, match="built-in"):
+        api.preview_goal_training(**args, staged=True, trainer="trainer.py")
+    assert not api.goal_training_runs()
+
+
+@pytest.mark.parametrize("dynamic", [False, True])
+def test_pilots_spend_trials_without_recording_partial_scores(place, dynamic):
+    # The models all route the first case to shipping. Even a perfect
+    # remainder can only tie the baseline once the pilot misses it.
+    rows = [
+        dict(id=f"d{i}", input=f"parcel status {i}", expected="shipping")
+        for i in range(48)
+    ]
+    rows[0]["expected"] = "billing"
+    args = dict(
+        setup(example=False, development=rows),
+        staged=True,
+        dynamic=dynamic,
+        budget=3,
+        history=True,
+        project=projects.remember(place / "pilot")["folder"],
+    )
+    task, report = complete(args)
+    count = 3 if dynamic else 1
+    assert task["done"] == len(report["training"]["trials"]) == count
+    assert report["stop"] == ("budget" if dynamic else "exhausted")
+    assert report["baseline"]["correct"] == 47 and not report["history"]
+    assert report["decision"] == "keep_baseline" and report["validation"] is None
+    assert not task["result"]["hasModel"]
+    study = report["study"]
+    assert len({row["name"] for row in study["trials"]}) == count
+    assert all(not row["expanded"] and row["checked"] == 16 for row in study["trials"])
+    assert study["savedPredictions"] == count * 32
+    assert study["efficiency"]["predictions"] == 48 + count * 16
+    assert study["efficiency"]["validatedImprovements"] == 0
+    assert not (home() / "goal-training-history.json").exists()
+
+
+@pytest.mark.parametrize("expanded_data", [False, True])
+def test_staged_example_measures_validated_gain_and_reuses_pilot_predictions(
+    expanded_data,
+):
+    args = dict(setup(), staged=True)
+    if expanded_data:
+        # A generated model can still win after the first trial was screened.
+        rows = [dict(id="d", input="track three deliveries", expected="shipping")]
+        rows.extend(
+            dict(id=f"d{i}", input=f"invoice total {i}", expected="billing")
+            for i in range(47)
+        )
+        args.update(setup(development=rows))
+    task, report = complete(args)
+    assert report["training"]["audit"] == api.preview_goal_training(**args)["audit"]
+    assert report["decision"] == "review" and task["result"]["hasModel"]
+    study = report["study"]
+    assert study["area"] == "training" and study["grader"]["status"] == "passed"
+    assert study["grader"]["total"] == 2
+    assert study["efficiency"]["validatedImprovements"] == 1
+    # Baseline and two challengers on development, then two models on validation.
+    if expanded_data:
+        assert [trial["checked"] for trial in study["trials"]] == [16, 48]
+        assert [row["name"] for row in report["history"]] == [report["selected"]]
+        assert study["savedPredictions"] == 32
+        assert study["efficiency"]["predictions"] == 48 + 16 + 48 + 2 * 2
+    else:
+        assert study["savedPredictions"] == 0
+        assert study["efficiency"]["predictions"] == 3 * 4 + 2 * 2
+
+
 def test_training_history_requires_same_configuration_profile_and_scope(place):
     a, b, c = [projects.remember(place / p)["folder"] for p in "abc"]
     methods = json.loads(setup()["data"])["candidates"]

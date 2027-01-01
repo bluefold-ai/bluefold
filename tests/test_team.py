@@ -128,6 +128,7 @@ def test_review_local_plan_and_constrain_refinement(desk):
     improved = team_plan.team_refine(**approved, approved=True)
     assert improved == [dict(w, **r) for w, r in zip(approved["workers"], roles, strict=True)]
     assert desk.calls[0]["prompt"]["files"] == preview["sources"]
+    assert desk.calls[0]["prompt"]["checks"] == team_plan.team_plan(**desk.plan)["checks"]
     assert desk.calls[0]["agent"] == approved["workers"][0]["agent"]
     roles[1]["edit"] = True
     with pytest.raises(Problem):
@@ -135,6 +136,35 @@ def test_review_local_plan_and_constrain_refinement(desk):
     with pytest.raises(Problem):
         team.start_team(**dict(approved, workers=improved), approved=True)
     assert not desk.jobs
+
+
+@pytest.mark.parametrize(("area", "cause", "challenge"), [
+    ("agent", "unavailable action", "final state"),
+    ("inference", "bottlenecks", "output caps"),
+    ("training", "example coverage", "split leakage"),
+])
+def test_team_shares_the_same_pilot_and_independent_checks(desk, area, cause, challenge):
+    desk.plan["area"] = desk.request["area"] = area
+    plan = team_plan.team_plan(**desk.plan)
+    maker, reviewer = desk.request["workers"] = plan["workers"]
+    assert cause in maker["instruction"] and maker["edit"]
+    assert challenge in reviewer["instruction"] and not reviewer["edit"]
+    checks = " ".join(plan["checks"])
+    assert all(term in checks for term in ("baseline", "upper bound", "counterexample", "independent cases", "P95", "cost"))
+    assert not desk.calls and not desk.jobs
+    desk.start(2)
+    for i in range(2):
+        desk.run(i)
+        prompt = desk.calls[-1]["prompt"]
+        assert prompt["checks"] == plan["checks"]
+        assert prompt["assignment"] == plan["workers"][i]["instruction"]
+        assert prompt["allowEdits"] == (i == 0)
+
+
+def test_hardware_plan_checks_device_costs_and_numerical_error(desk):
+    plan = team_plan.team_plan(**dict(desk.plan, area="inference", goal="优化显存和推理速度"))
+    checks = " ".join(plan["checks"])
+    assert all(term in checks for term in ("transfers", "numerical error", "peak memory", "batch shapes"))
 
 
 def test_concurrent_workers_pin_accounts_and_isolate_edits(desk):

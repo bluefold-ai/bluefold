@@ -213,6 +213,10 @@ class _Experiment:
         self.base = self.measure("Baseline", before)
         if not self.base["cases"]:
             raise Problem("The baseline failed. " + self.base["reason"], "measurement")
+        # Pass rate comes from the actual case map. A perfect baseline leaves
+        # no strict gain for a search. Honor an explicit one-value comparison.
+        if self.metric == "pass_rate" and self.base["value"] == 1 and len(self.config["values"]) > 1:
+            return None, "The baseline passed every case. Use harder cases to measure a gain or choose a performance metric."
         remaining = self.config["values"].copy()
         best = self.base
         for index in range(self.config["trials"]):
@@ -224,6 +228,8 @@ class _Experiment:
             if candidate["verdict"] == "improved" and (best is self.base or
                     (candidate["value"] < best["value"] if self.metric in LOWER else candidate["value"] > best["value"])):
                 best = candidate
+                if self.metric == "pass_rate" and best["value"] == 1:
+                    break  # Confirm this result on fresh repetitions below.
         if best is self.base:
             if all(r["verdict"] == "failed" for r in self.results):
                 raise Problem("No candidate produced a valid measurement. Inspect the check output.", "measurement")

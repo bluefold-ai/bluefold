@@ -15,6 +15,7 @@ from bluefold.engine import Problem
 
 from . import applicability, transfer
 from .improvement import Goal, Measurement, Search
+from .study import Session, Study
 
 _DEFAULT = Goal()
 
@@ -116,23 +117,35 @@ def _cases(rows, ids, inputs):
     return cases
 
 
-def _measure(predict, cases, check, metrics):
+def _measure(predict, cases, check, metrics, *, pilot=None):
     if not callable(predict):
         raise Problem("Build a callable predictor for each candidate.")
-    outcomes, predictions = {}, []
+    outcomes, predictions = {}, {}
     failed = 0
-    for case in cases:
+
+    def record(case):
+        nonlocal failed
         prediction = predict(deepcopy(case.input))
         if metrics is not None:
             # Some predictors reuse a response buffer. Snapshot each reading
             # before either the grader or the next call can change it.
-            predictions.append(deepcopy(prediction))
+            predictions[case.id] = deepcopy(prediction)
         passed = check(deepcopy(prediction), deepcopy(case.expected))
         if type(passed) is not bool:
             raise Problem("Return a boolean from the case check.")
         outcomes[case.id] = passed
         failed += case.required and not passed
-    values = {} if metrics is None else metrics(tuple(predictions))
+
+    if pilot is not None:
+        sample, expand = pilot
+        for case in sample:
+            record(case)
+        if not expand(outcomes):
+            return None
+    for case in cases:
+        if case.id not in outcomes:
+            record(case)
+    values = {} if metrics is None else metrics(tuple(predictions[c.id] for c in cases))
     if not isinstance(values, Mapping) or "requiredFailures" in values:
         raise Problem("Return a mapping of metrics. Yoomi computes requiredFailures.")
     return Measurement(outcomes, {**values, "requiredFailures": failed})
@@ -197,6 +210,7 @@ def run(
     history: History | None = None,
     on_trial=None,
     expected_plan=None,
+    study: Study | None = None,
 ):
     """Compare a predictor with zero-argument builders of new predictors.
 
@@ -213,6 +227,8 @@ def run(
     available evidence has changed before the experiment starts.
     Only a qualifying winner opens validation(), using the original fitted
     predictor. The returned report contains no predictors or raw predictions.
+    With a Study, predictors must support independent inputs in any order.
+    Screened trials spend budget but never become complete history entries.
     """
     if not isinstance(goal, Goal) or type(budget) is not int or budget < 1:
         raise Problem("Supply a Goal and a positive integer trial budget.")
@@ -234,6 +250,9 @@ def run(
     ):
         raise Problem("Give each builder a stable text name.")
 
+    session = Session(study, check) if study is not None else None
+    if session and study.work_budget is not None and propose is not None:
+        raise Problem("Use estimated work budgets with a fixed list of builders.")
     order = None
     if history is not None:
         if not isinstance(history, History):
@@ -252,14 +271,21 @@ def run(
     search = Search(reference, goal=goal, budget=budget)
     current = reference
     winner = None
-    schedule = applicability.Schedule(
-        order or dict(cold=builders, transfer=builders), goal
-    )
+    planned = order or dict(cold=list(builders), transfer=list(builders))
+    if session:
+        queue = session.prepare(goal, cases, reference, check, planned["transfer"])
+        planned = dict(planned, transfer=queue)
+    schedule = applicability.Schedule(planned, goal)
     while not search.stop:
         repair_of = None
         name = schedule.next(allow_deferred=propose is None)
         if name is None and propose is not None:
-            proposal = propose(search.feedback())
+            feedback = search.feedback()
+            if session:
+                feedback["study"] = dict(
+                    session.brief(), trials=deepcopy(session.trials)
+                )
+            proposal = propose(feedback)
             if proposal is None:
                 propose = None
                 continue
@@ -282,6 +308,12 @@ def run(
             break
         else:
             build = builders[name]
+        if session and not session.admit(name, current):
+            # A generated proposal cannot be priced or route-only. Only the
+            # global score ceiling can prevent it, so never request a retry.
+            if name not in builders:
+                break
+            continue
         predict = build()
         owner = _instance(predict)
         if owner is not None and (
@@ -289,8 +321,24 @@ def run(
         ):
             raise Problem("Build an independent model for each candidate.")
         del owner
-        measured = _measure(predict, cases, check, metrics)
-        trial = search.consider(name, measured, repair_of=repair_of)
+        pilot = (
+            session.screen(
+                name, current, keep_repairs=propose is not None and not repair_of
+            )
+            if session
+            else None
+        )
+        measured = _measure(predict, cases, check, metrics, pilot=pilot)
+        if measured is None:
+            search._screen_out(name)
+            trial = dict(
+                name=name,
+                accepted=False,
+                screened=True,
+                reasons=[session.trials[-1]["reason"]],
+            )
+        else:
+            trial = search.consider(name, measured, repair_of=repair_of)
         schedule.observe(trial)
         if trial["accepted"]:
             winner, current = predict, measured
@@ -299,6 +347,16 @@ def run(
         del predict
 
     verification = None
+
+    def protect(_name):
+        rows = _cases(study.regression(), ids, inputs)
+        splits["regression"] = sorted(_validation_keys(rows))
+        before = _measure(baseline, rows, check, metrics)
+        after = _measure(winner, rows, check, metrics)
+        goal._check(before, baseline=True)
+        goal._check(after)
+        session.predictions += 2 * len(rows)
+        return session.protect(before, after)
 
     def validate(_name):
         nonlocal verification
@@ -310,10 +368,15 @@ def run(
         splits["validation"] = sorted(_validation_keys(held_out))
         before = _measure(baseline, held_out, check, metrics)
         verified = _measure(winner, held_out, check, metrics)
+        if session:
+            session.predictions += 2 * len(held_out)
         verification = (before, verified, held_out)
         return before, verified
 
-    report = search.finish(validate if validation is not None else None)
+    report = search.finish(
+        validate if validation is not None else None,
+        protect=protect if session and study.regression is not None else None,
+    )
     report["splits"] = splits
     report["progress"] = dict(
         metric=goal.metric,
@@ -323,10 +386,14 @@ def run(
             Counter(r for row in report["history"] for r in row["reasons"])
         ),
     )
+    if session:
+        session.finish(report)
     if history is not None:
         report["plan"] = order
         if schedule.fallback:
             report["fallback"] = schedule.fallback
+        if session and not report["history"]:
+            return report
         return transfer._remember(
             report,
             project=history.project,

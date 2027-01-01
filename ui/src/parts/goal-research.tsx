@@ -22,6 +22,8 @@ const methods: Record<string, string> = {
   rerank: "Cross-encoder reranking", catalog: "Hybrid retrieval", encoder: "Sentence encoder", profile: "Kernel profiling",
 }
 
+export const explainLimit = (reason: string) => reason.replace("requiredFailures above maximum", "One or more required cases failed")
+
 function sourceUrl(raw: string) {
   try {
     const url = new URL(raw)
@@ -69,22 +71,24 @@ export function ResearchSummary({ research, builtin, history, selected }: {
   const { diagnosis, enabled, proposals, warnings, librarySearch = [] } = research
   const { reason, layers, staleTrials, unresolved, recoverable, uncovered, limitsMissed = [], rejections = {} } = diagnosis
   const beforeResearch = proposals.some(proposal => proposal.trial)
+  const baselineOnly = history.length === 0
+  const description = baselineOnly ? "No candidate completed the development check. The scores above describe the baseline." : reason
   const queries = librarySearch.filter(search => search.status === "ok")
   return <section aria-label="Development diagnosis" className="grid min-w-0 gap-2 rounded-lg bg-muted/40 p-4">
-    <SectionHeader title={beforeResearch ? "Development diagnosis before research" : "Development diagnosis"} description={reason}
+    <SectionHeader title={beforeResearch ? "Development diagnosis before research" : "Development diagnosis"} description={description}
       actions={builtin && <span className="text-xs text-muted-foreground">Auto research {enabled ? "on" : "off"}</span>} />
-    {(unresolved > 0 || staleTrials > 0) && <p className="text-xs tabular-nums">
+    {!baselineOnly && (unresolved > 0 || staleTrials > 0) && <p className="text-xs tabular-nums">
       {count(staleTrials, "consecutive rejection")} · {unresolved} unresolved
       {unresolved > 0 && <span className="text-muted-foreground"> · {recoverable} passed by another model · {uncovered} never solved</span>}
     </p>}
-    {limitsMissed.length > 0 && <p className="text-xs text-warning">{limitsMissed.join(" · ")}</p>}
-    {Object.keys(rejections).length > 0 && <details className="text-xs">
+    {limitsMissed.length > 0 && <p className="text-xs text-warning">{limitsMissed.map(explainLimit).join(" · ")}</p>}
+    {!baselineOnly && Object.keys(rejections).length > 0 && <details className="text-xs">
       <summary className="cursor-pointer rounded-sm focus-ring">Why trials were rejected</summary>
       <ul className="mt-1 text-muted-foreground">{Object.entries(rejections).map(([reason, n]) =>
-        <li key={reason}>{reason} · {count(n, "trial")}</li>)}</ul>
+        <li key={reason}>{explainLimit(reason)} · {count(n, "trial")}</li>)}</ul>
     </details>}
-    {layers.length > 0 && <p className="text-xs">Areas to explore · {layers.join(", ")}</p>}
-    {builtin && !enabled && diagnosis.status === "research" && <p className="text-xs text-muted-foreground">
+    {!baselineOnly && layers.length > 0 && <p className="text-xs">Areas to explore · {layers.join(", ")}</p>}
+    {!baselineOnly && builtin && !enabled && diagnosis.status === "research" && <p className="text-xs text-muted-foreground">
       Enable Generate candidates and Auto research in setup to try alternatives on the next run.
     </p>}
     {warnings.map((warning, index) => <p key={index} className="text-xs text-warning">{warning}</p>)}
