@@ -21,6 +21,7 @@ _MAX_RECORD = 4 * 1024 * 1024
 _ERRORS = {
     "file": "Choose a readable local JSONL or CSV file that is not a link.",
     "format": "Use UTF-8 JSONL or CSV. Split a JSON array or TSV with the single-file option.",
+    "header": "The CSV header repeats a column name. Give each column a unique name.",
     "size": "Keep each file within 500 MB and each record within 4 MiB.",
     "empty": "Add at least one example.",
     "limit": f"Use at most {data.LIMIT:,} rows per file.",
@@ -76,7 +77,7 @@ def _records(path, content):
                 yield line
 
         if path.suffix.lower() == ".csv":
-            reader = csv.DictReader(lines())
+            reader = data.csv_reader(lines())
             if reader.fieldnames:
                 size = 0
                 for record in reader:
@@ -191,6 +192,8 @@ def _scan(path, split, method, previous, content, profiles):
             add("empty")
     except _TooLarge:
         add("size")
+    except data.DuplicateColumn:
+        add("header")
     except (UnicodeError, csv.Error):
         add("format")
     except (OSError, TypeError, ValueError):

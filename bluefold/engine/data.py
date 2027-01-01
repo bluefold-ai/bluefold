@@ -82,6 +82,23 @@ def parse(record, ignored=None):
     return Row(**row)
 
 
+class DuplicateColumn(ValueError):
+    """A repeated header would silently replace an earlier value in DictReader."""
+
+    def problem(self, path):
+        return Problem(f"{path.name} has a duplicate column named {self.args[0]!r}. Give each column a unique name.")
+
+
+def csv_reader(lines, delimiter=","):
+    reader = csv.DictReader(lines, delimiter=delimiter)
+    seen = set()
+    for name in reader.fieldnames or ():
+        if name in seen:
+            raise DuplicateColumn(name)
+        seen.add(name)
+    return reader
+
+
 def read(path, needs=("response",), ignored=None):
     path = Path(path)
     ignored = set() if ignored is None else ignored
@@ -90,9 +107,11 @@ def read(path, needs=("response",), ignored=None):
     try:
         if path.suffix.lower() == ".csv":
             with path.open(encoding="utf-8-sig", newline="") as f:
-                records = list(csv.DictReader(f))
+                records = list(csv_reader(f))
         else:
             records = read_lines(path)
+    except DuplicateColumn as e:
+        raise e.problem(path) from None
     except (ValueError, csv.Error) as e:
         raise Problem(f"{path.name} is not JSON Lines or CSV: {e}") from None
     if not records or len(records) > LIMIT:

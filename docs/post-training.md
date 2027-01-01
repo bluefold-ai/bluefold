@@ -125,6 +125,8 @@ If you already have runs, open **Post-training → New run** directly. On native
 
 For one pool of examples, let Yoomi split it. For existing splits, choose **Use separate files** before importing. Assign each file to **Training**, **Practice** or the optional **Test**. Keep validation questions in Practice and reserve Test for final verification.
 
+Use unique column names in CSV and TSV files. If two columns have the same name, Yoomi stops before selecting an answer or assigning a split. Check which column you intended to use, rename or remove the other one, then import the file again.
+
 **Training method** applies to this run. **Auto-detect** recommends SFT for reference answers and DPO for chosen and rejected pairs. With separate files it uses only training rows to infer the method. For DPO, supply `chosen` and `rejected` for training and practice, and a reference answer for the final test. Data from Eval or a saved run carries its original method.
 
 If automatic detection finds mixed examples, separate the data or choose a method explicitly. When splitting a single file, SFT uses the chosen answer from a pair and DPO leaves out examples without pairs. Check the conversion notes and counts before continuing. For existing splits, fix any incompatible rows before training.

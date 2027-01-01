@@ -185,7 +185,7 @@ def records(path):
                     header = f.readline()
                     f.seek(0)
                     delimiter = max(",;", key=header.count)
-                return list(csv.DictReader(f, delimiter=delimiter))
+                return list(data.csv_reader(f, delimiter))
         text = path.read_text(encoding="utf-8-sig")
         if text.lstrip().startswith("["):
             return json.loads(text)
@@ -198,6 +198,8 @@ def records(path):
             except json.JSONDecodeError as e:
                 raise ValueError(f"{e.msg}: line {n} column {e.colno}") from None
         return result
+    except data.DuplicateColumn as e:
+        raise e.problem(path) from None
     except (ValueError, csv.Error, OSError) as e:
         raise Problem(f"{path.name} is not JSON, JSON Lines, CSV or TSV: {e}") from None
 
