@@ -102,7 +102,7 @@ def _measurement(comparison):
 def record(session, row, comparison):
     """Internal callback after a real comparison. Never save a command, patch, agent response or terminal output."""
     owner = digest(project_path(session["project"]))
-    identity = [owner, session["id"], row["id"], row.get("terminalJob"), comparison["stamp"],
+    identity = [owner, session["id"], row["id"], row.get("job") or row.get("terminalJob"), comparison["stamp"],
                 comparison["at"], comparison.get("after"), comparison.get("metric")]
     key = digest(identity)
     entry = dict(goal=session["goal"], head=session["head"], at=comparison["at"], **_measurement(comparison))

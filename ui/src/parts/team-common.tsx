@@ -18,6 +18,24 @@ export const identity = (w: WorkerSpec, account: string) =>
 
 export type TaskProps = { project: string; team: Team; worker: Worker; refresh: () => void }
 
+export function ToolChoice({ enabled, edit, change, disabled, label }: {
+  enabled: boolean; edit: boolean; change: (value: boolean) => void; disabled?: boolean; label: string
+}) {
+  const hint = edit ? "Read and search selected files. Review each shell command before it runs." : "Read and search selected files."
+  return <label className="flex shrink-0 items-center gap-1.5 text-xs text-muted-foreground has-checked:text-foreground"
+    title={hint + " Up to four extra requests per turn."}>
+    <input type="checkbox" aria-label={label} checked={enabled} disabled={disabled} onChange={e => change(e.target.checked)}/>
+    Use tools
+  </label>
+}
+
+export function ToolScope({ edit }: { edit: boolean }) {
+  return <p className="text-xs text-muted-foreground">
+    The agent can read and search the selected files on demand. Each tool call starts another provider request, up to four per turn.
+    {edit && " Local commands and version comparisons require separate approval."}
+  </p>
+}
+
 export function Sources({ preview }: { preview: TeamPreview }) {
   return <>
     <Briefing items={preview.briefing} />

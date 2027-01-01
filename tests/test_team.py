@@ -21,6 +21,7 @@ from bluefold import (
     team_git,
     team_plan,
     team_runtime,
+    team_store,
     team_worker,
 )
 from bluefold.engine import Problem, tasks
@@ -218,10 +219,19 @@ def test_steer_receipts_and_queued_followup_use_current_files(desk):
         emit(dict(type="status", canSteer=True, text="Working"))
         emit(dict(type="delta", text="Partial"))
         assert desk.status()["stream"] == "Partial"
+        emit(dict(type="usage", usage=dict(scope="message", inputTokens=5, outputTokens=2)))
         for text, accepted in (("Use two", True), ("Rejected", False)):
             team.team_control(*key, "steer", text, approved=True)
             update = pending()
-            assert update["text"] == text and desk.status()["pending"] == [text]
+            queued = desk.status()
+            assert update["text"] == text and queued["pending"] == [text]
+            assert not queued["canSteer"] and queued["delivery"]["requestedAt"] and not queued["delivery"]["sentAt"]
+            with pytest.raises(Problem, match="unavailable"):
+                team.team_control(*key, "steer", "Duplicate", approved=True)
+            emit(dict(type="sent", id=update["id"]))
+            sent = desk.status()
+            assert sent["delivery"]["sentAt"] and sent["pending"] == [text] and sent["reason"] == "Working"
+            assert not any(e["type"] == "steer" and e["text"] == text for e in sent["events"])
             emit(dict(type="steer", id=update["id"], accepted=accepted))
             assert not pending()
         team.team_control(*key, "queue", "Verify the change", approved=True)
@@ -233,8 +243,190 @@ def test_steer_receipts_and_queued_followup_use_current_files(desk):
     row = desk.status()
     assert row["state"] == "done" and row["queue"] == row["pending"] == [] and not row["canSteer"]
     assert len(desk.calls) == 2 and len(desk.jobs) == 1
+    assert "delivery" not in row
+    turns = [e for e in row["events"] if e["type"] == "activity"]
+    assert len(turns) == 2 and all(t["state"] == "done" and t["endedAt"] for t in turns)
+    assert turns[0]["firstTextAt"] and "firstTextAt" not in turns[1]
+    assert turns[0]["usage"] == dict(scope="message", inputTokens=5, outputTokens=2)
+    assert turns[0]["steps"][0]["text"] == "Checked 1 selected file"
+    assert turns[0]["steps"][-1]["text"] == "Updated 1 file in the worktree"
+    assert [e["text"] for e in row["events"] if e["type"] == "steer"] == ["Use two"]
+    assert [e["changedFiles"] for e in row["events"] if e["type"] == "agent"] == [["agent.py"], []]
+    assert all(e["type"] != "activity" for e in desk.calls[1]["prompt"]["history"])
+    assert sum(bool(e.get("unconfirmed")) for e in row["events"]) == 2
     assert any(e["type"] == "error" and "Rejected" in e["text"] for e in row["events"])
     assert any(e["type"] == "system" and "Lost" in e["text"] for e in row["events"])
+
+
+def test_local_worker_checkins_do_not_refresh_provider_activity(desk, monkeypatch):
+    desk.start()
+    job = next(iter(desk.jobs))
+    tasks.place(job).mkdir(parents=True, exist_ok=True)
+    team_store.write_json(tasks.place(job) / "status.json", {})
+    clock = SimpleNamespace(seconds=0)
+    monkeypatch.setattr(team_worker, "time", SimpleNamespace(monotonic=lambda: clock.seconds))
+    monkeypatch.setattr(team_worker, "now", lambda: f"2026-01-01T10:00:{clock.seconds:02d}Z")
+
+    def answer(prompt, check, **kw):
+        check()
+        first = desk.status()
+        assert first["workerAt"] == "2026-01-01T10:00:00Z"
+        clock.seconds = 4
+        check()
+        assert desk.status()["workerAt"] == first["workerAt"]
+        clock.seconds = 5
+        check()
+        later = desk.status()
+        assert later["workerAt"] == "2026-01-01T10:00:05Z"
+        assert first["events"] == later["events"]
+        return dict(message="Done", edits=[])
+
+    desk.reply = answer
+    team_worker.work(tasks.Task(job), **desk.jobs[job]["args"])
+    assert "workerAt" not in desk.status()
+
+
+def test_queue_controls_act_on_one_reviewed_position_and_never_replay_steers(desk):
+    desk.start()
+    key = desk.worker()
+
+    def change(action, position, **kw):
+        return team.team_control(*key, action, position=position, stamp=desk.status()["inboxStamp"], **kw)
+
+    for text in ("Verify", "Verify", "Remove"):
+        team.team_control(*key, "queue", text, approved=True)
+    with pytest.raises(Problem):
+        team.team_control(*key, "remove_queued", position=0)
+    with pytest.raises(Problem):
+        change("edit_queued", 1, text="Adjust")
+    for position in (-1, True, 3, "0"):
+        with pytest.raises(Problem):
+            change("remove_queued", position)
+    with pytest.raises(Problem):
+        change("move_earlier", 0)
+    stale = desk.status()["inboxStamp"]
+    change("move_later", 0)
+    with pytest.raises(Problem, match="queue changed"):
+        team.team_control(*key, "remove_queued", position=1, stamp=stale)
+    change("edit_queued", 1, text="Adjust", approved=True)
+    change("move_earlier", 1)
+    change("remove_queued", 2)
+    with pytest.raises(Problem, match="unavailable"):
+        change("steer_queued", 0, approved=True)
+    assert desk.status()["queue"] == ["Adjust", "Verify"]
+
+    def answer(prompt, emit, pending, **kw):
+        nonlocal stale
+        if len(desk.calls) == 1:
+            emit(dict(type="status", canSteer=True, text="Working"))
+            with pytest.raises(Problem):
+                change("steer_queued", 0)
+            change("steer_queued", 0, approved=True)
+            assert desk.status()["queue"] == ["Verify"] and pending()["text"] == "Adjust"
+            emit(dict(type="steer", id=pending()["id"], accepted=True))
+            stale = desk.status()["inboxStamp"]
+        else:
+            assert prompt["request"] == "Verify" and "queue" not in prompt
+            assert [m["text"] for m in prompt["history"] if m["type"] == "steer"] == ["Adjust"]
+            with pytest.raises(Problem, match="queue changed"):
+                team.team_control(*key, "queue", "Wrong turn", approved=True, stamp=stale)
+        return dict(message="Checked", edits=[])
+
+    desk.reply = answer
+    desk.run()
+    assert len(desk.calls) == 2 and not desk.status()["queue"]
+
+
+def test_local_submission_receipts_are_bounded_private_and_independent_of_delivery(desk):
+    desk.start()
+    key = desk.worker()
+    token = "a" * 32
+    first = desk.status()["inboxStamp"]
+    for invalid in (True, 42, "PRIVATE", "a" * 33):
+        with pytest.raises(Problem):
+            team.team_control(*key, "queue", "Ignored", approved=True, stamp=first, submissionId=invalid)
+    with pytest.raises(Problem):
+        team.team_control(*key, "queue", "Ignored", approved=True, submissionId=token)
+    assert "recentSubmissions" not in desk.status()
+    for n in range(9):
+        team.team_control(*key, "queue", "Message", approved=True, stamp=desk.status()["inboxStamp"], submissionId=f"{n:032x}")
+        team.team_control(*key, "discard_queue")
+    assert desk.status()["recentSubmissions"] == [f"{n:032x}" for n in range(1, 9)]
+
+    def answer(prompt, emit, pending, **kw):
+        emit(dict(type="status", text="Working", canSteer=True))
+        team.team_control(*key, "steer", "Only once", approved=True, stamp=desk.status()["inboxStamp"], submissionId=token)
+        assert token in desk.status()["recentSubmissions"] and pending()["text"] == "Only once"
+        assert not any(e["type"] == "steer" for e in desk.status()["events"])
+        with pytest.raises(Problem, match="already received"):
+            team.team_control(*key, "queue", "Duplicate", approved=True, stamp=desk.status()["inboxStamp"], submissionId=token)
+        return dict(message="Ready", edits=[])
+
+    desk.reply = answer
+    desk.run()
+    assert desk.status()["queue"] == [] and token in desk.status()["recentSubmissions"]
+    assert token not in str(team.team_context(*key)) and token not in str(desk.calls)
+    assert any(e.get("unconfirmed") for e in desk.status()["events"])
+
+
+def test_hold_during_edit_survives_completion_and_requires_current_queue_review(desk):
+    desk.start()
+    key = desk.worker()
+    team.team_control(*key, "queue", "Original", approved=True)
+    team.team_control(*key, "queue", "Last", approved=True)
+    original = desk.status()["inboxStamp"]
+    held = team.team_control(*key, "hold_queue", stamp=original)["workers"][0]["queueHold"]
+    with pytest.raises(Problem, match="queue changed"):
+        team.team_control(*key, "discard_queue", stamp=original)
+    desk.run()
+    finished = desk.status()
+    assert len(desk.calls) == 1 and finished["state"] == "done"
+    assert finished["queue"] == ["Original", "Last"] and finished["queueHold"] == held
+    with pytest.raises(Problem, match="Review"):
+        team.team_control(*key, "resume_queue", stamp=finished["inboxStamp"], approved=True)
+    stale = team.team_context(*key)
+    assert stale["queueHeld"]
+    team.team_control(*key, "edit_queued", "Edited", position=0, approved=True, stamp=finished["inboxStamp"])
+    assert desk.status()["queueHold"] != held
+    with pytest.raises(Problem, match="changed"):
+        team.team_control(*key, "send_next", approved=True, stamp=stale["stamp"])
+    preview = team.team_context(*key)
+    assert preview["queue"] == ["Edited", "Last"]
+    with pytest.raises(Problem):
+        team.team_control(*key, "send_next", stamp=preview["stamp"])
+    team.team_control(*key, "send_next", approved=True, stamp=preview["stamp"])
+    assert "queueHold" not in desk.status()
+    with pytest.raises(Problem):
+        team.team_control(*key, "send_next", approved=True, stamp=preview["stamp"])
+    desk.run()
+    assert [c["prompt"]["request"] for c in desk.calls[1:]] == ["Edited", "Last"]
+    assert "Original" not in str(desk.calls)
+
+
+def test_resuming_held_queue_during_current_turn_only_releases_approved_followups(desk):
+    desk.start()
+    key = desk.worker()
+    team.team_control(*key, "queue", "Verify", approved=True)
+    team.team_control(*key, "hold_queue", stamp=desk.status()["inboxStamp"])
+    stamp = desk.status()["inboxStamp"]
+    with pytest.raises(Problem):
+        team.team_control(*key, "resume_queue", stamp=stamp)
+    team.team_control(*key, "resume_queue", stamp=stamp, approved=True)
+    assert "queueHold" not in desk.status()
+    desk.run()
+    assert len(desk.calls) == 2 and desk.calls[-1]["prompt"]["request"] == "Verify"
+
+
+def test_paused_turn_can_advance_after_review_without_replaying_interrupted_request(desk):
+    desk.start()
+    key = desk.worker()
+    team.team_control(*key, "queue", "Next", approved=True)
+    team.team_control(*key, "pause")
+    with pytest.raises(tasks.Cancelled):
+        desk.run()
+    team.team_control(*key, "send_next", stamp=team.team_context(*key)["stamp"], approved=True)
+    desk.run()
+    assert [c["prompt"]["request"] for c in desk.calls] == ["Next"]
 
 
 def test_pause_resume_then_stop_running_turn(desk):
@@ -247,6 +439,11 @@ def test_pause_resume_then_stop_running_turn(desk):
     assert not desk.calls and desk.status()["state"] == "paused" and desk.status()["queue"] == ["Wait for me"]
     with pytest.raises(Problem):
         team.team_control(*key, "resume", approved=True)
+    preview = team.team_context(*key)
+    assert preview["queue"] == ["Wait for me"]
+    team.team_control(*key, "edit_queued", "Updated", approved=True, position=0, stamp=desk.status()["inboxStamp"])
+    with pytest.raises(Problem, match="changed"):
+        team.team_control(*key, "resume", approved=True, stamp=preview["stamp"])
     team.team_control(*key, "resume", approved=True, stamp=team.team_context(*key)["stamp"])
 
     def answer(prompt, check, **kw):
@@ -387,3 +584,41 @@ def test_failed_setup_removes_partial_worktrees_before_dispatch(desk, monkeypatc
         desk.start(2)
     assert trees and not trees[0].exists()
     assert not desk.jobs and not desk.calls and not team.team_list(desk.project)
+
+
+def test_activity_capped_and_closed_on_interruption():
+    row = dict(events=[], steers=[])
+    team_store.event(row, "user", "Run this")
+    team_store.progress(row, "Prepared task context")
+    for i in range(60):
+        team_store.progress(row, f"Step {i}")
+        team_store.progress(row, f"Step {i}")
+    team_store.settle(row, "paused", "Paused")
+    _, entry, _ = row["events"]
+    assert len(entry["steps"]) == 32 and entry["omitted"] == 29
+    assert entry["state"] == "paused" and entry["endedAt"]
+    assert entry["steps"][0]["text"] == "Prepared task context"
+    assert entry["steps"][-1]["text"] == "Step 59"
+    assert team_store.history(row) == [{"type": "user", "text": "Run this"}]
+
+
+def test_publish_buffered_draft_when_the_provider_stops_streaming(desk, monkeypatch):
+    desk.start()
+    at = [1.0]
+    monkeypatch.setattr(team_worker, "time", SimpleNamespace(monotonic=lambda: at[0]))
+
+    def reply(prompt, emit, check, **kwargs):
+        emit(dict(type="status", text="Receiving response", canSteer=True))
+        emit(dict(type="delta", text="A "))
+        emit(dict(type="delta", text="partial reply"))
+        assert desk.status()["stream"] == "A "
+        at[0] += .2
+        check()
+        row = desk.status()
+        assert row["stream"] == "A partial reply"
+        assert len(row["events"][-1]["steps"]) == 2
+        return dict(message="Final reply", edits=[])
+
+    desk.reply = reply
+    desk.run()
+    assert desk.status()["stream"] == ""

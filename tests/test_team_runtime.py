@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 
-from bluefold import agent_accounts, agents, platforms, team_runtime
+from bluefold import agent_accounts, agents, platforms, team_runtime, team_tools
 from bluefold.diagnosis import TEXT, _object
 from bluefold.engine import Problem
 
@@ -59,11 +59,17 @@ else:
     assert sys.argv[sys.argv.index("--model")+1] == "custom" and sys.argv[sys.argv.index("--effort")+1] == "low"
     assert receive()["message"]["content"][0]["text"] == "PRIVATE "+profile
     emit(type="system", subtype="init", session_id="session", apiKeySource="PRIVATE")
-assert schema["required"] == ["message", "edits"] and schema["additionalProperties"] is False
+assert schema["additionalProperties"] is False
+assert schema["required"] == (["message", "edits", "tool"] if mode == "tool" else ["message", "edits"])
 edit = schema["properties"]["edits"]["items"]
 assert edit["required"] == ["path", "old", "new"] and edit["additionalProperties"] is False
-if mode == "instant":
+if mode in ("instant", "tool"):
     answer = dict(message="Ready", edits=[])
+    if mode == "tool":
+        tool = schema["properties"]["tool"]
+        assert tool["required"] == ["name", "argument"] and tool["additionalProperties"] is False
+        assert tool["properties"]["name"]["enum"] == ["finish", "read_file", "search"]
+        answer.update(tool=dict(name="search", argument="PRIVATE ARGUMENT"))
     if codex:
         rpc("item/completed", item=dict(type="agentMessage", text=json.dumps(answer)))
         rpc("turn/completed", turn=dict(id="turn", status="completed"))
@@ -83,6 +89,10 @@ if mode == "cancel":
 if codex:
     assert change["method"] == "turn/steer" and change["params"]["input"][0]["text"] == "adjust "+profile
     emit(id=change["id"], result=dict(turnId="turn" if mode != "reject" else "old"))
+    rpc("item/started", item=dict(type="contextCompaction"))
+    rpc("item/completed", item=dict(type="contextCompaction"))
+    rpc("error", willRetry=True, error=dict(message="Reconnecting... 2/5", additionalDetails="PRIVATE",
+        codexErrorInfo=dict(responseStreamDisconnected=dict(httpStatusCode=503))))
     rpc("item/started", item=dict(id="draft", type="agentMessage", phase="commentary"))
     rpc("item/agentMessage/delta", itemId="draft", delta='{"message":"PRIVATE comment"}')
     rpc("item/started", item=dict(id="answer", type="agentMessage"))
@@ -94,6 +104,12 @@ else:
     part("content_block_start", content_block=dict(type="tool_use", name="StructuredOutput"))
     part("content_block_delta", delta=dict(type="input_json_delta", partial_json='{"message":"superseded"}'))
     emit(type="user", isReplay=True, uuid=change["uuid"])
+    emit(type="system", subtype="status", status="compacting")
+    emit(type="system", subtype="api_retry", attempt=2, max_retries=4, retry_delay_ms=8000,
+         error_status=429, error_message="PRIVATE")
+    part("message_start", message=dict(usage=dict(input_tokens=6,cache_read_input_tokens=2,output_tokens=1,other="PRIVATE")))
+    part("message_delta", usage=dict(output_tokens=2,signature="PRIVATE"))
+    part("message_delta", usage=dict(output_tokens=2))
     part("content_block_start", content_block=dict(type="tool_use", name="PrivateTool"))
     part("content_block_delta", delta=dict(type="input_json_delta", partial_json='{"message":"PRIVATE input"}'))
     part("content_block_start", content_block=dict(type="tool_use", name="StructuredOutput"))
@@ -105,7 +121,10 @@ tail = json.dumps(answer).split("First wor", 1)[1]
 if codex:
     rpc("item/agentMessage/delta", itemId="answer", delta=tail)
     rpc("item/completed", item=dict(type="agentMessage", text=json.dumps(answer)))
+    rpc("thread/tokenUsage/updated", tokenUsage=None)
+    rpc("thread/tokenUsage/updated", tokenUsage=dict(total=dict(inputTokens="PRIVATE",outputTokens=-1)))
     rpc("thread/tokenUsage/updated", tokenUsage=dict(total=dict(inputTokens=11,outputTokens=3)))
+    rpc("thread/tokenUsage/updated", tokenUsage=dict(total=dict(inputTokens=True,outputTokens=2**53)))
     rpc("turn/completed", turn=dict(id="turn", status="completed"))
 else:
     part("content_block_delta", delta=dict(type="input_json_delta", partial_json=tail))
@@ -153,7 +172,22 @@ def test_parallel_profile_pinning_stream_and_receipts(providers):
         chunks = [item["text"] for item in events if item["type"] == "delta"]
         assert chunks == ["First ", "word " + label]
         kinds = [event["type"] for event in events]
-        assert kinds.index("steer") < kinds.index("delta")
+        assert kinds.index("sent") < kinds.index("steer") < kinds.index("delta")
+        states = [e["text"] for e in events if e["type"] == "status"]
+        assert "Waiting for a response" in states and "Waiting for updated response" in states
+        assert "Analyzing request" in states and "Compacting context" in states
+        if profile.agent == "codex":
+            assert "Provider error · Retrying · Attempt 2 of 5" in states
+        else:
+            assert "Rate limited · Retrying · Attempt 2 of 4" in states
+            assert len([e for e in events if e.get("retryAtMs")]) == 1
+        expected = "Receiving response" if profile.agent == "codex" else "Receiving structured reply"
+        assert expected in states and "Delivering instruction" not in states
+        counts = [event["usage"] for event in events if event["type"] == "usage"]
+        if profile.agent == "codex":
+            assert counts == [dict(scope="turn", inputTokens=11, outputTokens=3)]
+        else:
+            assert counts == [dict(scope="message", inputTokens=8, outputTokens=n) for n in (1, 2)]
         assert "PRIVATE" not in json.dumps(events)
         assert agents.active_profile(profile.agent).name == "Work"
 
@@ -212,12 +246,24 @@ def test_complete_answer_without_partials_or_inbox(providers, monkeypatch, index
 
 
 @pytest.mark.parametrize("index", [0, 2])
+def test_tool_schema_keeps_native_tools_disabled_and_arguments_out_of_draft(providers, monkeypatch, index):
+    monkeypatch.setenv("TEST_MODE", "tool")
+    events = []
+    turn = team_tools.ToolTurn(None, dict(project="", id=""), dict(edit=False), {"main.py": ""}, None, None)
+    schema, instruction = turn.prepare({}, SCHEMA)
+    response = team_runtime.invoke(providers[index], "PRIVATE default", schema, instruction, "custom", "low", emit=events.append, seconds=5)
+    assert response["answer"]["tool"] == dict(name="search", argument="PRIVATE ARGUMENT")
+    assert [item["text"] for item in events if item["type"] == "delta"] == ["Ready"]
+    assert "PRIVATE" not in json.dumps(events)
+
+
+@pytest.mark.parametrize("index", [0, 2])
 def test_cancel_settles_pending_delivery(providers, monkeypatch, index):
     monkeypatch.setenv("TEST_MODE", "cancel")
     events = []
 
     def check():
-        if any(item.get("text") == "Delivering instruction" for item in events):
+        if any(item["type"] == "sent" for item in events):
             raise CancelledError
 
     with pytest.raises(CancelledError):
@@ -234,3 +280,24 @@ def test_preview_handles_unicode_escapes_and_filters_private_fields():
     assert len(events) == 1
     assert not team_runtime._preview('{"edits":[{"message":"PRIVATE nested"}]}')
     assert not team_runtime._preview('{"message":"unfinished\\')
+
+
+def test_progress_uses_provider_signals_and_keeps_delivery_independent(monkeypatch):
+    at, events = [0], []
+    monkeypatch.setattr(team_runtime.time, "monotonic", lambda: at[0])
+    live = team_runtime._Live(events.append, None)
+    live.status("Starting Claude Code")
+    live.activity("connected")
+    live.availability(True)
+    live.activity("analyzing")
+    live.availability(False)
+    for _ in range(200):
+        live.activity("analyzing")
+    assert live.reason == "Analyzing request" and not live.ready
+    assert sum(event["type"] == "status" for event in events) == 3
+    at[0] = 120
+    live.poll()
+    assert len(events) == 5  # A silent request cannot produce activity.
+    live.activity("analyzing")
+    live.activity("retry")
+    assert [e["text"] for e in events[-2:]] == ["Analyzing request", "Provider retrying request"]

@@ -38,6 +38,29 @@ def respond(profile, prompt, schema, role, model=None, effort=None, **options):
     data = json.loads(prompt)
     with (home / "requests.jsonl").open("a") as stream:
         print(json.dumps(dict(provider=profile.agent, account=profile.name, prompt=data)), file=stream)
+    if "toolsRemaining" in data:
+        assert data["availableFiles"] == ["inference.py"]
+        def tool(message, name, argument=""):
+            return {"answer": dict(message=message, edits=[], tool=dict(name=name, argument=argument))}
+        results = data["toolResults"]
+        if data["request"] == "Check the working copy again.":
+            if not results:
+                return tool("Check that the module imports.", "run_command", "python3 -c 'import inference'")
+            assert results[-1]["state"] == "declined" and data["toolsRemaining"] == 0
+            return {"answer": dict(message="Skipped the import check.", edits=[])}
+        if not results:
+            assert not data["files"]
+            return tool("Locate the batch setting in the selected source.", "search", "PREFILL_BATCH")
+        if len(results) == 1:
+            assert results[0]["hits"][0]["line"] == 1
+            return tool("Read the configuration before checking its value.", "read_file", "inference.py")
+        if len(results) == 2:
+            assert "PREFILL_BATCH = 4" in data["files"]["inference.py"]
+            return tool("Check that the proposed batch size is four.", "run_command",
+                        "grep PREFILL_BATCH inference.py && sleep 3 && grep -q 'PREFILL_BATCH = 4' inference.py")
+        assert results[-1]["runs"]["candidate"]["code"] == 0 and "output" not in results[-1]
+        assert "stamp" not in results[-1] and "diffStamp" not in results[-1]
+        return tool("Batch size verified. The local check passed.", "finish")
     assert list(data["files"]) == ["inference.py"]
     if "workers" in data:
         return {"answer": {"workers": [
@@ -46,29 +69,47 @@ def respond(profile, prompt, schema, role, model=None, effort=None, **options):
         ]}}
     emit = options["emit"]
     if data["role"] == "Inference engineer" and data["request"].startswith("Tune prefill"):
-        emit(dict(type="status", text="Inspecting inference.py", canSteer=True))
+        emit(dict(type="status", text="Starting Codex", canSteer=False))
+        emit(dict(type="status", text="Waiting for a response", canSteer=True))
+        emit(dict(type="status", text="Analyzing request", canSteer=True))
+        emit(dict(type="status", text="Receiving structured reply", canSteer=True))
         emit(dict(type="delta", text="The prefill batch is set to 8. I’ll compare a smaller batch against the same workload."))
-        end = time.monotonic() + 40
+        emit(dict(type="usage", usage=dict(scope="message", inputTokens=1200, outputTokens=26)))
+        end = time.monotonic() + 100
         while time.monotonic() < end:
             options["check"]()
             steer = options["pending"]()
             if steer:
+                emit(dict(type="sent", id=steer["id"]))
+                while not (home / "confirm").exists() and time.monotonic() < end:
+                    options["check"]()
+                    time.sleep(.05)
                 emit(dict(type="steer", id=steer["id"], accepted=True))
-                return {"answer": dict(message="Reduced the prefill batch from 8 to 4. Check P95 under identical load.",
+                assert steer["text"] == "Try a prefill batch of four."
+                return {"inputTokens": 1400, "outputTokens": 63, "answer": dict(message="Reduced the prefill batch from 8 to 4. Check P95 under identical load.",
                     edits=[dict(path="inference.py", old="PREFILL_BATCH = 8", new="PREFILL_BATCH = 4")])}
             time.sleep(.05)
         raise AssertionError("Missing steering instruction")
     if data["role"] == "Output reviewer" and not (home / "review.started").exists():
         (home / "review.started").touch()
         emit(dict(type="status", text="Comparing outputs", canSteer=False))
-        for _ in range(800):
+        retry = False
+        for _ in range(1200):
             options["check"]()
+            if not retry and (home / "retry").exists():
+                emit(dict(type="status", text="Rate limited · Retrying · Attempt 2 of 4", canSteer=False,
+                          retryAtMs=round(time.time() * 1000) + 12000))
+                retry = True
             time.sleep(.05)
     if data["request"] == "Try another batch.":
         assert "PREFILL_BATCH = 4  # local trial" in data["files"]["inference.py"]
-        emit(dict(type="status", text="Inspecting local changes", canSteer=False))
+        emit(dict(type="status", text="Inspecting local changes", canSteer=True))
+        sent = False
         for _ in range(800):
             options["check"]()
+            if not sent and (steer := options["pending"]()):
+                emit(dict(type="sent", id=steer["id"]))
+                sent = True
             time.sleep(.05)
     message = "Compare P95 at the same concurrency."
     if data.get("handoff"):
@@ -76,7 +117,7 @@ def respond(profile, prompt, schema, role, model=None, effort=None, **options):
         message = "Reviewed the proposed batch change."
     elif data["request"] == "What should we measure next?":
         assert "PREFILL_BATCH = 4" in data["files"]["inference.py"]
-        message = "Compare throughput and pass rate."
+        message = "Compare throughput and pass rate.\\n\\n**Check the batch size**\\n\\n\x60\x60\x60python\\nprint(PREFILL_BATCH)\\n\x60\x60\x60"
     return {"answer": dict(message=message, edits=[])}
 
 team_runtime.invoke = respond
@@ -113,7 +154,9 @@ try {
   page = await browser.newPage({ viewport: { width: 1320, height: 840 }, colorScheme: "dark" })
   page.setDefaultTimeout(12000)
   page.on("pageerror", error => errors.push(error.message))
+  let disconnect = false
   await page.route("**/*", route => {
+    if (disconnect && new URL(route.request().url()).pathname === "/api/team_status") return route.abort()
     if (new URL(route.request().url()).origin === new URL(address).origin) return route.continue()
     errors.push("Unexpected request outside Yoomi")
     return route.abort()
@@ -143,10 +186,13 @@ try {
   await field("Agent 3").selectOption("codex")
   await field("Account 3").selectOption({ label: "Engineering" })
   assert.equal(requests().length, 0)
+  await field("Use tools 1").check()
   await click("Refine with Codex")
   await click("Refine plan")
   await page.getByRole("dialog").waitFor({ state: "hidden" })
   assert.match(await field("Instructions 1").inputValue(), /Tune prefill/)
+  assert.ok(await field("Use tools 1").isChecked())
+  await field("Use tools 1").uncheck()
   await shot("team-plan")
   await click("Review plan")
   assert.ok(await button("Start team").isDisabled())
@@ -154,24 +200,195 @@ try {
   assert.match(requests()[0].prompt.briefing[0].context, /1 regressed/)
   await page.getByRole("checkbox", { name: /^I approve/ }).check()
   await click("Start team")
-  await shown("Inspecting inference.py")
-  await button("Output reviewer").filter({ hasText: "Running" }).waitFor()
+  await shown("Receiving structured reply")
+  const logView = page.getByRole("log", { name: "Task activity" })
+  await logView.getByText("Local worker responding").waitFor()
+  await logView.getByText(/First text in .*Message tokens 1,200 in \/ 26 out/).waitFor()
+  await logView.getByText("Checked 1 selected file").click()
+  await logView.getByText("inference.py", { exact: true }).waitFor()
+  assert.equal(await button("Current turn activity").getAttribute("aria-expanded"), "true")
+  await click("Current turn activity")
+  assert.equal(await button("Current turn activity").getAttribute("aria-expanded"), "false")
+  await click("Current turn activity")
+  await button("Output reviewer").filter({ hasText: "Comparing outputs" }).waitFor()
   await shot("team")
+  await logView.getByText("Checked 1 selected file").click()
+  await click("Open inference.py in Files")
+  assert.equal(await field("File contents").inputValue(), "PREFILL_BATCH = 8\n")
+  assert.equal(await field("File contents").isEditable(), false)
+  await click("Conversation")
   await click("Output reviewer")
   await shown("Comparing outputs")
+  writeFileSync(join(home, "retry"), "yes")
+  await logView.getByText("Rate limited · Retrying · Attempt 2 of 4").waitFor()
+  await logView.getByText(/Next attempt in/).waitFor()
+  await shot("team-retry")
+  await page.clock.setFixedTime(new Date(Date.now() + 15000))
+  await logView.getByText("Waiting for a provider update").waitFor()
+  await page.clock.setFixedTime(new Date())
   await click("Pause")
   await click("Resume")
   await click("Resume task")
   await shown("Compare P95 at the same concurrency.")
   await click("Inference engineer")
-  await field("Follow-up").fill("What should we measure next?")
+  const original = "What should we check?"
+  const next = "What should we measure next?"
+  const draft = "Check memory use as well."
+  const queue = page.getByRole("list", { name: "Queued follow-ups" })
+  await field("Follow-up").fill(next)
+  disconnect = true
+  await button("Retry now").waitFor()
+  assert.equal(await field("Follow-up").inputValue(), next)
+  assert.equal(await button("Queue").isDisabled(), true)
+  await field("Follow-up").fill(draft)
+  await shot("team-reconnect")
+  disconnect = false
+  await click("Retry now")
+  await button("Retry now").waitFor({state:"hidden"})
+  assert.equal(await field("Follow-up").inputValue(), draft)
+  await field("Follow-up").fill(original)
+  await page.route("**/api/team_control", route => route.abort(), { times: 1 })
   await click("Queue")
+  await button("Check status").waitFor()
+  assert.ok(await button("Queue").isDisabled())
+  assert.equal(await field("Follow-up").inputValue(), original)
+  await click("Dismiss")
+  // Forward the command once, but drop the response after the worker saved it.
+  await page.route("**/api/team_control", async route => {
+    assert.match(route.request().postDataJSON().submissionId, /^[0-9a-f]{32}$/)
+    assert.ok((await route.fetch()).ok())
+    await route.abort()
+  }, { times: 1 })
+  await field("Follow-up").press("Control+Enter")
   await shown("Queued for the next turn")
-  await field("Follow-up").fill("Try a prefill batch of four.")
-  await click("Steer")
+  await page.waitForFunction(() => document.querySelector('[aria-label="Follow-up"]')?.value === "")
+  assert.equal(await queue.locator("li").count(), 1)
+  assert.equal(await button("Check status").count(), 0)
+  await field("Follow-up").fill("Try a prefill batch of two.")
+  await click("Queue")
+  await queue.getByText("Try a prefill batch of two.").waitFor()
+  await field("Follow-up").fill("Remove this message.")
+  await click("Queue")
+  await queue.getByText("Remove this message.").waitFor()
+  await click("Remove queued message 3")
+  await queue.getByText("Remove this message.").waitFor({ state: "detached" })
+  await field("Follow-up").fill(draft)
+  await click("Edit queued message 2")
+  await field("Queued message").fill("Try a prefill batch of four.")
+  disconnect = true
+  await button("Retry now").waitFor()
+  assert.equal(await button("Save").isDisabled(), true)
+  disconnect = false
+  await button("Retry now").waitFor({ state: "hidden" })
+  assert.equal(await field("Queued message").inputValue(), "Try a prefill batch of four.")
+  assert.equal(await field("Follow-up").inputValue(), draft)
+  await click("Save")
+  await queue.getByText("Try a prefill batch of four.").waitFor()
+  await shown("Queue paused")
+  await click("Resume queue")
+  await shown("Queued for the next turn")
+  await click("Move queued message 2 earlier")
+  await queue.locator("li").first().getByText("Try a prefill batch of four.").waitFor()
+  assert.equal(await field("Follow-up").inputValue(), draft)
+  await shot("team-queue")
+  await page.setViewportSize({ width: 390, height: 844 })
+  await shot("team-queue-mobile")
+  await page.setViewportSize({ width: 1320, height: 840 })
+  await click("Steer now with queued message 1")
+  await shown("Waiting for Codex to confirm")
+  assert.equal(await queue.locator("li").count(), 1)
+  assert.equal(await field("Follow-up").inputValue(), draft)
+  await button("Inference engineer").filter({ hasText: "Receiving structured reply" }).waitFor()
+  await logView.getByText("Try a prefill batch of four.").waitFor()
+  assert.equal(await logView.getByText(/Confirmed/).count(), 0)
+  assert.equal(await button("Steer").isDisabled(), true)
+  await shown("Queued for the next turn")
+  await shot("team-sent")
+  await page.clock.setFixedTime(new Date(Date.now() + 120000))
+  await shown("The current turn is still open. Wait for confirmation before sending again.")
+  await logView.getByText(/No new activity for/).waitFor()
+  await logView.getByText(/Local worker last seen/).waitFor()
+  await shot("team-steer")
+  await page.setViewportSize({ width: 390, height: 844 })
+  await shot("team-steer-mobile")
+  await page.setViewportSize({ width: 390, height: 644 })
+  await logView.evaluate(el => { el.scrollTop = el.scrollHeight })
+  await button("Show current activity").waitFor()
+  await shot("team-pinned")
+  await click("Show current activity")
+  await button("Show current activity").waitFor({ state: "hidden" })
+  await click("Jump to latest")
+  await page.setViewportSize({ width: 1320, height: 840 })
+  await page.clock.setFixedTime(new Date())
+  await click("Output reviewer")
+  await shown("Compare P95 at the same concurrency.")
+  await click("Inference engineer")
+  await shown("Waiting for Codex to confirm")
+  await click("Edit queued message 1")
+  await field("Queued message").fill(next)
+  writeFileSync(join(home, "confirm"), "yes")
+  await shown("Reduced the prefill batch from 8 to 4. Check P95 under identical load.")
+  assert.equal(await field("Queued message").inputValue(), next)
+  assert.equal(await field("Follow-up").inputValue(), draft)
+  await click("Save")
+  await queue.getByText(next).waitFor()
+  await shown("Queue paused")
+  assert.equal(requests().filter(r => [original, next].includes(r.prompt.request)).length, 0)
+  await shot("team-held")
+  await click("Review next")
+  await page.getByRole("dialog").getByText(next, { exact: true }).waitFor()
+  await click("Send next")
   await shown("Compare throughput and pass rate.")
+  assert.equal(await field("Follow-up").inputValue(), draft)
+  assert.equal(requests().some(r => r.prompt.request === original), false)
+  await logView.getByText(/Turn tokens 1,400 in \/ 63 out/).waitFor()
+  assert.equal(requests().filter(r => r.prompt.request === next).length, 1)
+  assert.doesNotMatch(JSON.stringify(requests()), /Remove this message|Unsaved change|batch of two|Check memory use/)
+  await button("Copy code").waitFor()
+  await logView.getByText("Compare throughput and pass rate.").evaluate(el => {
+    const range = document.createRange()
+    range.selectNodeContents(el)
+    const selection = window.getSelection()
+    selection.removeAllRanges()
+    selection.addRange(range)
+  })
+  await button("Reply").last().click()
+  assert.equal(await button("Jump to quoted reply").innerText(), "Compare throughput and pass rate.")
+  assert.equal(await field("Follow-up").inputValue(), draft)
+  await shot("team-quote")
+  await page.setViewportSize({ width: 390, height: 780 })
+  await shot("team-quote-mobile")
+  await click("Jump to quoted reply")
+  await page.setViewportSize({ width: 1320, height: 840 })
+  await click("Send")
+  await page.getByRole("dialog").getByText("> Compare throughput and pass rate. " + draft).waitFor()
+  await click("Cancel")
+  await field("Follow-up").press("Escape")
+  assert.equal(await field("Follow-up").inputValue(), draft)
+  assert.equal(await button("Remove quote").count(), 0)
+  await field("Follow-up").fill("")
+  await logView.getByText(/Confirmed in/).waitFor()
+  assert.equal(await logView.getByRole("button", { name: "Past turn activity" }).count(), 2)
+  await logView.getByRole("button", { name: "Past turn activity" }).first().click()
+  await shown("Updated 1 file in the worktree")
+  await shot("team-receipt")
+  await logView.evaluate(el => { el.scrollTop = 0 })
+  await click("Jump to latest")
+  await button("Jump to latest").waitFor({ state: "hidden" })
   await shown("Try a prefill batch of four.")
-  await click("Changes")
+  await click("Open current version of inference.py")
+  await page.waitForFunction(() => document.querySelector('[aria-label="File contents"]')?.value === "PREFILL_BATCH = 4\n")
+  await shot("team-file-link")
+  await click("notes.md")
+  await page.waitForFunction(() => document.querySelector('[aria-label="File contents"]')?.value === "private notes\n")
+  await field("File contents").fill("Unsaved local-only note")
+  await click("Open current version of inference.py")
+  await shown("Save or discard your edits to open inference.py.")
+  assert.equal(await field("File contents").inputValue(), "Unsaved local-only note")
+  await click("Discard edits")
+  await page.waitForFunction(() => document.querySelector('[aria-label="File contents"]')?.value === "PREFILL_BATCH = 4\n")
+  await click("Conversation")
+  await click("Review changes · 1 file")
   await shown("+PREFILL_BATCH = 4")
   await shot("team-changes")
   assert.equal(readFileSync(file, "utf8"), "PREFILL_BATCH = 8\n")
@@ -212,12 +429,88 @@ try {
   await button("Apply changes").waitFor()
   assert.equal(readFileSync(file, "utf8"), "PREFILL_BATCH = 8\n")
   await click("Conversation")
+  await page.clock.setSystemTime(new Date())
+  await field("Use tools for follow-ups").check()
+  await field("Follow-up").fill("Inspect the prefill setting and verify the new batch size.")
+  await click("Send")
+  await page.getByRole("dialog").getByText(/up to four per turn/).waitFor()
+  await click("Send follow-up")
+  await shown("Needs approval")
+  await button("Inference engineer").filter({ hasText: "Waiting for command approval" }).waitFor()
+  await click("Search details")
+  await shown("inference.py:1")
+  await click("inference.py:1")
+  await shown("Line 1 ·")
+  assert.equal(await field("File contents").evaluate(el => el.value.slice(el.selectionStart, el.selectionEnd)), "PREFILL_BATCH")
+  await logView.evaluate(el => { el.scrollTop = el.scrollHeight })
+  await shot("team-tool-source")
+  await click("Conversation")
+  await button("Review command").scrollIntoViewIfNeeded()
+  await shot("team-tool-pending")
+  await page.setViewportSize({ width: 390, height: 844 })
+  await button("Review command").scrollIntoViewIfNeeded()
+  await button("Jump to command").waitFor({ state: "hidden" })
+  await shot("team-tool-narrow")
+  await page.setViewportSize({ width: 1320, height: 840 })
+  await click("Review command")
+  assert.ok(await button("Run once").isDisabled())
+  await page.getByRole("dialog").locator("summary").filter({ hasText: "Review patch" }).click()
+  await page.getByRole("dialog").getByText(/local trial/).first().waitFor()
+  await shot("team-tool-approval")
+  await click("Cancel")
+  await click("Benchmark reviewer")
+  await click("Inference engineer")
+  await click("Review command")
+  await page.getByRole("checkbox", { name: /^I trust this command/ }).check()
+  await click("Run once")
+  await logView.getByText("Live output · Local only").waitFor()
+  await field("Tool output").filter({ hasText: "PREFILL_BATCH = 4" }).waitFor()
+  await field("Tool output").scrollIntoViewIfNeeded()
+  await logView.getByText(/Running · [1-9]s/).waitFor()
+  await shot("team-tool-live")
+  await shown("Batch size verified. The local check passed.")
+  await click("Run command details")
+  await logView.getByText("Output · Local only").waitFor()
+  await logView.evaluate(el => { el.scrollTop = el.scrollHeight })
+  await shot("team-tool-result")
+  assert.ok(await field("Use tools for follow-ups").isChecked())
+  await field("Follow-up").fill("Check the working copy again.")
+  await click("Send")
+  await click("Send follow-up")
+  await click("Decline")
+  await shown("Skipped the import check.")
+  await shown("Command declined")
+  await field("Use tools for follow-ups").uncheck()
   await field("Follow-up").fill("Try another batch.")
   await click("Send")
   await click("Send follow-up")
+  await page.getByRole("dialog").waitFor({ state: "hidden" })
   await shown("Inspecting local changes")
+  const correction = "Keep the same input length."
+  const composer = field("Follow-up")
+  await composer.click()
+  await composer.fill(correction)
+  // A provider status can appear before the composer accepts a live steer.
+  await page.getByRole("button", { name: "Steer", exact: true, disabled: false }).waitFor()
+  const [steer] = await Promise.all([
+    page.waitForRequest(req => req.url().endsWith("/api/team_control") && req.postDataJSON()?.action === "steer"),
+    composer.press("Control+Shift+Enter"),
+  ])
+  assert.equal(steer.postDataJSON().text, correction)
+  await shown("Waiting for Codex to confirm")
+  await field("Follow-up").fill(draft)
   await click("Stop")
   await shown("Stopped")
+  await button("Restore to draft").waitFor()
+  assert.equal(await button("Restore to draft").isDisabled(), true)
+  assert.equal(await field("Follow-up").inputValue(), draft)
+  await field("Follow-up").fill("")
+  const beforeRestore = requests().length
+  await click("Restore to draft")
+  assert.equal(await field("Follow-up").inputValue(), correction)
+  assert.equal(requests().length, beforeRestore)
+  await shot("team-restore")
+  await field("Follow-up").fill("")
   await click("Optimize")
   await page.waitForFunction(() => document.querySelector('[aria-label="Candidate values"]')?.value === "2, 8, 16")
   await field("Candidate values").fill("2, 8")
@@ -274,9 +567,9 @@ echo "{\"p95_ms\":$n,\"cases\":{\"first\":true,\"second\":true}}"`)
   const sent = requests()
   assert.ok(sent.some(r => r.account === "Engineering" && r.provider === "codex"))
   assert.ok(sent.some(r => r.provider === "claude" && r.prompt.handoff))
-  assert.doesNotMatch(JSON.stringify(sent), /private notes|local-only/)
+  assert.doesNotMatch(JSON.stringify(sent), /private notes|local-only|Receiving structured reply|Checked 1 selected file/)
   assert.deepEqual(errors, [])
-  console.log("Passed local planning, approved refinement, three workers, pause/resume/stop, steer/queue, handoff, file editing, terminal, paired checks, apply/undo, optimization, protected memory and recovery.")
+  console.log("Passed local planning, approved refinement, three workers, reconnection, activity and counts, pause/resume/stop, queue holds, safe editing, live promotion, tool requests, local approval, live output, decline, provider retries, lost receipts, quotes, unsaved edits, linked files, handoff, file editing, terminal, paired checks, apply/undo, optimization, protected memory and recovery.")
 } catch (error) {
   if (page) console.error((await page.locator("body").innerText()).slice(-2000))
   throw error

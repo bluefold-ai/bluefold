@@ -10,7 +10,7 @@ import { EvidencePicker, type Evidence } from "@/parts/team-evidence"
 import { MemoryPicker, type MemoryRef } from "@/parts/team-memory"
 import type { TeamIntent } from "@/parts/team-launch"
 import { ProblemNote } from "@/parts/state"
-import { areas, identity, matches, provider, Review, selectStyle, Sources } from "@/parts/team-common"
+import { areas, identity, matches, provider, Review, selectStyle, Sources, ToolChoice, ToolScope } from "@/parts/team-common"
 import { at } from "@/route"
 
 const examples = {
@@ -106,6 +106,10 @@ function Assignment({ worker, index, accounts, update, remove }: {
         {levels.map(level => <option value={level} key={level}>{level === "xhigh" ? "Extra high" : level[0].toUpperCase() + level.slice(1)} effort</option>)}
       </select>
     </div>
+    <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+      <ToolChoice enabled={!!worker.tools} edit={worker.edit} change={tools => update({ tools })} label={"Use tools " + index}/>
+      <span className="text-xs text-muted-foreground">{worker.edit ? "File search, reading and approved commands" : "File search and reading"}</span>
+    </div>
   </section>
 }
 
@@ -163,7 +167,7 @@ function Plan({ project, area, goal, plan, back, onStart, intent }: NewTeamProps
             <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
               <h2 className="font-medium">Parallel tasks</h2>
               <Button size="sm" variant="outline" disabled={workers.length >= 4}
-                onClick={() => setWorkers([...workers, { ...workers[0], role: "", instruction: "", edit: false }])}><Plus />Add agent</Button>
+                onClick={() => setWorkers([...workers, { ...workers[0], role: "", instruction: "", edit: false, tools: false }])}><Plus />Add agent</Button>
             </div>
             {workers.map((w, i) => <Assignment key={i} index={i + 1} worker={w} accounts={accounts[w.agent]}
               update={patch => {
@@ -206,7 +210,8 @@ function Plan({ project, area, goal, plan, back, onStart, intent }: NewTeamProps
       }}>
       <p className="font-medium whitespace-pre-wrap">{goal}</p>
       {workers.map((w, i) => <div key={i} className="grid gap-1 border-t pt-2">
-        <p className="font-medium">{w.role} · {w.edit ? "Can edit" : "Read only"}</p>
+        <p className="font-medium">{w.role} · {w.edit ? "Can edit" : "Read only"}{w.tools && " · Tools on"}</p>
+        {!review.refine && w.tools && <ToolScope edit={w.edit}/>}
         <p className="text-xs text-muted-foreground">{identity(w, accounts[w.agent]?.accounts.find(p => p.id === w.account)?.name ?? w.account)}</p>
         <p className="whitespace-pre-wrap">{w.instruction}</p>
       </div>)}

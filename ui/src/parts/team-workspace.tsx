@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button"
 import { CopyButton } from "@/components/ui/copy-button"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
-import type { TeamDiff } from "@/lib/team"
+import type { SourceMatch, TeamDiff } from "@/lib/team"
 import { cn } from "@/lib/utils"
 import { CheckSummary, TeamCheck } from "@/parts/goal-check"
 import { ProblemNote } from "@/parts/state"
@@ -17,7 +17,7 @@ function args({ project, team, worker }: TaskProps) {
 
 type FileData = { text: string; stamp: string }
 
-export function Files(props: TaskProps) {
+export function Files(props: TaskProps & { request?: { path: string; match?: SourceMatch } }) {
   const { team, worker, refresh } = props
   const [query, setQuery] = useState("")
   const [path, setPath] = useState(team.files[0] ?? "")
@@ -33,6 +33,40 @@ export function Files(props: TaskProps) {
   useEffect(() => {
     if (!locked || worker.applied) { readFile(); readList() }
   }, [revision, locked, worker.applied, readFile, readList])
+  const opened = useRef<typeof props.request>(undefined)
+  const editor = useRef<HTMLTextAreaElement>(null)
+  const locate = useRef<{ match: SourceMatch; previous?: FileData } | undefined>(undefined)
+  const [location, setLocation] = useState("")
+  const requested = props.request
+  useEffect(() => {
+    if (!requested || requested === opened.current || draft) return
+    opened.current = requested
+    locate.current = requested.match && { match: requested.match, previous: file.data }
+    setLocation("")
+    setQuery("")
+    action.clear()
+    if (path === requested.path) readFile()
+    else setPath(requested.path)
+  }, [requested, draft, path, readFile, file.data, action.clear])
+  useEffect(() => {
+    const target = locate.current
+    const node = editor.current
+    if (!target || !node || requested?.path !== path || draft || !file.data || target.previous === file.data) return
+    locate.current = undefined
+    const { line, query, snippet } = target.match
+    // Textareas normalize CRLF. Locate only a match still present on the original line.
+    const lines = node.value.split("\n")
+    const text = lines[line - 1]
+    if (!text?.includes(snippet) || !text.includes(query)) {
+      setLocation("The match changed. Showing the current file.")
+      return
+    }
+    const start = lines.slice(0, line - 1).reduce((n, value) => n + value.length + 1, 0) + text.indexOf(query)
+    node.focus({ preventScroll: true })
+    node.setSelectionRange(start, start + query.length)
+    node.scrollTop = (line - 1) * parseFloat(getComputedStyle(node).lineHeight) - node.clientHeight / 2
+    setLocation("Line " + line)
+  }, [file.data, requested, draft, path])
   const files = list.data ?? []
   const filtered = files.filter(name => matches(name, query))
   const shared = team.files.includes(path)
@@ -52,11 +86,13 @@ export function Files(props: TaskProps) {
         disabled={!!draft} onChange={e => setQuery(e.target.value)} />
       <Button variant="ghost" size="icon-sm" aria-label="Refresh files" onClick={reload}><RefreshCw /></Button>
     </div>
+    {requested && requested !== opened.current && draft && requested.path !== path &&
+      <p role="status" className="text-xs text-warning">Save or discard your edits to open {requested.path}.</p>}
     <ProblemNote problem={list.problem || file.problem || action.problem} className="max-h-32 overflow-auto" />
     <div className="max-h-[19dvh] shrink-0 overflow-auto">
       {filtered.map(name => <button key={name} disabled={!!draft && path !== name} aria-pressed={path === name}
         className="flex w-full items-center gap-2 rounded-md px-2 py-1 text-left font-mono text-xs focus-ring-inset hover:bg-ghost-hover aria-pressed:bg-selection aria-pressed:text-selection-foreground disabled:opacity-50"
-        onClick={() => { action.clear(); setPath(name) }}>
+        onClick={() => { action.clear(); locate.current = undefined; setLocation(""); setPath(name) }}>
         <span className="truncate" title={name}>{name}</span>
         {worker.changed.includes(name) && <span className="ml-auto text-warning">M</span>}
       </button>)}
@@ -68,16 +104,18 @@ export function Files(props: TaskProps) {
         {draft && <Button variant="ghost" size="xs" disabled={action.going} onClick={() => { setDraft(undefined); action.clear(); file.reload() }}>Discard edits</Button>}
         <Button variant="outline" size="sm" disabled={!draft || !!stale || locked} loading={action.going} onClick={save}>Save file</Button>
       </div>
-      <Textarea aria-label="File contents" className="min-h-20 flex-1 resize-none font-mono leading-5 [field-sizing:fixed] md:text-xs"
+      <Textarea ref={editor} aria-label="File contents" className="min-h-20 flex-1 resize-none font-mono leading-5 [field-sizing:fixed] md:text-xs"
         readOnly={locked || action.going || !!stale} wrap="off" spellCheck={false} autoCapitalize="off" autoCorrect="off"
         value={draft?.text ?? file.data.text} onChange={e => {
           const text = e.target.value
+          setLocation("")
           setDraft(text === file.data!.text ? undefined : { stamp: file.data!.stamp, text })
         }}
         onKeyDown={e => {
           if (e.key.toLowerCase() === "s" && (e.metaKey || e.ctrlKey)) { e.preventDefault(); save() }
         }} />
       <p className={cn("text-xs text-muted-foreground", stale && "text-warning")}>
+        {location && <span>{location} · </span>}
         {stale ? "File changed. Copy your edits before discarding them to reload."
           : locked ? "Read only while the task is active or applied."
             : draft ? "Unsaved edits. Save to this worktree before leaving the team."
