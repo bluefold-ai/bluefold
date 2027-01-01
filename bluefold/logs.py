@@ -306,7 +306,10 @@ def verl_log(path):
     """Probe only the first row, since datasets also use JSONL."""
     try:
         with path.open("rb") as stream:
-            row = json.loads(stream.readline())
+            line = stream.readline(1_000_001)
+            if len(line) > 1_000_000:
+                return False
+            row = json.loads(line)
     except (OSError, ValueError, RecursionError):
         return False
     return isinstance(row, dict) and "step" in row and isinstance(row.get("data"), dict)

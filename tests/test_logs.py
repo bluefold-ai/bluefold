@@ -180,3 +180,9 @@ def test_verl_experiments_in_folder(tmp_path):
         "project/second": {"loss": [(1, 3.0, None)]},
     })
     assert {p.name for _, p in logs.places(project)} == {"first.jsonl", "second.jsonl"}
+
+
+def test_verl_folder_probe_skips_oversized_first_row(tmp_path):
+    large = tmp_path / "large.jsonl"
+    large.write_text(json.dumps({"step": 1, "data": {}, "text": "x" * 1_000_000}) + "\n")
+    assert not logs.verl_log(large)
