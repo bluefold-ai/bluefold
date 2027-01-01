@@ -8,6 +8,7 @@ export type WorkerSpec = {
   role: string
   instruction: string
   edit: boolean
+  tools?: boolean
 }
 export type TeamPlan = {
   root: string
@@ -22,20 +23,45 @@ export type TeamPlan = {
   selected: string[]
 }
 export type Brief = { kind: Area | "research" | "memory"; title: string; context: string }
-export type TeamPreview = { briefing?: Brief[]; queue?: string[]; queueHeld?: boolean; stamp: string; sources: Record<string, string>; handoff?: string; history?: {type: string; text: string}[] }
+export type TeamPreview = { tools?: boolean; briefing?: Brief[]; queue?: string[]; queueHeld?: boolean; stamp: string; sources: Record<string, string>; handoff?: string; history?: {type: string; text: string}[] }
 export type TurnActivity = {
   type: "activity"
   text: string
   at: string
   updatedAt: string
   firstTextAt?: string
-  usage?: { scope: "message" | "turn"; inputTokens?: number; outputTokens?: number }
+  toolCount?: number
+  usage?: { scope: "message" | "request" | "turn"; inputTokens?: number; outputTokens?: number }
   endedAt?: string
   state?: "done" | "paused" | "stopped" | "failed"
   steps: { at: string; text: string; retryAtMs?: number }[]
   omitted?: number
 }
-export type TeamEvent = TurnActivity | {
+export type SourceMatch = { line: number; snippet: string; query: string }
+export type OpenTeamFile = (path: string, match?: SourceMatch) => void
+export type ToolEvent = {
+  type: "tool"
+  id: string
+  at: string
+  name: "read_file" | "search" | "run_command" | "compare_versions"
+  argument: string
+  text: string
+  state: "pending" | "approved" | "running" | "done" | "failed" | "declined" | "expired" | "stopped"
+  result?: string
+  hits?: { path: string; line: number; snippet: string }[]
+  stamp?: string
+  diffStamp?: string
+  expiresAtMs?: number
+  decidedAt?: string
+  startedAt?: string
+  endedAt?: string
+  stage?: "baseline" | "candidate"
+  output?: string
+  truncated?: boolean
+  pruned?: boolean
+  runs?: { baseline?: Omit<CheckResult, "output">; candidate: Omit<CheckResult, "output"> }
+}
+export type TeamEvent = TurnActivity | ToolEvent | {
   type: "user" | "agent" | "system" | "error" | "steer" | "command" | "output" | "experiment"
   text: string
   at: string

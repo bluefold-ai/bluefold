@@ -2,11 +2,12 @@ import { useRef } from "react"
 import { Bot, FileCode2, Reply, X } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { CopyButton } from "@/components/ui/copy-button"
+import type { OpenTeamFile } from "@/lib/team"
 import { excerpt } from "@/lib/team-composer"
 import { HomeReplyText } from "./home-reply-text"
 
 export type Quote = { text: string; jump: () => void }
-export type ReplyActions = { reply?: (quote: Quote) => void; openFile: (path: string) => void; disconnected: boolean }
+export type ReplyActions = { reply?: (quote: Quote) => void; openFile: OpenTeamFile; disconnected: boolean }
 
 export function TeamReply({ text, agent, files, reply, openFile, disconnected }: ReplyActions & {
   text: string; agent: string; files?: string[]

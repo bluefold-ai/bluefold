@@ -4,21 +4,22 @@ import { call, Problem, useAction } from "@/api"
 import { Button } from "@/components/ui/button"
 import { CopyButton } from "@/components/ui/copy-button"
 import { Textarea } from "@/components/ui/textarea"
-import type { Team, TeamEvent, TeamPreview, TurnActivity, Worker } from "@/lib/team"
+import type { Team, TeamEvent, TeamPreview, ToolEvent, TurnActivity, Worker } from "@/lib/team"
 import { cn } from "@/lib/utils"
 import { followUp, followUpShortcut } from "@/lib/team-composer"
 import { HomeReplyText } from "./home-reply-text"
 import { QuotedReply, TeamReply, type Quote, type ReplyActions } from "./team-reply"
 import { elapsed, secondsSince } from "@/lib/team-activity"
 import { ActivityLog, PendingInstruction, PinnedActivity, TurnStatus } from "./team-activity"
+import { ToolCall, ToolOutput } from "./team-tools"
 import { MessageQueue, type QueueChange } from "./team-queue"
 import { ProblemNote } from "@/parts/state"
-import { identity, provider, Review, selectStyle, Sources, type TaskProps, working } from "@/parts/team-common"
+import { identity, provider, Review, selectStyle, Sources, type TaskProps, ToolChoice, ToolScope, working } from "@/parts/team-common"
 
 type TranscriptActions = ReplyActions & { restore?: (text: string) => void }
 
 function Event({ event, agent, files, workerAt, disconnected, restore, reply, openFile }: TranscriptActions & {
-  event: TeamEvent; agent: string; files: string[]; workerAt?: string
+  event: Exclude<TeamEvent, ToolEvent>; agent: string; files: string[]; workerAt?: string
 }) {
   if (event.type === "activity") return <ActivityLog key={event.endedAt ?? "live"} entry={event} files={files}
     workerAt={workerAt} disconnected={disconnected} openFile={openFile}/>
@@ -55,9 +56,10 @@ function Event({ event, agent, files, workerAt, disconnected, restore, reply, op
   return <p className={cn("text-xs whitespace-pre-wrap text-muted-foreground", type === "error" && "text-destructive")}>{text}</p>
 }
 
-type Controls = { changes: () => void; disconnected: boolean; openFile: (path: string) => void }
+type Controls = Pick<ReplyActions, "openFile" | "disconnected"> & { changes: () => void }
 
-function Transcript({ worker, files, changes, ...actions }: TranscriptActions & { worker: Worker; files: string[]; changes: () => void }) {
+function Transcript({ task, changes, ...actions }: TranscriptActions & { task: TaskProps; changes: () => void }) {
+  const { worker, team: { files } } = task
   const { disconnected } = actions
   const log = useRef<HTMLDivElement>(null)
   const follow = useRef(true)
@@ -65,11 +67,15 @@ function Transcript({ worker, files, changes, ...actions }: TranscriptActions & 
   const [above, setAbove] = useState(false)
   const current = worker.events.find((e): e is TurnActivity => e.type === "activity" && !e.endedAt)
   const agent = provider[worker.agent]
+  const last = worker.events.at(-1)
+  const reviewing = last?.type === "tool" && last.state === "pending"
   function track() {
     const el = log.current
     if (!el?.clientHeight) return
     follow.current = el.scrollHeight - el.clientHeight - el.scrollTop < 48
-    setAway(!follow.current)
+    // Never let the floating shortcut overlap a visible command decision.
+    const actions = el.querySelector("[data-command-actions]")
+    setAway(!follow.current && (!actions || actions.getBoundingClientRect().top >= el.getBoundingClientRect().bottom))
   }
   function latest() {
     follow.current = true
@@ -116,8 +122,13 @@ function Transcript({ worker, files, changes, ...actions }: TranscriptActions & 
           event.text === "Review changes" && worker.changed.length && !worker.applied ?
           <Button key={i} size="sm" variant="outline" onClick={changes}>
             <GitCompareArrows/>Review changes · {worker.changed.length} {worker.changed.length === 1 ? "file" : "files"}
-          </Button> : <Event key={event.at + i} event={event} agent={agent} files={files}
+          </Button> : event.type === "tool" ? <ToolCall key={event.id} task={task} tool={event}
+            disconnected={disconnected} openFile={actions.openFile}/> : <Event key={event.at + i} event={event} agent={agent} files={files}
             workerAt={worker.workerAt} {...actions}/>)}
+        {worker.terminal?.running && <div className="grid grid-cols-1 gap-1 text-xs">
+          <p className="font-medium">{worker.terminal.loop ? "Running experiment" : "Running local check"}</p>
+          <ToolOutput text={worker.terminal.output} live={!disconnected}/>
+        </div>}
         {worker.stream && <div>
           <div className="mb-1 flex items-center gap-1.5 text-xs text-muted-foreground">
             <Bot className="size-4"/>{agent} · {worker.pending.length ? "Earlier draft" : "Draft"}
@@ -129,8 +140,10 @@ function Transcript({ worker, files, changes, ...actions }: TranscriptActions & 
       </div>
     </div>
     {above && current && !disconnected && worker.state === "running" && <PinnedActivity entry={current} jump={showActivity}/>}
-    {away && <Button size="xs" variant="outline" className="absolute bottom-2 left-1/2 -translate-x-1/2 bg-background shadow-sm"
-      onClick={latest}><ArrowDown/>Jump to latest</Button>}
+    {away && <Button size="xs" variant="outline" onClick={latest}
+      className={reviewing ? "my-1 shrink-0 self-center" : "absolute bottom-2 left-1/2 -translate-x-1/2 bg-background shadow-sm"}>
+      <ArrowDown/>{reviewing ? "Jump to command" : "Jump to latest"}
+    </Button>}
   </div>
 }
 
@@ -144,6 +157,8 @@ export function Conversation({ project, team, worker, refresh, changes, disconne
   const [quote, setQuote] = useState<Quote>()
   const [from, setFrom] = useState("")
   const [turn, setTurn] = useState<Turn>()
+  const [nextTools, setNextTools] = useState<boolean>()
+  const tools = worker.queue.length > 0 || working(worker) ? !!worker.tools : nextTools ?? !!worker.tools
   const [submitted, setSubmitted] = useState<string>()
   const [outgoing, setOutgoing] = useState<Submission>()
   const action = useAction()
@@ -209,7 +224,7 @@ export function Conversation({ project, team, worker, refresh, changes, disconne
   function review(command: Turn["action"]) {
     void action.run(async () => {
       const context = command === "send" ? { fromWorker } : {}
-      const preview = await call<Turn["preview"]>("team_context", { ...params, ...context })
+      const preview = await call<Turn["preview"]>("team_context", { ...params, ...context, tools })
       const text = command === "send" ? message : command === "send_next" ? preview.queue?.[0] : undefined
       if (command === "send_next" && !text) { refresh(); return }
       setTurn({ action: command, ...context, preview, text })
@@ -219,7 +234,7 @@ export function Conversation({ project, team, worker, refresh, changes, disconne
   return <div className="flex min-h-0 min-w-0 flex-1 flex-col">
     <div className="flex flex-wrap items-center gap-1.5 border-b px-4 py-2">
       <details className="min-w-24 flex-1 text-xs">
-        <summary className="cursor-pointer truncate text-muted-foreground focus-ring" title={name}>{name} · {worker.edit ? "Can edit" : "Read only"}</summary>
+        <summary className="cursor-pointer truncate text-muted-foreground focus-ring" title={name}>{name} · {worker.edit ? "Can edit" : "Read only"}{worker.tools && " · Tools on"}</summary>
         <p className="max-h-32 overflow-auto pt-2 whitespace-pre-wrap [overflow-wrap:anywhere]">{worker.instruction}</p>
       </details>
       {running && <>
@@ -233,7 +248,7 @@ export function Conversation({ project, team, worker, refresh, changes, disconne
       {canResume && !worker.applied && <Button variant="outline" size="sm" disabled={blocked}
         onClick={() => review("resume")}><Play />Resume</Button>}
     </div>
-    <Transcript worker={worker} files={team.files} changes={changes} disconnected={disconnected} openFile={openFile}
+    <Transcript task={{ project, team, worker, refresh }} changes={changes} disconnected={disconnected} openFile={openFile}
       reply={worker.applied || action.going ? undefined : reply}
       restore={draft || quote || worker.applied || action.going ? undefined : restore}/>
     <div className="grid shrink-0 grid-cols-1 gap-2 px-4 pb-4">
@@ -276,6 +291,8 @@ export function Conversation({ project, team, worker, refresh, changes, disconne
                 title={worker.canSteer ? "Send to the current turn (Cmd/Ctrl+Shift+Enter)" : "Live steering is unavailable right now"}
                 disabled={!canSend || !worker.canSteer} onClick={() => control({ action: "steer" })}><CornerDownRight />Steer</Button>
             </> : <>
+              <ToolChoice label="Use tools for follow-ups" edit={worker.edit} enabled={tools} change={setNextTools}
+                disabled={blocked || !!worker.queue.length || !team.files.length && !worker.edit}/>
               {results.length > 0 && <div className="mr-auto min-w-36 flex-1">
                 <select className={selectStyle} aria-label="Include teammate results" disabled={blocked} value={fromWorker || ""} onChange={e => setFrom(e.target.value)}>
                   <option value="">Include teammate results…</option>
@@ -292,11 +309,13 @@ export function Conversation({ project, team, worker, refresh, changes, disconne
       description={name + " will receive the task context, previous turns and files shown below. This starts a new request and may incur charges."}
       confirm={turn.action === "send_next" ? "Send next" : turn.action === "send" ? "Send follow-up" : "Resume task"} cancel={() => setTurn(undefined)}
       submit={async () => {
-        await call("team_control", { ...params, action: turn.action, text: turn.text, fromWorker: turn.fromWorker, stamp: turn.preview.stamp, approved: true })
+        await call("team_control", { ...params, action: turn.action, text: turn.text, fromWorker: turn.fromWorker, stamp: turn.preview.stamp, approved: true, tools: turn.preview.tools })
+        setNextTools(undefined)
         if (turn.action === "send") { setDraft(""); setQuote(undefined); setFrom("") }
         setTurn(undefined)
         refresh()
       }}>
+      {turn.preview.tools && <ToolScope edit={worker.edit}/>}
       {turn.text && <p className="whitespace-pre-wrap">{turn.text}</p>}
       {!!turn.preview.history?.length && <details>
         <summary className="cursor-pointer font-medium focus-ring">Recent messages · {turn.preview.history.length}</summary>

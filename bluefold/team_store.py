@@ -59,6 +59,11 @@ def finish_activity(row, state):
         activity.update(endedAt=now(), state=state)
 
 
+def record_comparison(session, row, comparison):
+    row["comparisons"] = [comparison, *row.get("comparisons", [])][:5]
+    remember(session, row, comparison)
+
+
 def remember(session, row, comparison):
     from . import team_memory
 
@@ -100,8 +105,16 @@ def changes(session, row):
         event(row, "system", "Cannot review these files automatically. Inspect the worktree before continuing.")
 
 
+def active_tool(row):
+    last = row["events"][-1] if row["events"] else None
+    if last and last["type"] == "tool" and not last.get("endedAt"):
+        return last
+
+
 def settle(row, state, reason):
     finish_activity(row, state)
+    if tool := active_tool(row):
+        tool.update(state="failed" if state == "failed" else "stopped", endedAt=now(), result=reason)
     row.update(state=state, reason=reason, canSteer=False, stream="", job=None, handoff=None)
     for steer in row["steers"]:
         event(row, "system", "Delivery not confirmed. Check the reply before sending again.\n" + steer["text"], unconfirmed=True)
@@ -131,21 +144,21 @@ def _recover(session):
         if row["state"] in ACTIVE and _lost(row["job"]):
             # Never silently repeat a possibly billed or previously completed request.
             settle(row, "failed", "The worker was interrupted. Inspect its files before resuming.")
-            changes(session, row)
-            changed = True
-        if row["terminal"] and row["terminal"]["running"] and _lost(row["terminalJob"]):
+        elif row["terminal"] and row["terminal"]["running"] and _lost(row["terminalJob"]):
             row["terminal"]["running"] = False
             if row["terminal"].get("loop"):
                 row["loop"].update(state="failed", reason="Experiment interrupted. Review the finished checks before starting again.")
             event(row, "error", "Terminal interrupted. Check the worktree before running again.")
-            try:
-                for tree in scratch(row):
-                    team_git.remove(session["root"], tree)
-                row["scratch"] = []
-            except Problem as error:
-                event(row, "error", str(error))
-            changes(session, row)
-            changed = True
+        else:
+            continue
+        try:
+            for tree in scratch(row):
+                team_git.remove(session["root"], tree)
+            row["scratch"] = []
+        except Problem as error:
+            event(row, "error", str(error))
+        changes(session, row)
+        changed = True
     return changed
 
 
@@ -183,7 +196,10 @@ def summary(session):
     failed = sum(row["state"] == "failed" for row in rows)
     paused = sum(row["state"] == "paused" for row in rows)
     changed = sum(bool(row["changed"]) and not row["applied"] for row in rows)
-    if active:
+    reviews = sum(1 for r in rows if (tool := active_tool(r)) and tool["state"] == "pending")
+    if reviews:
+        text = f"{reviews} command{'s' if reviews != 1 else ''} awaiting review"
+    elif active:
         text = f"{active} of {len(rows)} active"
     elif failed:
         text = f"{failed} failed · Review before resuming"

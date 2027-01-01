@@ -38,6 +38,29 @@ def respond(profile, prompt, schema, role, model=None, effort=None, **options):
     data = json.loads(prompt)
     with (home / "requests.jsonl").open("a") as stream:
         print(json.dumps(dict(provider=profile.agent, account=profile.name, prompt=data)), file=stream)
+    if "toolsRemaining" in data:
+        assert data["availableFiles"] == ["inference.py"]
+        def tool(message, name, argument=""):
+            return {"answer": dict(message=message, edits=[], tool=dict(name=name, argument=argument))}
+        results = data["toolResults"]
+        if data["request"] == "Check the working copy again.":
+            if not results:
+                return tool("Check that the module imports.", "run_command", "python3 -c 'import inference'")
+            assert results[-1]["state"] == "declined" and data["toolsRemaining"] == 0
+            return {"answer": dict(message="Skipped the import check.", edits=[])}
+        if not results:
+            assert not data["files"]
+            return tool("Locate the batch setting in the selected source.", "search", "PREFILL_BATCH")
+        if len(results) == 1:
+            assert results[0]["hits"][0]["line"] == 1
+            return tool("Read the configuration before checking its value.", "read_file", "inference.py")
+        if len(results) == 2:
+            assert "PREFILL_BATCH = 4" in data["files"]["inference.py"]
+            return tool("Check that the proposed batch size is four.", "run_command",
+                        "grep PREFILL_BATCH inference.py && sleep 3 && grep -q 'PREFILL_BATCH = 4' inference.py")
+        assert results[-1]["runs"]["candidate"]["code"] == 0 and "output" not in results[-1]
+        assert "stamp" not in results[-1] and "diffStamp" not in results[-1]
+        return tool("Batch size verified. The local check passed.", "finish")
     assert list(data["files"]) == ["inference.py"]
     if "workers" in data:
         return {"answer": {"workers": [
@@ -163,10 +186,13 @@ try {
   await field("Agent 3").selectOption("codex")
   await field("Account 3").selectOption({ label: "Engineering" })
   assert.equal(requests().length, 0)
+  await field("Use tools 1").check()
   await click("Refine with Codex")
   await click("Refine plan")
   await page.getByRole("dialog").waitFor({ state: "hidden" })
   assert.match(await field("Instructions 1").inputValue(), /Tune prefill/)
+  assert.ok(await field("Use tools 1").isChecked())
+  await field("Use tools 1").uncheck()
   await shot("team-plan")
   await click("Review plan")
   assert.ok(await button("Start team").isDisabled())
@@ -403,6 +429,58 @@ try {
   await button("Apply changes").waitFor()
   assert.equal(readFileSync(file, "utf8"), "PREFILL_BATCH = 8\n")
   await click("Conversation")
+  await page.clock.setSystemTime(new Date())
+  await field("Use tools for follow-ups").check()
+  await field("Follow-up").fill("Inspect the prefill setting and verify the new batch size.")
+  await click("Send")
+  await page.getByRole("dialog").getByText(/up to four per turn/).waitFor()
+  await click("Send follow-up")
+  await shown("Needs approval")
+  await button("Inference engineer").filter({ hasText: "Waiting for command approval" }).waitFor()
+  await click("Search details")
+  await shown("inference.py:1")
+  await click("inference.py:1")
+  await shown("Line 1 ·")
+  assert.equal(await field("File contents").evaluate(el => el.value.slice(el.selectionStart, el.selectionEnd)), "PREFILL_BATCH")
+  await logView.evaluate(el => { el.scrollTop = el.scrollHeight })
+  await shot("team-tool-source")
+  await click("Conversation")
+  await button("Review command").scrollIntoViewIfNeeded()
+  await shot("team-tool-pending")
+  await page.setViewportSize({ width: 390, height: 844 })
+  await button("Review command").scrollIntoViewIfNeeded()
+  await button("Jump to command").waitFor({ state: "hidden" })
+  await shot("team-tool-narrow")
+  await page.setViewportSize({ width: 1320, height: 840 })
+  await click("Review command")
+  assert.ok(await button("Run once").isDisabled())
+  await page.getByRole("dialog").locator("summary").filter({ hasText: "Review patch" }).click()
+  await page.getByRole("dialog").getByText(/local trial/).first().waitFor()
+  await shot("team-tool-approval")
+  await click("Cancel")
+  await click("Benchmark reviewer")
+  await click("Inference engineer")
+  await click("Review command")
+  await page.getByRole("checkbox", { name: /^I trust this command/ }).check()
+  await click("Run once")
+  await logView.getByText("Live output · Local only").waitFor()
+  await field("Tool output").filter({ hasText: "PREFILL_BATCH = 4" }).waitFor()
+  await field("Tool output").scrollIntoViewIfNeeded()
+  await logView.getByText(/Running · [1-9]s/).waitFor()
+  await shot("team-tool-live")
+  await shown("Batch size verified. The local check passed.")
+  await click("Run command details")
+  await logView.getByText("Output · Local only").waitFor()
+  await logView.evaluate(el => { el.scrollTop = el.scrollHeight })
+  await shot("team-tool-result")
+  assert.ok(await field("Use tools for follow-ups").isChecked())
+  await field("Follow-up").fill("Check the working copy again.")
+  await click("Send")
+  await click("Send follow-up")
+  await click("Decline")
+  await shown("Skipped the import check.")
+  await shown("Command declined")
+  await field("Use tools for follow-ups").uncheck()
   await field("Follow-up").fill("Try another batch.")
   await click("Send")
   await click("Send follow-up")
@@ -482,7 +560,7 @@ echo "{\"p95_ms\":$n,\"cases\":{\"first\":true,\"second\":true}}"`)
   assert.ok(sent.some(r => r.provider === "claude" && r.prompt.handoff))
   assert.doesNotMatch(JSON.stringify(sent), /private notes|local-only|Receiving structured reply|Checked 1 selected file/)
   assert.deepEqual(errors, [])
-  console.log("Passed local planning, approved refinement, three workers, reconnection, activity and counts, pause/resume/stop, queue holds, safe editing, live promotion, provider retries, lost receipts, quotes, unsaved edits, linked files, handoff, file editing, terminal, paired checks, apply/undo, optimization, protected memory and recovery.")
+  console.log("Passed local planning, approved refinement, three workers, reconnection, activity and counts, pause/resume/stop, queue holds, safe editing, live promotion, tool requests, local approval, live output, decline, provider retries, lost receipts, quotes, unsaved edits, linked files, handoff, file editing, terminal, paired checks, apply/undo, optimization, protected memory and recovery.")
 } catch (error) {
   if (page) console.error((await page.locator("body").innerText()).slice(-2000))
   throw error

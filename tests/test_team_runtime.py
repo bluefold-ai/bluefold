@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 
-from bluefold import agent_accounts, agents, platforms, team_runtime
+from bluefold import agent_accounts, agents, platforms, team_runtime, team_tools
 from bluefold.diagnosis import TEXT, _object
 from bluefold.engine import Problem
 
@@ -59,11 +59,17 @@ else:
     assert sys.argv[sys.argv.index("--model")+1] == "custom" and sys.argv[sys.argv.index("--effort")+1] == "low"
     assert receive()["message"]["content"][0]["text"] == "PRIVATE "+profile
     emit(type="system", subtype="init", session_id="session", apiKeySource="PRIVATE")
-assert schema["required"] == ["message", "edits"] and schema["additionalProperties"] is False
+assert schema["additionalProperties"] is False
+assert schema["required"] == (["message", "edits", "tool"] if mode == "tool" else ["message", "edits"])
 edit = schema["properties"]["edits"]["items"]
 assert edit["required"] == ["path", "old", "new"] and edit["additionalProperties"] is False
-if mode == "instant":
+if mode in ("instant", "tool"):
     answer = dict(message="Ready", edits=[])
+    if mode == "tool":
+        tool = schema["properties"]["tool"]
+        assert tool["required"] == ["name", "argument"] and tool["additionalProperties"] is False
+        assert tool["properties"]["name"]["enum"] == ["finish", "read_file", "search"]
+        answer.update(tool=dict(name="search", argument="PRIVATE ARGUMENT"))
     if codex:
         rpc("item/completed", item=dict(type="agentMessage", text=json.dumps(answer)))
         rpc("turn/completed", turn=dict(id="turn", status="completed"))
@@ -237,6 +243,18 @@ def test_complete_answer_without_partials_or_inbox(providers, monkeypatch, index
     assert response["steers"] == []
     assert response["answer"] == dict(message="Ready", edits=[])
     assert [item["text"] for item in events if item["type"] == "delta"] == ["Ready"]
+
+
+@pytest.mark.parametrize("index", [0, 2])
+def test_tool_schema_keeps_native_tools_disabled_and_arguments_out_of_draft(providers, monkeypatch, index):
+    monkeypatch.setenv("TEST_MODE", "tool")
+    events = []
+    turn = team_tools.ToolTurn(None, dict(project="", id=""), dict(edit=False), {"main.py": ""}, None, None)
+    schema, instruction = turn.prepare({}, SCHEMA)
+    response = team_runtime.invoke(providers[index], "PRIVATE default", schema, instruction, "custom", "low", emit=events.append, seconds=5)
+    assert response["answer"]["tool"] == dict(name="search", argument="PRIVATE ARGUMENT")
+    assert [item["text"] for item in events if item["type"] == "delta"] == ["Ready"]
+    assert "PRIVATE" not in json.dumps(events)
 
 
 @pytest.mark.parametrize("index", [0, 2])

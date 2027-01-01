@@ -5,7 +5,7 @@ import type { TurnActivity, Worker } from "@/lib/team"
 import { cn } from "@/lib/utils"
 import { provider } from "./team-common"
 
-function useClock(active: boolean) {
+export function useClock(active: boolean) {
   const [now, tick] = useState(Date.now)
   useEffect(() => {
     if (!active) return
@@ -22,7 +22,8 @@ export function ActivityLog({ entry, files, workerAt, disconnected, openFile }: 
   entry: TurnActivity; files: string[]; workerAt?: string; disconnected: boolean; openFile: (path: string) => void
 }) {
   const active = !entry.endedAt
-  const [open, toggle] = useState(active)
+  const [expanded, toggle] = useState<boolean>()
+  const open = expanded ?? (active && !entry.toolCount)
   const now = useClock(active && !disconnected)
   const health = active && !disconnected && workerHealth(workerAt, now)
   const retry = retryCountdown(entry, now)
@@ -40,6 +41,7 @@ export function ActivityLog({ entry, files, workerAt, disconnected, openFile }: 
       <Chevron className="size-3.5 shrink-0"/>
       <span className={cn("min-w-0 font-medium", active && "text-foreground")}>{heading}</span>
       <span className="shrink-0">{count} {count === 1 ? "step" : "steps"}</span>
+      {!!entry.toolCount && <span className="shrink-0">{entry.toolCount} {entry.toolCount === 1 ? "tool call" : "tool calls"}</span>}
       {duration != null && <span aria-live="off" className="flex shrink-0 items-center gap-1 tabular-nums"><Clock3 className="size-3.5"/>{elapsed(duration)}</span>}
     </button>
     {open && <ol aria-label="Turn steps" className="ml-1.5 mt-1">
@@ -69,7 +71,8 @@ export function ActivityLog({ entry, files, workerAt, disconnected, openFile }: 
     {stats && <p className="mt-1 ml-6 leading-relaxed tabular-nums" aria-live="off">{stats}</p>}
     {quiet != null && <div data-activity-clock className="mt-1 ml-6 leading-relaxed tabular-nums" aria-live="off">
       {health && <><span>{health}</span> · </>}
-      {retry ? <span className="text-foreground">{retry}</span> : quiet < 30 ? <>Last update {quiet < 2 ? "just now" : elapsed(quiet) + " ago"}</>
+      {entry.text === "Waiting for command approval" ? "Review the command below" :
+        retry ? <span className="text-foreground">{retry}</span> : quiet < 30 ? <>Last update {quiet < 2 ? "just now" : elapsed(quiet) + " ago"}</>
         : <span>No new activity for {elapsed(quiet)}. You can keep waiting or pause this turn.</span>}
     </div>}
   </div>

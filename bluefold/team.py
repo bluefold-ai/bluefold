@@ -126,11 +126,15 @@ def team_check_history(project, id):
     return sorted(recent.values(), key=lambda entry: entry["at"], reverse=True)[:5]
 
 
-def _context(session, row, sender):
+def _context(session, row, sender, tools=None):
     idle(row)
     profile_for(row)
     sources = team_git.read(row["tree"], session["files"])
-    payload = dict(sources=sources, history=history(row), briefing=session.get("briefing", []),
+    if tools is None:
+        tools = row.get("tools", False)
+    if type(tools) is not bool or row["queue"] and tools != row.get("tools", False):
+        raise Problem("Keep the current tool setting until the queue is empty.", "changed")
+    payload = dict(sources=sources, history=history(row), briefing=session.get("briefing", []), tools=tools,
                    queue=row["queue"], queueHeld=bool(row.get("queueHold")))
     if sender is not None:
         other = member(session, sender)
@@ -148,9 +152,9 @@ def _context(session, row, sender):
 
 
 @call
-def team_context(project, id, worker, fromWorker=None):
+def team_context(project, id, worker, fromWorker=None, tools=None):
     with transaction(project, id, update=False) as session:
-        return _context(session, member(session, worker), fromWorker)
+        return _context(session, member(session, worker), fromWorker, tools)
 
 
 _QUEUE_ACTIONS = ("edit_queued", "remove_queued", "move_earlier", "move_later", "steer_queued", "hold_queue", "resume_queue")
@@ -197,7 +201,7 @@ def _change_queue(row, action, position, text):
 
 
 @call
-def team_control(project, id, worker, action, text="", approved=False, stamp=None, fromWorker=None, position=None, submissionId=None):
+def team_control(project, id, worker, action, text="", approved=False, stamp=None, fromWorker=None, position=None, submissionId=None, tools=None):
     with transaction(project, id) as session:
         row = member(session, worker)
         state = row["state"]
@@ -213,7 +217,13 @@ def team_control(project, id, worker, action, text="", approved=False, stamp=Non
         if action in _QUEUE_ACTIONS or submissionId is not None or (stamp is not None and action in ("steer", "queue", "discard_queue", "stop", "pause")):
             if require_stamp(stamp) != inbox_stamp(row):
                 raise Problem("The turn or queue changed. Review the current messages and try again.", "changed")
-        if action in _QUEUE_ACTIONS:
+        if action in ("approve_tool", "decline_tool"):
+            from .team_tools import decide
+
+            if action == "approve_tool":
+                approved_only(approved)
+            decide(session, row, require_stamp(stamp), action == "approve_tool")
+        elif action in _QUEUE_ACTIONS:
             _change_queue(row, action, position, text)
         elif action in ("steer", "queue"):
             if state not in ("waiting", "running"):
@@ -242,7 +252,7 @@ def team_control(project, id, worker, action, text="", approved=False, stamp=Non
                 raise Problem("The command already finished.")
             row["terminalStop"] = True
         elif action in ("send", "resume", "send_next"):
-            preview = _context(session, row, fromWorker)
+            preview = _context(session, row, fromWorker, tools)
             if preview["stamp"] != require_stamp(stamp):
                 raise Problem("The conversation or files changed. Review again.", "changed")
             if action == "resume":
@@ -259,7 +269,7 @@ def team_control(project, id, worker, action, text="", approved=False, stamp=Non
                 if fromWorker:
                     event(row, "system", "Included findings from " + member(session, fromWorker)["role"])
                 event(row, "user", text)
-            row["approvedFiles"] = digest(preview["sources"])
+            row.update(approvedFiles=digest(preview["sources"]), tools=preview["tools"])
             _launch(session, row)
         else:
             raise Problem("Unknown team action.")

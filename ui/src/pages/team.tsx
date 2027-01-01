@@ -4,7 +4,7 @@ import { call, useCall } from "@/api"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
-import type { Area, Team, TeamSummary, Worker } from "@/lib/team"
+import type { Area, SourceMatch, Team, TeamSummary, Worker } from "@/lib/team"
 import { cn } from "@/lib/utils"
 import { phase } from "@/lib/team-activity"
 import { ProblemNote } from "@/parts/state"
@@ -23,6 +23,8 @@ type Pane = keyof typeof panes
 
 function TaskButton({ worker, selected, choose }: { worker: Worker; selected: boolean; choose: () => void }) {
   const busy = working(worker) || worker.terminal?.running
+  const last = worker.events.at(-1)
+  const reviewing = last?.type === "tool" && last.state === "pending" && worker.state === "running"
   const status = worker.terminal?.running ? worker.terminal.loop ? "Optimizing" : "Testing" : worker.applied ? "Applied"
     : worker.state[0].toUpperCase() + worker.state.slice(1)
   const activity = worker.state === "running" || worker.state === "waiting" ? phase(worker) : ""
@@ -38,9 +40,9 @@ function TaskButton({ worker, selected, choose }: { worker: Worker; selected: bo
     </span>
     <span className="flex w-full items-center gap-1.5 text-xs text-muted-foreground">
       <span aria-hidden className={cn("size-1.5 shrink-0 rounded-full bg-gray-alpha-450",
-        busy ? "bg-action motion-safe:animate-pulse" : worker.state === "failed" ? "bg-destructive"
+        reviewing ? "bg-warning" : busy ? "bg-action motion-safe:animate-pulse" : worker.state === "failed" ? "bg-destructive"
           : worker.state === "paused" ? "bg-warning" : worker.state === "done" && "bg-success")} />
-      <span className="truncate">{line}</span>
+      <span className={cn("truncate", reviewing && "font-medium text-warning")}>{line}</span>
     </span>
   </button>
 }
@@ -76,7 +78,7 @@ function Board({ project, id, close, changed, menu }: {
   const { data: team, problem, reload } = useCall<Team>("team_status", { project, id }, t => t?.active ? 600 : !t ? 4000 : t.workers.some(w => w.queue.length) ? 2500 : undefined)
   const [selected, setSelected] = useState("")
   const [view, setView] = useState<Pane>("Conversation")
-  const [fileRequest, requestFile] = useState<{ worker: string; path: string }>()
+  const [fileRequest, requestFile] = useState<{ worker: string; path: string; match?: SourceMatch }>()
   const [archive, setArchive] = useState(false)
   const [details, setDetails] = useState(false)
   useEffect(() => { if (team) changed() }, [team?.active, changed])
@@ -102,7 +104,11 @@ function Board({ project, id, close, changed, menu }: {
       <Button variant="outline" size="xs" onClick={reload}>Retry now</Button>
     </div>}
     <nav aria-label="Parallel tasks" className="flex shrink-0 divide-x overflow-x-auto border-b">
-      {team.workers.map(w => <TaskButton key={w.id} worker={w} selected={worker.id === w.id} choose={() => setSelected(w.id)} />)}
+      {team.workers.map(w => <TaskButton key={w.id} worker={w} selected={worker.id === w.id} choose={() => {
+        setSelected(w.id)
+        const last = w.events.at(-1)
+        if (last?.type === "tool" && last.state === "pending") setView("Conversation")
+      }} />)}
     </nav>
     <div className="flex shrink-0 gap-1 overflow-auto border-b px-3 py-1.5">
       {(Object.keys(panes) as Pane[]).map(pane => {
@@ -121,7 +127,7 @@ function Board({ project, id, close, changed, menu }: {
         <div className="flex min-h-0 min-w-0 flex-1">
           <div className={cn("mx-auto flex min-w-0 flex-1 flex-col", view === "Conversation" ? "max-w-3xl" : "hidden @3xl:flex")}>
             <Conversation {...task} disconnected={!!problem} changes={() => setView("Changes")}
-              openFile={path => { requestFile({ worker: w.id, path }); setView("Files") }}/>
+              openFile={(path, match) => { requestFile({ worker: w.id, path, match }); setView("Files") }}/>
           </div>
           <aside inert={!!problem} aria-label="Worktree" className={cn("flex min-w-0 flex-1 flex-col border-l bg-muted/20", view === "Conversation" && "hidden")}>
             <Activity mode={view === "Files" ? "visible" : "hidden"}><Files {...task} request={fileRequest?.worker === w.id ? fileRequest : undefined} /></Activity>
@@ -142,7 +148,7 @@ function Board({ project, id, close, changed, menu }: {
         <div className="grid min-w-0 gap-3 text-xm [overflow-wrap:anywhere]">
           <p className="text-xs text-muted-foreground">{team.root} · {team.branch || "Detached"} · {team.head.slice(0, 8)}</p>
           {team.workers.map(w => <div className="border-t pt-2" key={w.id}>
-            <h3 className="font-medium">{w.role} · {provider[w.agent]} · {w.accountName}</h3>
+            <h3 className="font-medium">{w.role} · {provider[w.agent]} · {w.accountName}{w.tools && " · Tools on"}</h3>
             <p className="mt-1 whitespace-pre-wrap">{w.instruction}</p>
           </div>)}
           <Briefing items={team.briefing} />

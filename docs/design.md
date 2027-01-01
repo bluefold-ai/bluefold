@@ -66,6 +66,8 @@ We compared [T3 Code's composer](https://t3.codes/docs/composer) and the [Orca c
 | Explaining a delay | [Interpret retry events](https://github.com/stablyai/orca/blob/34e061a61fdfaa938970736c90505843a44fb505/src/main/native-chat/agent-session-wire/providers/provider-retry-activity.ts) | Store a fixed reason and bounded counters. Display a countdown only when the provider supplies a delay. This limits diagnostic detail and keeps arbitrary error text out of the transcript. |
 | Reading changes | [Summarize a completed turn](https://github.com/stablyai/orca/blob/34e061a61fdfaa938970736c90505843a44fb505/docs/site/content/docs/agents/native-chat.mdx#L156) | Record the paths Yoomi actually changed in that turn. Opening one shows the current worktree file. A later edit can change what you see because the conversation stores no extra copy of the file. |
 
+**Tool execution.** Codex and Claude Code each produce a structured request. Yoomi validates the complete request, records it in the conversation and executes only the selected operation. File tools use a checked snapshot. Shell tools wait for one user decision bound to the worker, request, command, revision and patch. A disposable checkout keeps ordinary test artifacts out of the worker’s files. It provides no OS sandbox. Only exit codes and timings travel back from the shell. This allows the same approval and stop controls across providers at the cost of an additional model request per tool and less diagnostic context for failed checks.
+
 See [team controls](api.md#following-a-team-turn) for the fields behind these decisions.
 
 ## The window is a page on this computer

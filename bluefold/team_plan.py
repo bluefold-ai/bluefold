@@ -112,7 +112,8 @@ def profile_for(spec):
 
 
 def _checked_worker(value):
-    if (not isinstance(value, dict) or value.keys() != {"agent", "account", "model", "effort", "role", "instruction", "edit"}
+    if (not isinstance(value, dict) or value.keys() - {"tools"} != {"agent", "account", "model", "effort", "role", "instruction", "edit"}
+            or type(value.get("tools", False)) is not bool
             or value["agent"] not in ("claude", "codex") or type(value["edit"]) is not bool):
         raise Problem("Choose a Codex or Claude Code assignment.")
     agents._preference(value["agent"], value["model"], value["effort"])

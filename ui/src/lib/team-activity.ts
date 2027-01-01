@@ -42,7 +42,7 @@ export function statistics(entry: TurnActivity) {
   ].filter(Boolean)
   return [
     typeof delay === "number" && "First text in " + (delay ? elapsed(delay) : "<1s"),
-    counts.length > 0 && (scope === "message" ? "Message tokens " : "Turn tokens ") + counts.join(" / "),
+    counts.length > 0 && (scope === "message" ? "Message tokens " : scope === "request" ? "Request tokens " : "Turn tokens ") + counts.join(" / "),
   ].filter(Boolean).join(" · ")
 }
 
