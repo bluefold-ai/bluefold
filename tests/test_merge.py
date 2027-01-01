@@ -61,7 +61,7 @@ def test_one_folder_with_everything(finished, place):
     assert {k for k, c in commands.items() if c["tried"]} == {"ollama", "mlx-lm", "llamacpp"}
     assert {k for k, c in commands.items() if c["note"]} == {k for k, c in commands.items() if "convert_hf_to_gguf.py" in c["command"]} == {"llamacpp", "lmstudio"}
     assert "source code" in commands["llamacpp"]["note"]  # it does not come with an installed llama.cpp
-    assert "system prompt" in found["notes"][0]
+    assert "Ollama gets it from the Modelfile" in found["notes"][0]
     with pytest.raises(Problem, match="already is one model") as e:
         api.merge(".", run)
     assert e.value.code == "not_ready"
@@ -72,8 +72,17 @@ def test_a_chat_template_ollama_cannot_have(finished, place):
     run = finished(template=None)
     assert api.task(api.merge(".", run)["id"], 20)["state"] == "done"
     assert "TEMPLATE" not in (place / "models" / run / "Modelfile").read_text()
+    assert "including Ollama" in api.merged(".", run)["notes"][0]
     ollama = api.merged(".", run)["commands"][0]
     assert not ollama["tried"] and "convert_hf_to_gguf.py" in ollama["command"] and ".gguf" in ollama["command"] and ollama["note"]
+
+
+@pytest.mark.parametrize("prompt", ['Answer with """one""" word', 'Say "hello"'])
+def test_prompt_omitted_from_modelfile(finished, place, prompt):
+    run = finished("--system", prompt)
+    assert api.task(api.merge(".", run)["id"], 20)["state"] == "done"
+    assert "SYSTEM " not in (place / "models" / run / "Modelfile").read_text()
+    assert "including Ollama" in api.merged(".", run)["notes"][0]
 
 
 def test_a_merge_that_fails_leaves_nothing(finished, place):
