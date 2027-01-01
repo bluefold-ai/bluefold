@@ -68,7 +68,7 @@ if mode in ("instant", "tool"):
     if mode == "tool":
         tool = schema["properties"]["tool"]
         assert tool["required"] == ["name", "argument"] and tool["additionalProperties"] is False
-        assert tool["properties"]["name"]["enum"] == ["finish", "read_file", "search"]
+        assert tool["properties"]["name"]["enum"] == ["finish", "read_file", "search", "list_files", "find_symbol", "dependencies"]
         answer.update(tool=dict(name="search", argument="PRIVATE ARGUMENT"))
     if codex:
         rpc("item/completed", item=dict(type="agentMessage", text=json.dumps(answer)))

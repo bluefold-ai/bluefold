@@ -13,7 +13,12 @@ const root = fileURLToPath(new URL("../", import.meta.url))
 const home = realpathSync(mkdtempSync(join(tmpdir(), "bluefold-team-")))
 const screens = process.argv[2]
 if (screens) mkdirSync(screens, { recursive: true })
-const env = { HOME: home, PATH: "/usr/bin:/bin", BLUEFOLD_HOME: join(home, ".bluefold"), UV_OFFLINE: "1",
+writeFileSync(join(home, "nvidia-smi"), [
+  "#!/bin/sh",
+  'echo "0, GPU-34319582-d595-d1c7-d1d2-179bcfa61660, NVIDIA H100 80GB HBM3, 570.86.10, 54912, 81559, 86, 57, 390, 71, 1830, 2619"',
+  "",
+].join("\n"), { mode: 0o755 })
+const env = { HOME: home, PATH: home + ":/usr/bin:/bin", BLUEFOLD_HOME: join(home, ".bluefold"), UV_OFFLINE: "1",
   PYTHONDONTWRITEBYTECODE: "1", PYTHONPATH: home + ":" + root, TEST_WEB: resolve(process.env.BLUEFOLD_TEST_WEB || join(root, "bluefold/web")) }
 const repo = join(home, "serving")
 mkdirSync(repo)
@@ -22,6 +27,13 @@ git("init", "-q")
 const file = join(repo, "inference.py")
 writeFileSync(file, "PREFILL_BATCH = 8\n")
 writeFileSync(join(repo, "notes.md"), "private notes\n")
+writeFileSync(join(repo, "replay"), [
+  "if grep -q 'PREFILL_BATCH = 8' inference.py; then",
+  `  echo '{"workload":"fixed-load-1","cases":{"short":true,"long":true},"p95_ms":182,"ttft_ms":55,"throughput":32,"accuracy":1}'`,
+  "else",
+  `  echo '{"workload":"fixed-load-1","cases":{"short":true,"long":false},"p95_ms":153,"ttft_ms":40,"throughput":38,"accuracy":0.5}'`,
+  "fi",
+].join("\n"))
 git("add", ".")
 git("-c", "user.email=test@example.org", "-c", "user.name=Test", "commit", "-qm", "Baseline")
 const log = join(home, "requests.jsonl")
@@ -38,6 +50,10 @@ def respond(profile, prompt, schema, role, model=None, effort=None, **options):
     data = json.loads(prompt)
     with (home / "requests.jsonl").open("a") as stream:
         print(json.dumps(dict(provider=profile.agent, account=profile.name, prompt=data)), file=stream)
+    if "question" in data:
+        assert list(data["files"]) == ["inference.py"]
+        return {"answer": dict(answer="The entry file configures a prefill batch of eight.",
+            references=[dict(path="inference.py", line=1)])}
     if "toolsRemaining" in data:
         assert data["availableFiles"] == ["inference.py"]
         def tool(message, name, argument=""):
@@ -67,6 +83,11 @@ def respond(profile, prompt, schema, role, model=None, effort=None, **options):
             dict(role=w["role"], instruction="Tune prefill batching in inference.py." if i == 0 else w["instruction"])
             for i, w in enumerate(data["workers"])
         ]}}
+    if data["goal"].startswith("Why is my model slow on this GPU?"):
+        assert data["area"] == "inference" and "GPU busy (%) 86" in data["goal"]
+        assert "GPU-34319582" not in data["goal"]
+        return {"answer": dict(message="Test a smaller prefill batch under fixed load.",
+            compareCommand="sh replay", edits=[dict(path="inference.py", old="PREFILL_BATCH = 8", new="PREFILL_BATCH = 4")])}
     emit = options["emit"]
     if data["role"] == "Inference engineer" and data["request"].startswith("Tune prefill"):
         emit(dict(type="status", text="Starting Codex", canSteer=False))
@@ -87,7 +108,7 @@ def respond(profile, prompt, schema, role, model=None, effort=None, **options):
                 emit(dict(type="steer", id=steer["id"], accepted=True))
                 assert steer["text"] == "Try a prefill batch of four."
                 return {"inputTokens": 1400, "outputTokens": 63, "answer": dict(message="Reduced the prefill batch from 8 to 4. Check P95 under identical load.",
-                    edits=[dict(path="inference.py", old="PREFILL_BATCH = 8", new="PREFILL_BATCH = 4")])}
+                    compareCommand="sh replay", edits=[dict(path="inference.py", old="PREFILL_BATCH = 8", new="PREFILL_BATCH = 4")])}
             time.sleep(.05)
         raise AssertionError("Missing steering instruction")
     if data["role"] == "Output reviewer" and not (home / "review.started").exists():
@@ -212,6 +233,21 @@ try {
   await click("Current turn activity")
   await button("Output reviewer").filter({ hasText: "Comparing outputs" }).waitFor()
   await shot("team")
+  await field("Follow-up").fill("What does inference.py configure?")
+  await click("Ask")
+  const ask = page.getByRole("dialog", { name: "Ask project" })
+  await ask.getByText("inference.py:1", { exact: true }).waitFor()
+  const queuedBeforeAsk = requests().length
+  await ask.getByRole("button", { name: "Send to Codex" }).click()
+  await ask.getByText("The entry file configures a prefill batch of eight.").waitFor()
+  assert.equal(requests().length, queuedBeforeAsk + 1)
+  await ask.getByRole("button", { name: "inference.py:1" }).click()
+  await shot("team-project-answer")
+  await page.keyboard.press("Escape")
+  await ask.waitFor({state:"hidden"})
+  assert.equal(await field("Follow-up").inputValue(), "What does inference.py configure?")
+  await field("Follow-up").fill("")
+  await button("Pause").waitFor()
   await logView.getByText("Checked 1 selected file").click()
   await click("Open inference.py in Files")
   assert.equal(await field("File contents").inputValue(), "PREFILL_BATCH = 8\n")
@@ -391,6 +427,22 @@ try {
   await click("Review changes · 1 file")
   await shown("+PREFILL_BATCH = 4")
   await shot("team-changes")
+  await click("Terminal")
+  await click("Use suggested check")
+  assert.equal(await field("Compare command").inputValue(), "sh replay")
+  await click("Compare versions")
+  assert.ok(await button("Run both checks").isDisabled())
+  await page.getByRole("checkbox", { name: /^I trust this agent-suggested command/ }).check()
+  await click("Run both checks")
+  await shown("Regression detected")
+  await click("Changes")
+  const evidence = page.getByRole("region", { name: "Matched evidence" }).filter({ visible: true }).first()
+  await evidence.getByText(/previously passing case failed/).waitFor()
+  assert.match(await evidence.innerText(), /182 → 153/)
+  await shot("team-regression")
+  await click("Apply changes")
+  assert.ok(await button("Confirm apply").isDisabled())
+  await click("Cancel")
   assert.equal(readFileSync(file, "utf8"), "PREFILL_BATCH = 8\n")
   await click("Benchmark reviewer")
   await click("Conversation")
@@ -406,12 +458,19 @@ try {
   await click("Save file")
   await shown("Saved inference.py")
   await click("Terminal")
+  assert.equal(await button("Use suggested check").count(), 0)
   await field("Command").fill("grep 'local trial' inference.py && echo local-only")
   await click("Run")
   await click("Run command")
+  await page.getByRole("dialog").waitFor({state:"detached"})
+  await shown("Command exited with code 0")
   await shown("Exit 0")
-  await field("Compare command").fill("grep -q 'local trial' inference.py")
+  assert.match(await field("Terminal output").innerText(), /local-only/)
+  const nextCheck = "grep -q 'local trial' inference.py"
+  await field("Compare command").fill(nextCheck)
+  assert.equal(await field("Compare command").inputValue(), nextCheck)
   await click("Compare versions")
+  await page.getByRole("dialog").getByText(nextCheck, { exact: true }).waitFor()
   await click("Run both checks")
   const result = "Baseline failed · Candidate passed"
   await shown(result)
@@ -437,6 +496,26 @@ try {
   await click("Send follow-up")
   await shown("Needs approval")
   await button("Inference engineer").filter({ hasText: "Waiting for command approval" }).waitFor()
+  await page.goto(address + "#/home")
+  await page.getByTitle("Switch project").click()
+  await page.getByRole("menuitem", { name: "Ask project" }).click()
+  await ask.getByLabel("Source folder", { exact: true }).fill(repo)
+  await ask.getByLabel("Project question").fill("What does inference.py configure?")
+  await ask.getByRole("button", { name: "Find sources" }).click()
+  await ask.getByText("inference.py:1", {exact:true}).waitFor()
+  await page.keyboard.press("Escape")
+  await ask.waitFor({state:"hidden"})
+  await click("Task center")
+  const center = page.getByRole("dialog", { name: "Background tasks" })
+  const approval = center.getByRole("button").filter({hasText:"Command approval"})
+  await approval.waitFor()
+  await shot("team-task-center")
+  await approval.click()
+  await button("Review command").waitFor()
+  await click("Timeline")
+  await button("Go to approval").waitFor()
+  await shot("team-timeline")
+  await click("Go to approval")
   await click("Search details")
   await shown("inference.py:1")
   await click("inference.py:1")
@@ -542,7 +621,7 @@ echo "{\"p95_ms\":$n,\"cases\":{\"first\":true,\"second\":true}}"`)
   assert.ok(requests().some(r => r.prompt.briefing?.some(b => b.kind === "memory" && b.context.includes("Review warmup"))))
   await click("Terminal")
   await page.getByText("Previous checks", { exact: true }).click()
-  await click("Use command")
+  await button("Use command").first().click()
   assert.equal(await field("Compare command").inputValue(), "grep -q 'local trial' inference.py")
   assert.doesNotMatch(await field("Terminal output").innerText(), /local trial/)
   await click("Delete team")
@@ -564,6 +643,48 @@ echo "{\"p95_ms\":$n,\"cases\":{\"first\":true,\"second\":true}}"`)
   await click("Delete team")
   await page.getByRole("dialog").getByRole("button", { name: "Delete team" }).click()
   await field("Goal").waitFor()
+  // From the home question, keep the live monitor mounted through a real worktree and a local paired replay.
+  await page.setViewportSize({ width: 1320, height: 840 })
+  await page.goto(address + "#/home")
+  const beforeMeasure = requests().length
+  const slow = "Why is my model slow on this GPU?"
+  await field("Message for Yoomi").fill(slow)
+  await click("Measure on GPU")
+  await page.waitForURL(/#\/inference\/live$/)
+  await field("GPU metrics").check()
+  await field("GPU only").check()
+  await click("Review connection")
+  await click("Start monitoring")
+  await click("Open team workspace")
+  const workspace = page.getByRole("dialog", { name: "Team workspace", exact: true })
+  const goalText = await workspace.getByLabel("Goal", {exact:true}).inputValue()
+  assert.ok(goalText.startsWith(slow))
+  assert.match(goalText, /GPU busy \(%\) 86/)
+  await workspace.getByLabel("Source folder", {exact:true}).fill(repo)
+  await click("Plan with Yoomi")
+  await click("Remove task 2")
+  await click("Review plan")
+  assert.equal(requests().length, beforeMeasure)
+  await page.getByRole("checkbox", { name: /^I approve/ }).check()
+  await click("Start team")
+  await click("Test both versions")
+  await click("Use suggested check")
+  await click("Compare versions")
+  await page.getByRole("checkbox", { name: /^I trust this agent-suggested command/ }).check()
+  await click("Run both checks")
+  await shown("Regression detected")
+  await click("Changes")
+  await workspace.getByRole("region", { name: "Matched evidence" }).getByText(/previously passing case failed/).waitFor()
+  await shot("gpu-team-verified")
+  await click("Memory")
+  const saved = workspace.getByRole("article").filter({ hasText: slow }).first()
+  await saved.waitFor()
+  assert.match(await saved.innerText(), /182 → 153/)
+  assert.match(await saved.innerText(), /Lost 1 previous pass/)
+  assert.equal(readFileSync(file, "utf8"), "PREFILL_BATCH = 8\n")
+  await page.keyboard.press("Escape")
+  await workspace.waitFor({ state: "hidden" })
+  await page.getByRole("heading", {name:"Device activity"}).waitFor()
   const sent = requests()
   assert.ok(sent.some(r => r.account === "Engineering" && r.provider === "codex"))
   assert.ok(sent.some(r => r.provider === "claude" && r.prompt.handoff))

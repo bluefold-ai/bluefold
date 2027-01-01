@@ -9,9 +9,17 @@ from . import team_git, traces
 from .engine import Problem, tasks
 from .engine.api import call
 from .engine.files import digest, locked, now
-from .team_plan import approved_only, profile_for, require_stamp, review, team_plan
+from .team_plan import (
+    approved_only,
+    profile_for,
+    references,
+    require_stamp,
+    review,
+    team_plan,
+)
 from .team_store import (
     ACTIVE,
+    busy,
     changes,
     directory,
     event,
@@ -50,9 +58,9 @@ def _launch(session, row, *, terminal=False):
 
 
 @call
-def start_team(project, root, head, goal, area, files, workers, stamp, approved=False, evidence=None, memory=None):
+def start_team(project, root, head, goal, area, files, workers, stamp, approved=False, evidence=None, memory=None, context=None):
     approved_only(approved)
-    session, preview = review(project, root, head, goal, area, files, workers, require_stamp(stamp), evidence, memory)
+    session, preview = review(project, root, head, goal, area, files, workers, require_stamp(stamp), evidence, memory, context)
     plan = team_plan(project, root, goal, area)
     session.update(id=uuid4().hex, createdAt=now(), checks=plan["checks"], objective=plan["objective"])
     base = folder(project, session["id"])
@@ -100,6 +108,12 @@ def team_list(project):
 @call
 def team_status(project, id):
     with transaction(project, id, update=False) as session:
+        # A user can also edit a private checkout outside Yoomi. Refresh evidence on
+        # reconnect without persisting changes to the conversation or its timestamp.
+        if not any(map(busy, session["workers"])):
+            for row in session["workers"]:
+                if row.get("comparisons") or any(e.get("diffStamp") or e.get("compareCommand") for e in row["events"]):
+                    changes(session, row)
         return view(session)
 
 
@@ -136,6 +150,10 @@ def _context(session, row, sender, tools=None):
         raise Problem("Keep the current tool setting until the queue is empty.", "changed")
     payload = dict(sources=sources, history=history(row), briefing=session.get("briefing", []), tools=tools,
                    queue=row["queue"], queueHeld=bool(row.get("queueHold")))
+    if tools and session.get("context"):
+        payload["references"] = references(row["tree"], session["head"], session["files"], session["context"])
+        if digest(payload["references"]) != session["contextStamp"]:
+            raise Problem("The approved references changed. Review the project again.", "changed")
     if sender is not None:
         other = member(session, sender)
         idle(other, applied=True)
@@ -297,7 +315,11 @@ def _file(row, path):
 @call
 def team_file(project, id, worker, path):
     with transaction(project, id, update=False) as session:
-        return _file(member(session, worker), path)
+        row = member(session, worker)
+        if path in session.get("context", []):
+            text = team_git.read_head(row["tree"], session["head"], [path])[path]
+            return dict(text=text, stamp=digest([row["id"], path, text]))
+        return _file(row, path)
 
 
 @call
@@ -306,6 +328,8 @@ def save_team_file(project, id, worker, path, text, stamp, approved=False):
     with transaction(project, id) as session:
         row = member(session, worker)
         idle(row)
+        if path in session.get("context", []):
+            raise Problem("This reference is read only. Start a new plan to change the edit scope.")
         if _file(row, path)["stamp"] != require_stamp(stamp):
             raise Problem("This file changed. Reload it before saving.", "changed")
         team_git.edit(row["tree"], {path: text})
@@ -379,3 +403,47 @@ def archive_team(project, id, approved=False):
         with suppress(OSError):
             base.rmdir()
     return True
+
+
+@call
+def team_activity(project, ids):
+    """Resolve task handles locally, without copying chats, inputs or output to the global inbox."""
+    from . import projects
+    from .team_plan import project_path
+    from .team_store import active_tool
+
+    current = project_path(project)
+    if (not isinstance(ids, list) or len(ids) > 128
+            or any(not isinstance(key, str) or not re.fullmatch("[a-f0-9]{32}", key) for key in ids)):
+        raise Problem("Choose saved teams to inspect.")
+    unresolved, rows = set(ids), []
+    for owner in dict.fromkeys([current, *projects.known()]):
+        if not unresolved:
+            break
+        try:
+            base = directory(owner)
+        except Problem:
+            continue
+        if not base.is_dir():
+            continue
+        for key in list(unresolved):
+            if not (base / key / "session.json").is_file():
+                continue
+            try:
+                session = load(owner, key)
+            except Problem:
+                continue
+            unresolved.remove(key)
+            for row in session["workers"]:
+                tool = active_tool(row)
+                terminal = row["terminal"] or {}
+                reviewing = row["state"] == "running" and tool and tool["state"] == "pending"
+                phase = "Experiment" if terminal.get("loop") else "Terminal"
+                pane = ("Optimize" if terminal.get("loop") else "Terminal") if terminal.get("running") else "Conversation"
+                rows.append(dict(project=owner, id=key, worker=row["id"], area=session["area"], pane=pane,
+                                 role=row["role"] if owner == current else "Team task",
+                                 phase=phase if terminal.get("running") else "Command approval" if reviewing else
+                                 row["reason"] if owner == current and row["state"] in ACTIVE else row["state"],
+                                 approval=tool["id"] if reviewing else None,
+                                 expiresAtMs=tool["expiresAtMs"] if reviewing else None))
+    return rows

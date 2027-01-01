@@ -1,5 +1,5 @@
 import { Activity as RetainedView, lazy, Suspense, useEffect, useState } from "react"
-import { Check, ChevronDown, ChevronRight, Gauge, Settings, FolderInput, FolderOpen, FolderPlus } from "lucide-react"
+import { Check, MessageCircleQuestion, ChevronDown, ChevronRight, Gauge, Settings, FolderInput, FolderOpen, FolderPlus } from "lucide-react"
 import { over, going, useAction, useCall, call, type Project, type Run, type Task, ended } from "@/api"
 import { Popover } from "radix-ui"
 import { Button } from "@/components/ui/button"
@@ -11,7 +11,7 @@ import { Field, FieldDescription, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { Progress } from "@/components/ui/progress"
 import { Sidebar, SidebarFooter, SidebarItem, SidebarProvider, SidebarTrigger, useSidebar } from "@/components/ui/sidebar"
-import { Toaster } from "@/components/ui/toast"
+import { toast, Toaster } from "@/components/ui/toast"
 import { TooltipProvider } from "@/components/ui/tooltip"
 import { cn } from "@/lib/utils"
 import { count } from "@/lib/words"
@@ -21,7 +21,7 @@ import { WorkspaceMemory } from "@/parts/workspace-memory"
 import { QuickOpen } from "@/parts/quick-open"
 import { codeRoute, useWorkspace, workspaceId, WorkspaceNav, type Workspace } from "@/parts/workspaces"
 import type { ResearchAction, ResearchLaunch } from "@/parts/assistance"
-import { TeamLaunch, type TeamIntent } from "@/parts/team-launch"
+import { TeamLaunch, TeamMeasurement, type TeamIntent } from "@/parts/team-launch"
 import { CodeLaunch, type CodeIntent } from "@/parts/code-launch"
 import type { ProjectInspection } from "@/lib/project-overview"
 import type { Handoff } from "@/pages/examples"
@@ -41,6 +41,7 @@ import { amount, ProblemNote } from "@/parts/state"
 import { usePreferences } from "@/parts/preferences"
 import { UpdatePill, UpdateProvider } from "@/parts/updates"
 import { SettingsDialog } from "@/parts/settings"
+import { TaskCenter, type TaskFocus } from "@/parts/task-center"
 import { NotificationCenter } from "@/parts/notification-center"
 import { at, go, useRoute } from "@/route"
 
@@ -55,6 +56,7 @@ const TrainingComparisonPage = lazy(() => import("@/pages/training-comparison"))
 const BenchmarkPage = lazy(() => import("@/pages/benchmark"))
 const InferenceFlow = lazy(() => import("@/pages/inference-flow"))
 const InferencePage = lazy(() => import("@/pages/inference"))
+const ProjectQuestion = lazy(() => import("@/parts/ask-project").then(m => ({ default: m.ProjectQuestion })))
 const TeamPage = lazy(() => import("@/pages/team"))
 const CodePage = lazy(() => import("@/pages/code"))
 const RunPage = lazy(() => import("@/pages/run"))
@@ -134,6 +136,8 @@ function ProjectDialog({ kind, onDone, next }: { kind: "new" | "open" | null; on
 
 function ProjectMenu({ projects, onChange, onProject, next }: { projects: Project[]; onChange: () => void; onProject: (kind: "new" | "open") => void; next: string[] }) {
   const current = projects[0]
+  const windows = useNativeWindows()
+  const [ask, setAsk] = useState<string>()
   return (
     <>
       <DropdownMenu>
@@ -151,18 +155,19 @@ function ProjectMenu({ projects, onChange, onProject, next }: { projects: Projec
             </DropdownMenuItem>
           ))}
           {projects.length > 0 && <DropdownMenuSeparator />}
+          {current && !windows && <DropdownMenuItem onSelect={() => setAsk(current.folder)}><MessageCircleQuestion/>Ask project</DropdownMenuItem>}
           <DropdownMenuItem onSelect={() => go("overview", "import")}><FolderInput />Import project</DropdownMenuItem>
           <DropdownMenuItem onSelect={() => onProject("new")}><FolderPlus aria-hidden="true" />New project</DropdownMenuItem>
           <DropdownMenuItem onSelect={() => onProject("open")}><FolderOpen aria-hidden="true" />Open a folder</DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
+      {ask && ask === current?.folder && <Suspense><ProjectQuestion project={ask} dismiss={() => setAsk(undefined)}/></Suspense>}
     </>
   )
 }
 
 /** What the computer is busy with, always in the same corner. */
-function Activity({ runs }: { runs: Run[] }) {
-  const { data: tasks } = useCall<Task[]>("tasks", {}, 2000)
+function Activity({ runs, tasks }: { runs: Run[]; tasks: Task[] }) {
   const training = runs.find(r => going(r.state))
   const task = tasks?.find(t => !ended(t.state) && t.kind !== "ask" && t.kind !== "count")
   if (!training && !task) return null
@@ -213,7 +218,10 @@ export function App() {
   const [editors, setEditors] = useState<{ project: string | null; workspace: Workspace; intent: CodeIntent; session: number }[]>([])
   const [launch, setLaunch] = useState<{project: string | null; intent: TeamIntent; seq: number}>()
   const [visitedHome, setVisitedHome] = useState(false)
+  const [measurement, setMeasurement] = useState<{ project: string | null; draft: TeamIntent }>()
   const [visitedTeam, setVisitedTeam] = useState(false)
+  const [taskFocus, focusTask] = useState<TaskFocus>()
+  const background = useCall<Task[]>(platform && !windows ? "tasks" : null, {}, 2000)
   const [visitedResearch, setVisitedResearch] = useState(false)
   const [handoff, setHandoff] = useState<Handoff | null>(null)
   const [dataset, setDataset] = useState<DatasetDraft>()
@@ -230,6 +238,12 @@ export function App() {
   const next = page === "home" ? ["home", workspace] : page === "code" ? codeRoute(workspace) : goalExperiment || page === "benchmark" && detail === "optimize" ? [nextPage, detail] : [nextPage]
   const { data: projects, problem, reload } = useCall<Project[]>("projects")
   const project = projects?.[0]?.folder ?? null
+  useEffect(() => {
+    setMeasurement(current => {
+      const visible = current?.draft.area === "inference" ? page === "inference" && detail === "live" : page === "watch"
+      return visible && current?.project === project ? current : undefined
+    })
+  }, [project, page, detail])
   const [imported, setImported] = useState<string>()
   const [discovery, setDiscovery] = useState<{ project: string | null; visit: ProjectInspection }>()
   const visit = discovery?.project === project && discovery.visit.page === page ? discovery.visit : undefined
@@ -305,7 +319,14 @@ export function App() {
     <NativeWindows value={windows}>
       <WorkspaceMemory project={project}>
       <AgentProvider>
+      <TeamMeasurement value={{ draft: measurement?.project === project ? measurement.draft : undefined, reload,
+        measure: draft => {
+          setMeasurement({ project, draft })
+          if (draft.area === "training") go("watch")
+          else go("inference", "live")
+        } }}>
       <TeamLaunch value={intent => {
+        focusTask(undefined)
         setLaunch(previous => ({ project, intent, seq: (previous?.seq ?? 0) + 1 }))
         go("team")
       }}>
@@ -328,6 +349,15 @@ export function App() {
               href: page === "research" ? at(page) : page === "home" ? at(page, workspace) : route[0] === page ? at(...route) : at(page),
               title: page === "home" ? { agent: "Agent home", training: "Post-training home", inference: "Inference home" }[workspace] :
                 page === "research" ? "Research" : [pages[page], breadcrumb].filter(Boolean).join(" · ") }} />
+          {!windows && <TaskCenter projects={projects} tasks={background.data ?? []} runs={runs ?? []}
+            unavailable={!!background.problem} refresh={background.reload} jump={target => {
+              const open = () => { focusTask({ ...target }); go("team") }
+              if (target.project === project) open()
+              else void call("open_project", {folder: target.project}).then(() => { reload(); open() }).catch(() => {
+                reload()
+                toast.error("Could not open that project. Check its folder and try again.")
+              })
+            }}/>}
           <NotificationCenter />
           <UpdatePill toolbar />
         </header>
@@ -335,7 +365,7 @@ export function App() {
           <Sidebar label="Yoomi" className="sticky top-(--bar-height) h-[calc(100dvh-var(--bar-height))] w-(--sidebar-size) p-2 data-collapsed:w-[49px]">
             <WorkspaceNav workspace={workspace} page={page} detail={detail} focus={cycleFocus} runs={runs?.length ?? 0} />
             <SidebarFooter>
-              {!windows && <Activity runs={runs ?? []} />}
+              {!windows && <Activity runs={runs ?? []} tasks={background.data ?? []} />}
               <UpdatePill />
               <ul className="flex items-center justify-between gap-0.5 border-t border-sidebar-border pt-1.5 group-data-collapsed/sidebar:flex-col">
                 <SidebarItem id="settings-trigger" label="Settings" icon={<Settings aria-hidden="true" />} aria-haspopup="dialog"
@@ -363,6 +393,7 @@ export function App() {
                 </RetainedView>)}
                 {(visitedTeam || page === "team") && <RetainedView mode={page === "team" ? "visible" : "hidden"}>
                   <TeamPage key={JSON.stringify([project, launch?.seq])} project={project} workspace={workspace}
+                    focus={taskFocus?.project === project ? taskFocus : undefined} clearFocus={() => focusTask(undefined)}
                     intent={launch?.project === project ? launch.intent : undefined} />
                 </RetainedView>}
                 {(visitedHome || page === "home") && <RetainedView mode={page === "home" ? "visible" : "hidden"}>
@@ -383,7 +414,7 @@ export function App() {
                   : page === "benchmark" ? <BenchmarkPage key={JSON.stringify([project, detail, route[2]])} project={project}
                     optimize={detail === "optimize"} id={detail === "copy" || detail === "optimize" ? undefined : detail} copyId={detail === "copy" ? route[2] : undefined} onProject={setDialog} />
                   : page === "inference" && detail === "flow" ? <InferenceFlow key={JSON.stringify([project, route[2]])} project={project} source={route[2]} />
-                  : page === "inference" ? <InferencePage key={JSON.stringify([project, detail])} project={project} id={detail} initialService={visit?.page === "inference" ? visit.service : undefined} />
+                  : page === "inference" ? <InferencePage key={detail === "live" ? "live" : JSON.stringify([project, detail])} project={project} id={detail} initialService={visit?.page === "inference" ? visit.service : undefined} />
                   : page === "connect" ? <ConnectPage key={visit?.page === "connect" ? "import" : "default"} initialSource={visit?.page === "connect" ? visit.path : undefined} project={projects[0]} onSaved={openTraces} onCreated={reload} />
                   : evalPages.includes(page) ? <EvalPage research={research} key={project} project={project} page={page} detail={detail} runs={runs ?? []} refresh={reload} handoff={data => { setHandoff(data); go(windows ? "prepare" : "new", "eval") }} />
                   : page === "tools" ? <ToolsPage detail={detail} workspace={workspace} project={project} />
@@ -414,6 +445,7 @@ export function App() {
       </SidebarProvider></TooltipProvider>
       </CodeLaunch>
       </TeamLaunch>
+      </TeamMeasurement>
       </AgentProvider>
       </WorkspaceMemory>
     </NativeWindows>

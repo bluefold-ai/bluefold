@@ -34,9 +34,10 @@ export function ActivityLog({ entry, files, workerAt, disconnected, openFile }: 
   const Chevron = open ? ChevronDown : ChevronRight
   const End = entry.state && endIcons[entry.state]
   const heading = entry.state ? endLabels[entry.state] : open ? "Activity" : entry.text
+  const approval = entry.text === "Waiting for command approval"
   return <div className="max-w-full text-xs text-muted-foreground">
     <button type="button" aria-expanded={open} aria-label={active ? "Current turn activity" : "Past turn activity"}
-      className="flex max-w-full items-center gap-2 rounded-sm py-1 text-left focus-ring hover:text-foreground"
+      className="flex max-w-full flex-wrap items-center gap-2 rounded-sm py-1 text-left focus-ring hover:text-foreground"
       onClick={() => toggle(!open)}>
       <Chevron className="size-3.5 shrink-0"/>
       <span className={cn("min-w-0 font-medium", active && "text-foreground")}>{heading}</span>
@@ -47,10 +48,11 @@ export function ActivityLog({ entry, files, workerAt, disconnected, openFile }: 
     {open && <ol aria-label="Turn steps" className="ml-1.5 mt-1">
       {entry.steps.map((step, i) => {
         const last = i === entry.steps.length - 1
-        const Icon = !last ? Check : End ?? LoaderCircle
+        const Icon = !last ? Check : End ?? (approval ? Clock3 : LoaderCircle)
+        const took = secondsSince(step.at, entry.steps[i+1]?.at ?? entry.endedAt ?? now)
         return <li key={i} className="relative flex gap-2.5 py-1.5 pl-5">
           {!last && <span className="absolute top-5 bottom-0 -left-px border-l"/>}
-          <Icon aria-hidden className={cn("absolute top-1.5 -left-2 size-3.5", last && active && !disconnected && "text-action-ink motion-safe:animate-spin",
+          <Icon aria-hidden className={cn("absolute top-1.5 -left-2 size-3.5", last && active && !approval && !disconnected && "text-action-ink motion-safe:animate-spin", last && approval && "text-warning",
             last && entry.state === "failed" && "text-destructive")}/>
           <div className="min-w-0">
             {i === 0 && files.length ? <details>
@@ -63,7 +65,8 @@ export function ActivityLog({ entry, files, workerAt, disconnected, openFile }: 
             {i === 0 && !!entry.omitted && <p className="mt-1">{entry.omitted} earlier steps omitted</p>}
           </div>
           <time dateTime={step.at} className="ml-auto shrink-0 tabular-nums" title={new Date(step.at).toLocaleString()}>
-            {new Date(step.at).toLocaleTimeString("en-GB")}
+            {took != null && <span aria-live="off" className={cn("mr-2", last && active && "text-foreground")}>{took ? elapsed(took) : "<1s"}</span>}
+            <span className="hidden sm:inline">{new Date(step.at).toLocaleTimeString("en-GB")}</span>
           </time>
         </li>
       })}

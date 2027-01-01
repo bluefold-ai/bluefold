@@ -12,6 +12,8 @@ import { QuotedReply, TeamReply, type Quote, type ReplyActions } from "./team-re
 import { elapsed, secondsSince } from "@/lib/team-activity"
 import { ActivityLog, PendingInstruction, PinnedActivity, TurnStatus } from "./team-activity"
 import { ToolCall, ToolOutput } from "./team-tools"
+import { Verification } from "./team-verification"
+import { AskProject } from "./ask-project"
 import { MessageQueue, type QueueChange } from "./team-queue"
 import { ProblemNote } from "@/parts/state"
 import { identity, provider, Review, selectStyle, Sources, type TaskProps, ToolChoice, ToolScope, working } from "@/parts/team-common"
@@ -56,9 +58,9 @@ function Event({ event, agent, files, workerAt, disconnected, restore, reply, op
   return <p className={cn("text-xs whitespace-pre-wrap text-muted-foreground", type === "error" && "text-destructive")}>{text}</p>
 }
 
-type Controls = Pick<ReplyActions, "openFile" | "disconnected"> & { changes: () => void }
+type Controls = Pick<ReplyActions, "openFile" | "disconnected"> & { changes: () => void; verify?: () => void }
 
-function Transcript({ task, changes, ...actions }: TranscriptActions & { task: TaskProps; changes: () => void }) {
+function Transcript({ task, changes, verify, ...actions }: TranscriptActions & { task: TaskProps; changes: () => void; verify?: () => void }) {
   const { worker, team: { files } } = task
   const { disconnected } = actions
   const log = useRef<HTMLDivElement>(null)
@@ -125,6 +127,8 @@ function Transcript({ task, changes, ...actions }: TranscriptActions & { task: T
           </Button> : event.type === "tool" ? <ToolCall key={event.id} task={task} tool={event}
             disconnected={disconnected} openFile={actions.openFile}/> : <Event key={event.at + i} event={event} agent={agent} files={files}
             workerAt={worker.workerAt} {...actions}/>)}
+        {verify && !!worker.changed.length && !worker.applied && !working(worker) && !worker.terminal?.running &&
+          <Verification worker={worker} head={task.team.head} verify={verify}/>}
         {worker.terminal?.running && <div className="grid grid-cols-1 gap-1 text-xs">
           <p className="font-medium">{worker.terminal.loop ? "Running experiment" : "Running local check"}</p>
           <ToolOutput text={worker.terminal.output} live={!disconnected}/>
@@ -151,7 +155,7 @@ type Submission = { id: string; draft: string; quote?: Quote; uncertain?: boolea
 
 type Turn = { action: "send" | "resume" | "send_next"; preview: TeamPreview; fromWorker?: string; text?: string }
 
-export function Conversation({ project, team, worker, refresh, changes, disconnected, openFile }: TaskProps & Controls) {
+export function Conversation({ project, team, worker, refresh, changes, verify, disconnected, openFile }: TaskProps & Controls) {
   const input = useRef<HTMLTextAreaElement>(null)
   const [draft, setDraft] = useState("")
   const [quote, setQuote] = useState<Quote>()
@@ -248,7 +252,7 @@ export function Conversation({ project, team, worker, refresh, changes, disconne
       {canResume && !worker.applied && <Button variant="outline" size="sm" disabled={blocked}
         onClick={() => review("resume")}><Play />Resume</Button>}
     </div>
-    <Transcript task={{ project, team, worker, refresh }} changes={changes} disconnected={disconnected} openFile={openFile}
+    <Transcript task={{ project, team, worker, refresh }} changes={changes} verify={verify} disconnected={disconnected} openFile={openFile}
       reply={worker.applied || action.going ? undefined : reply}
       restore={draft || quote || worker.applied || action.going ? undefined : restore}/>
     <div className="grid shrink-0 grid-cols-1 gap-2 px-4 pb-4">
@@ -279,6 +283,7 @@ export function Conversation({ project, team, worker, refresh, changes, disconne
               else control({ action: command })
             }} />
           <div className="flex flex-wrap items-center justify-end gap-2 px-2 pb-2">
+            <AskProject project={project} root={team.root} initial={draft} agent={worker.agent} compact/>
             {running ? <>
               <span className="mr-auto min-w-32 flex-1 text-xs text-muted-foreground">
                 {outgoing && !outgoing.uncertain ? "Waiting for Yoomi to accept your message…" :
@@ -292,7 +297,7 @@ export function Conversation({ project, team, worker, refresh, changes, disconne
                 disabled={!canSend || !worker.canSteer} onClick={() => control({ action: "steer" })}><CornerDownRight />Steer</Button>
             </> : <>
               <ToolChoice label="Use tools for follow-ups" edit={worker.edit} enabled={tools} change={setNextTools}
-                disabled={blocked || !!worker.queue.length || !team.files.length && !worker.edit}/>
+                disabled={blocked || !!worker.queue.length || !team.files.length && !team.context?.length && !worker.edit}/>
               {results.length > 0 && <div className="mr-auto min-w-36 flex-1">
                 <select className={selectStyle} aria-label="Include teammate results" disabled={blocked} value={fromWorker || ""} onChange={e => setFrom(e.target.value)}>
                   <option value="">Include teammate results…</option>
@@ -315,7 +320,7 @@ export function Conversation({ project, team, worker, refresh, changes, disconne
         setTurn(undefined)
         refresh()
       }}>
-      {turn.preview.tools && <ToolScope edit={worker.edit}/>}
+      {turn.preview.tools && <ToolScope edit={worker.edit} budget={worker.budget}/>}
       {turn.text && <p className="whitespace-pre-wrap">{turn.text}</p>}
       {!!turn.preview.history?.length && <details>
         <summary className="cursor-pointer font-medium focus-ring">Recent messages · {turn.preview.history.length}</summary>

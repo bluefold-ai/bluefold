@@ -1,7 +1,7 @@
 import { ChatWindows, WindowMenu, type WindowControls } from "./home-windows"
 import { FileList, type Attachment } from "./home-files"
 import { Drafts, type SavedDraft } from "./home-drafts"
-import { memo, useCallback, useLayoutEffect, useRef, useState, type ComponentProps } from "react"
+import { memo, useCallback, useContext, useLayoutEffect, useRef, useState, type ComponentProps } from "react"
 import { Ellipsis, ArrowDown, ArrowUpRight, BookOpen, Check, ChevronDown, ChevronRight, CornerUpLeft, EyeOff, FileText, FlaskConical, ListRestart, RotateCcw, Table2, TextQuote, X } from "lucide-react"
 import { call, Problem, useAction, type Run } from "@/api"
 import {
@@ -29,7 +29,9 @@ import { cycleLink } from "./cycle"
 import { Measurements, TrainingHighlights, sourceLink, type Evidence, type Source, type Sweep } from "./home-evidence"
 import { HomeTrainingActions } from "./home-training-actions"
 import { ProblemNote } from "./state"
-import { PlanWithTeam } from "./team-launch"
+import { PlanWithTeam, TeamMeasurement } from "./team-launch"
+import { suggestGoalArea } from "@/lib/team-inference"
+import { useNativeWindows } from "@/platform"
 import type { Workspace } from "./workspaces"
 
 const tools = {
@@ -275,6 +277,16 @@ function ChatPane({ workspace, research, visitedResearch, project, runs, panel: 
   const text = question.trim()
   const conversation = !!(last || pending || failure)
   const focused = conversation || !!review
+  const { measure } = useContext(TeamMeasurement)
+  const windows = useNativeWindows()
+  const goal = review?.args.question ?? text
+  const area = !windows && !temporary && !conversation && !source && !files.length && goal.length <= 2400 &&
+    /slow|throughput|latency|ttft|p95|gpu|cuda|utilization|bottleneck|profil|memory|loss|logs?|慢|延迟|吞吐|瓶颈|显存|显卡|利用率|日志|损失/i.test(goal)
+    ? suggestGoalArea(goal) : undefined
+  const measurement = area && <Button type="button" size="sm" variant="outline" disabled={action.going}
+    onClick={() => measure({ area, goal })}>
+    {area === "inference" ? "Measure on GPU" : "Analyze training logs"}<ArrowUpRight/>
+  </Button>
   const locked = action.going || !!review || !!pending
   const { thread, away, unread, jump, goToTurn } = useHomeThread(conversation, restored, pending?.id, last?.id)
 
@@ -546,6 +558,9 @@ function ChatPane({ workspace, research, visitedResearch, project, runs, panel: 
         <AgentFields task={task} label="Home" disabled={false} />
       </div>
       <p dir="auto" className="max-h-28 overflow-auto text-[0.9375rem] leading-relaxed whitespace-pre-wrap">{review.args.question}</p>
+      {measurement && <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+        {measurement} Collect evidence before sharing this question.
+      </div>}
       <div className="flex min-w-0 flex-wrap gap-x-5 gap-y-0.5 text-xs text-muted-foreground">
         <p className="w-full">{review.args.history.length > 0 && "Includes the last " + review.args.history.length + (review.args.history.length === 1 ? " turn. " : " turns. ")}
           {!source && workspace === "agent" && "No project traces are attached. "}
@@ -590,6 +605,7 @@ function ChatPane({ workspace, research, visitedResearch, project, runs, panel: 
         pending={!!pending} editingQueue={!!queueEdit} full={!!pending && queue.length >= 5} disabled={action.going} submit={submit} edit={edit} choose={choose} />
       {!conversation && !source && !/^\/[a-z]*$/i.test(text) && (text || activePanel === "shortcuts") && <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
         {text ? <>
+          {measurement}
           <DraftResearch visited={visitedResearch} disabled={action.going || text.length > 500} open={draftResearch} />
           {text.length > 500 && <span className="text-xs text-muted-foreground">Research questions can have up to 500 characters.</span>}
         </> : <>

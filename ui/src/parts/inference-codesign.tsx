@@ -1,3 +1,5 @@
+import { TeamWorkbench } from "./team-workbench"
+import { inferenceGoal, inferenceSnapshot } from "@/lib/team-inference"
 import { useMemo, useRef, useState, type CSSProperties, type Ref } from "react"
 import {
   ArrowRight, ArrowRightLeft, Boxes, ChartNoAxesCombined, ChevronRight, CircuitBoard, CodeXml,
@@ -84,8 +86,8 @@ function Routes({ routes, active, select, s }: {
   </section>
 }
 
-function Experiment({ path, s, bench, tp, report, file, kernel, trial, finding, cursor, files, observations, verify }: {
-  files: Links; observations: ReturnType<typeof useObservations>; verify: () => void
+function Experiment({ project, path, s, bench, tp, report, file, kernel, trial, finding, cursor, files, observations, verify }: {
+  project: string | null; files: Links; observations: ReturnType<typeof useObservations>; verify: () => void
   cursor?: Cell
   trial?: CapacityTrial; finding?: Capture["finding"]
   path: Path; s: FlowSnapshot; bench?: Window["plan"]; tp?: Window["placement"]
@@ -117,6 +119,8 @@ function Experiment({ path, s, bench, tp, report, file, kernel, trial, finding, 
     <p className="cd-muted">Keep a baseline. Match model revision, prompt set and warm-up. Reject an apparent speedup if the candidate loses previously correct cases.</p>
     {!!readings && <details><summary>Readings and settings in this draft</summary><p className="whitespace-pre-wrap">{readings}</p></details>}
     <PastResult observations={observations} stage={path.id}/>
+    <TeamWorkbench project={project} intent={{ area: "inference", root: local, sourceId: s.benchmarkId,
+      snapshot: inferenceSnapshot(s, finding?.title), goal: inferenceGoal(s, instruction, kernel) }}/>
     <InvestigationPatch report={report} instruction={instruction} files={files} preferred={file}/>
     <Button size="sm" variant="outline" onClick={verify}>Review verification <ArrowRight/></Button>
     {!trial && path.id === "links" && tp && <><p>{tp.text}</p><Button onClick={tp.plan}>Review TP comparison <ArrowRight/></Button></>}
@@ -331,7 +335,7 @@ function Lab({ point, project, monitor, profile, reader, observations, verify }:
               <p>Open a live monitor to compare observation windows or select a paired benchmark for a measured verdict. Examples and isolated traces are excluded from history.</p>}
           </section>}
           {tab === "Experiment" && !override.project && link?.match === "framework" && <p className="cd-emphasis m-3">Suggested project · {report?.name}. Only the serving framework matched. Confirm the checkout before proposing edits.</p>}
-          {tab === "Experiment" && <Experiment s={s} path={path} cursor={cursor} trial={trial} finding={screen} report={report} file={file} kernel={kernel} bench={monitor?.plan}
+          {tab === "Experiment" && <Experiment project={project} s={s} path={path} cursor={cursor} trial={trial} finding={screen} report={report} file={file} kernel={kernel} bench={monitor?.plan}
             tp={tp} files={files} observations={observations} verify={() => setTab("Verify")}/>}
         </>}
         <div hidden={tab !== "Capacity" || reader.visible}><Capacity s={s} review={plan => {

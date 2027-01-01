@@ -9,7 +9,7 @@ import time
 from contextlib import contextmanager, suppress
 from pathlib import Path
 
-from . import team_git
+from . import team_git, team_trials
 from .engine import Problem, tasks
 from .engine.files import now
 from .team_store import changes, event, load, member, record_comparison, transaction
@@ -102,6 +102,8 @@ def checked_runs(session, row, task, command, check, publish, stamp, *, compare=
             results[name] = _command(command, fresh, check, publish)
     if team_git.diff(tree, head)["stamp"] != preview["stamp"]:
         raise Problem("The worktree changed during the check. Compare again.", "changed")
+    if compare and (evidence := team_trials.paired_evidence(results["baseline"], results["candidate"])):
+        results["evidence"] = evidence
     return results
 
 
