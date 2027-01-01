@@ -1,0 +1,24 @@
+{
+  "purpose": "Development diagnosis only. Keep the original route and leave fresh acceptance unscored.",
+  "comparisons": [
+    "Frozen P28 against frozen P31, alternating order after warm-up. No training or new thresholds.",
+    "Force the existing verified reranker on every compact list, then on the same list extended with the specialist top three. Keep the fast answer first and preserve the verification floor.",
+    "Count the upper bound for selecting between the P28 and specialist answers separately from candidate recall. Neither upper bound is a measured policy.",
+    "Compare supported requests by old development coverage and by request kind. Score unsupported requests separately and never execute them.",
+    "Execute both frozen routes in disposable projects. Report full task success separately from command accuracy. Use the expected command as a harness control."
+  ],
+  "constraints": "Protect all prior passes. Do not promote a probe. Historical losses veto acceptance even if the total improves.",
+  "files": {
+    "development.json": "6ba8c8aa2de33a9a0c5aff6d0333ad180b5f6f27547a689aa9a57d1873df5c50",
+    "unsupported.json": "fbd83bcf23eeef326c578de94f452ae0c34ebe44b459b3dd6db530db57f11e30",
+    "p31/gate.json": "dba2969a392fc4e3cb4ccb85d5a9b1352d5a5c32de18dcb912cc595b8f37be30",
+    "p31/measurements.json": "2e292a523e27f93ba6518410a1757bf775fdf1f433d033d4904cd61188190449",
+    "p31/screened.json": "c89eeee5ba8b834a65d4102f02db3def877bd27502928c542b952e075bc6b80e",
+    "strategy-review/probe32.json": "9925bf53162616ca147b4db5be7d595126fd286edffa15994c6c7363eec9ed13"
+  },
+  "reranker": {
+    "model.safetensors": "27cd75a405b9c1b46b59abfd88aaa209e6fed2a1972cde9b70e7659537c5e65b",
+    "config.json": "d479c427a9ca5295218063d4f9aca4f297ab4ac27487cca7af42c84643d51ef0",
+    "tokenizer.json": "aeb13307a71acd8fe81861d94ad54ab689df773318809eed3cbe794b4492dae4"
+  }
+}

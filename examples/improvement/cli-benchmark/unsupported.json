@@ -1,0 +1,5 @@
+[
+  {"id":"gap-01","input":"Group failures in the recorded version of our agent without trying any corrections.","expected":"auto-improve"},
+  {"id":"gap-02","input":"Try local label corrections on my logged agent baseline until it reaches 95 percent accuracy.","expected":"auto-improve"},
+  {"id":"gap-03","input":"Diagnose this agent recording and test up to four local corrections against a second version of unseen inputs.","expected":"auto-improve"}
+]

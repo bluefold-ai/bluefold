@@ -493,3 +493,132 @@ Omit `--output` to print JSON. The audit found development coverage for 24 of 38
 - **P31** used the specialist with fallback and passed 14 of 16 pilot cases. Reusing those readings, it improved on P28 from 213 to 214 correct out of 216. Historical accuracy rose from 830 to 836 correct out of 874, but the candidate lost three passing cases and failed four protected cases. These counts can overlap. The regression check blocked validation.
 
 The two studies used 2,396 prediction lookups. Times measure local replay. No model ran and no independent improvement was counted. Costs per improvement remain null.
+
+## Diagnose the CLI Assistant on a balanced benchmark
+
+The earlier development set omitted 14 of the 38 commands the models can predict. The [new requests](cli-benchmark/development.json) cover all 38, with two direct and two contrastive requests per command. Contrastive requests include a plausible competing action. Each label spans four different scenarios. The 152 prompts are synthetic, in English, and contain no whole-word mention of their target label. Three [unsupported requests](cli-benchmark/unsupported.json) for `auto-improve` are scored separately in the frozen comparison. They never trigger command execution.
+
+### Try your own assistant
+
+From a source checkout, export public inputs, produce a JSON array with one `{"id":"dev-001","prediction":"servers"}` entry per input using your assistant, then score the file locally.
+
+```sh
+python -m examples.improvement.cli_benchmark_reader > requests.json
+python -m examples.improvement.cli_benchmark_reader --predictions answers.json > scores.json
+```
+
+The reader exports 195 requests. In addition to the 152 single-command cases, there are 25 clauses in 16 original workflows and 18 new single-step workflows covering the omitted commands. Report the two workflow sets separately. The evaluator supplies arguments, paths and disposable project data. It checks real CLI output and file changes. Six new cases require a specific rejection and unchanged files. A wrong route in the new set stops before dispatch. This measures command selection with fixed arguments. It leaves autonomous planning, argument generation and recovery untested.
+
+Pass the same `--routes routes.json` to both commands for selective review. Each route has a public request ID and two predictions, `baseline` and `specialist`. The export omits requests where both agree. Scoring keeps those agreements and takes the reviewer's choice from the full CLI vocabulary elsewhere. It also accepts a complete set of recorded predictions to simulate selective review. Compare `submitted` with the number of lookups before inferring how much review was actually done. Execution timers exclude external inference.
+
+### Reproduce the frozen comparison
+
+This local study requires the original P31 `gate.json`, `head.json`, `specialist.safetensors`, `measurements.json` and `screened.json` in `dist/p31/`, and the prior 32-request diagnostic at `dist/strategy-review/probe32.json`. The [protocol](cli-benchmark/protocol.json) pins the input archives and reranker. Use the P31 BGE weights and Apple silicon environment above. Choose a new output directory.
+
+```sh
+python -m examples.improvement.cli_benchmark --root dist --output dist/recheck \
+  --encoder "$BGE_TRAIN_PATH" --reranker "$RERANKER_PATH"
+python -m examples.improvement.cli_benchmark --root dist --replay dist/recheck
+```
+
+Replay recomputes summary counts from the recorded decisions and workflow verdicts. It requires the archived JSON inputs but no model weights. The live run first verifies twelve archived decisions. It measures both routes in alternating order, forces reranking on each compact list, then adds the specialist's top three options while keeping the same verification floor. Only the original routes enter the workflow comparison. The largest remaining error category determines the suggested pilot. Only the two-answer catalog [pilot](cli-benchmark/pilot.json) has an automatic runner here.
+
+The prior validation rows have already been published and count as history. A separately authored reserve remains private. An optional curator-only `--reserve FILE` checks the reserved file's digest, balance and split separation without sending its rows to any predictor. Both modes are diagnostic only. Use fresh independent evidence after passing the [staged checks](../../docs/api.md#stage-a-python-experiment).
+
+| Development diagnostic | Correct out of 152 | Reranker calls | Scored pairs |
+| --- | ---: | ---: | ---: |
+| P28 | 122 | 104 | 394 |
+| P31 with fallback | 120 | 68 | 261 |
+| Always rerank compact list | 125 | 152 | 516 |
+| Always rerank expanded list | 124 | 152 | 704 |
+
+P31 corrected two answers and lost four. Both routes completed 14/16 original tasks and 10/18 new ones. Expansion raised candidate recall from 138 to 145 but introduced two losses for one fix. The exploratory catalog reviewer corrected four P28 errors and lost ten passes. It stopped at development.
+
+A separate follow-up used an assistant with CLI documentation and a fresh context. It received only 50 disputed development requests and 13 disputed workflow clauses, with no proposed answers. The combined route reached 140/152, 16/16 and 15/18. Both local predictions agreed on the three remaining wrong commands. This follow-up used the same model family for drafting requests and reading them, after the development results were known. It gives no independent estimate of production accuracy, latency or cost.
+
+## Compare a reviewer and seven policy search methods
+
+These are two separate experiments. The [reviewer](cli_review_trial.py) allocates a fixed set of Qwen3-8B answers. The [search experiment](policy_trial.py) fits text classification heads over one frozen BGE representation or builds a tool-using policy in a simulated store. Their starting models and evaluation sets differ.
+
+### Review the same 195 public requests
+
+Use the P36 `routes.json` in `dist/p36/`, llama.cpp b13876, and the local Qwen3-8B Q4_K_M GGUF identified by `MODEL` in the script. To compute the specialist's margins for workflow steps, provide the earlier frozen BGE and reranker inputs from the [balanced benchmark](#diagnose-the-cli-assistant-on-a-balanced-benchmark) or put the saved margins in `dist/p37/cli-gaps.json`.
+
+```sh
+python -m examples.improvement.cli_review_trial --server "$LLAMA_SERVER" --model "$QWEN_GGUF" \
+  --encoder "$BGE_TRAIN_PATH" --reranker "$RERANKER_PATH" --output dist/local-review
+python -m examples.improvement.cli_review_trial --replay dist/local-review
+```
+
+The script locks the 38-command menu and allocations before collecting one constrained letter per request over loopback. It executes the five named sets of workflow choices locally. It computes an exact random expectation assuming every clause must be correct, and simulates 1,000 stratified allocations. Each limited strategy selects 50 of 152 development requests, 4 of 25 original steps and 9 of 18 added steps. The risk score adds 0.1 for disagreement and subtracts the specialist's margin. Times reflect the selected requests from a shared recording with a common cached prefix. They exclude model startup, the original predictions and workflow execution. Supply a new `--output` alongside `--replay` to rerun the offline workflows without the reviewer.
+
+### Search and freeze before assessment
+
+Use Python 3.12 on Apple silicon with the pinned P31 BGE weights, NumPy, MLX, tokenizers, Optuna (tested with 5.1.0) and the optional [GEPA 0.1.4 selector](gepa_trial.py). Use an isolated environment. Download the two public CSV files following [bank_transfer.py](bank_transfer.py). See [Banking77](https://huggingface.co/datasets/PolyAI/banking77) for source and CC BY 4.0 attribution. Keep `test.csv` out of the search environment if you control custody of test data. Every label is retained, conflicts and normalized duplicates are removed, and any test utterance also seen in the raw training CSV is excluded. There are no customer IDs.
+
+```sh
+export VECLIB_MAXIMUM_THREADS=1 OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1
+python -m examples.improvement.policy_trial search --folder dist/policy-race \
+  --encoder "$BGE_TRAIN_PATH" --cache .venv/features --bank .venv/qa37/bank
+# Record the printed SHA-256 before opening the evaluation split.
+python -m examples.improvement.policy_trial assess --folder dist/policy-race \
+  --encoder "$BGE_TRAIN_PATH" --cache .venv/features --bank .venv/qa37/bank --digest "$FREEZE_SHA"
+```
+
+Use a fresh folder. The freeze records source digests, development logs and one winner for every method and seed. Assessment refuses changed records or a second execution in that folder. This guard prevents accidents. For independent evaluation use separate data custodians, a trusted feature cache and an external grader. The public CLI split is a retrospective control. The separate private P36 reserve is never loaded.
+
+Each method starts at the same baseline and evaluates 16 distinct configurations for each of 20 seeds. Each search has identical five-second wall and CPU limits. The first limit reached invalidates the run if it exceeds a time cap. All methods completed their 16 proposals in this study. The measured time covers search and scoring on shared features. Embedding, training all common heads, and final assessment are accounted for separately. The simulator caps each episode at five tool attempts. Actual costs may differ under identical caps.
+
+- **Random**, **greedy** and **Optuna TPE** give an unguided control, a single-parent local search and an established categorical optimizer. Greedy follows the best measured parent, as in [autoresearch](https://github.com/karpathy/autoresearch). It uses bounded modules here.
+- **GEPA** draws parents with the upstream per-instance Pareto selector. The common proposer replaces one component. We do not run GEPA's reflection LLM or full optimization loop. Rebuilding the selector state from the journal costs extra time.
+- **Feedback** and **GEPA with feedback** prioritize modules responsible for failures. **Yoomi** adds complementary parent selection and occasional recombination to the feedback-guided greedy approach. Each method is scored by critical failures first, passes second, then tool cost. Only the feedback-aware methods use the attribution hints. A reference answer never enters inference.
+- [Text policies](policy_text.py) vary ridge regularization, neighbor voting, prototypes, label descriptions, rank fusion and confidence gating. The search space has 432 configurations. [Refund policies](refund_env.py) vary lookup, eligibility, retry, reconciliation and reply logic across 324 configurations. Inspired by [Hyper-τ](https://github.com/sierra-research/hyper-tau-bench), the outer builder gets only development evidence. A separate simulator checks committed state and response on 14 held-out combinations. These are synthetic local tasks, independent of the official benchmark data.
+
+Read `assessment.json` with the paired seed and case records in `*-outcomes.json`. Each `vsYoomi` delta is Yoomi fitted on the target task minus the named row. In the bank report, `cli_*` transfers the CLI configuration and refits the common heads on banking data. The paired bootstrap resamples cases after averaging over seeds. Its interval is conditional on those seeds and is exploratory. A trial can improve average accuracy and still lose earlier correct answers. `protectedGains` counts strict target gains without new lost passes or critical errors on either split. No deployment is performed.
+
+On 3,050 deduplicated Banking77 test cases, Yoomi and feedback-only search both averaged 93.66%, TPE 93.63% and random search 93.52%. No text method met the zero-lost-passes rule. On 14 synthetic refund cases, feedback-only search averaged 13 completions, Yoomi 12.8 and TPE 12. These small comparisons support keeping failure feedback and measuring the incremental benefit of more complex search separately.
+
+## Check development metrics and reflect on routing errors
+
+These two studies use the same public CLI workflows with original and [alternate wording](cli_replication.py). Each panel contains 43 steps across 34 tasks. Another author wrote the alternate requests from the fixtures without seeing per-item model predictions. Treat the two phrasings of one workflow as repeated measurements. The fixtures and user goals are shared. Neither study reads the private CLI reserve or changes a deployed route.
+
+### Does the development score predict completed tasks?
+
+The [metric trial](cli_metric_trial.py) samples 64 distinct text policies and the baseline from the earlier 432 configurations. It freezes four development metrics, their winners and the policies before running workflow inference. Each metric picks the highest score, preferring the baseline and then the alphabetically first ID on ties. The primary question is whether accuracy predicts completing a task under **both** wordings. Separate scores on direct requests, contrast requests and groups with every answer right are diagnostics.
+
+Use the same BGE, MLX and tokenizers environment as the policy search. Use empty output directories and a trusted cache. The first command checks all steps for all policies and executes the baseline and each distinct winner on both panels. The second executes every distinct fixture and command sequence across the panels. A single execution can verify many identical decisions because the model supplies only command names and each fixture starts in a fresh project.
+
+```sh
+python -m examples.improvement.cli_metric_trial --folder dist/metric-check \
+  --encoder "$BGE_TRAIN_PATH" --cache .venv/metric-cache --workers 3
+python -m examples.improvement.cli_metric_execution --folder dist/metric-check --execute
+# Check saved predictions, task execution and metric statistics without the GPU.
+python -m examples.improvement.cli_metric_trial --folder dist/metric-check --verify
+python -m examples.improvement.cli_metric_execution --folder dist/metric-check
+```
+
+Inspect `report.json` under `audits.both.metrics`. Each audit compares rankings across candidates as well as the fixes and losses of the metric's winner. It resamples 34 paired workflows, keeping the candidate panel fixed. Do not promote a configuration chosen after seeing these outcomes.
+
+### Compare two reflection templates inside GEPA
+
+Install [GEPA 0.1.4](https://pypi.org/project/gepa/0.1.4/) in an isolated project environment. Use the same offline llama.cpp b13876 server and Qwen3-8B Q4_K_M file as the reviewer above. Both arms call the full upstream `gepa.optimize` loop, with its Pareto parent selection, reflection model, mutation and validation. The control uses the upstream default template. The Yoomi template asks for reusable rules that distinguish confused commands and preserve correct behavior. The fixed model, menu, teacher system prompt, batch order and caps are shared. This comparison isolates the template's contribution within GEPA.
+
+[Search](cli_reflection_trial.py) splits the 152 development requests by scenario into 103 for reflection and 49 for validation. Each of three paired seeds has four reflection calls on batches of eight, up to 160 generated tokens per proposal, a 4,096-token context, one output token per route, at most 309 scored routes and a 300-second search cap. A short instruction is requested, but the token limit is the enforced bound. Strict minibatch improvements receive full validation. The recorded costs exclude the one ungraded warmup per run, server startup and independent assessment. Actual inference counts can differ across arms.
+
+```sh
+python -m examples.improvement.cli_reflection_trial --folder dist/reflection \
+  --server "$LLAMA_SERVER" --model "$QWEN_GGUF"
+# Save the printed freeze SHA-256 as FREEZE_SHA before proceeding.
+python -m examples.improvement.cli_reflection_check --folder dist/reflection \
+  --digest "$FREEZE_SHA" --server "$LLAMA_SERVER" --model "$QWEN_GGUF"
+python -m examples.improvement.cli_reflection_check --folder dist/reflection \
+  --digest "$FREEZE_SHA" --verify
+```
+
+For a secondary check on the existing disagreement route, append `--root dist --encoder "$BGE_TRAIN_PATH" --reranker "$RERANKER_PATH"` to the assessment command. It requires the original P31 model artifacts and P36 route archive, MLX and mlx-lm. It first reproduces the original workflow routes, then uses the reviewer only where the two local predictions disagree. Recordings simulate this allocation without additional reviewer calls.
+
+[Assessment](cli_reflection_check.py) replays GEPA against the recorded calls before reading any task scores. It checks source digests, matched training batches, prompt hashes, model outputs and costs. It evaluates distinct selected instructions on both wordings, deduplicates identical action sequences within each panel and keeps seed ties in the means. The primary result is the average number of alternate-wording workflows completed. The paired intervals resample tasks conditional on the three observed seeds. Offline verification requires the pinned GEPA version and the matching source tree, with no model server or GPU. The digest and one-time lock are local reproducibility checks. Independent acceptance requires a separate data custodian and new tasks.
+
+In the first local run, the text policy with the highest development score increased correct answers from 93 to 106 out of 152. It completed 18 of 34 workflows on both wordings, down from 19. All four metric diagnostics were inconclusive. Executing the 153 distinct task and command combinations confirmed all projected results.
+
+On the separate Qwen routing study, the upstream template selected a changed prompt on one of three seeds. The Yoomi template retained the original on all three. Mean completions on alternate wording were 17.33 for upstream and 16 for Yoomi, out of 34. The difference came from one prompt. On original wording both averaged 20. The Yoomi template yielded code-like text for every proposal. Generated text was never executed. New user tasks and additional search seeds are needed before drawing conclusions about the methods.
