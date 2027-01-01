@@ -811,6 +811,26 @@ assert result["search"]["winner"]["score"]["complete"] == 1
 
 See the [CLI and transfer studies](../examples/improvement/#protect-multiple-references-and-verify-new-workflows) for replay and limits.
 
+### Acquire verified data for missing decisions
+
+`yoomi.active_data` accepts a finite action vocabulary and host-provided records. It separates missing training examples from missing *development evidence for a correction*. A task with the right expected label only supports a switch if the incumbent actually makes that particular mistake. Keep acceptance data out of all four steps.
+
+```python
+from yoomi import active_data
+
+gaps = active_data.audit(actions, training, development, retired)
+chosen = active_data.acquire(gaps, pool, verify, budget=32,
+                             previous_inputs=previous_inputs)
+variants = active_data.contrasts(gaps, chosen, render, limit=24)
+```
+
+1. Give every row a stable, unique `id` and `expected` label. Development and retired rows also supply the incumbent's `prediction`. Use only previously disclosed failures as retired examples. Check `missingTraining`, `missingDevelopment` and the observed support for each transition.
+2. Each pool row includes `id`, `expected`, `input`, `source`, `family`, `workflow` and `split` (`train` or `dev`). The selection order prioritizes unsupported target labels, confusable alternatives and missing actions. Repeating a workflow has lower priority than a distinct one. The labels describe proposed actions and gain trust only after verification.
+3. The host's `verify(ids)` returns one receipt per ID with matching `source`, `family`, `workflow`, `expected` and a Boolean `passed`. Check execution and effects inside this trusted callback. Rejected attempts still consume budget. Distinct origins and near-duplicate checks guard the split. The optional renderer receives the split, original input and confusable action. Its context must leave the original task unchanged. Variants share a workflow and group with their parent. Include their text in the exclusion list for independent evaluation.
+4. Re-run the audit using measured development predictions and fit only with training labels. Use [the measured-action API](#optimize-against-multiple-references) to compare with and without the extra data. Freeze policies before new inputs are opened. `active_data.decide(groups, outcomes, costs, deployed=..., selected=..., ratio=1.1)` requires more complete groups than every reference and no loss of a previously successful case. The deployed arm determines the cost ceiling. A failed attempt returns `stop`. A win permits independent replication. Neither result deploys a policy.
+
+See [the bounded CLI experiment](../examples/improvement/#acquire-data-and-make-a-stop-decision) for the exact study, measurements and stopping rule.
+
 ### Search a bounded policy space
 
 `yoomi.policy_search.search` evaluates discrete settings or alternative implementations registered by your application. Each evaluation returns results for the same development IDs in the same order. Use a component name in `stage` to attribute a failure. Only your trusted callback should interpret choices and execute actions.

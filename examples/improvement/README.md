@@ -784,7 +784,7 @@ python -m examples.improvement.transfer55
 
 The refund simulator improved from 0/14 to 13/14 on its public holdout, increasing calls from 18 to 50. The inference replay preserved all 24 answers and token sequences. The sum of mean first-token times plus one cache build fell from 962.8 to 325.1 ms. These are historical comparisons. Neither counts as a fresh acceptance success.
 
-For offline CLI verification, use the matching source revision and pin both digests. Add `--execute` to repeat the isolated CLI checks without running model inference.
+For offline CLI verification of P55, use revision `9e116b8` and pin both digests. Its source inventory includes every Python module in the project at that revision. Add `--execute` to repeat the isolated CLI checks without running model inference.
 
 ```sh
 python -m examples.improvement.study55 verify \
@@ -803,3 +803,27 @@ python -m examples.improvement.study55 --folder dist/next check \
 ```
 
 The ledger at `~/.cache/yoomi/cli-workflows.sqlite3` reserves every source, family, task and workflow before inference. Changing output directories does not reset it. Interrupted inference spends the panel. If grading is interrupted after the submission has been recorded, run `resume --digest "$FREEZE_SHA"` with the same folder, environment and ledger. Replaying evidence never changes the deployed policy.
+
+## Acquire data and make a stop decision
+
+**The CLI routing experiment stops here.** In a single independent comparison, P28, P45, P55, an unaugmented control and the augmented candidate made the same 22 choices. All passed 11 cases and 7 of 16 complete groups. The candidate used 4.12% more warm routing time than P28. P28 stays in place.
+
+[The data API](../../docs/api.md#acquire-verified-data-for-missing-decisions) works with a host-supplied action menu and verified workflows. [This adapter](active56.py) runs one bounded intervention.
+
+- Audit all 38 CLI actions and the four errors from the now-public P55 panel. Training already covered 38 actions. Development covered 25, with no support for any of the four needed switches.
+- Choose 32 of 40 [authored workflows](pool56.py) before evaluating the proposed actions. Run them in isolated projects, inspect expected effects and keep 16 on each side of the train and development split. Generate 22 variants by placing a distracting prior task before the current request. They keep the original fixture and family and earn no additional workflow count. These contexts are synthetic. The original CLI receipt verifies the operation and does not independently establish language equivalence.
+- The expanded development set covers 29 actions and reproduces all four error directions. Both arms see the same 115 development requests in 77 groups. Each uses the same frozen BGE encoder, an eight-switch limit and a warm routing cap of 110% of P28. Three readouts compete on each side, using nearest examples, a linear ridge head and a weighted linear head with negative targets from verified errors. The last two readouts coincide in the control because it has no new labels. The augmented fit adds 27 training inputs, including 11 variants, with 15 observed negatives. Each policy pays for every review it schedules.
+- Preserve all historical successes. The P55 reference passed 85/115 and 57/77 groups. The control passed 94/115 and 65/77 groups. The augmented treatment passed 100/115 and 66/77 groups. The latter repaired two of four P55 errors on the retired panel, reaching 18/20. These are development diagnostics.
+- Freeze a single treatment and control before opening [22 additional workflows](fresh56.py). The [runner](study56.py) records their predictions together, then runs the fixed commands in separate projects. The previous 20 cases and this panel differ in both source and difficulty. Their raw percentages are not a trend. On the new panel, 7 of 18 ordinary operations and all four expected refusals succeeded. Of the 11 misses, nine never reached the reviewer. It chose correctly on the two other misses, but the frozen switches did not permit either correction. The 22 cases are now public regression data.
+
+### Replay the recorded comparison
+
+The example needs the original P44, P45, P50, P55 and P56 study records, NumPy and the matching source checkout. Use the receipt from the independent run. Add `--execute` to repeat the pool and blind CLI checks in temporary projects. Neither command retries inference.
+
+```sh
+python -m examples.improvement.study56 verify \
+  --digest eff9c55359d49a253f5d714f6a00cd1d11e8795b4ef5462d780ae2c2d0d108bd \
+  --receipt a200ec5a9c45b8c5a0b6b54c4a1a95e7d81c17a9fb65a507820e23f5b4cc8aca
+```
+
+For a different study, supply a fresh panel and update its history with all public workflows and contrasts. The `prepare` and `check` subcommands require the original P31 assets and `--encoder`, `--reranker`, `--model` and `--server` in the same MLX environment. Specify an unused `--folder` before the subcommand, and pass the printed freeze to `check --digest`. Keep the same local ledger as P55. If scoring stops after the blind document is recorded, use `resume --digest` with the existing folder and ledger. The result is never promoted automatically.
