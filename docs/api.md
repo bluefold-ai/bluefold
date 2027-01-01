@@ -620,6 +620,12 @@ For a [follow-up research round](../examples/improvement/#research-a-plateau), `
 
 Once a research chain has used a regression set, subsequent rounds with validation must repeat it. A development-only round can defer that check. The report carries `splits.regressionAnchor` with the original historical measurements, fingerprints of passing IDs and a fingerprint of the cases. This keeps the original protection in force even if a rejected candidate informs a later experiment. Use the same grader, IDs, inputs, JSON references and required flags. For custom non-JSON references the case fingerprint covers only IDs, inputs and required flags. Version any external grading data separately. Treat saved reports as private.
 
+### Audit benchmark splits and compare predictions
+
+Use `yoomi.benchmark.separation(splits)` in a trusted data preparation step. Map each split name to rows with text `id`, `input` and an optional stable source `group`. Keep variants of a shared conversation, document or task in one split. The audit rejects duplicate IDs, repeated normalized inputs and groups crossing split boundaries. It reports counts and the number of cross-split pairs with token-set Jaccard similarity of at least 0.8. Similarity is a review signal. Different wording or unrelated group IDs can hide a common source. Keep independent data out of the model-selection process.
+
+Use `yoomi.benchmark.paired(cases, baseline, candidate, by=("kind",))` on scored text-label tasks. Each case needs `id`, `expected` and the requested slice fields. Both prediction maps must cover exactly the same IDs. Inspect `fixed`, `lost` and `bothWrong` alongside the correct counts. The macro accuracies weight each represented label equally. Check omitted labels separately with `yoomi.evaluation_audit.audit`. See the [CLI Assistant benchmark](../examples/improvement/#diagnose-the-cli-assistant-on-a-balanced-benchmark) for an example with real command execution.
+
 ### Train models
 
 The training entry points run [goal-based training](desktop.md#train-models) on this computer. Start with `goal_training_example()`. It returns UTF-8 JSON in `data`, the default `goal`, trial `budget`, `dynamic` switch and `timeout` in seconds. Save the optional `starter` string separately as a project Python file.

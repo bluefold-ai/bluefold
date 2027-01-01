@@ -1,0 +1,7 @@
+{
+  "purpose": "Exploratory follow-up chosen after the balanced development diagnosis. No independent claim.",
+  "eligibility": "Run only if the largest error group can be addressed by selecting between P28 and the standalone specialist.",
+  "intervention": "When the P28 and standalone specialist labels differ, ask the same Qwen reranker to choose between the two existing catalog descriptions, P28 first. Keep the original P28 verification floor. Do not use training examples, IDs, references, or histories as inputs to this decision.",
+  "stop": "Screen out if it fails to improve the total or loses a single P28 pass. A good result only warrants further historical and cost checks. Never open acceptance here.",
+  "catalog": "26e7c9bb0db7250ef08edba49d7807a3a6454ee8f998427307a8041312e10764"
+}

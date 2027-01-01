@@ -493,3 +493,45 @@ Omit `--output` to print JSON. The audit found development coverage for 24 of 38
 - **P31** used the specialist with fallback and passed 14 of 16 pilot cases. Reusing those readings, it improved on P28 from 213 to 214 correct out of 216. Historical accuracy rose from 830 to 836 correct out of 874, but the candidate lost three passing cases and failed four protected cases. These counts can overlap. The regression check blocked validation.
 
 The two studies used 2,396 prediction lookups. Times measure local replay. No model ran and no independent improvement was counted. Costs per improvement remain null.
+
+## Diagnose the CLI Assistant on a balanced benchmark
+
+The earlier development set omitted 14 of the 38 commands the models can predict. The [new requests](cli-benchmark/development.json) cover all 38, with two direct and two contrastive requests per command. Contrastive requests include a plausible competing action. Each label spans four different scenarios. The 152 prompts are synthetic, in English, and contain no whole-word mention of their target label. Three [unsupported requests](cli-benchmark/unsupported.json) for `auto-improve` are scored separately in the frozen comparison. They never trigger command execution.
+
+### Try your own assistant
+
+From a source checkout, export public inputs, produce a JSON array with one `{"id":"dev-001","prediction":"servers"}` entry per input using your assistant, then score the file locally.
+
+```sh
+python -m examples.improvement.cli_benchmark_reader > requests.json
+python -m examples.improvement.cli_benchmark_reader --predictions answers.json > scores.json
+```
+
+The reader exports 195 requests. In addition to the 152 single-command cases, there are 25 clauses in 16 original workflows and 18 new single-step workflows covering the omitted commands. Report the two workflow sets separately. The evaluator supplies arguments, paths and disposable project data. It checks real CLI output and file changes. Six new cases require a specific rejection and unchanged files. A wrong route in the new set stops before dispatch. This measures command selection with fixed arguments. It leaves autonomous planning, argument generation and recovery untested.
+
+Pass the same `--routes routes.json` to both commands for selective review. Each route has a public request ID and two predictions, `baseline` and `specialist`. The export omits requests where both agree. Scoring keeps those agreements and takes the reviewer's choice from the full CLI vocabulary elsewhere. It also accepts a complete set of recorded predictions to simulate selective review. Compare `submitted` with the number of lookups before inferring how much review was actually done. Execution timers exclude external inference.
+
+### Reproduce the frozen comparison
+
+This local study requires the original P31 `gate.json`, `head.json`, `specialist.safetensors`, `measurements.json` and `screened.json` in `dist/p31/`, and the prior 32-request diagnostic at `dist/strategy-review/probe32.json`. The [protocol](cli-benchmark/protocol.json) pins the input archives and reranker. Use the P31 BGE weights and Apple silicon environment above. Choose a new output directory.
+
+```sh
+python -m examples.improvement.cli_benchmark --root dist --output dist/recheck \
+  --encoder "$BGE_TRAIN_PATH" --reranker "$RERANKER_PATH"
+python -m examples.improvement.cli_benchmark --root dist --replay dist/recheck
+```
+
+Replay recomputes summary counts from the recorded decisions and workflow verdicts. It requires the archived JSON inputs but no model weights. The live run first verifies twelve archived decisions. It measures both routes in alternating order, forces reranking on each compact list, then adds the specialist's top three options while keeping the same verification floor. Only the original routes enter the workflow comparison. The largest remaining error category determines the suggested pilot. Only the two-answer catalog [pilot](cli-benchmark/pilot.json) has an automatic runner here.
+
+The prior validation rows have already been published and count as history. A separately authored reserve remains private. An optional curator-only `--reserve FILE` checks the reserved file's digest, balance and split separation without sending its rows to any predictor. Both modes are diagnostic only. Use fresh independent evidence after passing the [staged checks](../../docs/api.md#stage-a-python-experiment).
+
+| Development diagnostic | Correct out of 152 | Reranker calls | Scored pairs |
+| --- | ---: | ---: | ---: |
+| P28 | 122 | 104 | 394 |
+| P31 with fallback | 120 | 68 | 261 |
+| Always rerank compact list | 125 | 152 | 516 |
+| Always rerank expanded list | 124 | 152 | 704 |
+
+P31 corrected two answers and lost four. Both routes completed 14/16 original tasks and 10/18 new ones. Expansion raised candidate recall from 138 to 145 but introduced two losses for one fix. The exploratory catalog reviewer corrected four P28 errors and lost ten passes. It stopped at development.
+
+A separate follow-up used an assistant with CLI documentation and a fresh context. It received only 50 disputed development requests and 13 disputed workflow clauses, with no proposed answers. The combined route reached 140/152, 16/16 and 15/18. Both local predictions agreed on the three remaining wrong commands. This follow-up used the same model family for drafting requests and reading them, after the development results were known. It gives no independent estimate of production accuracy, latency or cost.
