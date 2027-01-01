@@ -23,6 +23,7 @@ import socket
 import subprocess
 import tempfile
 import time
+from contextlib import contextmanager
 from http.client import HTTPConnection
 from pathlib import Path
 from statistics import fmean
@@ -331,7 +332,9 @@ def _gaps(root, encoder, reranker, rows, routes):
     return result
 
 
-def _live(server, model, folder, plan, rows):
+@contextmanager
+def local_server(server, model, context):
+    """Run one offline, loopback-only reviewer and always reap it on exit."""
     benchmark._check(model, MODEL)
     with tempfile.TemporaryDirectory() as tmp:
         token = secrets.token_urlsafe(32)
@@ -350,7 +353,7 @@ def _live(server, model, folder, plan, rows):
             "--model",
             str(model.resolve()),
             "--ctx-size",
-            str(plan["context"]),
+            str(context),
             "--parallel",
             "1",
             "--api-key-file",
@@ -377,7 +380,7 @@ def _live(server, model, folder, plan, rows):
                 time.sleep(0.2)
             else:
                 raise RuntimeError("Local reviewer unavailable.")
-            collect(rows, plan, folder, port, token)
+            yield port, token
         finally:
             if proc.poll() is None:
                 proc.terminate()
@@ -386,6 +389,11 @@ def _live(server, model, folder, plan, rows):
             except subprocess.TimeoutExpired:
                 proc.kill()
                 proc.wait()
+
+
+def _live(server, model, folder, plan, rows):
+    with local_server(server, model, plan["context"]) as (port, token):
+        collect(rows, plan, folder, port, token)
 
 
 def main():

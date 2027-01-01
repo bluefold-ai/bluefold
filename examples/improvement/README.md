@@ -577,3 +577,48 @@ Each method starts at the same baseline and evaluates 16 distinct configurations
 Read `assessment.json` with the paired seed and case records in `*-outcomes.json`. Each `vsYoomi` delta is Yoomi fitted on the target task minus the named row. In the bank report, `cli_*` transfers the CLI configuration and refits the common heads on banking data. The paired bootstrap resamples cases after averaging over seeds. Its interval is conditional on those seeds and is exploratory. A trial can improve average accuracy and still lose earlier correct answers. `protectedGains` counts strict target gains without new lost passes or critical errors on either split. No deployment is performed.
 
 On 3,050 deduplicated Banking77 test cases, Yoomi and feedback-only search both averaged 93.66%, TPE 93.63% and random search 93.52%. No text method met the zero-lost-passes rule. On 14 synthetic refund cases, feedback-only search averaged 13 completions, Yoomi 12.8 and TPE 12. These small comparisons support keeping failure feedback and measuring the incremental benefit of more complex search separately.
+
+## Check development metrics and reflect on routing errors
+
+These two studies use the same public CLI workflows with original and [alternate wording](cli_replication.py). Each panel contains 43 steps across 34 tasks. Another author wrote the alternate requests from the fixtures without seeing per-item model predictions. Treat the two phrasings of one workflow as repeated measurements. The fixtures and user goals are shared. Neither study reads the private CLI reserve or changes a deployed route.
+
+### Does the development score predict completed tasks?
+
+The [metric trial](cli_metric_trial.py) samples 64 distinct text policies and the baseline from the earlier 432 configurations. It freezes four development metrics, their winners and the policies before running workflow inference. Each metric picks the highest score, preferring the baseline and then the alphabetically first ID on ties. The primary question is whether accuracy predicts completing a task under **both** wordings. Separate scores on direct requests, contrast requests and groups with every answer right are diagnostics.
+
+Use the same BGE, MLX and tokenizers environment as the policy search. Use empty output directories and a trusted cache. The first command checks all steps for all policies and executes the baseline and each distinct winner on both panels. The second executes every distinct fixture and command sequence across the panels. A single execution can verify many identical decisions because the model supplies only command names and each fixture starts in a fresh project.
+
+```sh
+python -m examples.improvement.cli_metric_trial --folder dist/metric-check \
+  --encoder "$BGE_TRAIN_PATH" --cache .venv/metric-cache --workers 3
+python -m examples.improvement.cli_metric_execution --folder dist/metric-check --execute
+# Check saved predictions, task execution and metric statistics without the GPU.
+python -m examples.improvement.cli_metric_trial --folder dist/metric-check --verify
+python -m examples.improvement.cli_metric_execution --folder dist/metric-check
+```
+
+Inspect `report.json` under `audits.both.metrics`. Each audit compares rankings across candidates as well as the fixes and losses of the metric's winner. It resamples 34 paired workflows, keeping the candidate panel fixed. Do not promote a configuration chosen after seeing these outcomes.
+
+### Compare two reflection templates inside GEPA
+
+Install [GEPA 0.1.4](https://pypi.org/project/gepa/0.1.4/) in an isolated project environment. Use the same offline llama.cpp b13876 server and Qwen3-8B Q4_K_M file as the reviewer above. Both arms call the full upstream `gepa.optimize` loop, with its Pareto parent selection, reflection model, mutation and validation. The control uses the upstream default template. The Yoomi template asks for reusable rules that distinguish confused commands and preserve correct behavior. The fixed model, menu, teacher system prompt, batch order and caps are shared. This comparison isolates the template's contribution within GEPA.
+
+[Search](cli_reflection_trial.py) splits the 152 development requests by scenario into 103 for reflection and 49 for validation. Each of three paired seeds has four reflection calls on batches of eight, up to 160 generated tokens per proposal, a 4,096-token context, one output token per route, at most 309 scored routes and a 300-second search cap. A short instruction is requested, but the token limit is the enforced bound. Strict minibatch improvements receive full validation. The recorded costs exclude the one ungraded warmup per run, server startup and independent assessment. Actual inference counts can differ across arms.
+
+```sh
+python -m examples.improvement.cli_reflection_trial --folder dist/reflection \
+  --server "$LLAMA_SERVER" --model "$QWEN_GGUF"
+# Save the printed freeze SHA-256 as FREEZE_SHA before proceeding.
+python -m examples.improvement.cli_reflection_check --folder dist/reflection \
+  --digest "$FREEZE_SHA" --server "$LLAMA_SERVER" --model "$QWEN_GGUF"
+python -m examples.improvement.cli_reflection_check --folder dist/reflection \
+  --digest "$FREEZE_SHA" --verify
+```
+
+For a secondary check on the existing disagreement route, append `--root dist --encoder "$BGE_TRAIN_PATH" --reranker "$RERANKER_PATH"` to the assessment command. It requires the original P31 model artifacts and P36 route archive, MLX and mlx-lm. It first reproduces the original workflow routes, then uses the reviewer only where the two local predictions disagree. Recordings simulate this allocation without additional reviewer calls.
+
+[Assessment](cli_reflection_check.py) replays GEPA against the recorded calls before reading any task scores. It checks source digests, matched training batches, prompt hashes, model outputs and costs. It evaluates distinct selected instructions on both wordings, deduplicates identical action sequences within each panel and keeps seed ties in the means. The primary result is the average number of alternate-wording workflows completed. The paired intervals resample tasks conditional on the three observed seeds. Offline verification requires the pinned GEPA version and the matching source tree, with no model server or GPU. The digest and one-time lock are local reproducibility checks. Independent acceptance requires a separate data custodian and new tasks.
+
+In the first local run, the text policy with the highest development score increased correct answers from 93 to 106 out of 152. It completed 18 of 34 workflows on both wordings, down from 19. All four metric diagnostics were inconclusive. Executing the 153 distinct task and command combinations confirmed all projected results.
+
+On the separate Qwen routing study, the upstream template selected a changed prompt on one of three seeds. The Yoomi template retained the original on all three. Mean completions on alternate wording were 17.33 for upstream and 16 for Yoomi, out of 34. The difference came from one prompt. On original wording both averaged 20. The Yoomi template yielded code-like text for every proposal. Generated text was never executed. New user tasks and additional search seeds are needed before drawing conclusions about the methods.

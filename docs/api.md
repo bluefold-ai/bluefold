@@ -626,6 +626,41 @@ Use `yoomi.benchmark.separation(splits)` in a trusted data preparation step. Map
 
 Use `yoomi.benchmark.paired(cases, baseline, candidate, by=("kind",))` on scored text-label tasks. Each case needs `id`, `expected` and the requested slice fields. Both prediction maps must cover exactly the same IDs. Inspect `fixed`, `lost` and `bothWrong` alongside the correct counts. The macro accuracies weight each represented label equally. Check omitted labels separately with `yoomi.evaluation_audit.audit`. See the [CLI Assistant benchmark](../examples/improvement/#diagnose-the-cli-assistant-on-a-balanced-benchmark) for an example with real command execution.
 
+### Check whether a score predicts completed work
+
+Use `yoomi.metric_validity.audit` after freezing each candidate's development scores. Supply `metrics[metric][candidate]` as finite numbers with higher values preferred, and `outcomes[candidate][task]` as booleans from a separate assessment. Every candidate, including the baseline, needs the same task IDs. Pass `groups[task]` when several tasks share a customer, conversation or starting state.
+
+```python
+from yoomi.metric_validity import audit
+
+report = audit(development_scores, task_outcomes, baseline="original",
+               groups=customer_by_task, seed=41, draws=1000)
+choice = report["metrics"]["accuracy"]
+print(choice["verdict"], choice["fixed"], choice["lost"], choice["regret"])
+```
+
+The choice uses only the development metric. Ties favor the baseline, then the first candidate ID in sorted order. `spearman` uses midranks. `pairAccuracy` ignores pairs tied on either ranking, while `pairCoverage` shows the fraction remaining. `regret` counts tasks short of the best observed total. The intervals resample whole groups and condition on the observed candidates and scores. A flat ranking yields a null correlation.
+
+`promising`, `inconclusive` and `reject` are exploratory judgments. A promising signal requires positive lower bounds for both rank correlation and the winner's gain, enough independent groups, adequate pair coverage and an unambiguous winner. It still needs confirmation on fresh data. Never choose a new candidate using the same assessment and report its result as independent evidence.
+
+### Generate candidate instructions from training feedback
+
+`yoomi.reflection.optimize` runs the upstream GEPA 0.1.4 engine in an optional research environment. Supply distinct training and validation rows with text `id`, `input` and `expected`. Separate related groups before calling it. Validation ranks candidates for development. Reserve another assessment for the final check.
+
+```python
+from yoomi.reflection import optimize
+
+result = optimize(
+    initial_instruction, training, validation,
+    evaluate=predict_batch, reflect=generate_instruction,
+    template="Revise <curr_param> using these training traces.\n<side_info>",
+    rounds=4, batch_size=8, seed=4200, seconds=300,
+)
+print(result["best"], result["scores"], result["calls"])
+```
+
+`predict_batch(instruction, inputs)` returns one text label per input. `generate_instruction(prompt)` receives the current instruction and training traces with labels and errors. It returns new instruction text. Treat generated text as data and enforce provider timeouts and token caps in both callbacks. The engine checks elapsed time at callback boundaries and discards a run that overruns. A minibatch gain triggers full validation. Use `selection="current_best"` for a greedy parent instead of the default Pareto selection. The [CLI example](../examples/improvement/#check-development-metrics-and-reflect-on-routing-errors) includes paired controls and offline verification.
+
 ### Search a bounded policy space
 
 `yoomi.policy_search.search` evaluates discrete settings or alternative implementations registered by your application. Each evaluation returns results for the same development IDs in the same order. Use a component name in `stage` to attribute a failure. Only your trusted callback should interpret choices and execute actions.
