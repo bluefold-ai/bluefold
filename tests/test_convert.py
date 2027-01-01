@@ -124,6 +124,33 @@ def test_a_path_typed_by_hand(place, monkeypatch):
         api.find_file("~/y.csv")
 
 
+def test_split_recognizes_column_names_without_changing_values(place):
+    def split(header):
+        path = place / "questions.csv"
+        path.write_text(header + "\n" + "".join(f"Question {i},Answer {i}\n" for i in range(9)))
+        made = api.split(str(place), str(path))
+        return {part: Path(file).read_bytes() for part, file in made["files"].items()}
+
+    assert split("Question, Answer ") == split("question,answer")
+    path = place / "questions.jsonl"
+    path.write_text("42\n" + "".join(json.dumps(dict(Question=f"Question {i}", Response=SAY)) + "\n" for i in range(9)))
+    made = api.split(str(place), str(path))
+    assert made["example"]["right"] == SAY
+    assert any("not an object" in note for note in made["notes"])
+
+
+def test_split_checks_normalized_columns(place):
+    path = place / "questions.csv"
+    path.write_text("question,answer,Split\nq,a,test\n")
+    with pytest.raises(Problem, match="Row 1 is labeled as held out"):
+        api.split(str(place), str(path))
+    path.write_text("question,Question,answer\nq,other,a\n")
+    with pytest.raises(Problem, match="Row 1.*duplicate.*question"):
+        api.split(str(place), str(path))
+    path.write_text("question,answer\n" + "".join(f"q{i},a,extra\n" for i in range(9)))
+    assert api.split(str(place), str(path))["rows"]["train"] == 5
+
+
 def test_sizes():
     for n, each in ((8, 2), (120, 30), (200, 30), (1000, 150), (100_000, 500)):
         assert convert.sizes(n) == (each, each)
