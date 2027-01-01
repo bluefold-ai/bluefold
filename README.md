@@ -22,6 +22,7 @@ Choose a metric, set limits and decide how many candidates to try. Yoomi compare
 
 | Experiment | What changed | What the checks showed |
 | --- | --- | --- |
+| [Batch vLLM inference](examples/inference/vllm-batching/) | Codex proposed batches of 4 on one NVIDIA T4. Median offline throughput rose from **21.85 to 32.46 articles/s** on 256 AG News articles. | Yoomi found 41 unchanged mistakes. **Rejected** after review. Call p95 rose from 58.0 to 131.3 ms, over the 100 ms limit. |
 | [Retry failed tool calls](examples/improvement/workflow/) | An order agent tried four policies with simulated timeouts. Checking receipts after a timeout raised held-out completions from **2/9 to 7/9**. | No duplicate writes. Tool calls rose from 26 to 40, within the limit of six per order. |
 | [Fine-tune a ticket router](examples/improvement/finetune/) | We tried 12 and 24 steps against a 6-step baseline. At 24 steps, SmolLM2 went from **39/80 to 64/80** correct on development tickets. | It misrouted three tickets the baseline got right and used 32 extra tokens. Neither candidate qualified for independent testing. |
 | [Choose a prompt cache](examples/transfer/serving/) | With one trial per search, prior catalog results led us to cache 32 examples instead of 16. On an Apple M4 Pro, SmolLM2’s median warm time to first token fell from **24.87 ms to 10.40 ms**. | All 24 held-out bookings were correct with identical output tokens. The larger cache took 14.13 ms more to build. |

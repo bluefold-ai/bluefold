@@ -203,12 +203,10 @@ def test_homepage_measured_runs():
     # The opening comparison must agree with the two downloadable recordings.
     replay = home.split('<fieldset class="replay">', 1)[1].split('</fieldset>', 1)[0]
     reduction = 1 - stats["reuse_median_ms"] / stats["full_median_ms"]
-    for latency in (before, after):
-        assert f"<strong>{latency} ms</strong>" in replay
-    assert all(f"{reduction:.1%}" in page for page in (replay, readme))
+    assert f"{reduction:.1%}" in readme
     for stage in ("before", "after"):
         assert f'<strong>{practice[stage]}/{practice["total"]}</strong>' in replay
-    assert 'href="#routing"' in replay and 'href="#latency"' in replay
+    assert 'href="#routing"' in replay and 'href="#vllm"' in replay
 
 
 def test_cli_assistant_study():
@@ -683,3 +681,56 @@ def test_community_links():
             assert (root / ".github/ISSUE_TEMPLATE" / name).is_file()
             templates.add(name)
     assert {"case.yml", "compatibility.yml", "experiment.yml", "review.yml"} <= templates
+
+
+def test_vllm_offline_experiment():
+    import runpy
+
+    root = Path(__file__).resolve().parents[1]
+    study = root / "examples/inference/vllm-batching"
+    replay = runpy.run_path(str(study / "replay.py"))
+    data = (study / "results.json").read_bytes()
+    assert data == (root / "site/assets/runs/vllm.json").read_bytes()
+    record = json.loads(data)
+    stats = replay["summarize"](record)
+    assert stats["changed"] == 0 and stats["arms"][1]["correct"] == 215
+    assert not stats["accepted"] and stats["minSpeedup"] < 1.5
+    assert replay["verify"](record, stats) == "failed"
+    home = (root / "site/index.html").read_text()
+    assert 'id="speed-run" name="recording" checked' in home
+    hero = home.split('class="report speed">')[1].split("</a>")[0]
+    section = home.split('<article id="vllm">')[1].split("</article>")[0]
+    for arm, trace in zip(stats["arms"], record["profiles"], strict=True):
+        assert trace["batch"] == arm["batch"]
+        assert f'{trace["launches"]:,}' in section
+        assert f'{arm["medianItemsPerSecond"]:.2f}' in hero
+        assert f'{arm["batchP95Ms"]:.1f} ms' in section
+    for a, b, speedup in stats["pairedRates"]:
+        assert f"<td>{a:.2f}</td><td>{b:.2f}</td><td>{speedup:.2f}×</td>" in section
+    for agent in ("codex", "claude"):
+        review = json.loads((study / f"{agent}.json").read_text())
+        assert review["agent"] == agent and review["reply"]["check"] == "done"
+    record["runs"][-1]["ms"].pop()
+    with pytest.raises(ValueError, match="incomplete"):
+        replay["summarize"](record)
+
+
+def test_batching_rejects_an_output_swap_even_if_accuracy_is_unchanged():
+    import runpy
+
+    study = Path(__file__).resolve().parents[1] / "examples/inference/vllm-batching"
+    summarize = runpy.run_path(str(study / "replay.py"))["summarize"]
+    rows = [[i, "World"] for i in range(33, 289)]
+    baseline = ["Sports"] + ["World"] * 255
+    runs = [
+        dict(batch=b, answers=baseline, ms=[10] * (256 // b))
+        for b in [1, 4, 4, 1] * 2
+    ]
+    record = dict(rows=rows, runs=runs)
+    assert summarize(record)["accepted"]
+    for run in runs:
+        if run["batch"] == 4:
+            run["answers"] = baseline[::-1]
+    stats = summarize(record)
+    assert stats["lost"] == stats["fixed"] == 1
+    assert stats["changed"] == 2 and not stats["accepted"]

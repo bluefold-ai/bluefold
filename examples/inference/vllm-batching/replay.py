@@ -45,6 +45,9 @@ def summarize(record):
                 distinctOutputs=len(set(predictions)),
                 correct=sum(x == y for x, y in zip(predictions, labels, strict=True)),
                 medianItemsPerSecond=round(statistics.median(speed), 2),
+                worstRoundP95Ms=max(
+                    sorted(r["ms"])[math.ceil(0.95 * len(r["ms"])) - 1] for r in group
+                ),
                 batchP95Ms=samples[math.ceil(0.95 * len(samples)) - 1],
             )
         )
@@ -65,7 +68,10 @@ def summarize(record):
             minSpeedup=round(min(ratios), 4),
         )
         info["accepted"] = (
-            min(ratios) >= 1.5 and arms[1]["batchP95Ms"] < 100 and not info["changed"]
+            min(ratios) >= 1.5
+            and arms[1]["batchP95Ms"] < 100
+            and arms[1]["worstRoundP95Ms"] < 100
+            and not info["changed"]
         )
     return info
 

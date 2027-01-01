@@ -44,6 +44,13 @@ def review(record, agent, question, approved):
                 },
             )
         )
+        for i, (a, b, ratio) in enumerate(summary["pairedRates"], 1):
+            rows.append(
+                dict(
+                    label=f"Same 256 articles, pair {i}",
+                    metrics=dict(serialRate=a, batchedRate=b, speedup=ratio),
+                )
+            )
     request = dict(source="trace", question=question, rows=rows, checks=[])
     packet = flow_agent_preview(**request)
     if not approved:
@@ -77,7 +84,7 @@ if __name__ == "__main__":
         name = "results"
         goal = (
             "Review this T4 offline batch change for Qwen2.5 3B FP16 with vLLM eager. "
-            "Require 1.5x speedup in all four pairs, pooled batch p95 under 100 ms, "
+            "All rates and batchP95Ms (pooled) are from those same four pairs. Require 1.5x in each, pooled and every round p95 under 100 ms, "
             "zero changed predictions. Which claims are justified and what should we avoid? "
             "Separate offline adoption from online serving. Keep fields under 400 characters."
         )
