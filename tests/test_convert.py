@@ -86,6 +86,17 @@ def test_one_file_becomes_three(place):
     assert [open(again["files"][k]).read() == open(made["files"][k]).read() for k in made["files"]] == [True] * 3
 
 
+def test_csv_separator_comes_from_the_header(place):
+    def split(separator):
+        path = place / "questions.csv"
+        rows = "".join(f'"Question {i}; why; how?"{separator}Answer {i}\n' for i in range(9))
+        path.write_text(f"question{separator}answer\n" + rows)
+        made = api.split(str(place), str(path))
+        return {part: Path(file).read_bytes() for part, file in made["files"].items()}
+
+    assert split(";") == split(",")
+
+
 def test_other_files(place):
     (place / "a.csv").write_text("question,answer\n" + "".join(f"q{i},a{i}\n" for i in range(20)))
     made = api.split(str(place), str(place / "a.csv"))
