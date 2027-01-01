@@ -172,17 +172,18 @@ def test_invalid_rules_follow_scorecard_validation(tmp_path, bad):
         report(tmp_path, BASE, NEXT, **bad)
 
 
-def save_workflow(project, source, versions):
+def save_workflow(project, source, versions, durations=None):
     from bluefold import workflows
 
     with traces.store(project, writing=True) as db:
         cases = traces.regression(db, BASE)
         for attempt, version in enumerate(versions, 1):
+            duration = 100 if durations is None else durations[attempt - 1]
             meta = dict(workflowId="PRIVATE_WORKFLOW", workflowAttempt=attempt, workflowAttempts=len(versions),
                         workflowCases=len(cases), workflowBaseline=traces.suite_stamp(cases),
                         trialSource=source["id"], trialRevision=source["revision"])
             for case in cases.values():
-                workflows._save(db, case, dict(durationMs=100, response=GOLD, toolCalls=1, toolErrors=0), version, meta)
+                workflows._save(db, case, dict(durationMs=duration, response=GOLD, toolCalls=1, toolErrors=0), version, meta)
 
 
 def test_workflow_rechecks_the_whole_original_suite_without_an_explicit_plan(tmp_path):
@@ -230,6 +231,15 @@ def test_other_attempt_failure_cannot_be_hidden_by_selecting_the_best(tmp_path):
     report = api.decision_report(tmp_path, BASE, NEXT)
     assert report["status"] == "blocked" and report["regressed"] == 0
     assert "1 of 2 executions" in report["markdown"] and "PRIVATE" not in report["markdown"]
+
+
+@pytest.mark.parametrize(("duration", "expected"), [(100, "review"), (101, "blocked"), (None, "incomplete")])
+def test_other_attempt_deadline_checked_when_selected_run_passed(tmp_path, duration, expected):
+    source = plan(tmp_path, add(tmp_path, BASE, duration_ms=100))
+    save_workflow(tmp_path, source, [NEXT, "PRIVATE_OTHER"], durations=[100, duration])
+    result = report(tmp_path, BASE, NEXT, source["id"], deadline_ms=100)
+    assert result["status"] == expected
+    assert "PRIVATE" not in result["markdown"]
 
 
 def test_correct_answer_with_runtime_error_remains_blocked_after_keep(tmp_path):
