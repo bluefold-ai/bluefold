@@ -1,6 +1,7 @@
 """Small file helpers shared by every module."""
 
 import contextlib
+import csv
 import datetime
 import hashlib
 import json
@@ -12,6 +13,8 @@ import uuid
 from pathlib import Path
 
 from ..platforms import WINDOWS, lock_file
+
+csv.field_size_limit(4 * 2**20)  # match training_sources._RECORD; avoid sys.maxsize on Windows
 
 
 def home():
