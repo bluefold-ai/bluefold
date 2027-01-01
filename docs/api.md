@@ -706,6 +706,39 @@ label = policy.apply(primary_label, **predict(embedding, cues))
 
 `vetoes` returns directed pairs of labels where a switch would have broken an earlier correct answer. `evaluate(policy)` uses the same measurement format as protected search. Include the cost of each classifier invoked even when the decision stays unchanged. Passing `reference_cost` keeps the total budget relative to the original baseline when starting from an intermediate policy. Each new threshold requires at least two corrected decisions in `support` and an improvement in the workflow or cost objective. Exclude fitting examples from support. Freeze the encoder, head, features, thresholds and all host-side routing conditions before independent acceptance. See the [CLI experiment](../examples/improvement/#learn-intent-differences-from-previous-errors).
 
+### Learn structured intent from paired requests
+
+`yoomi.structured_intent` learns which parts of a request express the current action, object, state and goal. Supply a frozen contextual encoder and command labels. A template names each field once. Each generated pair changes one field and carries half-open character spans for token supervision.
+
+```python
+from yoomi import structured_intent as intent
+
+labels = ("read", "export")
+pairs = intent.contrasts([dict(
+    template="{state}, {action} {object} {goal}.",
+    axis="goal",
+    fixed=dict(state=["With the data loaded"], action=["show"], object=["the series"]),
+    choices=[dict(value="in the terminal", label="read"),
+             dict(value="in a new CSV file", label="export")],
+)], labels)
+
+rows = []
+for row in pairs[0]["rows"]:
+    sentence, tokens, offsets = encode(row["input"])
+    rows.append(dict(sentence=sentence, tokens=tokens, expected=row["expected"],
+                     tags=intent.tags(offsets, row["spans"])))
+
+model = intent.fit(labels, rows, [(0, 1)])
+predict = intent.predictor(model, labels)
+sentence, tokens, _ = encode(request)
+scores = predict(dict(sentence=sentence, tokens=tokens))
+choice = intent.apply(previous_label, scores["structured"], thresholds)
+```
+
+The host's `encode` returns a sentence vector, one contextual vector per visible token and matching character offsets. Omit padding and special tokens. Fitting and prediction require NumPy. The training set must cover every label. Unpaired rows may omit tags. `predict` returns token tags and two ranked predictions, `structured` and `flat`. Each includes `label`, `runnerUp` and the score `margin`.
+
+Use `calibrate(baseline, previous, scores, expected, eligible, measure, groups, margins=..., cap=..., max_rules=...)` on development data. The first four mappings use the same request IDs. Pass the structured prediction for each ID in `scores`. Only corrections on `eligible` IDs can justify new rules. The host callback `measure(choices, active_sources)` returns a protected search measurement and charges every invocation for the active source labels. Map workflow IDs to group IDs in `groups`. Calibration prioritizes recovering baseline answers and then gaining complete groups. Check `unrecovered`, compare against both references and verify cost on fresh tasks. Build `thresholds` from the returned rules as `{(r["source"], r["target"]): r["threshold"] for r in result["rules"]}`. See the [CLI example](../examples/improvement/#learn-structured-intent-from-single-field-contrasts).
+
 ### Search a bounded policy space
 
 `yoomi.policy_search.search` evaluates discrete settings or alternative implementations registered by your application. Each evaluation returns results for the same development IDs in the same order. Use a component name in `stage` to attribute a failure. Only your trusted callback should interpret choices and execute actions.

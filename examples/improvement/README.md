@@ -675,3 +675,38 @@ python -m examples.improvement.cli_check44 --folder dist/p44 --digest "$FREEZE_S
 [Acceptance](cli_check44.py) records all three prediction vectors before the first grade. It requires zero losses against both earlier policies and an improvement over P28 within 110% of P28 routing time. Timings sum warm calls, including semantic predictions that leave the answer unchanged. They exclude initialization, controller overhead and CLI execution. Offline verification checks stored predictions, costs, search and grading records. It does not run fresh inference.
 
 In the first study, P44 retained the previous gains and fixed all three errors on the retired panel. On [40 new synthetic requests](cli_acceptance44.py) all three arms completed 28 workflows. The semantic rule corrected one read and broke one export, with 3.70% extra routing time over P28. Yoomi retained P28. Use fresh tasks for any further acceptance.
+
+## Learn structured intent from single-field contrasts
+
+Two requests can mention the same reports and ask for different results. A user might want the first report's accuracy or a comparison between the two reports. [Contrast generation](cli_contrasts45.py) holds three of the action, object, current state and goal fixed. It varies the fourth field and records character spans for supervision. The two requests count as one complete pair only when both succeed.
+
+[Training](cli_frame45.py) uses 236 pairs from hand-written templates, also rendered with shared distracting context. It holds out one entire template family per field for 48 development pairs. These pairs measure command selection only. A second candidate adds 21 pairs from a [local teacher](cli_synthesis45.py) in this run. Checks in both label orders use the same teacher and can share its errors. A sentence-only classifier trained with the same pairs provides a control. At inference, the classifier sees the request without field annotations or information about its partner.
+
+[Calibration](cli_trial45.py) chooses up to eight directed corrections. It counts the time spent checking unchanged answers. The 128 historical CLI workflows include both retired acceptance panels. They guide selection along with the development pairs. Freeze the winning candidate before opening the [48 new synthetic requests](cli_acceptance45.py). [Acceptance](cli_check45.py) saves all three sets of predictions before checking CLI effects in isolated projects. It requires more complete pairs than P28, no lost answers or workflows against either P28 or P44, and at most 110% of P28 warm routing time.
+
+For live training, use the preceding model environment, NumPy and the original P44 archive pinned in [cli_routes45.py](cli_routes45.py). Use an unused output directory. Record the printed digest as `FREEZE_SHA` before the single acceptance run.
+
+```sh
+python -m examples.improvement.cli_synthesis45 --folder dist/p44 \
+  --server "$LLAMA_SERVER" --model "$QWEN_GGUF" --output dist/teacher45.json
+python -m examples.improvement.cli_trial45 --folder dist/p45 --previous dist/p44 \
+  --synthesis dist/teacher45.json --encoder "$BGE_TRAIN_PATH" --reranker "$RERANKER_PATH" \
+  --server "$LLAMA_SERVER" --model "$QWEN_GGUF"
+python -m examples.improvement.cli_check45 --folder dist/p45 --digest "$FREEZE_SHA" check \
+  --encoder "$BGE_TRAIN_PATH" --reranker "$RERANKER_PATH" \
+  --server "$LLAMA_SERVER" --model "$QWEN_GGUF"
+```
+
+Offline verification needs the matching source tree, the P45 recording and the original digest. It replays calibration, routing and scoring from stored measurements without loading the models or executing the workflows again.
+
+```sh
+python -m examples.improvement.cli_check45 --folder dist/p45 --digest "$FREEZE_SHA" verify
+```
+
+| Policy | Historical workflows | Development pairs | New workflows | Complete new pairs | Warm routing time for 48 requests |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| P28 | 92/128 | 31/48 | 31/48 | 8/24 | 3.952 s |
+| P44 | 104/128 | 31/48 | 32/48 | 9/24 | 4.089 s |
+| P45 | 111/128 | 32/48 | 33/48 | 10/24 | 4.139 s |
+
+Both training variants tied on development quality. The template variant had lower recorded routing time. Its standalone structured classifier completed 16 development pairs, versus 17 for the sentence-only control. The selected policy recovered one MLflow export over P44 but inherited two losses against P28. The predeclared rule kept P28. Time excludes startup, orchestration, training and workflow execution. Use new tasks for subsequent acceptance.
