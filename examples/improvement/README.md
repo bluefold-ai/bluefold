@@ -445,3 +445,32 @@ Only development outcomes select the two stages. Omit `--validate` to leave [114
 | Independent (114) | 103 | 103 | 102 | 0 / 1 | 69 | 113.04 ms | 118.04 ms |
 
 **Blocked.** On one M4 Pro run, 16 numerical programs and 15 document comparisons recovered two persistent development misses. Only two development requests used the selected document switch. The semantic override changed one development answer. On the independent split it changed a correct `verdict` into `release`. Both systems used 69 reranking calls, over the limit of 57. The trial kept dispatch identical so this limit could not be rescued by either change. The 120 ms P95 limit passed on all three splits. Timings include the new encoder and exclude offline planning, warm-up and independent reference grading.
+
+### Train a semantic specialist and verify CLI work
+
+The CLI Assistant study now learns from paired requests, tries the selected commands in disposable projects and checks what the CLI actually produced. Use the local dependencies above and the P28 `recordings.json` and P30 `measurements.json` archives. Supply [model.safetensors](https://huggingface.co/BAAI/bge-small-en-v1.5/blob/5c38ec7c405ec4b44b94cc5a9bb96e735b38267a/model.safetensors) and the matching tokenizer in `BGE_TRAIN_PATH`. Both BGE loaders check the pinned files. This source example uses Apple silicon, MLX, NumPy, tokenizers and ONNX Runtime. It adds no desktop dependencies.
+
+```sh
+python -m examples.improvement.cli_semantic --root dist --output dist/semantic \
+  --encoder "$BGE_TRAIN_PATH" --onnx "$BGE_PATH" --reranker "$RERANKER_PATH" \
+  --llama "$LLAMA_COMPLETION" --writer "$PLANNER_GGUF" --validate
+```
+
+Use a new output directory. Omit `--validate` to keep both reserved suites closed. The [Python modules](../../docs/api.md#learn-from-confusable-actions) accept your own classes, examples, writer, verifier and encoder. The CLI run used these steps.
+
+1. Mine rival commands by leave-one-out voting on 228 training requests. Generate four pairs per edge from command descriptions with local Qwen3-8B. Check each side against the rival and a third nearby class with Qwen3-Reranker-0.6B. Both margins must exceed 0.5. Of 204 pairs, 17 lacked confirmation, 12 were duplicates or near duplicates and one failed format checks. The remaining 348 examples cover all 38 commands. The checks reduce noise but cannot guarantee the proposed labels.
+2. Tune the last two BGE blocks (3,548,928 parameters) and keep the original examples as class centers. Use the paired examples only for a margin loss. Save the two blocks in `specialist.safetensors` and class vectors in `head.json`, reload both and check development predictions. These are research artifacts. Generation and teacher verification are offline training costs.
+3. Accept the specialist when the gap between the two highest cosine scores exceeds the largest development error gap rounded up to a hundredth (0.10). Otherwise run the unchanged P28 experimental route. Compare with a separate live execution of P28 in alternating order. Reproduce archived decisions on all known requests before the [190 independent synthetic requests](cli-transfer-check.json). The full-list rerank used for required cases is outside the timing loop.
+4. In [16 separate workflows](cli-task-check.json), predict every explicit clause before execution. The harness splits on `. Then `, supplies file roles and flags, and allows 12 local commands. Each task gets an isolated project. A wrong choice, wrong exit code or failed file or state check stops that task. Tests include JUnit failures, TensorBoard readback and expected refusals that must leave files unchanged. The model does not generate shell commands, infer arbitrary arguments or replan from the project state.
+
+On development, frozen BGE scored 198/216 with the original examples and 176/216 with the expanded set. Tuning on the originals reached 202. Using every row for the class centers and cross entropy gave 189 with or without the extra pair loss. Using separate weights for originals and pairs, original-only centers and the pair loss reached 208. A subsequent development-only control with the same 108 update steps and zero pair weight reached 206. The six-epoch treatment and route were fixed before the paired comparisons. The control never selected a model.
+
+| Split | P28 | Specialist alone | With fallback | Fixed / lost | Reranks | Mean ms | P95 ms |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Development (216) | 213 | 208 | 214 | 1 / 0 | 80 → 28 | 30.05 → 15.31 | 99.27 → 98.57 |
+| Historical (874) | 830 | 780 | 836 | 9 / 3 | 365 → 185 | 36.58 → 22.04 | 107.20 → 100.24 |
+| Independent (190) | 151 | 139 | 156 | 6 / 1 | 120 → 84 | 56.41 → 43.74 | 114.95 → 117.55 |
+
+**Blocked.** In this single M4 Pro run, 82 independent requests bypassed P28. The candidate met the 120 ms P95 limit, 50% rerank limit and 25% extra scoring limit on every split. It lost three historical passes and one independent pass. Four historical and eight independent protected cases failed, including those losses. Timings cover command selection only. One generated request was close to historical `u011`, which both routes passed.
+
+Both routes completed 14/16 tasks and 5/7 multi-step tasks. They chose 23 and 22 correct commands respectively, with 22 and 21 steps actually verified. Both read a log instead of listing saved runs on `work-03`. On `work-11` the candidate read the log without importing the run. That command exited successfully but failed the task. P28 imported the run and failed on the next step. No policy was deployed. Use these now-public requests for regression tests and reserve new examples for future decisions.

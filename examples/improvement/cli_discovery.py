@@ -336,7 +336,8 @@ def _measure(
     return result
 
 
-def summarize(rows):
+def compare_routes(rows):
+    """Check each route with its own measured latency and candidate counts."""
     if not rows or any(
         not all(math.isfinite(r[k]) and r[k] >= 0 for k in ("elapsedMs", "baselineMs"))
         for r in rows
@@ -349,7 +350,12 @@ def summarize(rows):
     old, new = passes("baseline"), passes("response")
     required = {r["id"] for r in rows if r["required"]} | passes("fast")
     time = cli._metrics(rows)
-    baseline = cli._metrics([dict(r, elapsedMs=r["baselineMs"]) for r in rows])
+    baseline = cli._metrics(
+        [
+            dict(elapsedMs=r["baselineMs"], pairs=r.get("baselinePairs", r["pairs"]))
+            for r in rows
+        ]
+    )
     reasons = []
     if old - new:
         reasons.append("Lost passing cases")
@@ -368,11 +374,17 @@ def summarize(rows):
         fixed=sorted(new - old),
         regressed=sorted(old - new),
         requiredFailed=sorted(required - new),
-        switched=sum(r["switched"] for r in rows),
-        overrides=sum(r["ranked"] != r["response"] for r in rows),
         timing=time,
         baselineTiming=baseline,
         reasons=reasons,
+    )
+
+
+def summarize(rows):
+    return dict(
+        compare_routes(rows),
+        switched=sum(r["switched"] for r in rows),
+        overrides=sum(r["ranked"] != r["response"] for r in rows),
     )
 
 

@@ -536,6 +536,27 @@ Use a fingerprint covering the complete grading protocol and sorted cases includ
 
 The host cross-checks every offer before using development references to estimate a no-regression threshold. `selected` is an index or null. Use `research_synthesis.predict(trial, row)` with a selected trial for experimental inference. It ignores saved source text. `research_synthesis.refine` tests alternate ranker outputs on previously dispatched development cases using only pre-call signals to switch. Independent evaluation is still required. See the [paired CLI Assistant study](../examples/improvement/#detect-an-exhausted-route-and-design-new-experiments).
 
+#### Learn from confusable actions
+
+Use these optional Python modules for a labeled, finite action space. Training rows contain `id`, `input` and `expected`. Keep development and reserved rows out of every training call.
+
+```python
+from yoomi import hard_negatives, semantic_training
+
+edges = hard_negatives.mine(training, embed, neighbors=2)
+pairs = hard_negatives.generate(edges, catalog, write, task="a support assistant")
+checked = hard_negatives.screen(training, pairs, judge, minimum=0.5)
+model, report = semantic_training.train(
+    encoder, training + checked["examples"], epochs=6, contrast_only=True
+)
+scores = semantic_training.scores(encoder, model, ["I need a copy of my receipt."])[0]
+label = report["labels"][scores.index(max(scores))]
+```
+
+`embed(text)` returns a vector. Supply at least two distinct examples per class and a mapping from class names to descriptions in `catalog`. The trusted `write(prompt)` returns a decoded JSON object with four ordered pairs per edge. `judge(text, target, rival)` returns the signed margin over the strongest competitor. Screening keeps both sides together, marks the opposing class in `rival` and records reasons in `audit`. For a different generation format, pass proposals with `id`, two `labels` and two aligned `texts` directly to `screen`.
+
+Mining needs NumPy. Training needs NumPy and MLX. Implement `initial()` for a fresh MLX parameter tree, `prepare(texts)` for a pair of frozen states and masks with one row per input, and differentiable `encode(params, states, masks)` for unit sentence vectors. The result contains the adapted parameters and a matrix of unit class vectors. With `contrast_only=True` each class needs original examples. Only those examples define class vectors and cross entropy. Paired rows contribute through their rival loss. See the [CLI Assistant study](../examples/improvement/#train-a-semantic-specialist-and-verify-cli-work) for controls, persistence, fallback calibration and execution checks.
+
 ### Train models
 
 The training entry points run [goal-based training](desktop.md#train-models) on this computer. Start with `goal_training_example()`. It returns UTF-8 JSON in `data`, the default `goal`, trial `budget`, `dynamic` switch and `timeout` in seconds. Save the optional `starter` string separately as a project Python file.
