@@ -1,5 +1,18 @@
 # Changes
 
+## 0.2.15
+
+**Ask why a model is slow, then check whether the fix holds up.**
+
+- **[Investigate a slow GPU](docs/connect.md).** Ask “Why is my model slow on this GPU?” on Home and choose **Measure on GPU**. Take a snapshot of latency, throughput and GPU readings into the team workspace. Review missing measurements and inspect the source while monitoring continues.
+- **Follow the work.** Use **Timeline** to see tool calls, elapsed time and pending approvals. Ask a separate question about the project and open the cited source lines without interrupting a running task. Return to an approval from **Task center**.
+- **[Test both versions](docs/api.md#reviewing-matched-checks).** Review the patch and command before running them against the baseline and candidate. With matching cases and reported metrics, see when a faster result loses a passing case or reduces accuracy. Review the comparison in project memory before the next experiment.
+- **Import more datasets.** The split command now accepts semicolon-separated CSV files and recognizes capitalized column names. JSON Lines imports handle additional Unicode separators inside text.
+
+On Yoomi 0.2.6 or later, open **Settings → Updates**. On 0.2.5 or Bluefold, quit the app and [install Yoomi manually once](docs/desktop.md#updating-yoomi). Keep your project folders.
+
+The macOS app is ad hoc signed and has no Apple notarization. The Windows installer is unsigned.
+
 ## 0.2.14
 
 **Map your project and test which requests need a second model.**

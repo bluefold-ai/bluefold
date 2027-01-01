@@ -1,6 +1,6 @@
 {
   "name": "bluefold-desktop",
-  "version": "0.2.14",
+  "version": "0.2.15",
   "private": true,
   "description": "An open-source desktop agent for AI research, post-training, inference, and agent development.",
   "main": "main.cjs",
