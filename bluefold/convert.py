@@ -179,11 +179,16 @@ def records(path):
     try:
         if path.suffix.lower() in (".csv", ".tsv"):
             with path.open(encoding="utf-8-sig", newline="") as f:
-                return list(csv.DictReader(f, delimiter="\t" if path.suffix.lower() == ".tsv" else ","))
+                delimiter = "\t"
+                if path.suffix.lower() == ".csv":
+                    header = f.readline()
+                    f.seek(0)
+                    delimiter = max(",;", key=header.count)
+                return list(csv.DictReader(f, delimiter=delimiter))
         text = path.read_text(encoding="utf-8-sig")
         if text.lstrip().startswith("["):
             return json.loads(text)
-        return [json.loads(line) for line in text.splitlines() if line.strip()]
+        return [json.loads(line) for line in text.split("\n") if line.strip()]
     except (ValueError, csv.Error, OSError) as e:
         raise Problem(f"{path.name} is not JSON, JSON Lines, CSV or TSV: {e}") from None
 
@@ -203,6 +208,15 @@ def split(project, file, method="sft"):
     found = records(path)
     rows, seen, bad = [], set(), []
     for n, r in enumerate(found, 1):
+        if isinstance(r, dict):
+            # DictReader uses None for extra fields in a row.
+            columns = {}
+            for key, value in r.items():
+                column = key.strip().lower() if isinstance(key, str) else key
+                if column in columns:
+                    raise Problem(f"Row {n} has duplicate columns named {column!r} after ignoring case and surrounding spaces.")
+                columns[column] = value
+            r = columns
         preference = method == "auto" and has_preferences(r)
         try:
             if not isinstance(r, dict):

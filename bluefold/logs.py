@@ -199,7 +199,7 @@ def rows(given):
 
 def json_lines(path):
     result = []
-    with open(path, encoding="utf-8") as f:
+    with open(path, encoding="utf-8-sig") as f:
         for line in f:
             try:
                 row = json.loads(line)

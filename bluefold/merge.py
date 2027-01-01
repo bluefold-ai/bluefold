@@ -105,9 +105,14 @@ def shown(root, run):
         return None
     name = re.sub(r"[^a-z0-9.-]+", "-", f"{project.root.resolve().name}-{run}".lower()).strip("-.")
     at, notes = shlex.quote(str(folder)), []
-    if about["systemPrompt"]:
-        notes.append("It was trained with your system prompt. Ollama gets it from the Modelfile. With the others, send it along with every question.")
-    ready = (folder / "Modelfile").is_file() and "\nTEMPLATE " in (folder / "Modelfile").read_text(encoding="utf-8")
+    path = folder / "Modelfile"
+    text = path.read_text(encoding="utf-8") if path.is_file() else ""
+    ready = "\nTEMPLATE " in text
+    if prompt := about["systemPrompt"]:
+        if ready and text.endswith(f'\nSYSTEM """{prompt}"""\n'):
+            notes.append("It was trained with your system prompt. Ollama gets it from the Modelfile. With the others, send it along with every question.")
+        else:
+            notes.append("It was trained with your system prompt. Send it with every question in all programs, including Ollama.")
     if about["license"]:
         notes.append(f"The base model's licence also applies to this one: {about['license']}.")
     gguf = f"python convert_hf_to_gguf.py {at} --outfile {name}.gguf"

@@ -26,7 +26,8 @@ def digest(value):
 
 
 def rows(path):
-    return [json.loads(line) for line in Path(path).read_text(encoding="utf-8").splitlines() if line.strip()]
+    """Only a newline ends a row. Python's splitlines also cuts at U+2028, U+2029 and U+0085, which JSON allows inside a text."""
+    return [json.loads(line) for line in Path(path).read_text(encoding="utf-8").split("\n") if line.strip()]
 
 
 def tokenizer(base=None, template=None):
@@ -267,7 +268,7 @@ def answer(part, base):
     done = {}
     if target.exists():
         # Continue after an interruption. Drop a half-written last line, and answers from another model.
-        for line in target.read_text(encoding="utf-8").splitlines():
+        for line in target.read_text(encoding="utf-8").split("\n"):
             try:
                 record = json.loads(line)
             except ValueError:

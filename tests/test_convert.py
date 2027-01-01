@@ -86,6 +86,17 @@ def test_one_file_becomes_three(place):
     assert [open(again["files"][k]).read() == open(made["files"][k]).read() for k in made["files"]] == [True] * 3
 
 
+def test_csv_separator_comes_from_the_header(place):
+    def split(separator):
+        path = place / "questions.csv"
+        rows = "".join(f'"Question {i}; why; how?"{separator}Answer {i}\n' for i in range(9))
+        path.write_text(f"question{separator}answer\n" + rows)
+        made = api.split(str(place), str(path))
+        return {part: Path(file).read_bytes() for part, file in made["files"].items()}
+
+    assert split(";") == split(",")
+
+
 def test_other_files(place):
     (place / "a.csv").write_text("question,answer\n" + "".join(f"q{i},a{i}\n" for i in range(20)))
     made = api.split(str(place), str(place / "a.csv"))
@@ -105,12 +116,48 @@ def test_other_files(place):
         api.split(str(place), str(place / "a.csv"), method="dpo")
 
 
+@pytest.mark.parametrize("mark", ["\u2028", "\u2029", "\u0085"])
+def test_a_text_can_hold_any_line_separator(place, mark):
+    """JSON allows them unescaped inside a text. Only a newline ends a row."""
+    rows = [dict(prompt=f"q{i}{mark}more", response=f"a{i}{mark}more") for i in range(20)]
+    (place / "a.jsonl").write_text("\r\n".join(json.dumps(r, ensure_ascii=False) for r in rows), encoding="utf-8", newline="")
+    made = api.split(str(place), str(place / "a.jsonl"))
+    assert made["rows"] == dict(train=10, practice=5, test=5) and f"{mark}more" in made["example"]["question"]
+
+
 def test_a_path_typed_by_hand(place, monkeypatch):
     monkeypatch.setenv("HOME", str(place))
     (place / "x.csv").write_text("a")
     assert api.find_file("~/x.csv") == dict(path=str(place / "x.csv"), name="x.csv")
     with pytest.raises(Problem, match="File not found"):
         api.find_file("~/y.csv")
+
+
+def test_split_recognizes_column_names_without_changing_values(place):
+    def split(header):
+        path = place / "questions.csv"
+        path.write_text(header + "\n" + "".join(f"Question {i},Answer {i}\n" for i in range(9)))
+        made = api.split(str(place), str(path))
+        return {part: Path(file).read_bytes() for part, file in made["files"].items()}
+
+    assert split("Question, Answer ") == split("question,answer")
+    path = place / "questions.jsonl"
+    path.write_text("42\n" + "".join(json.dumps(dict(Question=f"Question {i}", Response=SAY)) + "\n" for i in range(9)))
+    made = api.split(str(place), str(path))
+    assert made["example"]["right"] == SAY
+    assert any("not an object" in note for note in made["notes"])
+
+
+def test_split_checks_normalized_columns(place):
+    path = place / "questions.csv"
+    path.write_text("question,answer,Split\nq,a,test\n")
+    with pytest.raises(Problem, match="Row 1 is labeled as held out"):
+        api.split(str(place), str(path))
+    path.write_text("question,Question,answer\nq,other,a\n")
+    with pytest.raises(Problem, match="Row 1.*duplicate.*question"):
+        api.split(str(place), str(path))
+    path.write_text("question,answer\n" + "".join(f"q{i},a,extra\n" for i in range(9)))
+    assert api.split(str(place), str(path))["rows"]["train"] == 5
 
 
 def test_sizes():

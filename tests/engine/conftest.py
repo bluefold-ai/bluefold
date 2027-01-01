@@ -83,7 +83,7 @@ def ft(place, capsys):
     def call(*args, fails=False):
         capsys.readouterr()
         code = main([*map(str, args), "--json"])
-        lines = [json.loads(x) for x in capsys.readouterr().out.splitlines()]
+        lines = [json.loads(x) for x in capsys.readouterr().out.split("\n") if x]
         if fails:
             assert code == 1, lines
             return lines[-1]["error"]
