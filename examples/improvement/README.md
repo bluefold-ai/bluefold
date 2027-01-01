@@ -728,13 +728,21 @@ Use the pinned P31, P44 and P45 recordings from the preceding studies, the same 
 ```sh
 python -m examples.improvement.cli_check50 --folder dist/p50 train \
   --server "$LLAMA_SERVER" --small "$QWEN_15B_GGUF" --large "$QWEN_GGUF" --model "$STUDENT_PATH"
-python -m examples.improvement.cli_check50 --folder dist/p50 check --digest "$FREEZE_SHA" \
+python -m examples.improvement.post_training_study --folder dist/p50 --digest "$FREEZE_SHA" check \
   --encoder "$BGE_TRAIN_PATH" --reranker "$RERANKER_PATH" \
   --student-path "$STUDENT_PATH" --server "$LLAMA_SERVER" --model "$QWEN_GGUF"
 python -m examples.improvement.cli_check50 --folder dist/p50 verify --digest "$FREEZE_SHA"
 ```
 
 Offline verification checks the matching source, saved inputs, receipts, model and adapter digests, search and grading. It uses the P50 recording alone and performs no fresh inference. Local hashes and a one-time lock help reproduce a study. Use a separate custodian and fresh cases for future acceptance.
+
+The [preflight check](post_training_study.py) now vetoes known losses against both P28 and P45 before loading independent requests. To inspect this decision alone, run the following command with the original P45 archive available.
+
+```sh
+python -m examples.improvement.post_training_study --folder dist/p50 --digest "$FREEZE_SHA" preflight
+```
+
+The original recording below predates this check. Its selection stage guarded P28, while acceptance guarded both references. Replaying the new check would have rejected that candidate for losing four P45 development answers and 23 P45 historical answers. The original recording and independent verdict remain unchanged.
 
 ### What transferred
 
