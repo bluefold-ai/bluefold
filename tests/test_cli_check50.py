@@ -90,22 +90,18 @@ def test_diagnostics_never_change_the_live_policy_or_its_cost():
         study._grade(routes, costs, shadow, evidence)
 
 
-def test_do_not_consult_labels_or_replace_an_interrupted_submission(
+def test_retired_source_is_never_reopened_even_in_a_new_directory(
     tmp_path, monkeypatch
 ):
-    def sealed(folder):
-        raise RuntimeError("interrupted")
-
-    monkeypatch.setattr(study, "_inputs", sealed)
-    monkeypatch.setattr(joint, "verify", lambda *_: (dict(mode="baseline"), None))
-    with pytest.raises(ValueError, match="sealed"):
-        study.check(tmp_path, "abc", None)
-    assert not (tmp_path / "acceptance.lock").exists()
+    before = set(tmp_path.iterdir())
+    monkeypatch.setattr(
+        study, "_inputs", lambda *_: pytest.fail("Opened retired tasks")
+    )
     monkeypatch.setattr(joint, "verify", lambda *_: (dict(mode="selective"), None))
-    with pytest.raises(RuntimeError, match="interrupted"):
-        study.check(tmp_path, "abc", None)
-    with pytest.raises(FileExistsError):
-        study.check(tmp_path, "abc", None)
+    for folder in (tmp_path, tmp_path / "new"):
+        with pytest.raises(ValueError, match="retired"):
+            study.check(folder, "abc", None)
+    assert set(tmp_path.iterdir()) == before
 
 
 def test_new_prompt_and_margins_are_not_passed_to_the_student():

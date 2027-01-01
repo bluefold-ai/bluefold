@@ -1,4 +1,4 @@
-"""Run P46–P50 on the CLI Assistant, lock selection and replay one submission."""
+"""Train on the public P50 development archive and replay recorded submissions."""
 
 import argparse
 import math
@@ -18,7 +18,7 @@ from . import cli_joint50 as joint
 from . import cli_student48 as student
 from . import cli_teacher46 as teacher
 from . import cli_training49 as train
-from .cli_discovery import _read, _save
+from .cli_discovery import _read
 
 FRESH = "0a37a7b907aa9940935d04ac75d08f0f3f43416e5717760bbe255379c44f37a5"
 
@@ -148,25 +148,10 @@ def _grade(routes, costs, shadow, evidence):
 
 
 def check(folder, digest, student_path, **paths):
-    policy, config = joint.verify(folder, digest)
-    if policy["mode"] == "baseline":
-        raise ValueError("No development winner. Leave the new panel sealed.")
-    with (folder / "acceptance.lock").open("x") as lock:
-        lock.write(digest + "\n")
-    rows = _inputs(folder)
-    doc = _predict(folder, rows, policy, config, student_path, paths)
-    routes, costs, shadow = _routes(rows, policy, config, doc)
-    _save(folder / "blind.json", dict(document=doc, routes=routes))
-    from . import cli_acceptance50 as source
-
-    evidence = {k: source.evaluate(v.copy()) for k, v in routes.items()}
-    evidence["reference"] = source.evaluate(
-        {k: r["expected"] for k, r in evidence["baseline"].items()}
+    """The P50 requests and answers are public regression data."""
+    raise ValueError(
+        "P50 is retired. Use study55 for a gated submission on fresh workflows."
     )
-    _save(folder / "evidence.json", evidence)
-    _save(folder / "acceptance.json", _grade(routes, costs, shadow, evidence))
-    _save(folder / "receipt.json", cli_check43._receipt(folder, digest))
-    return verify(folder, digest)
 
 
 def verify(folder, digest):

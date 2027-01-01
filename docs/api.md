@@ -779,6 +779,38 @@ scores = adapters.logits(**features, eps=1e-6, adapter=rewarded)
 
 Targets are zero-based action indices. Preference updates compare each preferred action with the rejected index at the same training row using a fixed reference adapter. The reward stage maximizes the exact probability of completing each verified workflow, penalizing KL divergence from the reference. This assumes independent decisions on fixed inputs with a single accepted sequence per workflow. It does not model feedback between generated steps or perform online exploration. The [complete study](../examples/improvement/#train-and-check-a-local-action-model) freezes the policy and runs a separate CLI panel before any deployment decision.
 
+### Optimize against multiple references
+
+Use `yoomi.experiment.optimize` for measured, discrete actions with one correct label per case. Keep `experiment.run` for callback-based evaluation of arbitrary predictors. Both leave deployment to the application.
+
+```python
+from yoomi import experiment, optimization
+
+truth = {"a": "open", "b": "watch", "past": "import"}
+groups = {"a": "setup", "b": "setup"}
+primary = {k: {"label": label, "ms": 10}
+           for k, label in {"a": "open", "b": "open", "past": "import"}.items()}
+review = {k: {"label": label, "ms": 0.5, "margin": 1.0}
+          for k, label in truth.items()}  # toy measurements
+probe = {k: review[k] for k in groups}
+result = experiment.optimize(
+    truth, groups, {"production": primary},
+    {"review": optimization.Proposal("workflow", probe, lambda: review,
+                                     fixed=True, selective_only=True)},
+    budget=22, units=1, baseline="production",
+)
+assert result["search"]["winner"]["score"]["complete"] == 1
+```
+
+- Each reference and candidate covers the historical and development IDs. Only development IDs have a group. Each historical answer any reference got right can veto a proposal. The quality objective requires more complete development groups than the named baseline. The cost objective requires a strictly lower total cost while preserving successes. Use `limit=0` to compare whole policies when success is observable only after execution.
+- `budget` caps the sum of development inference costs. Count every scheduled review, including abstentions. `units` reserves a separate budget for building candidates. Callers supply measured development probes and local builders, enforce each build limit, and account for probe cost separately. A fixed probe binds the development part of the full run. A failed fixed probe can prevent an expensive build. A training probe estimates potential and does not constrain new predictions.
+- Set `cached` to previously measured candidates. Optionally register `methods` by research idea ID, such as `tfidf` for representation or `ridge` for training. Only matching local builders can run. Library and public search are off by default. Results include the research evidence, priority, skipped experiments and selection record. The heuristic prioritizes potential repairs per build unit for quality or estimated savings per unit for cost.
+- Inspect `search.starts` for required switches, missing development transitions and minimum reviewer costs. The search considers a single reviewer at a time. A truncated search without a winner returns `undetermined`. Even an exhaustive negative result applies only to the supplied arms, transition family, thresholds and budget. `yoomi.feasibility.replay` applies a selected policy to new measurements without labels.
+- `yoomi.retention.run` evaluates checkpoints on complete development groups, rolls back on regressions and switches methods from a common starting state. An optional `protect` callback adds per-example vetoes. Aggregate training metrics have no vote. See [the MLX example](../examples/improvement/retention54.py).
+- `yoomi.workflow_validation.submit` requires a trusted preflight, disjoint identifiers, sources, families and workflow signatures, plus a shared, persistent local SQLite ledger. Store predictions before scoring, and use `resume` to recover only the recorded submission. Use `optimization.assess` with Boolean execution outcomes, whole-group IDs and total costs. This local audit trail relies on a trusted host. Use a separate evaluator for confidential panels or adversarial submissions.
+
+See the [CLI and transfer studies](../examples/improvement/#protect-multiple-references-and-verify-new-workflows) for replay and limits.
+
 ### Search a bounded policy space
 
 `yoomi.policy_search.search` evaluates discrete settings or alternative implementations registered by your application. Each evaluation returns results for the same development IDs in the same order. Use a component name in `stage` to attribute a failure. Only your trusted callback should interpret choices and execute actions.
