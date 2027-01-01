@@ -618,6 +618,8 @@ Use `study_cost.aggregate(records)` on comparable `study.efficiency` reports. Ea
 
 For a [follow-up research round](../examples/improvement/#research-a-plateau), `auto_research.run(..., study=...)` accepts pilots and reusable regression checks. Leave `route_only`, `estimates` and `work_budget` for fixed builders in `experiment.run`. Pass the previous report to carry forward split fingerprints. Consecutive staged rounds record combined totals in `study.cumulative`, including earlier unsuccessful attempts and the research lookup. Use only the per-run `efficiency` entries when computing your own totals. Keep earlier validation cases out of regression, and use fresh validation inputs and IDs distinct from all previous checks.
 
+Once a research chain has used a regression set, subsequent rounds with validation must repeat it. A development-only round can defer that check. The report carries `splits.regressionAnchor` with the original historical measurements, fingerprints of passing IDs and a fingerprint of the cases. This keeps the original protection in force even if a rejected candidate informs a later experiment. Use the same grader, IDs, inputs, JSON references and required flags. For custom non-JSON references the case fingerprint covers only IDs, inputs and required flags. Version any external grading data separately. Treat saved reports as private.
+
 ### Train models
 
 The training entry points run [goal-based training](desktop.md#train-models) on this computer. Start with `goal_training_example()`. It returns UTF-8 JSON in `data`, the default `goal`, trial `budget`, `dynamic` switch and `timeout` in seconds. Save the optional `starter` string separately as a project Python file.

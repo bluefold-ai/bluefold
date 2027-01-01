@@ -172,6 +172,30 @@ def _validation_keys(cases):
     }
 
 
+def _historical_reference(anchor, cases, goal):
+    # Only these local, opaque keys and measurements travel between rounds.
+    # Neither the proposal function nor project history receives the anchor.
+    if not isinstance(anchor, Mapping) or anchor.get("cases") != _development_key(
+        cases
+    ):
+        raise Problem(
+            "Repeat the same regression cases, references and required flags.",
+            "changed",
+        )
+    keys = {_fingerprint(("id", row.id)): row.id for row in cases}
+    passes = anchor.get("passed")
+    if not isinstance(passes, list) or any(
+        not isinstance(k, str) or k not in keys for k in passes
+    ):
+        raise Problem("Use the original regression outcomes.")
+    passed = set(passes)
+    result = Measurement(
+        {name: key in passed for key, name in keys.items()}, anchor.get("readings")
+    )
+    goal._check(result, baseline=True)
+    return result
+
+
 def _instance(predict):
     """Recognize a reused callable model or two bound methods of one model."""
     owner = getattr(predict, "__self__", predict)
@@ -274,7 +298,7 @@ def run(
     planned = order or dict(cold=list(builders), transfer=list(builders))
     if session:
         queue = session.prepare(goal, cases, reference, check, planned["transfer"])
-        planned = dict(planned, transfer=queue)
+        planned = dict(planned, transfer=queue, cold=study.order(planned["cold"]))
     schedule = applicability.Schedule(planned, goal)
     while not search.stop:
         repair_of = None
@@ -323,7 +347,14 @@ def run(
         del owner
         pilot = (
             session.screen(
-                name, current, keep_repairs=propose is not None and not repair_of
+                name,
+                current,
+                keep_repairs=(
+                    propose is not None
+                    and not repair_of
+                    and study._plan is None
+                    and search._remaining() > 1
+                ),
             )
             if session
             else None
@@ -351,12 +382,31 @@ def run(
     def protect(_name):
         rows = _cases(study.regression(), ids, inputs)
         splits["regression"] = sorted(_validation_keys(rows))
+        anchor = study._anchor
+        original = (
+            _historical_reference(anchor, rows, goal) if anchor is not None else None
+        )
         before = _measure(baseline, rows, check, metrics)
         after = _measure(winner, rows, check, metrics)
         goal._check(before, baseline=True)
         goal._check(after)
         session.predictions += 2 * len(rows)
-        return session.protect(before, after)
+        splits["regressionAnchor"] = (
+            anchor
+            if anchor is not None
+            else dict(
+                cases=_development_key(rows),
+                passed=sorted(
+                    _fingerprint(("id", k)) for k, ok in before.outcomes.items() if ok
+                ),
+                readings={
+                    k: v
+                    for k, v in before.metrics.items()
+                    if k not in ("total", "correct", "accuracy")
+                },
+            )
+        )
+        return session.protect(before, after, original)
 
     def validate(_name):
         nonlocal verification

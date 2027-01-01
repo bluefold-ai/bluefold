@@ -469,3 +469,84 @@ def test_meter_includes_one_discovery_and_charges_previous_stalls(monkeypatch):
     assert summary["cumulative"]["runs"] == 2
     assert summary["cumulative"]["validatedImprovements"] == 1
     assert summary["cumulative"]["costPerImprovement"] == total == 14
+
+
+def test_cost_includes_loading_lazy_development_cases_and_screening_a_research_trial():
+    total = 0
+
+    def load():
+        nonlocal total
+        total += 10
+        yield from (Case(f"d{i}", i, True, required=i == 0) for i in range(50))
+
+    settings = Study(cost_meter=lambda: total, cost_unit="credits", pilot_size=4)
+    baseline = policy(*range(0, 50, 2))
+    first = experiment.run(
+        baseline, {"same": lambda: baseline}, development=load(), study=settings
+    )
+    second = auto_research.run(
+        baseline,
+        {"tfidf": lambda: policy()},
+        previous=first,
+        development=load(),
+        study=settings,
+        budget=3,
+    )
+    assert second["study"]["cumulative"]["cost"] == total == 20
+    assert second["study"]["trials"][0]["checked"] == 4
+
+
+@pytest.mark.parametrize("repair", [False, True])
+def test_research_cannot_reset_protection_to_a_vetoed_development_winner(repair):
+    study = Study(
+        regression=lambda: [Case("previous", 10, True), Case("other", 11, True)]
+    )
+    seed = policy(0, 1, 11)
+    first = experiment.run(
+        policy(0, 10, 11),
+        {"mixed": lambda: seed},
+        development=DEV,
+        study=study,
+        validation=unexpected,
+    )
+    assert first["decision"] == "blocked"
+    winner = policy(0, 1, 2, 11, 20, *([10] if repair else []))
+    second = auto_research.run(
+        seed,
+        {"tfidf": lambda: winner},
+        previous=json.loads(json.dumps(first)),
+        development=DEV,
+        study=study,
+        validation=(lambda: [Case("v", 20, True)]) if repair else unexpected,
+    )
+    assert second["decision"] == ("review" if repair else "blocked")
+    assert second["study"]["verification"]["lost"] == int(not repair)
+    assert second["study"]["cumulative"]["validatedImprovements"] == int(repair)
+    assert second["splits"]["regressionAnchor"] == first["splits"]["regressionAnchor"]
+
+
+@pytest.mark.parametrize(
+    "new",
+    [
+        None,
+        Case("old", 10, False),
+        Case("old", 10, True, required=True),
+        Case("alt", 11, True),
+    ],
+)
+def test_cannot_omit_relabel_or_swap_historical_checks_before_validation(new):
+    previous = prior(study=Study(regression=lambda: [Case("old", 10, True)]))
+    with pytest.raises(Problem, match="regression"):
+        auto_research.run(
+            policy(0, 1),
+            {"ridge": lambda: policy(0, 1, 2, 10, 11)},
+            previous=previous,
+            development=DEV,
+            validation=unexpected,
+            study=Study(regression=(lambda: [new]) if new else None),
+        )
+
+
+def test_missing_goal_is_reported_before_research():
+    with pytest.raises(Problem, match="feedback"):
+        auto_research.run(unexpected, {}, previous={}, development=DEV, study=Study())

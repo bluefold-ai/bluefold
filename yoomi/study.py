@@ -71,6 +71,7 @@ class Study:
     # auto_research supplies its own development-only discovery step. Execute
     # it inside the meter instead of performing a second, unrelated lookup.
     _plan: Callable | None = field(default=None, repr=False, compare=False)
+    _anchor: Mapping | None = field(default=None, repr=False, compare=False)
 
     def __post_init__(self):
         if (
@@ -314,16 +315,29 @@ class Session:
 
         return sample, decide
 
-    def protect(self, before, after):
+    def protect(self, before, after, original=None):
         # Historical outcomes veto promotion but cannot select a replacement.
-        reasons = self.goal._limits(before.metrics, after.metrics)
-        lost = sum(ok and not after.outcomes[k] for k, ok in before.outcomes.items())
+        # Also compare to the first historical baseline. A rejected candidate
+        # can seed further research but cannot lower the acceptance standard.
+        reasons = []
+        lost = 0
+        for reference in (before, original):
+            if reference is None:
+                continue
+            reasons.extend(self.goal._limits(reference.metrics, after.metrics))
+            lost = max(
+                lost,
+                sum(
+                    ok and not after.outcomes[k] for k, ok in reference.outcomes.items()
+                ),
+            )
+            if self.goal._improves(after.metrics, reference.metrics):
+                reasons.append("Primary metric worsened")
         if lost > self.goal.max_regressions:
             reasons.append("Regression allowance exceeded")
-        if self.goal._improves(after.metrics, before.metrics):
-            reasons.append("Primary metric worsened")
         if not after.metrics["correct"]:
             reasons.append("No passing cases")
+        reasons = list(dict.fromkeys(reasons))
         self.verification = dict(
             status="failed" if reasons else "passed",
             total=len(before.outcomes),

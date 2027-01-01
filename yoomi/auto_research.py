@@ -3,6 +3,7 @@
 import re
 from collections import Counter
 from collections.abc import Mapping
+from copy import deepcopy
 from dataclasses import replace
 from operator import eq
 
@@ -256,7 +257,6 @@ def run(
         )
     if not isinstance(previous, Mapping):
         raise Problem("Provide development feedback or a complete experiment report.")
-    cases = experiment._cases(development, set(), set())
     splits = previous.get("splits", {})
     if not isinstance(splits, Mapping) or (
         "splits" in previous
@@ -274,15 +274,24 @@ def run(
         )
     ):
         raise Problem("Provide the original experiment split fingerprints.")
-    if (
-        "development" in splits
-        and experiment._development_key(cases) != splits["development"]
-    ):
-        raise Problem(
-            "Reproduce the same development cases and grading references.", "changed"
-        )
+
+    def anchored_cases():
+        # In a staged round the caller may pay to load a lazy dataset. Read it
+        # inside experiment.run's meter, before baseline evaluation or discovery.
+        cases = experiment._cases(development, set(), set())
+        if (
+            "development" in splits
+            and experiment._development_key(cases) != splits["development"]
+        ):
+            raise Problem(
+                "Reproduce the same development cases and grading references.",
+                "changed",
+            )
+        yield from cases
+
     seen = set(splits.get("validation", ()))
     known = set(splits.get("regression", ()))
+    anchor = deepcopy(splits.get("regressionAnchor"))
     if previous.get("validation") is not None and not seen:
         raise Problem(
             "The previous validation has no split information. Start a new independent study."
@@ -291,10 +300,17 @@ def run(
     if (
         not isinstance(prior_study, Mapping)
         or seen & known
+        or bool(known) != bool(anchor)
+        or anchor is not None
+        and not isinstance(anchor, Mapping)
         or (prior_study.get("verification") is not None and not known)
     ):
         raise Problem(
             "Provide distinct fingerprints for prior regression and validation checks."
+        )
+    if known and validation is not None and (study is None or study.regression is None):
+        raise Problem(
+            "Repeat the previous regression checks before opening new validation cases."
         )
     earlier = previous.get("research", {})
     if (
@@ -314,7 +330,13 @@ def run(
         raise Problem("Provide previously tried method IDs.")
     attempted = set(tried) | set(earlier.get("tried", []))
     attempted.update(p["method"] for p in earlier.get("proposals", []) if "trial" in p)
-    spec, _, current, failed = _evidence(previous)
+    try:
+        spec, _, current, failed = _evidence(previous)
+        goal = _goal(spec)
+    except (KeyError, TypeError, AttributeError, ValueError) as exc:
+        raise Problem(
+            "Provide development feedback or a complete experiment report."
+        ) from exc
     research, proposals = {}, {}
 
     def discover():
@@ -336,9 +358,11 @@ def run(
         return research
 
     if study is None:
+        cases = list(anchored_cases())
         discover()
     else:
-        study = replace(study, _plan=discover)
+        cases = anchored_cases()
+        study = replace(study, _plan=discover, _anchor=anchor)
     queue = ((name, builder) for name, builder in builders.items() if name in proposals)
 
     def verify(before, misses):
@@ -386,7 +410,7 @@ def run(
         budget=budget,
         check=check,
         metrics=metrics,
-        goal=_goal(spec),
+        goal=goal,
         propose=propose,
         on_trial=on_trial,
         study=study,
@@ -395,6 +419,7 @@ def run(
         verify(report["baseline"], report["progress"]["development"]["failed"])
     report["splits"]["validation"] = sorted(seen.union(report["splits"]["validation"]))
     if known:
+        report["splits"]["regressionAnchor"] = anchor
         report["splits"]["regression"] = sorted(
             known.union(report["splits"].get("regression", ()))
         )

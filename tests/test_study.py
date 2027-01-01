@@ -279,3 +279,39 @@ def test_staging_agrees_with_exhaustive_selection_on_fixed_predictors():
         for key in ("selected", "decision"):
             assert full[key] == pilot[key]
         assert full["progress"]["development"] == pilot["progress"]["development"]
+
+
+def test_local_fallback_retains_benefit_per_cost_order(tmp_path):
+    memory = tmp_path / "memory.json"
+
+    def local(project):
+        return History(project, "p", memory, context={"task": "routing"})
+
+    for project in ("one", "two"):
+        run(
+            lambda x: x != 1,
+            {"rec": lambda: lambda _: True},
+            development=rows(),
+            history=local(project),
+        )
+    report = run(
+        lambda x: x != 1,
+        {
+            "rec": lambda: lambda _: False,
+            "low": unexpected,
+            "high": lambda: lambda _: True,
+        },
+        development=rows(),
+        history=local("here"),
+        study=Study(
+            estimates={
+                "rec": Estimate(20, 1),
+                "low": Estimate(1, 1),
+                "high": Estimate(15, 1),
+            },
+            work_budget=2,
+        ),
+    )
+    assert report["fallback"]["remaining"] == ["high", "low"]
+    assert report["selected"] == "high"
+    assert report["study"]["estimatedWork"] == 2
