@@ -40,6 +40,15 @@ _INFRA = {
     "PyTorch": ("torch",), "DeepSpeed": ("deepspeed",), "Accelerate": ("accelerate",),
     "Ray": ("ray",), "Triton kernels": ("triton",), "CUDA": ("cupy", "cuda", "nvidia-cuda-"),
 }
+# Names for the page header and an agent review. They add no component to the map.
+STACK = {
+    "Express": ("express",), "Fastify": ("fastify",), "Koa": ("koa",), "NestJS": ("@nestjs/core",), "Next.js": ("next",),
+    "FastAPI": ("fastapi",), "Flask": ("flask",), "Django": ("django",), "Streamlit": ("streamlit",), "Gradio": ("gradio",),
+    "React": ("react",), "Vue": ("vue",), "Svelte": ("svelte",), "Angular": ("@angular/core",),
+    "SQLite": ("sqlite3", "better-sqlite3", "aiosqlite"), "PostgreSQL": ("pg", "psycopg", "psycopg2", "psycopg2-binary", "asyncpg"),
+    "MySQL": ("mysql", "mysql2", "pymysql"), "MongoDB": ("mongodb", "mongoose", "pymongo"), "Redis": ("redis", "ioredis"),
+    "Prisma": ("prisma", "@prisma/client"), "SQLAlchemy": ("sqlalchemy",), "Celery": ("celery",), "BullMQ": ("bullmq",),
+}
 _SETTINGS = {
     "learningRate": "Learning rate", "batch": "Batch per device", "loraR": "LoRA rank", "loraAlpha": "LoRA alpha",
     "maxSteps": "Max steps", "epochs": "Epochs", "maxLength": "Training context", "evalEvery": "Evaluation interval",
@@ -58,7 +67,10 @@ class Source:
     language: str = ""
     main: bool = False
     recipe: bool = False
+    lines: int = 0
     refs: set = field(default_factory=set)
+    starts: set = field(default_factory=set)
+    stack: set = field(default_factory=set)
     events: list = field(default_factory=list)
     signals: dict = field(default_factory=dict)
 
@@ -71,6 +83,7 @@ class Source:
         self.signals[kind, label] = relation, values
 
     def dependencies(self, packages, relation):
+        self.stack.update(agents._matches(packages, STACK))
         for kind, matches in (
             ("agent", agents._FRAMEWORKS), ("evidence", agents._TELEMETRY),
             ("inference", _SERVING), ("training", _TRAINING), ("infra", _INFRA),
@@ -301,10 +314,23 @@ def _config(src, data, known, suffix):
                 _command(src, command, known)
 
 
+def _started(src, text, known):
+    """Local files behind a package's entry and its start commands. The commands themselves are not kept."""
+    data = json.loads(text)
+    scripts = data.get("scripts")
+    commands = [scripts.get(name) for name in ("start", "dev", "serve")] if isinstance(scripts, dict) else []
+    for command in (data.get("main"), *commands):
+        if isinstance(command, str) and len(command) <= 1024:
+            for word in command.split():
+                name = str(PurePosixPath(src.path).parent / word)
+                if name in known and PurePosixPath(name).suffix in agents._LANGUAGE:
+                    src.starts.add(name)
+
+
 def inspect(path, text, known):
     file = PurePosixPath(path)
     suffix = file.suffix.lower()
-    src = Source(path, LANGUAGES.get(suffix, ""))
+    src = Source(path, LANGUAGES.get(suffix, ""), lines=len(text.splitlines()))
     if reader.LOG.fullmatch(file.name):
         src.signal("evidence", "Training logs", "contains")
     elif reader.DATA.fullmatch(file.name):
@@ -312,6 +338,8 @@ def inspect(path, text, known):
     elif file.name in agents._MANIFESTS:
         src.language = "Node.js" if file.name == "package.json" else "Python"
         src.dependencies(agents._dependencies(file.name, text), "declares")
+        if file.name == "package.json":
+            _started(src, text, known)
     elif suffix == ".py":
         _python(src, text, known)
     elif src.language in {"JavaScript", "TypeScript"}:

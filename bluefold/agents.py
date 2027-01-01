@@ -818,11 +818,12 @@ def wanted(id, model=None, effort=None):
     return a
 
 
-def ask(id, prompt, schema, model=None, keep_out=(), check=lambda: None, seconds=600, *, effort=None, role=ROLE, use=None, request_id=None, stream=None, images=None):
+def ask(id, prompt, schema, model=None, keep_out=(), check=lambda: None, seconds=600, *, effort=None, role=ROLE, use=None, request_id=None, stream=None, images=None, activity=None):
     """One question, and one line about it in spent.py. `use` is what it was for, see spent.USES."""
     with account_scope(id) as profile:
         try:
-            return _ask(id, prompt, schema, model, keep_out, check, seconds, effort, role, use, request_id, stream=stream, **({"images": images} if images else {}))
+            return _ask(id, prompt, schema, model, keep_out, check, seconds, effort, role, use, request_id, stream=stream,
+                        **({"images": images} if images else {}), **({"activity": activity} if activity else {}))
         except Problem as error:
             if id == "claude" and error.code == "agent_signed_out":
                 from . import choices
@@ -843,14 +844,15 @@ def ask(id, prompt, schema, model=None, keep_out=(), check=lambda: None, seconds
             raise
 
 
-def _ask(id, prompt, schema, model, keep_out, check, seconds, effort, role, use, request_id, *, stream=None, images=None):
+def _ask(id, prompt, schema, model, keep_out, check, seconds, effort, role, use, request_id, *, stream=None, images=None, activity=None):
     a, began = wanted(id, model, effort), time.monotonic()
     if images and "address" not in a:
         raise Problem("Choose a vision model on an OpenAI-compatible or Ollama server to send images.", "not_supported")
     if a.get("own") and "address" not in a:
         model = None  # a command of the user's own never hears of it, so nothing here may say that it was used
     try:
-        said = question(id, a, prompt, schema, model, keep_out, check, seconds, effort, role, request_id, stream=stream, **({"images": images} if images else {}))
+        said = question(id, a, prompt, schema, model, keep_out, check, seconds, effort, role, request_id, stream=stream,
+                        **({"images": images} if images else {}), **({"activity": activity} if activity else {}))
     except BaseException as e:
         if "address" not in a and isinstance(e, Problem) and e.code in ("agent_missing", "agent_signed_out"):
             from . import choices
@@ -863,7 +865,7 @@ def _ask(id, prompt, schema, model, keep_out, check, seconds, effort, role, use,
     return said
 
 
-def question(id, a, prompt, schema, model, keep_out, check, seconds, effort, role, request_id=None, *, stream=None, images=None):
+def question(id, a, prompt, schema, model, keep_out, check, seconds, effort, role, request_id=None, *, stream=None, images=None, activity=None):
     """{answer, inputTokens, outputTokens, seconds, fenced, model}. `check` is called while waiting and may raise to give up.
     `fenced` says whether the system kept the agent out of the folders. It is None for a server, which only gets the text."""
     if id == FIXED:
@@ -889,7 +891,8 @@ def question(id, a, prompt, schema, model, keep_out, check, seconds, effort, rol
             accepted = []
             try:
                 answer, tokens_in, tokens_out, by = steering.run(
-                    request_id, id, command, text, read, schema, model, effort, folder, wall, environment(), check, seconds, accepted=accepted, stream=stream)
+                    request_id, id, command, text, read, schema, model, effort, folder, wall, environment(), check, seconds, accepted=accepted,
+                    stream=stream, activity=activity)
             except Problem as error:
                 if error.code == "agent_auth_error" and a["account"](path)[0] is False:
                     raise Problem(f"{a['name']} is not signed in. Check the login in Agents.", "agent_signed_out", link=a["link"]) from None

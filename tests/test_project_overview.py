@@ -115,6 +115,51 @@ def test_review_sends_only_the_approved_redacted_summary(source, monkeypatch):
     assert err.value.code == "not_ready" and len(calls) == 1
 
 
+def test_web_project_review_shares_structure_without_private_names(place, source):
+    root = place / "Client-Shop"
+    files = {
+        "package.json": """{"name": "client-shop", "main": "acme-core/server.js", "scripts": {"start": "node acme-core/server.js --client-flag"},
+                        "dependencies": {"express": "4", "@client-corp/billing": "1", "sqlite3": "5"}}""",
+        "acme-core/server.js": "const express = require('express')\nconst orders = require('./routes/orders-acme')\nconst db = require('./db/ledger')\n",
+        "acme-core/routes/orders-acme.js": "const { chargeAcme } = require('../db/ledger')\nfunction invoiceAcme() { chargeAcme() }\ninvoiceAcme()\n",
+        "acme-core/db/ledger.js": "const sqlite3 = require('sqlite3')\nfunction chargeAcme() {}\n" + "// padding\n" * 500,
+        "check-ledger.js": "const { chargeAcme } = require('./acme-core/db/ledger')\nchargeAcme()\n",
+        "tests/orders.test.js": "PRIVATE_TEST",
+    }
+    for name, text in files.items():
+        path = root / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text)
+    report = api.import_project(dict(kind="local", path=str(root.resolve())))
+    assert report["stack"] == ["Express", "SQLite"] and not report["areas"]
+    message = api.project_review_preview(report["project"])["message"]
+    for private in ("Client", "client", "acme", "Acme", "orders", "ledger", "billing", "chargeAcme", ".js", "/", "PRIVATE_TEST"):
+        assert private not in message, private
+    # The window puts names back by position, so the number has to match the saved report.
+    number = {m["path"]: f"file-{i}" for i, m in enumerate(report["modules"], 1)}
+    hub, entry = number["acme-core/db/ledger.js"], number["acme-core/server.js"]
+    assert f"- {hub} · database · 502 lines · imported by 3 files (" in message
+    assert f"- {entry} · other · entry point · 3 lines · imports 2 files\n" in message
+    assert f"- Longest files · {hub} (502 lines)" in message and "- Stack · Express, SQLite" in message
+    assert f"{entry} → " in message and "Not scanned · test folders" in message
+    assert message.index("Project\n") < message.index("Review the project, not the scan")
+    focused = api.project_review_preview(report["project"], component=next(
+        n["id"] for n in report["nodes"] if n["files"] == ["acme-core/routes/orders-acme.js"]))["message"]
+    assert f"Focus on component {number['acme-core/routes/orders-acme.js']}." in focused and "acme" not in focused.lower()
+
+
+def test_review_counts_are_bounds_when_the_scan_kept_only_part(source):
+    (Path(source["path"]) / "busy.py").write_text("import langgraph\n" + "def step(): helper()\ndef helper(): step()\n" * 90)
+    report = api.import_project(source)
+    assert len(next(m for m in report["modules"] if m["path"] == "busy.py")["events"]) == 64
+    message = api.project_review_preview(report["project"], component=next(
+        n["id"] for n in report["nodes"] if n["files"] == ["busy.py"]))["message"]
+    assert " · at least " in message
+    old = dict(report, modules=[])
+    with pytest.raises(Problem, match="Rescan"):
+        api._packet(old)
+
+
 def test_component_review_binds_selection_and_omits_symbol_names(source, monkeypatch):
     (Path(source["path"]) / "internal.py").write_text(
         'from langgraph.graph import StateGraph, START\n'

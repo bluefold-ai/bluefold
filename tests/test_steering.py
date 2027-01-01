@@ -131,6 +131,21 @@ def launch(tmp_path, agent, mode="normal", *, seconds=6, text=PROMPT, accepted=N
         return steering.run(REQUEST, agent, command, text, read, agents.HELLO, "chosen", "high", tmp_path, [], env, lambda: None, seconds, accepted=accepted)
 
 
+def test_thinking_estimates_reach_the_caller_without_reasoning(tmp_path):
+    seen, text = [], []
+    command, prompt, read = agents.claude_ask("claude", tmp_path, PROMPT, agents.HELLO, "chosen")
+    turn = steering._Claude(command, prompt, read)
+    turn.stream, turn.activity = text.append, lambda phase, **fields: seen.append((phase, fields))
+    for count in (50, 192, None, True, -1, "PRIVATE"):
+        assert turn.receive(dict(type="system", subtype="thinking_tokens", estimated_tokens=count, thinking="PRIVATE"), None) is None
+    turn.receive(dict(type="system", subtype="thinking_tokens", estimated_tokens=7, parent_tool_use_id="nested"), None)
+    assert seen[:2] == [("analyzing", dict(usage=dict(thinkingTokens=50))), ("analyzing", dict(usage=dict(thinkingTokens=192)))]
+    assert seen[2:] == [("analyzing", dict(usage=None))] * 4 and not text
+    turn.activity = None
+    turn.receive(dict(type="system", subtype="thinking_tokens", estimated_tokens=9), None)
+    assert len(seen) == 6
+
+
 def ready(work):
     end = time.monotonic() + 4
     while not work.done() and time.monotonic() < end:

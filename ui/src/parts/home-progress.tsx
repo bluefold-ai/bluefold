@@ -9,7 +9,7 @@ import { HomeReplyText } from "./home-reply-text"
 
 export type Pending = {
   id: string; question: string; agent: string; since: number; stopping?: boolean
-  phase?: "agent" | "tool"; text: string
+  phase?: "agent" | "tool" | "thinking"; text: string
 }
 
 export function StopResponse({ id, stopping, stopped }: { id: string; stopping?: boolean; stopped: () => void }) {

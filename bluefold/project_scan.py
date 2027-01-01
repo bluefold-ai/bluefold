@@ -3,7 +3,7 @@
 import os
 import re
 import stat
-from collections import defaultdict, deque
+from collections import Counter, defaultdict, deque
 from pathlib import Path, PurePosixPath
 
 import yaml
@@ -127,6 +127,9 @@ def _inspect(root, contents=None):
                 contents[path] = data
         except (OSError, SyntaxError, RecursionError, ValueError, OverflowError, AttributeError, TypeError, yaml.YAMLError):
             truncated = True
+    started = {name for row in rows for name in row.starts}
+    for row in rows:
+        row.main |= row.path in started
     return rows, truncated
 
 
@@ -171,11 +174,11 @@ def _component(key, rows):
 
 def _select_sources(rows):
     """Prefer runnable entries and files backing different components over dependency lists."""
-    refs = {p for row in rows for p in row.refs}
+    refs = Counter(p for row in rows for p in row.refs)
     ordered = sorted(rows, key=lambda row: (
         not row.main, not row.refs, row.path not in refs, not row.recipe,
         all(r == "declares" for r, _ in row.signals.values()),
-        not row.language, -len(row.signals), _priority(row.path),
+        not row.language, -len(row.signals), -len(row.refs) - refs[row.path], _priority(row.path),
     ))
     selected = {}
     if ordered:
@@ -315,7 +318,7 @@ def _modules(rows):
             values = {k: ", ".join(sorted(v)[:6]) for k, v in facts.items() if v}
             components.append(dict(kind=kind, label=label, relation=relation, facts=_facts(values)))
         refs = sorted(row.refs & paths)
-        modules.append(dict(path=row.path, language=row.language, entry=row.main, recipe=row.recipe,
+        modules.append(dict(path=row.path, language=row.language, lines=row.lines, entry=row.main, recipe=row.recipe,
                             components=components, references=refs[:32], events=events[:limit],
                             partial=len(events) > limit or len(refs) > 32))
     return modules
@@ -330,5 +333,6 @@ def scan(root: Path, *, contents=None) -> dict:
     languages = sorted({row.language for row in rows if row.language})
     nodes, edges = _graph(rows, languages)
     areas, training_path, findings = _analysis(nodes, rows)
-    return dict(scanned=len(rows), truncated=truncated, languages=languages, areas=areas,
+    stack = [name for name in signals.STACK if any(name in row.stack for row in rows)]
+    return dict(scanned=len(rows), truncated=truncated, languages=languages, stack=stack, areas=areas,
                 nodes=nodes, edges=edges, findings=findings, trainingPath=training_path, modules=_modules(rows))

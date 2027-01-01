@@ -83,7 +83,7 @@ class _Turn:
         self.pending = self.update = self.sent = None
         self.confirm_by = None
         self.accepted = []
-        self.stream = self.block = None
+        self.stream = self.block = self.activity = None
 
     def take(self):
         with _lock:
@@ -151,6 +151,10 @@ class _Claude(_Turn):
                     self.stream(delta[key])
             elif part.get("type") in ("content_block_stop", "message_stop"):
                 self.block = None
+        elif kind == "system" and event.get("subtype") == "thinking_tokens" and self.activity and not event.get("parent_tool_use_id"):
+            # Claude Code reports an estimate about once a second. The reasoning itself is not in this event.
+            tokens = event.get("estimated_tokens")
+            self.activity("analyzing", usage=dict(thinkingTokens=tokens) if type(tokens) is int and 0 < tokens < 2 ** 53 else None)
         elif kind == "user" and event.get("isReplay") and self.sent and event.get("uuid") == self.sent:
             with _lock:
                 self.settle(True)
@@ -311,7 +315,7 @@ def _exchange(child, turn, check, until):
                     return answer
 
 
-def run(request_id, agent, command, text, read, schema, model, effort, folder, wall, env, check, seconds, *, accepted=None, stream=None):
+def run(request_id, agent, command, text, read, schema, model, effort, folder, wall, env, check, seconds, *, accepted=None, stream=None, activity=None):
     # A reviewed chat can use the same event protocol without registering a
     # steering channel. Its cancellation check belongs to the caller.
     if request_id is not None or stream is None:
@@ -320,6 +324,7 @@ def run(request_id, agent, command, text, read, schema, model, effort, folder, w
         raise Problem("This agent does not support steering.", "not_supported")
     turn = _Claude(command, text, read) if agent == "claude" else _Codex(command, text, schema, model, effort, folder)
     turn.stream = stream
+    turn.activity = activity
     if agent == "claude":
         if request_id is not None:
             turn.command.append("--replay-user-messages")
