@@ -94,6 +94,9 @@ else:
     part("content_block_start", content_block=dict(type="tool_use", name="StructuredOutput"))
     part("content_block_delta", delta=dict(type="input_json_delta", partial_json='{"message":"superseded"}'))
     emit(type="user", isReplay=True, uuid=change["uuid"])
+    part("message_start", message=dict(usage=dict(input_tokens=6,cache_read_input_tokens=2,output_tokens=1,other="PRIVATE")))
+    part("message_delta", usage=dict(output_tokens=2,signature="PRIVATE"))
+    part("message_delta", usage=dict(output_tokens=2))
     part("content_block_start", content_block=dict(type="tool_use", name="PrivateTool"))
     part("content_block_delta", delta=dict(type="input_json_delta", partial_json='{"message":"PRIVATE input"}'))
     part("content_block_start", content_block=dict(type="tool_use", name="StructuredOutput"))
@@ -105,7 +108,10 @@ tail = json.dumps(answer).split("First wor", 1)[1]
 if codex:
     rpc("item/agentMessage/delta", itemId="answer", delta=tail)
     rpc("item/completed", item=dict(type="agentMessage", text=json.dumps(answer)))
+    rpc("thread/tokenUsage/updated", tokenUsage=None)
+    rpc("thread/tokenUsage/updated", tokenUsage=dict(total=dict(inputTokens="PRIVATE",outputTokens=-1)))
     rpc("thread/tokenUsage/updated", tokenUsage=dict(total=dict(inputTokens=11,outputTokens=3)))
+    rpc("thread/tokenUsage/updated", tokenUsage=dict(total=dict(inputTokens=True,outputTokens=2**53)))
     rpc("turn/completed", turn=dict(id="turn", status="completed"))
 else:
     part("content_block_delta", delta=dict(type="input_json_delta", partial_json=tail))
@@ -159,6 +165,11 @@ def test_parallel_profile_pinning_stream_and_receipts(providers):
         assert "Analyzing request" in states
         expected = "Receiving response" if profile.agent == "codex" else "Receiving structured reply"
         assert expected in states and "Delivering instruction" not in states
+        counts = [event["usage"] for event in events if event["type"] == "usage"]
+        if profile.agent == "codex":
+            assert counts == [dict(scope="turn", inputTokens=11, outputTokens=3)]
+        else:
+            assert counts == [dict(scope="message", inputTokens=8, outputTokens=n) for n in (1, 2)]
         assert "PRIVATE" not in json.dumps(events)
         assert agents.active_profile(profile.agent).name == "Work"
 

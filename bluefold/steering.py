@@ -77,6 +77,12 @@ def steer(request_id, text):
     return dict(mode="steer")
 
 
+def token_counts(data):
+    """Only provider-reported counters that survive a round trip through the UI."""
+    return {key: data[key] for key in ("inputTokens", "outputTokens")
+            if type(data.get(key)) is int and 0 <= data[key] < 2 ** 53}
+
+
 class _Turn:
     def __init__(self):
         self.ready = self.stopped = False
@@ -132,6 +138,20 @@ class _Claude(_Turn):
         self.session = ""
         self.first = self.message(text)
         self.extra = [0, 0]
+        self.message_usage = {}
+
+    def report_usage(self, values):
+        # message_delta counts are cumulative within the current API message.
+        if not self.activity or not isinstance(values, dict):
+            return
+        inputs = [values.get(key, 0) for key in ("input_tokens", "cache_creation_input_tokens", "cache_read_input_tokens")]
+        data = dict(outputTokens=values.get("output_tokens"))
+        if "input_tokens" in values and all(type(n) is int and n >= 0 for n in inputs):
+            data["inputTokens"] = sum(inputs)
+        counts = token_counts(data)
+        if counts and any(self.message_usage.get(k) != v for k, v in counts.items()):
+            self.message_usage.update(counts)
+            self.activity("usage", usage=dict(self.message_usage), scope="message")
 
     def message(self, text):
         return dict(type="user", uuid=self.sent or str(uuid4()), session_id=self.session, parent_tool_use_id=None,
@@ -149,6 +169,10 @@ class _Claude(_Turn):
             part = event.get("event") or {}
             if part.get("type") == "message_start":
                 self.signal("responding")
+                self.message_usage = {}
+                self.report_usage((part.get("message") or {}).get("usage"))
+            elif part.get("type") == "message_delta":
+                self.report_usage(part.get("usage"))
             elif part.get("type") == "content_block_start":
                 self.block = None
                 block = part.get("content_block") or {}
@@ -265,7 +289,13 @@ class _Codex(_Turn):
         if not self.turn or (params.get("turnId") or turn.get("id")) != self.turn:
             return
         if method == "thread/tokenUsage/updated":
-            self.usage = params["tokenUsage"]["total"]
+            usage = params.get("tokenUsage")
+            total = usage.get("total") if isinstance(usage, dict) else None
+            counts = token_counts(total) if isinstance(total, dict) else {}
+            if counts and any(self.usage.get(k) != v for k, v in counts.items()):
+                self.usage.update(counts)
+                if self.activity:
+                    self.activity("usage", usage=dict(self.usage), scope="turn")
         elif method == "error" and params.get("willRetry") is True:
             self.signal("retry")
         elif method in ("item/reasoning/summaryTextDelta", "item/reasoning/textDelta"):

@@ -1,18 +1,24 @@
 import { useLayoutEffect, useRef, useState } from "react"
 import { ArrowDown, ArrowUp, Bot, Check, CornerDownRight, GitCompareArrows, ListPlus, Pause, Play, Square } from "lucide-react"
-import { call, useAction } from "@/api"
+import { call, Problem, useAction } from "@/api"
 import { Button } from "@/components/ui/button"
 import { CopyButton } from "@/components/ui/copy-button"
 import { Textarea } from "@/components/ui/textarea"
-import type { TeamEvent, TeamPreview, Worker } from "@/lib/team"
+import type { TeamEvent, TeamPreview, TurnActivity, Worker } from "@/lib/team"
 import { cn } from "@/lib/utils"
 import { elapsed, secondsSince } from "@/lib/team-activity"
-import { ActivityLog, PendingInstruction, TurnStatus } from "./team-activity"
+import { ActivityLog, PendingInstruction, PinnedActivity, TurnStatus } from "./team-activity"
+import { MessageQueue, type QueueChange } from "./team-queue"
 import { ProblemNote } from "@/parts/state"
 import { identity, provider, Review, selectStyle, Sources, type TaskProps, working } from "@/parts/team-common"
 
-function Event({ event, agent, files }: { event: TeamEvent; agent: string; files: string[] }) {
-  if (event.type === "activity") return <ActivityLog key={event.endedAt ?? "live"} entry={event} files={files}/>
+type TranscriptActions = { disconnected: boolean; restore?: (text: string) => void }
+
+function Event({ event, agent, files, workerAt, disconnected, restore }: TranscriptActions & {
+  event: TeamEvent; agent: string; files: string[]; workerAt?: string
+}) {
+  if (event.type === "activity") return <ActivityLog key={event.endedAt ?? "live"} entry={event} files={files}
+    workerAt={workerAt} disconnected={disconnected}/>
   const { type, text } = event
   const lag = secondsSince(event.requestedAt, event.at)
   if (event.unconfirmed) {
@@ -23,6 +29,12 @@ function Event({ event, agent, files }: { event: TeamEvent; agent: string; files
         <CopyButton size="icon-xs" label="Copy unconfirmed instruction" value={message}/>
       </p>
       <p className="text-right whitespace-pre-wrap">{message}</p>
+      {message && <div className="mt-1 flex justify-end">
+        <Button size="xs" variant="outline" disabled={!restore} onClick={() => restore?.(message)}
+          title={restore ? "Put this instruction in the composer without sending" : "Keep or clear your current draft first"}>
+          Restore to draft
+        </Button>
+      </div>}
     </div>
   }
   if (type === "user" || type === "steer") return <div className="ml-auto w-fit max-w-[90%] rounded-xl bg-selection px-3 py-2 text-selection-foreground">
@@ -44,11 +56,14 @@ function Event({ event, agent, files }: { event: TeamEvent; agent: string; files
   return <p className={cn("text-xs whitespace-pre-wrap text-muted-foreground", type === "error" && "text-destructive")}>{text}</p>
 }
 
-function Transcript({ worker, files, changes }: { worker: Worker; files: string[]; changes: () => void }) {
+type Controls = { changes: () => void; disconnected: boolean }
+
+function Transcript({ worker, files, changes, disconnected, restore }: TranscriptActions & { worker: Worker; files: string[]; changes: () => void }) {
   const log = useRef<HTMLDivElement>(null)
   const follow = useRef(true)
   const [away, setAway] = useState(false)
-  const current = worker.events.some(e => e.type === "activity" && !e.endedAt)
+  const [above, setAbove] = useState(false)
+  const current = worker.events.find((e): e is TurnActivity => e.type === "activity" && !e.endedAt)
   const agent = provider[worker.agent]
   function track() {
     const el = log.current
@@ -61,6 +76,20 @@ function Transcript({ worker, files, changes }: { worker: Worker; files: string[
     if (log.current) log.current.scrollTop = log.current.scrollHeight
     setAway(false)
   }
+  function showActivity() {
+    follow.current = false
+    log.current?.querySelector("[data-activity-clock]")?.scrollIntoView({ block: "center" })
+  }
+  useLayoutEffect(() => {
+    const el = log.current!
+    const clock = el.querySelector("[data-activity-clock]")
+    if (!clock) return
+    const observer = new IntersectionObserver(([entry]) => {
+      setAbove(!entry.isIntersecting && entry.boundingClientRect.bottom <= (entry.rootBounds?.top ?? 0))
+    }, { root: el })
+    observer.observe(clock)
+    return () => observer.disconnect()
+  }, [current?.at, disconnected, worker.state])
   useLayoutEffect(() => {
     const el = log.current!
     const resize = () => {
@@ -87,17 +116,19 @@ function Transcript({ worker, files, changes }: { worker: Worker; files: string[
           event.text === "Review changes" && worker.changed.length && !worker.applied ?
           <Button key={i} size="sm" variant="outline" onClick={changes}>
             <GitCompareArrows/>Review changes · {worker.changed.length} {worker.changed.length === 1 ? "file" : "files"}
-          </Button> : <Event key={event.at + i} event={event} agent={agent} files={files}/>)}
+          </Button> : <Event key={event.at + i} event={event} agent={agent} files={files}
+            workerAt={worker.workerAt} disconnected={disconnected} restore={restore}/>)}
         {worker.stream && <div>
           <div className="mb-1 flex items-center gap-1.5 text-xs text-muted-foreground">
             <Bot className="size-4"/>{agent} · {worker.pending.length ? "Earlier draft" : "Draft"}
           </div>
           <p className="whitespace-pre-wrap">{worker.stream}</p>
         </div>}
-        {working(worker) && (!current || worker.state !== "running") && <TurnStatus worker={worker}/>}
-        {worker.pending.map((text, i) => <PendingInstruction key={i} text={text} worker={worker}/>)}
+        {!disconnected && working(worker) && (!current || worker.state !== "running") && <TurnStatus worker={worker}/>}
+        {worker.pending.map((text, i) => <PendingInstruction key={i} text={text} worker={worker} disconnected={disconnected}/>)}
       </div>
     </div>
+    {above && current && !disconnected && worker.state === "running" && <PinnedActivity entry={current} jump={showActivity}/>}
     {away && <Button size="xs" variant="outline" className="absolute bottom-2 left-1/2 -translate-x-1/2 bg-background shadow-sm"
       onClick={latest}><ArrowDown/>Jump to latest</Button>}
   </div>
@@ -105,26 +136,44 @@ function Transcript({ worker, files, changes }: { worker: Worker; files: string[
 
 type Turn = { action: "send" | "resume"; preview: TeamPreview; fromWorker?: string; text?: string }
 
-export function Conversation({ project, team, worker, refresh, changes }: TaskProps & { changes: () => void }) {
+export function Conversation({ project, team, worker, refresh, changes, disconnected }: TaskProps & Controls) {
+  const input = useRef<HTMLTextAreaElement>(null)
   const [draft, setDraft] = useState("")
   const [from, setFrom] = useState("")
   const [turn, setTurn] = useState<Turn>()
+  const [submitted, setSubmitted] = useState<string>()
   const action = useAction()
   const params = { project, id: team.id, worker: worker.id }
   const running = worker.state === "running" || worker.state === "waiting"
   const changing = worker.state === "pausing" || worker.state === "stopping"
-  const blocked = action.going || changing || !!worker.terminal?.running || worker.applied
+  const busy = disconnected || action.going || (!!submitted && submitted === worker.inboxStamp)
+  const blocked = busy || changing || !!worker.terminal?.running || worker.applied
   const results = team.workers.filter(w => w.id !== worker.id && w.state === "done" && !w.terminal?.running)
   const fromWorker = results.find(w => w.id === from)?.id
   const name = identity(worker, worker.accountName)
   const canResume = ["paused", "failed", "stopped"].includes(worker.state)
   const canSend = draft.trim() && !blocked
-  function control(command: "queue" | "steer" | "pause" | "stop" | "discard_queue") {
-    const send = command === "queue" || command === "steer"
+  function restore(text: string) {
+    setDraft(current => current || text)
+    input.current?.focus()
+  }
+  function control(request: QueueChange | { action: "queue" | "steer" | "pause" | "stop" }, done?: () => void) {
+    const send = request.action === "queue" || request.action === "steer"
     void action.run(async () => {
-      await call("team_control", { ...params, action: command, ...(send && { text: draft.trim(), approved: true }) })
-      if (send) setDraft("")
-      refresh()
+      try {
+        await call("team_control", { ...params, ...request, stamp: worker.inboxStamp, ...(send && { text: draft.trim(), approved: true }) })
+        if (send) setDraft(current => current === draft ? "" : current)
+        if (request.action !== "pause" && request.action !== "stop") setSubmitted(worker.inboxStamp)
+        done?.()
+      } catch (error) {
+        if (error instanceof Problem && error.code === "gone") {
+          throw new Problem("Could not confirm the change. Check the conversation and queue before trying again.", "interrupted", null, null)
+        }
+        throw error
+      } finally {
+        // Always read back authoritative state, including after a stale click or lost response.
+        refresh()
+      }
     })
   }
   function review(command: "send" | "resume") {
@@ -136,30 +185,29 @@ export function Conversation({ project, team, worker, refresh, changes }: TaskPr
   }
   return <div className="flex min-h-0 min-w-0 flex-1 flex-col">
     <div className="flex flex-wrap items-center gap-1.5 border-b px-4 py-2">
-      <details className="min-w-36 flex-1 text-xs">
+      <details className="min-w-24 flex-1 text-xs">
         <summary className="cursor-pointer truncate text-muted-foreground focus-ring" title={name}>{name} · {worker.edit ? "Can edit" : "Read only"}</summary>
         <p className="max-h-32 overflow-auto pt-2 whitespace-pre-wrap [overflow-wrap:anywhere]">{worker.instruction}</p>
       </details>
       {running && <>
-        <Button variant="ghost" size="sm" disabled={action.going} title="Interrupt the current request. Resume with a new request."
-          onClick={() => control("pause")}><Pause />Pause</Button>
-        <Button variant="ghost" size="sm" disabled={action.going} onClick={() => control("stop")}><Square />Stop</Button>
+        <Button variant="ghost" size="sm" disabled={busy} title="Interrupt the current request. Resume with a new request."
+          onClick={() => control({ action: "pause" })}><Pause />Pause</Button>
+        <Button variant="ghost" size="sm" disabled={busy} onClick={() => control({ action: "stop" })}
+          title={worker.queue.length ? "Stop this task and clear its queue" : "Stop this task"}>
+          <Square />{worker.queue.length ? "Stop & clear queue" : "Stop"}
+        </Button>
       </>}
       {canResume && !worker.applied && <Button variant="outline" size="sm" disabled={blocked}
         onClick={() => review("resume")}><Play />Resume</Button>}
     </div>
-    <Transcript worker={worker} files={team.files} changes={changes}/>
-    <div className="grid shrink-0 gap-2 px-4 pb-4">
-      {worker.queue.length > 0 && <div className="max-h-28 overflow-auto border-t pt-2 text-xs [overflow-wrap:anywhere]">
-        <div className="flex items-center justify-between"><span>Queued for the next turn</span>
-          <Button size="xs" variant="ghost" disabled={action.going} onClick={() => control("discard_queue")}>Clear queue</Button>
-        </div>
-        {worker.queue.map((text, i) => <p key={i} className="text-muted-foreground">{text}</p>)}
-      </div>}
+    <Transcript worker={worker} files={team.files} changes={changes} disconnected={disconnected}
+      restore={draft || worker.applied || action.going ? undefined : restore}/>
+    <div className="grid shrink-0 grid-cols-1 gap-2 px-4 pb-4">
+      <MessageQueue worker={worker} blocked={busy || changing} change={control}/>
       <ProblemNote problem={action.problem} className="max-h-32 overflow-auto" />
       {worker.applied ? <p className="text-xs text-muted-foreground">Changes applied. Undo in Changes to continue this task.</p>
         : <div className="rounded-xl border border-input bg-field-surface focus-within:border-input-focus">
-          <Textarea aria-label="Follow-up" placeholder={running ? "Adjust this task or queue the next step…" : "Ask for a follow-up…"}
+          <Textarea ref={input} aria-label="Follow-up" placeholder={running ? "Adjust this task or queue the next step…" : "Ask for a follow-up…"}
             value={draft} maxLength={4000} disabled={action.going} onChange={e => setDraft(e.target.value)}
             className="max-h-[20dvh] min-h-16 resize-none rounded-xl border-0 bg-transparent focus-visible:ring-0"
             onKeyDown={e => {
@@ -174,9 +222,9 @@ export function Conversation({ project, team, worker, refresh, changes }: TaskPr
                 {worker.pending.length ? "Steer pending. Queue adds a separate turn." :
                   worker.canSteer ? "Steer now or queue another turn." : "Queue a new turn after this one."}
               </span>
-              <Button size="sm" variant="outline" disabled={!canSend} onClick={() => control("queue")}><ListPlus />Queue</Button>
+              <Button size="sm" variant="outline" disabled={!canSend} onClick={() => control({ action: "queue" })}><ListPlus />Queue</Button>
               <Button size="sm" title={worker.canSteer ? "Send to the current turn" : "Live steering is unavailable right now"}
-                disabled={!canSend || !worker.canSteer} onClick={() => control("steer")}><CornerDownRight />Steer</Button>
+                disabled={!canSend || !worker.canSteer} onClick={() => control({ action: "steer" })}><CornerDownRight />Steer</Button>
             </> : <>
               {results.length > 0 && <div className="mr-auto min-w-36 flex-1">
                 <select className={selectStyle} aria-label="Include teammate results" disabled={blocked} value={fromWorker || ""} onChange={e => setFrom(e.target.value)}>
@@ -206,6 +254,11 @@ export function Conversation({ project, team, worker, refresh, changes }: TaskPr
           <strong>{item.type === "agent" ? provider[worker.agent] : item.type === "experiment" ? "Yoomi" : "You"}</strong> · {item.text}
         </p>)}
       </details>}
+      {!!turn.preview.queue?.length && <div>
+        <p className="font-medium">Queued after a successful reply</p>
+        <ol className="list-decimal pl-5">{turn.preview.queue.map((text, i) =>
+          <li key={i} className="whitespace-pre-wrap">{text}</li>)}</ol>
+      </div>}
       {turn.preview.handoff && <div>
         <p className="mb-1 font-medium">Teammate report and changes</p>
         <pre tabIndex={0} className="max-h-48 overflow-auto rounded-lg bg-muted p-3 text-xs whitespace-pre-wrap">{turn.preview.handoff}</pre>

@@ -12,8 +12,10 @@ export async function call<T>(name: string, args: object = {}, update?: (frame: 
   let answer: Response
   try {
     const headers = { "Content-Type": "application/json", ...(update ? { Accept: "application/x-ndjson" } : {}) }
-    answer = await fetch(`/api/${name}`, { method: "POST", headers, body: JSON.stringify(args) })
+    const signal = name === "team_status" ? AbortSignal.timeout?.(8000) : undefined
+    answer = await fetch(`/api/${name}`, { method: "POST", headers, body: JSON.stringify(args), signal })
   } catch {
+    if (name === "team_status") throw new Problem("Could not reach Yoomi. Retrying automatically.", "gone", null, null)
     throw new Problem("Yoomi is no longer running. Run yoomi in a terminal to start it again.", "gone", null, null)
   }
   if (update && answer.body && answer.headers.get("Content-Type")?.startsWith("application/x-ndjson")) {
@@ -73,7 +75,10 @@ export function useCall<T>(name: string | null, args: object = {}, every?: numbe
         setState(old => old.key === key && old.data === data && !old.problem ? old : { key, data, problem: null })
       } catch (problem) {
         if (over) return
-        setState({ key, data, problem: problem as Problem })
+        // Keep only this mounted board on a transient outage. Switching projects,
+        // losing access or closing the view must still drop the conversation.
+        const transient = name === "team_status" && (!(problem instanceof Problem) || ["gone", "busy"].includes(problem.code))
+        setState(old => ({ key, data: transient && old.key === key ? old.data : data, problem: problem as Problem }))
       }
       const wait = typeof pace.current === "function" ? pace.current(data) : pace.current
       if (wait && !over) timer = setTimeout(look, document.hidden ? Math.max(wait, 5000) : wait)

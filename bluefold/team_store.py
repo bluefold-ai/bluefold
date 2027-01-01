@@ -11,7 +11,7 @@ from .team_plan import project_path
 
 ACTIVE = ("waiting", "running", "pausing", "stopping")
 _PRIVATE = {"binding", "job", "approvedFiles", "handoff", "appliedStamp", "scratch", "lastRequest", "steers",
-            "terminalJob", "terminalStop", "diffStamp"}
+            "terminalJob", "terminalStop", "diffStamp", "inboxVersion"}
 
 
 def directory(project):
@@ -51,6 +51,7 @@ def progress(row, text):
             steps.pop(1)
             activity["omitted"] = activity.get("omitted", 0) + 1
         steps.append(dict(text=text, at=at))
+    return activity
 
 
 def finish_activity(row, state):
@@ -207,10 +208,22 @@ def summary(session):
                 count=len(rows), active=active, summary=text, updatedAt=session["updatedAt"])
 
 
+def inbox_stamp(row):
+    # A queued request can begin in the same job. Bind clicks to the inbox
+    # the user saw, even if consecutive messages contain identical text.
+    return digest([row["id"], row["job"], row.get("inboxVersion"), row["queue"]])
+
+
 def view(session):
     rows = []
     for row in session["workers"]:
         fields = {k: v for k, v in row.items() if k not in _PRIVATE}
+        fields["inboxStamp"] = inbox_stamp(row)
+        if row["state"] == "running" and row["job"]:
+            # Read the worker clock without making it a conversation update.
+            task = read_json(tasks.place(row["job"]) / "status.json") or {}
+            if task.get("workerAt"):
+                fields["workerAt"] = task["workerAt"]
         if row["steers"]:
             first = row["steers"][0]
             fields.update(canSteer=False, delivery=dict(requestedAt=first.get("at"), sentAt=first.get("sentAt")))

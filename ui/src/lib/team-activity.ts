@@ -1,4 +1,4 @@
-import type { Worker } from "./team"
+import type { TurnActivity, Worker } from "./team"
 
 export function secondsSince(start?: string | null, end: number | string = Date.now()) {
   if (!start) return undefined
@@ -17,6 +17,26 @@ export function elapsed(seconds: number) {
 export function phase(worker: Worker) {
   if (worker.reason === "Delivering instruction" || worker.reason === "Working") return "Waiting for a response"
   return worker.reason || "Starting agent"
+}
+
+// The local loop checks in every five seconds, including during provider silence.
+export function workerHealth(workerAt: string | undefined, now: number) {
+  const age = secondsSince(workerAt, now)
+  if (age == null) return undefined
+  return age <= 15 ? "Local worker responding" : "Local worker last seen " + elapsed(age) + " ago"
+}
+
+export function statistics(entry: TurnActivity) {
+  const delay = entry.firstTextAt && secondsSince(entry.at, entry.firstTextAt)
+  const { scope, inputTokens, outputTokens } = entry.usage ?? {}
+  const counts = [
+    inputTokens != null && inputTokens.toLocaleString("en-US") + " in",
+    outputTokens != null && outputTokens.toLocaleString("en-US") + " out",
+  ].filter(Boolean)
+  return [
+    typeof delay === "number" && "First text in " + (delay ? elapsed(delay) : "<1s"),
+    counts.length > 0 && (scope === "message" ? "Message tokens " : "Turn tokens ") + counts.join(" / "),
+  ].filter(Boolean).join(" · ")
 }
 
 export function receipt(worker: Worker, agent: string, now: number) {

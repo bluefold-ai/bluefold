@@ -17,6 +17,7 @@ from .team_store import (
     folder,
     history,
     idle,
+    inbox_stamp,
     load,
     member,
     save,
@@ -128,7 +129,7 @@ def _context(session, row, sender):
     idle(row)
     profile_for(row)
     sources = team_git.read(row["tree"], session["files"])
-    payload = dict(sources=sources, history=history(row), briefing=session.get("briefing", []))
+    payload = dict(sources=sources, history=history(row), briefing=session.get("briefing", []), queue=row["queue"])
     if sender is not None:
         other = member(session, sender)
         idle(other, applied=True)
@@ -150,24 +151,56 @@ def team_context(project, id, worker, fromWorker=None):
         return _context(session, member(session, worker), fromWorker)
 
 
+_QUEUE_ACTIONS = ("edit_queued", "remove_queued", "move_earlier", "move_later", "steer_queued")
+
+
+def _steer(row, text):
+    if row["state"] != "running" or not row["canSteer"] or row["steers"]:
+        raise Problem("Live steering is unavailable. Queue this for the next turn.", "not_ready")
+    row["steers"].append(dict(id=uuid4().hex, text=text, at=now()))
+
+
+def _change_queue(row, action, position, text):
+    queue = row["queue"]
+    if type(position) is not int or not 0 <= position < len(queue):
+        raise Problem("Choose a queued message.")
+    if row["state"] in ("pausing", "stopping"):
+        raise Problem("Wait for the worker to stop.", "not_ready")
+    if action == "edit_queued":
+        queue[position] = text
+    elif action in ("move_earlier", "move_later"):
+        target = position + (-1 if action == "move_earlier" else 1)
+        if not 0 <= target < len(queue):
+            raise Problem("Choose a position within this queue.")
+        queue.insert(target, queue.pop(position))
+    else:
+        if action == "steer_queued":
+            # One transaction. An unavailable provider leaves the queue intact.
+            _steer(row, queue[position])
+        queue.pop(position)
+
+
 @call
-def team_control(project, id, worker, action, text="", approved=False, stamp=None, fromWorker=None):
+def team_control(project, id, worker, action, text="", approved=False, stamp=None, fromWorker=None, position=None):
     with transaction(project, id) as session:
         row = member(session, worker)
         state = row["state"]
-        if action in ("steer", "queue", "send", "resume"):
+        if action in ("steer", "queue", "send", "resume", "edit_queued", "steer_queued"):
             approved_only(approved)
-            if action != "resume":
+            if action not in ("resume", "steer_queued"):
                 text = traces.field(text, 4000, "a message", multiline=True)
-        if action in ("steer", "queue"):
+        if action in _QUEUE_ACTIONS or (stamp is not None and action in ("steer", "queue", "discard_queue", "stop", "pause")):
+            if require_stamp(stamp) != inbox_stamp(row):
+                raise Problem("The turn or queue changed. Review the current messages and try again.", "changed")
+        if action in _QUEUE_ACTIONS:
+            _change_queue(row, action, position, text)
+        elif action in ("steer", "queue"):
             if state not in ("waiting", "running"):
                 raise Problem("This turn ended. Review a follow-up instead.", "not_ready")
             if len(row["steers"]) + len(row["queue"]) >= 8:
                 raise Problem("Wait for a message to finish before adding more.")
             if action == "steer":
-                if not row["canSteer"] or row["steers"]:
-                    raise Problem("Live steering is unavailable. Queue this for the next turn.", "not_ready")
-                row["steers"].append(dict(id=uuid4().hex, text=text, at=now()))
+                _steer(row, text)
             else:
                 row["queue"].append(text)
         elif action == "discard_queue":
@@ -200,6 +233,8 @@ def team_control(project, id, worker, action, text="", approved=False, stamp=Non
             _launch(session, row)
         else:
             raise Problem("Unknown team action.")
+        if action in _QUEUE_ACTIONS or action in ("queue", "steer", "discard_queue"):
+            row["inboxVersion"] = uuid4().hex
     return view(session)
 
 

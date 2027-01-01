@@ -55,8 +55,11 @@ class _Live:
         self.dirty = False
         self.reason, self.next_signal = "Starting agent", 0
 
-    def activity(self, phase):
+    def activity(self, phase, *, usage=None, scope=None):
         self.confirm()
+        if phase == "usage":
+            self.emit(dict(type="usage", usage=dict(usage, scope=scope)))
+            return
         if phase == "sent":
             self.emit(dict(type="sent", id=self.inflight))
             return

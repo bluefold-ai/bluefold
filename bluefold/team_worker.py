@@ -3,7 +3,7 @@
 import json
 import time
 
-from . import code_edits, projects, team_git, team_runtime
+from . import code_edits, projects, steering, team_git, team_runtime
 from .diagnosis import TEXT, _object
 from .engine import Problem, tasks
 from .engine.files import digest, home, now
@@ -37,9 +37,16 @@ def _turn(task, project, id, worker):
             raise tasks.Cancelled
         return row
 
+    next_beat = 0.0
+
     def check():
+        nonlocal next_beat
         task.check()
         current(load(project, id))
+        if time.monotonic() >= next_beat:
+            # Independent of provider output. A stalled I/O loop stops ticking.
+            task.tell(workerAt=now())
+            next_beat = time.monotonic() + 5
         if dirty and time.monotonic() - written >= .12:
             # Publish the final buffered word even if the model goes quiet.
             emit(dict(type="flush"))
@@ -76,8 +83,11 @@ def _turn(task, project, id, worker):
             if dirty:
                 target.update(stream=draft)
                 written, dirty = time.monotonic(), False
-                progress(target, target["reason"])
-            if kind == "availability":
+                activity = progress(target, target["reason"])
+                activity.setdefault("firstTextAt", activity["updatedAt"])
+            if kind == "usage":
+                progress(target, target["reason"])["usage"] = update["usage"]
+            elif kind == "availability":
                 target["canSteer"] = update["canSteer"]
             elif kind == "status":
                 target.update(reason=update["text"], canSteer=update["canSteer"])
@@ -101,6 +111,8 @@ def _turn(task, project, id, worker):
     result = team_runtime.invoke(profile_for(row), prompt, _SCHEMA, _ROLE, row["model"], row["effort"],
                                  check=check, emit=emit, pending=pending,
                                  keep_out=[home(), projects.place(), *projects.known(), project, session["root"]])
+    if totals := steering.token_counts(result):
+        emit(dict(type="usage", usage=dict(totals, scope="turn")))
     emit(dict(type="status", text="Checking reply and proposed changes", canSteer=False))
     answer = result["answer"]
     if not isinstance(answer, dict) or answer.keys() != {"message", "edits"} or not row["edit"] and answer["edits"]:
