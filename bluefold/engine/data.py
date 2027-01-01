@@ -10,6 +10,31 @@ from . import Problem
 from .files import digest, read_lines
 
 LIMIT = 20_000
+SPLIT_NAME = re.compile(r"(train|practice|validation|valid|val|dev|test)(?:-(\d{1,6})-of-(\d{1,6}))?")
+
+
+def split_label(name):
+    """Recognize split columns and numbered files from the same pipelines."""
+    if isinstance(name, str) and (match := SPLIT_NAME.fullmatch(name.strip().lower())):
+        label = match[1]
+        return label if label in ("train", "test") else "practice"
+
+
+class WrongSplit(Problem):
+    """A row was assigned to a different split in the source dataset."""
+
+
+def for_split(record, part):
+    """Check every spelling of the split column and consume only recognized labels."""
+    if not isinstance(record, dict):
+        return record
+    checked = set()
+    for key, value in record.items():
+        if isinstance(key, str) and key.strip().lower() == "split" and (label := split_label(value)):
+            if label != part:
+                raise WrongSplit(f"The split column marks this row as {label}, but the file is for {part}.")
+            checked.add(key)
+    return {k: v for k, v in record.items() if k not in checked} if checked else record
 
 
 class Turn(BaseModel):
@@ -99,7 +124,7 @@ def csv_reader(lines, delimiter=","):
     return reader
 
 
-def read(path, needs=("response",), ignored=None):
+def read(path, needs=("response",), ignored=None, *, part=None):
     path = Path(path)
     ignored = set() if ignored is None else ignored
     if not path.is_file():
@@ -119,9 +144,13 @@ def read(path, needs=("response",), ignored=None):
     rows, ids = [], set()
     for n, record in enumerate(records, 1):
         try:
+            if part is not None:
+                record = for_split(record, part)
             row = parse(record, ignored)
             if missing := [k for k in needs if getattr(row, k) is None]:
                 raise ValueError(f"missing {missing[0]}")
+        except WrongSplit as e:
+            raise Problem(f"{path.name}, row {n}: {e}") from None
         except ValidationError as e:
             first = e.errors()[0]
             raise Problem(f"{path.name}, row {n}: {'.'.join(map(str, first['loc']))} {first['msg']}") from None
@@ -141,11 +170,11 @@ def read_set(train, practice, test, method):
     pairs = ("chosen", "rejected") if method == "dpo" else ("response",)
     ignored = {"train": set(), "practice": set(), "test": set()}
     parts = {
-        "train": read(train, pairs, ignored["train"]),
-        "practice": read(practice, pairs, ignored["practice"]),
+        "train": read(train, pairs, ignored["train"], part="train"),
+        "practice": read(practice, pairs, ignored["practice"], part="practice"),
     }
     if test is not None:  # it may come later
-        parts["test"] = read(test, ignored=ignored["test"])
+        parts["test"] = read(test, ignored=ignored["test"], part="test")
     seen = {}
     for part, rows in parts.items():
         for n, row in enumerate(rows, 1):

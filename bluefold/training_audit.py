@@ -9,7 +9,7 @@ from collections import Counter
 from pathlib import Path
 
 from . import training_distribution
-from .convert import has_preferences, split_label
+from .convert import has_preferences
 from .engine import Problem, data
 from .engine.api import call
 from .engine.evidence import ENOUGH
@@ -146,7 +146,9 @@ def _scan(path, split, method, previous, content, profiles):
                 add("limit")
                 break
             count = n
-            if isinstance(record, dict) and (label := split_label(record.get("split"))) and label != split:
+            try:
+                record = data.for_split(record, split)
+            except data.WrongSplit:
                 add("split", n)
                 continue
             if detect:

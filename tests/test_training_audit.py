@@ -216,6 +216,15 @@ def test_auto_does_not_infer_from_other_splits(place):
     assert not report["ready"] and report["method"] is None and "empty" in issues(report)
 
 
+def test_split_label_cannot_be_hidden_by_another_spelling(place):
+    path = place / "train.csv"
+    path.write_text("prompt,response, Split ,split\nq,yes,test,train\n")
+    report = training_data_audit(path, "practice.jsonl")
+    assert not report["ready"] and issues(report)["split"]["rows"] == [1]
+    with pytest.raises(Problem, match="row 1.*split"):
+        api.check_files(path, "practice.jsonl")
+
+
 @pytest.mark.parametrize("method", ["auto", "sft", "dpo"])
 def test_no_repartitioning_of_labelled_heldout_records(place, method):
     path = place / "all.jsonl"

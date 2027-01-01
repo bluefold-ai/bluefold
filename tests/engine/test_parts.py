@@ -39,6 +39,22 @@ def test_bad_rows_name_the_row(place, row, message):
         data.read(place / "bad.jsonl")
 
 
+@pytest.mark.parametrize("part,label", [("train", "test"), ("train", " Validation "), ("practice", "train"), ("test", "dev")])
+def test_check_files_rejects_misplaced_rows(place, part, label):
+    files = {name: place / f"{name}.jsonl" for name in ("train", "practice", "test")}
+    write(files[part], [dict(prompt="first", response="yes"), dict(prompt="second", response="no", split=label)])
+    with pytest.raises(Problem, match=rf"{part}.jsonl, row 2.*split"):
+        api.check_files(**files)
+
+
+def test_matching_split_aliases_and_unrecognized_metadata(place):
+    (place / "train.csv").write_text("prompt,response,split,source\nq,yes,train-00000-of-00001,a\n")
+    write(place / "practice.jsonl", [dict(prompt="other", response="no", split=" Val ")])
+    write(place / "test.jsonl", [dict(prompt="last", response="no", split="custom")])
+    result = api.check_files("train.csv", "practice.jsonl", "test.jsonl")
+    assert result["ignored"] == {"train": ["source"], "practice": [], "test": ["split"]}
+
+
 def test_a_question_may_be_in_one_file_only(place):
     write(place / "practice.jsonl", [{"prompt": "TEST  question 3", "response": "x"}])
     with pytest.raises(Problem, match="one file only"):

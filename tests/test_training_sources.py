@@ -195,9 +195,10 @@ def test_used_test_stays_reserved_after_reuse(tmp_path):
         project.use_test("run-0002", "released")
 
 
-def test_labeled_holdout_cannot_be_split_into_training(tmp_path):
+@pytest.mark.parametrize("name", ["split", " Split "])
+def test_labeled_holdout_cannot_be_split_into_training(tmp_path, name):
     path = tmp_path / "train.jsonl"
-    path.write_text(lines([dict(split="test", **_pair("private"))]))
+    path.write_text(lines([{name: "test", **_pair("private")}]))
     with pytest.raises(Problem, match="split column"):
         training_source(tmp_path, dict(kind="part", path=path, part="train"))
 
