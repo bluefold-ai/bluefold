@@ -149,9 +149,10 @@ def row_of(r):
             return name, dict(messages=before + asked, response=said(r["response"]))
         asked, answer = answered(turns(r[talk]))
         return name, dict(messages=before + asked, response=answer)
-    if pair and isinstance(r.get("chosen"), list) and not first(r, QUESTION):  # TRL: the question is the start of both
-        return "Preferences", _preference_row(*pair)
     ask = first(r, QUESTION)
+    # TRL: the question is the start of both. A math set can repeat it in `problem`, without the system prompt
+    if pair and isinstance(r.get("chosen"), list) and (not ask or ask == "problem" and len(r["chosen"]) > 1):
+        return "Preferences", _preference_row(*pair)
     answer = None if pair else first(r, [k for k in ANSWER if k != ask])
     if not ask or not pair and not answer:
         raise ValueError(f"no question and answer found. Its columns are: {', '.join(map(str, r)) or 'none'}")
