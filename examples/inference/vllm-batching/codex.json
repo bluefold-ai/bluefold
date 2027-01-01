@@ -1,0 +1,55 @@
+{
+  "agent": "codex",
+  "request": {
+    "source": "trace",
+    "question": "Choose one offline submission batch size (4, 8 or 16) to improve articles/s on a Modal T4. Qwen2.5 3B FP16, vLLM eager, independent short news inputs ready upfront. First sentence of experiment must name your choice. Consider overhead vs GPU work. Require 1.5x speedup in all four pairs on 256 fresh items, batch p95 under 100 ms, no changed predictions. Profiling is separate. Keep fields under 400 characters.",
+    "rows": [
+      {
+        "label": "vLLM offline AG News, one generated token, batch 1",
+        "metrics": {
+          "batch": 1,
+          "items": 32,
+          "distinctOutputs": 6,
+          "correct": 17,
+          "medianItemsPerSecond": 19.42,
+          "batchP95Ms": 74.4574
+        }
+      },
+      {
+        "label": "turing_fp16_s1688gemm_fp16_128x128_ldg8_f2f_tn",
+        "metrics": {
+          "batch": 1,
+          "articles": 16,
+          "totalLaunches": 7088,
+          "calls": 1656,
+          "summedMicroseconds": 476110.13
+        }
+      },
+      {
+        "label": "turing_fp16_s1688gemm_fp16_256x64_sliced1x2_ldg8_f2f_tn",
+        "metrics": {
+          "batch": 1,
+          "articles": 16,
+          "totalLaunches": 7088,
+          "calls": 72,
+          "summedMicroseconds": 42159.33
+        }
+      }
+    ],
+    "checks": []
+  },
+  "reply": {
+    "observation": "Batch 1 achieved 19.42 articles/s with 74.46 ms batch p95 and 17/32 correct. Separate profiling of 16 articles recorded 7,088 launches, including 1,656 GEMM calls totaling 476.11 ms. Summed kernel durations are not request latency.",
+    "hypothesis": "Batch 4 could amortize submission and kernel launch overhead across articles while limiting additional GPU work per batch and preserving p95 headroom.",
+    "alternative": "GPU computation may dominate. More input tokens per batch could increase execution time enough to exceed 100 ms p95 or prevent the required throughput gain.",
+    "experiment": "Choose batch 4. Compare it with batch 1 in four paired, unprofiled trials on the same 256 fresh articles. Alternate execution order and hold hardware, model, input order, decoding, warmup and engine settings fixed. Change only submission batch size.",
+    "verification": "Require batch 4 to achieve at least 1.5 times the paired batch 1 articles/s in all four pairs, batch p95 below 100 ms in each trial, and zero per-article prediction changes against the paired baseline.",
+    "reason": "Only batch 1 was timed. Separate profiling adds overhead and cannot establish how much submission overhead batching will save or how GPU execution time will scale. The throughput and latency tradeoff remains unmeasured.",
+    "evidence": [
+      1,
+      2,
+      3
+    ],
+    "check": "done"
+  }
+}

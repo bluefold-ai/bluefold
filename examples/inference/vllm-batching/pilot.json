@@ -1,0 +1,260 @@
+{
+  "utc": "2027-01-01T11:53:29.319483+00:00",
+  "model": "Qwen/Qwen2.5-3B-Instruct",
+  "revision": "aa8e72537993ba99e69dfaafa59ed015b17504d1",
+  "gpu": "Tesla T4",
+  "torch": "2.6.0+cu124",
+  "cuda": "12.4",
+  "vllm": "0.8.5.post1",
+  "rows": [
+    [
+      1,
+      "Business"
+    ],
+    [
+      2,
+      "Tech"
+    ],
+    [
+      3,
+      "Tech"
+    ],
+    [
+      4,
+      "Tech"
+    ],
+    [
+      5,
+      "Tech"
+    ],
+    [
+      6,
+      "Tech"
+    ],
+    [
+      7,
+      "Tech"
+    ],
+    [
+      8,
+      "Tech"
+    ],
+    [
+      9,
+      "Tech"
+    ],
+    [
+      10,
+      "Tech"
+    ],
+    [
+      11,
+      "Tech"
+    ],
+    [
+      12,
+      "Tech"
+    ],
+    [
+      13,
+      "Tech"
+    ],
+    [
+      14,
+      "Tech"
+    ],
+    [
+      15,
+      "Tech"
+    ],
+    [
+      16,
+      "Tech"
+    ],
+    [
+      17,
+      "Tech"
+    ],
+    [
+      18,
+      "Tech"
+    ],
+    [
+      19,
+      "Tech"
+    ],
+    [
+      20,
+      "Tech"
+    ],
+    [
+      21,
+      "Tech"
+    ],
+    [
+      22,
+      "Tech"
+    ],
+    [
+      23,
+      "Tech"
+    ],
+    [
+      24,
+      "Tech"
+    ],
+    [
+      25,
+      "Tech"
+    ],
+    [
+      26,
+      "Tech"
+    ],
+    [
+      27,
+      "Sports"
+    ],
+    [
+      28,
+      "Sports"
+    ],
+    [
+      29,
+      "Sports"
+    ],
+    [
+      30,
+      "Sports"
+    ],
+    [
+      31,
+      "Sports"
+    ],
+    [
+      32,
+      "Sports"
+    ]
+  ],
+  "runs": [
+    {
+      "batch": 1,
+      "ms": [
+        43.6933,
+        58.8075,
+        45.644,
+        45.9003,
+        44.1619,
+        71.979,
+        72.6824,
+        74.4574,
+        44.5048,
+        45.115,
+        59.8652,
+        46.5906,
+        45.3263,
+        43.4416,
+        42.8422,
+        43.4791,
+        44.9081,
+        45.8107,
+        45.2576,
+        43.5094,
+        43.8746,
+        43.1168,
+        42.8442,
+        57.7377,
+        46.4646,
+        45.4527,
+        48.4974,
+        57.7218,
+        80.6367,
+        59.6834,
+        54.5534,
+        59.3964
+      ],
+      "answers": [
+        "Business",
+        "Tech",
+        "Business",
+        "World",
+        "Environment",
+        "World",
+        "Tech",
+        "Tech",
+        "World",
+        "Business",
+        "Tech",
+        "Tech",
+        "Tech",
+        "World",
+        "Science",
+        "Science",
+        "Science",
+        "Tech",
+        "Science",
+        "Business",
+        "Business",
+        "Tech",
+        "Tech",
+        "Business",
+        "Business",
+        "Tech",
+        "Sports",
+        "Sports",
+        "Sports",
+        "Sports",
+        "Sports",
+        "Sports"
+      ]
+    }
+  ],
+  "profiles": [
+    {
+      "batch": 1,
+      "launches": 7088,
+      "top": [
+        {
+          "kernel": "turing_fp16_s1688gemm_fp16_128x128_ldg8_f2f_tn",
+          "calls": 1656,
+          "us": 476110.13
+        },
+        {
+          "kernel": "turing_fp16_s1688gemm_fp16_256x64_sliced1x2_ldg8_f2f_tn",
+          "calls": 72,
+          "us": 42159.33
+        },
+        {
+          "kernel": "turing_fp16_s1688gemm_fp16_128x128_ldg8_relu_f2f_tn",
+          "calls": 576,
+          "us": 41345.75
+        },
+        {
+          "kernel": "std::enable_if<!(false), void>::type internal::gemvx::kernel<int, int, __half, __half, __half, float, false, true, true, false, 6, false, cublasGemvParamsEx<int, cublasGemvTensorStridedBatched<__half const>, cublasGemvTensorStridedBatched<__half const>, cublasGemvTensorStridedBatched<__half>, float> >(cublasGemvParamsEx<int, cublasGemvTensorStridedBatched<__half const>, cublasGemvTensorStridedBatched<__half const>, cublasGemvTensorStridedBatched<__half>, float>)",
+          "calls": 16,
+          "us": 38826.01
+        },
+        {
+          "kernel": "void vllm::act_and_mul_kernel<c10::Half, &(c10::Half vllm::silu_kernel<c10::Half>(c10::Half const&)), true>(c10::Half*, c10::Half const*, int)",
+          "calls": 576,
+          "us": 24276.24
+        },
+        {
+          "kernel": "fmha_cutlassF_f16_aligned_32x128_rf_sm75(PyTorchMemEffAttention::AttentionKernel<cutlass::half_t, cutlass::arch::Sm75, true, 32, 128, 128, true, true>::Params)",
+          "calls": 1152,
+          "us": 16335.0
+        },
+        {
+          "kernel": "std::enable_if<(((8)>(0)))&&vllm::_typeConvert<c10::Half>::exists, void>::type vllm::fused_add_rms_norm_kernel<c10::Half, 8>(c10::Half*, c10::Half*, c10::Half const*, float, int, int)",
+          "calls": 1152,
+          "us": 10723.55
+        },
+        {
+          "kernel": "void vllm::rotary_embedding_kernel<c10::Half, true>(long const*, c10::Half*, c10::Half*, c10::Half const*, int, long, long, int, int, int)",
+          "calls": 576,
+          "us": 3793.64
+        }
+      ]
+    }
+  ]
+}
