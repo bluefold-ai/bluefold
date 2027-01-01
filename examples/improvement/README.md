@@ -622,3 +622,28 @@ For a secondary check on the existing disagreement route, append `--root dist --
 In the first local run, the text policy with the highest development score increased correct answers from 93 to 106 out of 152. It completed 18 of 34 workflows on both wordings, down from 19. All four metric diagnostics were inconclusive. Executing the 153 distinct task and command combinations confirmed all projected results.
 
 On the separate Qwen routing study, the upstream template selected a changed prompt on one of three seeds. The Yoomi template retained the original on all three. Mean completions on alternate wording were 17.33 for upstream and 16 for Yoomi, out of 34. The difference came from one prompt. On original wording both averaged 20. The Yoomi template yielded code-like text for every proposal. Generated text was never executed. New user tasks and additional search seeds are needed before drawing conclusions about the methods.
+
+## Protect answers and run an independent workflow check
+
+The [protected search](../../yoomi/protected_search.py) freezes the P28 primary route, P31 specialist, the original Qwen review instruction, the 38-command menu and the one-letter output grammar. A local change specifies a primary command, a different specialist command and which model should resolve that disagreement. The original answer stands everywhere else. Each rule can trigger additional computation even if the request ultimately keeps the original command.
+
+Use the P36 model environment and archives, including the original `dist/p31/measurements.json`, BGE training snapshot and Qwen reranker. Use the same offline llama.cpp server and GGUF as the previous reflection experiment. The archive must match the [benchmark protocol](cli-benchmark/protocol.json). Keep each run in a new directory.
+
+```sh
+python -m examples.improvement.cli_guard43 --folder dist/protected \
+  --encoder "$BGE_TRAIN_PATH" --reranker "$RERANKER_PATH" \
+  --server "$LLAMA_SERVER" --model "$QWEN_GGUF"
+python -m examples.improvement.cli_search43 --folder dist/protected
+# Record the printed digest as FREEZE_SHA before opening the new tasks.
+python -m examples.improvement.cli_check43 --folder dist/protected --digest "$FREEZE_SHA" check \
+  --encoder "$BGE_TRAIN_PATH" --reranker "$RERANKER_PATH" \
+  --server "$LLAMA_SERVER" --model "$QWEN_GGUF"
+# Offline replay of model records, search, workflow evidence and acceptance.
+python -m examples.improvement.cli_check43 --folder dist/protected --digest "$FREEZE_SHA" verify
+```
+
+[Data collection](cli_signals43.py) records every local model decision once and asks the fixed reviewer about disagreements. The [search](cli_search43.py) protects 1,280 historical decisions, 152 development requests and the 86 steps on the two public panels. The [workflow ledger](cli_ledger43.py) runs each distinct fixture and action sequence in an isolated project. The two wordings of a task share one goal. Search adds up to eight rules under an estimated routing-time cap of 110% of baseline, retaining each previous fix. It charges P28 on every request, the specialist for every targeted primary prediction and the reviewer only on matched reviewer rules. These are sums of measured warm inference calls. They exclude initialization, fixture execution and controller overhead. The full acquisition cost, including unused predictions, is recorded separately.
+
+[Acceptance](cli_check43.py) tests only the frozen candidate and its baseline. A separate author created [20 new requests](cli_acceptance43.py) from engineering tests and third-party file fixtures before seeing candidate predictions. The CLI harness supplies arguments and checks outputs, files and expected refusals. These are synthetic tasks with independent goals, not observations of live users. Both prediction vectors are recorded before grading. A one-time lock prevents accidental repeated assessment. After reading these results, use a new panel for future independent checks.
+
+The first run increased workflows completed under both wordings from 18 to 24 of 34, with 11 corrected decisions and none lost. On independent tasks both policies completed 17 of 20. The candidate changed one incorrect command to a different incorrect command and used more computation. The decision was to keep P28.

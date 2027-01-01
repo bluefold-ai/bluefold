@@ -661,6 +661,29 @@ print(result["best"], result["scores"], result["calls"])
 
 `predict_batch(instruction, inputs)` returns one text label per input. `generate_instruction(prompt)` receives the current instruction and training traces with labels and errors. It returns new instruction text. Treat generated text as data and enforce provider timeouts and token caps in both callbacks. The engine checks elapsed time at callback boundaries and discards a run that overruns. A minibatch gain triggers full validation. Use `selection="current_best"` for a greedy parent instead of the default Pareto selection. The [CLI example](../examples/improvement/#check-development-metrics-and-reflect-on-routing-errors) includes paired controls and offline verification.
 
+### Protect existing answers during a local policy change
+
+Use `yoomi.protected_search` for a router with a fixed task, output format and label vocabulary. The host supplies a primary prediction, a specialist and a reviewer. Only a disagreement between two specific labels can trigger a change. The host owns the prompts, format constraints, model implementations and grading code. A rule cannot supply instructions, task IDs, executable text or a replacement label.
+
+```python
+from yoomi import protected_search as guard
+
+contract = guard.Contract("Route an inquiry", "one category", ("billing", "support"))
+changes = [
+    guard.Rule("support", "billing", "specialist"),
+    guard.Rule("support", "billing", "reviewer"),
+]
+search = guard.search(contract, changes, evaluate, max_rules=1, max_cost=1200)
+candidate = guard.Policy.load(contract, search["rules"])
+label, last_stage = candidate.decide(primary_label, call_specialist, call_reviewer)
+```
+
+`evaluate(policy)` returns three fields. `answers` and `workflows` are separate maps from stable identifiers to booleans. `cost` is the nonnegative cost of applying this policy, measured in the same unit as `max_cost`. Measure actual task success including state changes. Include individual answers even in unsuccessful multi-step tasks. The specialist and reviewer callbacks take no arguments and run only when required.
+
+Any lost answer or completed workflow vetoes the change. Every accepted improvement becomes the reference for the next round. Optional `groups` maps workflow IDs to user goals. Selection maximizes goals with every variant passing, then total completed workflows, then minimizes cost. Exact ties preserve the current policy. This greedy procedure can miss combinations that require a neutral intermediate step.
+
+Freeze `search["rules"]` and the contract before collecting new independent measurements. Call `guard.assess(baseline, selected, max_cost=budget)` once on those separate measurements. The decision is `improved`, `no_gain`, `regression` or `over_budget`. Only an improvement warrants further review. No policy is deployed automatically. See the [CLI study](../examples/improvement/#protect-answers-and-run-an-independent-workflow-check).
+
 ### Search a bounded policy space
 
 `yoomi.policy_search.search` evaluates discrete settings or alternative implementations registered by your application. Each evaluation returns results for the same development IDs in the same order. Use a component name in `stage` to attribute a failure. Only your trusted callback should interpret choices and execute actions.
