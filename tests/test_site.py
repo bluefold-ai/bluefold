@@ -37,7 +37,7 @@ def test_site_refund_sample(place):
         globalThis.window = {}
         require("./sample.js")
         const { cases, score } = window.bluefoldSample
-        console.log(JSON.stringify({ cases, scores: [score(), score(2000), score(3000)] }))
+        console.log(JSON.stringify({ cases, scores: [score(), score(2000), score(2749), score(2750), score(3000)] }))
     """
     site = Path(__file__).resolve().parents[1] / "site"
     demo = json.loads(subprocess.check_output(["node", "-e", script], cwd=site, timeout=10))
@@ -54,7 +54,7 @@ def test_site_refund_sample(place):
             assert case["ms"] == trace["durationMs"]
             assert case["tokens"] == trace["inputTokens"] + trace["outputTokens"]
 
-    for limit, score in zip((None, 2000, 3000), demo["scores"], strict=True):
+    for limit, score in zip((None, 2000, 2749, 2750, 3000), demo["scores"], strict=True):
         report = api.agent_scorecard(place, "1.7", "1.8", deadline_ms=limit)
         # The demo counts changes within the selected deadline, including late answers as failures.
         outcomes = [(r["before"]["budget"], r["after"]["budget"]) for r in report["rows"]]
@@ -64,6 +64,11 @@ def test_site_refund_sample(place):
             "fixed": outcomes.count(("fail", "pass")),
             "regressed": outcomes.count(("pass", "fail")),
         }
+        # Pin the inclusive deadline even if both implementations change together.
+        if limit == 2749:
+            assert score == {"before": 4, "after": 4, "fixed": 1, "regressed": 1}
+        elif limit == 2750:
+            assert score == {"before": 6, "after": 7, "fixed": 2, "regressed": 1}
 
 
 @pytest.mark.skipif(not shutil.which("node"), reason="The website demo runs in JavaScript")
