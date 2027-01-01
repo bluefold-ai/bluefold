@@ -67,6 +67,13 @@ def test_mlflow_and_trackio(place, base):
     assert all("note" not in tags for tags in logs.read(place / "trackio/small.db")[1].values())  # text is no number
 
 
+@pytest.mark.parametrize("encoding", ["utf-8", "utf-8-sig"])
+def test_json_lines_keep_the_first_step_and_skip_an_unfinished_last_line(place, encoding):
+    path = place / "metrics.jsonl"
+    path.write_text('{"step": 1, "loss": 3}\n{"step": 2, "loss": 2.5}\n{"step": 3, "loss":', encoding=encoding)
+    assert numbers(path, "loss")[1] == {place.name: [3, 2.5]}
+
+
 def test_lines_of_json_in_the_ways_of_several_tools(place):
     def file(folder, name, rows):
         (place / folder).mkdir()
