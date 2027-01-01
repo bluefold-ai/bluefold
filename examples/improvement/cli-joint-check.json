@@ -1,0 +1,572 @@
+[
+  {
+    "id": "joint-check-001",
+    "input": "Training is already underway on my other terminal. Can I follow the remaining steps here?",
+    "expected": "watch"
+  },
+  {
+    "id": "joint-check-002",
+    "input": "We've chosen our final checkpoint. Unlock the exam questions and leave scoring for later.",
+    "expected": "release"
+  },
+  {
+    "id": "joint-check-003",
+    "input": "I forgot the tag I used yesterday. List the training jobs I've created here.",
+    "expected": "runs"
+  },
+  {
+    "id": "joint-check-004",
+    "input": "Which of my own GPU machines have I connected over SSH?",
+    "expected": "computers"
+  },
+  {
+    "id": "joint-check-005",
+    "input": "Can I test the connection to my planner before giving it an experiment?",
+    "expected": "agents"
+  },
+  {
+    "id": "joint-check-006",
+    "input": "Attach predictions generated elsewhere to the practice set of my existing run.",
+    "expected": "import"
+  },
+  {
+    "id": "joint-check-007",
+    "input": "List all the optimization plans our agent has made in this project.",
+    "expected": "improvements"
+  },
+  {
+    "id": "joint-check-008",
+    "input": "Can you make a starter dataset so I can learn the workflow without using customer data?",
+    "expected": "sample"
+  },
+  {
+    "id": "joint-check-009",
+    "input": "Remove the unused fine-tuning software but leave my model weights alone.",
+    "expected": "tools"
+  },
+  {
+    "id": "joint-check-010",
+    "input": "How do I set up the software from a local offline bundle?",
+    "expected": "unpack"
+  },
+  {
+    "id": "joint-check-011",
+    "input": "I'd like to see which options I can tweak before preparing the experiment.",
+    "expected": "settings"
+  },
+  {
+    "id": "joint-check-012",
+    "input": "Which trainer packages do I have on this workstation?",
+    "expected": "tools"
+  },
+  {
+    "id": "joint-check-013",
+    "input": "How do I create a job on my GPU workstation using the three datasets I just prepared?",
+    "expected": "new"
+  },
+  {
+    "id": "joint-check-014",
+    "input": "List the hosted model endpoints I've registered without contacting them.",
+    "expected": "servers"
+  },
+  {
+    "id": "joint-check-015",
+    "input": "List the model choices offered by my planning agent.",
+    "expected": "agents"
+  },
+  {
+    "id": "joint-check-016",
+    "input": "Generate a response for each practice question using the original base weights.",
+    "expected": "answer"
+  },
+  {
+    "id": "joint-check-017",
+    "input": "How do I switch from the command line to the graphical desktop view?",
+    "expected": "open"
+  },
+  {
+    "id": "joint-check-018",
+    "input": "Block this pull request if the revised agent fails a previously passing scenario.",
+    "expected": "regression"
+  },
+  {
+    "id": "joint-check-019",
+    "input": "Which pairs of evaluations did I already review side by side?",
+    "expected": "comparisons"
+  },
+  {
+    "id": "joint-check-020",
+    "input": "The lab needs the machine back soon. Shorten the time budget on the current job.",
+    "expected": "limit"
+  },
+  {
+    "id": "joint-check-021",
+    "input": "I kicked off several downloads in the background. Which are still in flight?",
+    "expected": "tasks"
+  },
+  {
+    "id": "joint-check-022",
+    "input": "I've got one Alpaca file. Turn it into train, practice and test data.",
+    "expected": "split"
+  },
+  {
+    "id": "joint-check-023",
+    "input": "Give me a tiny example training job I can try on my Mac.",
+    "expected": "sample"
+  },
+  {
+    "id": "joint-check-024",
+    "input": "My shell script just finished. I'd like a success notification on this computer.",
+    "expected": "notify"
+  },
+  {
+    "id": "joint-check-025",
+    "input": "Can I point the experiment at a revised test set before anyone views the questions?",
+    "expected": "set-test"
+  },
+  {
+    "id": "joint-check-026",
+    "input": "Use this base model and my prepared files to build a job directory for later.",
+    "expected": "new"
+  },
+  {
+    "id": "joint-check-027",
+    "input": "Let a separate benchmark tool send HTTP requests to the checkpoint I'm testing.",
+    "expected": "serve"
+  },
+  {
+    "id": "joint-check-028",
+    "input": "Before creating anything, flag bad records across the three input datasets.",
+    "expected": "check"
+  },
+  {
+    "id": "joint-check-029",
+    "input": "Fuse the fine-tuning adapter into the original weights now that training has finished.",
+    "expected": "merge"
+  },
+  {
+    "id": "joint-check-030",
+    "input": "Turn my adapter and base weights into one model I can load with Ollama.",
+    "expected": "merge"
+  },
+  {
+    "id": "joint-check-031",
+    "input": "Can Yoomi install the training backend I chose for fine-tuning?",
+    "expected": "tools"
+  },
+  {
+    "id": "joint-check-032",
+    "input": "Give the winning run its one final scored evaluation.",
+    "expected": "verdict"
+  },
+  {
+    "id": "joint-check-033",
+    "input": "How much of my coding planner's quota have I used?",
+    "expected": "agents"
+  },
+  {
+    "id": "joint-check-034",
+    "input": "Calculate the difference in error rate between the old and new score files. Lower is better.",
+    "expected": "compare"
+  },
+  {
+    "id": "joint-check-035",
+    "input": "I need the address for Yoomi's local web UI so I can paste it into Firefox.",
+    "expected": "open"
+  },
+  {
+    "id": "joint-check-036",
+    "input": "I'm offline today. Which pretrained weights does Yoomi already have locally?",
+    "expected": "models"
+  },
+  {
+    "id": "joint-check-037",
+    "input": "The weights are in ~/weights/tiny. Can I register that folder under a shorter name?",
+    "expected": "models"
+  },
+  {
+    "id": "joint-check-038",
+    "input": "The USB drive is plugged into the offline PC. Install its bundled trainer and weights here.",
+    "expected": "unpack"
+  },
+  {
+    "id": "joint-check-039",
+    "input": "What exact instructions did the planner receive in round two of my tuning campaign?",
+    "expected": "improvements"
+  },
+  {
+    "id": "joint-check-040",
+    "input": "I brought the completed job directory home from the GPU lab. Add it to this project.",
+    "expected": "import"
+  },
+  {
+    "id": "joint-check-041",
+    "input": "Save a remote GPU inference server using its API base URL and model ID.",
+    "expected": "servers"
+  },
+  {
+    "id": "joint-check-042",
+    "input": "I have a 2K context window. How much of that would this prompt use?",
+    "expected": "tokens"
+  },
+  {
+    "id": "joint-check-043",
+    "input": "Launch a fresh tuning campaign with a one-hour budget.",
+    "expected": "improve"
+  },
+  {
+    "id": "joint-check-044",
+    "input": "I have scores from two checkpoints. Put them side by side without training either again.",
+    "expected": "compare"
+  },
+  {
+    "id": "joint-check-045",
+    "input": "I need the ID of a previous improvement plan. Where can I look it up?",
+    "expected": "improvements"
+  },
+  {
+    "id": "joint-check-046",
+    "input": "How do I grant this job its one chance to see the held-out data?",
+    "expected": "release"
+  },
+  {
+    "id": "joint-check-047",
+    "input": "Prepare a USB drive with Yoomi, a trainer and base weights for a lab that has no network.",
+    "expected": "pack"
+  },
+  {
+    "id": "joint-check-048",
+    "input": "Start with annotations.csv and divide the rows into the three files I need for fine-tuning.",
+    "expected": "split"
+  },
+  {
+    "id": "joint-check-049",
+    "input": "Bring up the list of previous comparison reports.",
+    "expected": "comparisons"
+  },
+  {
+    "id": "joint-check-050",
+    "input": "Use my baseline scores to plan and train two more candidate configurations.",
+    "expected": "improve"
+  },
+  {
+    "id": "joint-check-051",
+    "input": "Send a low disk space warning to the inbox in every local project.",
+    "expected": "notify"
+  },
+  {
+    "id": "joint-check-052",
+    "input": "How long is this question according to the base model's tokenizer?",
+    "expected": "tokens"
+  },
+  {
+    "id": "joint-check-053",
+    "input": "Write my run's metrics to the events folder for TensorBoard.",
+    "expected": "curves"
+  },
+  {
+    "id": "joint-check-054",
+    "input": "How do I export the learning curve for this training job and plot it?",
+    "expected": "curves"
+  },
+  {
+    "id": "joint-check-055",
+    "input": "How can CI tell me which tasks broke when we switched agent versions?",
+    "expected": "regression"
+  },
+  {
+    "id": "joint-check-056",
+    "input": "I want to see how my model responds to a single customer query.",
+    "expected": "ask"
+  },
+  {
+    "id": "joint-check-057",
+    "input": "Forget the remote GPU server whose API address changed.",
+    "expected": "servers"
+  },
+  {
+    "id": "joint-check-058",
+    "input": "I'm ready for the official grade on the held-out questions for this job.",
+    "expected": "verdict"
+  },
+  {
+    "id": "joint-check-059",
+    "input": "Did accuracy go up between these two saved model evaluations?",
+    "expected": "compare"
+  },
+  {
+    "id": "joint-check-060",
+    "input": "Give me a summary of the saved promptfoo evaluation JSON.",
+    "expected": "results"
+  },
+  {
+    "id": "joint-check-061",
+    "input": "Pull up the list of previous training attempts, including the unfinished ones.",
+    "expected": "runs"
+  },
+  {
+    "id": "joint-check-062",
+    "input": "Show the current metrics for the job that's training, just once.",
+    "expected": "watch"
+  },
+  {
+    "id": "joint-check-063",
+    "input": "Send the contents of question.txt to the finished checkpoint and print its reply.",
+    "expected": "ask"
+  },
+  {
+    "id": "joint-check-064",
+    "input": "Show me the outstanding answer requests and installs.",
+    "expected": "tasks"
+  },
+  {
+    "id": "joint-check-065",
+    "input": "Use the reserved test set to find out whether my fine-tune actually got better.",
+    "expected": "verdict"
+  },
+  {
+    "id": "joint-check-066",
+    "input": "Restart the paused optimization campaign using its ID.",
+    "expected": "carry-on"
+  },
+  {
+    "id": "joint-check-067",
+    "input": "My active job has a thirty-minute timeout. Can I change that to ninety?",
+    "expected": "limit"
+  },
+  {
+    "id": "joint-check-068",
+    "input": "What can I configure for a supervised fine-tuning job using TRL?",
+    "expected": "settings"
+  },
+  {
+    "id": "joint-check-069",
+    "input": "Make my finished run available to an evaluation client that expects an OpenAI-style API.",
+    "expected": "serve"
+  },
+  {
+    "id": "joint-check-070",
+    "input": "Remove the training deadline so this experiment can finish overnight.",
+    "expected": "limit"
+  },
+  {
+    "id": "joint-check-071",
+    "input": "Which tasks and scores are inside this lm-eval output file?",
+    "expected": "results"
+  },
+  {
+    "id": "joint-check-072",
+    "input": "Have my finished run work through the practice prompts in batch.",
+    "expected": "answer"
+  },
+  {
+    "id": "joint-check-073",
+    "input": "I want a standalone checkpoint for vLLM without a separate LoRA file.",
+    "expected": "merge"
+  },
+  {
+    "id": "joint-check-074",
+    "input": "Show me the available job parameters for my chosen training method.",
+    "expected": "settings"
+  },
+  {
+    "id": "joint-check-075",
+    "input": "Has my trainer installation finished yet?",
+    "expected": "tasks"
+  },
+  {
+    "id": "joint-check-076",
+    "input": "The exam questions are unlocked. Save the model's predictions for that entire set.",
+    "expected": "answer"
+  },
+  {
+    "id": "joint-check-077",
+    "input": "Create an offline setup bundle I can hand to a coworker.",
+    "expected": "pack"
+  },
+  {
+    "id": "joint-check-078",
+    "input": "How do I cancel the fine-tune that's occupying the GPU?",
+    "expected": "stop"
+  },
+  {
+    "id": "joint-check-079",
+    "input": "Abort the current training session before the next checkpoint.",
+    "expected": "stop"
+  },
+  {
+    "id": "joint-check-080",
+    "input": "Assign these held-out questions to my existing job.",
+    "expected": "set-test"
+  },
+  {
+    "id": "joint-check-081",
+    "input": "Measure the token count for the prompts in my input file.",
+    "expected": "tokens"
+  },
+  {
+    "id": "joint-check-082",
+    "input": "Launch the project window on port 8123.",
+    "expected": "open"
+  },
+  {
+    "id": "joint-check-083",
+    "input": "Try one prompt against the base model before I tune it.",
+    "expected": "ask"
+  },
+  {
+    "id": "joint-check-084",
+    "input": "Register my spare Linux box as a training host using its SSH alias.",
+    "expected": "computers"
+  },
+  {
+    "id": "joint-check-085",
+    "input": "Carve out separate validation and evaluation subsets from this collection of chat examples.",
+    "expected": "split"
+  },
+  {
+    "id": "joint-check-086",
+    "input": "Bring in an adapter and training metrics produced by a separate trainer.",
+    "expected": "import"
+  },
+  {
+    "id": "joint-check-087",
+    "input": "I picked the wrong exam file during setup. Replace it while it's still sealed.",
+    "expected": "set-test"
+  },
+  {
+    "id": "joint-check-088",
+    "input": "Start fine-tuning my prepared job in the background so I can close the shell.",
+    "expected": "run"
+  },
+  {
+    "id": "joint-check-089",
+    "input": "Test my candidate agent against the baseline traces locally before I push.",
+    "expected": "regression"
+  },
+  {
+    "id": "joint-check-090",
+    "input": "Start a local chat completions endpoint on port 9001 for this model.",
+    "expected": "serve"
+  },
+  {
+    "id": "joint-check-091",
+    "input": "Read this CSV of benchmark scores and tell me what it contains.",
+    "expected": "results"
+  },
+  {
+    "id": "joint-check-092",
+    "input": "Have the planner choose the next fine-tuning trials for this run and train them.",
+    "expected": "improve"
+  },
+  {
+    "id": "joint-check-093",
+    "input": "Fetch a specific revision of the base model in the background.",
+    "expected": "models"
+  },
+  {
+    "id": "joint-check-094",
+    "input": "Forget the old SSH workstation I used for remote training.",
+    "expected": "computers"
+  },
+  {
+    "id": "joint-check-095",
+    "input": "The power went out during automated tuning. Resume that plan from where it got interrupted.",
+    "expected": "carry-on"
+  },
+  {
+    "id": "joint-check-096",
+    "input": "Show the metrics recorded by another training utility in its JSON Lines logs.",
+    "expected": "log"
+  },
+  {
+    "id": "joint-check-097",
+    "input": "I launched the trainer in the background and now want to monitor it live.",
+    "expected": "watch"
+  },
+  {
+    "id": "joint-check-098",
+    "input": "Set up a fresh fine-tuning job tagged billing-v2 and leave it ready to launch.",
+    "expected": "new"
+  },
+  {
+    "id": "joint-check-099",
+    "input": "I'd like to finish the remaining trials in yesterday's interrupted search.",
+    "expected": "carry-on"
+  },
+  {
+    "id": "joint-check-100",
+    "input": "The loss just exploded. End this training job right away.",
+    "expected": "stop"
+  },
+  {
+    "id": "joint-check-101",
+    "input": "Where's the training job history for this project?",
+    "expected": "runs"
+  },
+  {
+    "id": "joint-check-102",
+    "input": "Apply the installation kit I carried over from an internet-connected machine.",
+    "expected": "unpack"
+  },
+  {
+    "id": "joint-check-103",
+    "input": "Begin training the experiment I set up this morning on the lab GPU.",
+    "expected": "run"
+  },
+  {
+    "id": "joint-check-104",
+    "input": "I'd like to visualize loss over steps in TensorBoard. Generate the event file for me.",
+    "expected": "curves"
+  },
+  {
+    "id": "joint-check-105",
+    "input": "Can I inspect this MLflow training history without changing the source files?",
+    "expected": "log"
+  },
+  {
+    "id": "joint-check-106",
+    "input": "Read the loss values from an external trainer's trainer_state.json.",
+    "expected": "log"
+  },
+  {
+    "id": "joint-check-107",
+    "input": "Collect the model and installation dependencies here so I can take them to an isolated computer.",
+    "expected": "pack"
+  },
+  {
+    "id": "joint-check-108",
+    "input": "Will Yoomi accept my train, practice and test files as they are? Just validate them.",
+    "expected": "check"
+  },
+  {
+    "id": "joint-check-109",
+    "input": "Do a dry pass over my job inputs for formatting errors.",
+    "expected": "check"
+  },
+  {
+    "id": "joint-check-110",
+    "input": "Post a message across all my Yoomi workspaces asking people to leave the GPU idle overnight.",
+    "expected": "notify"
+  },
+  {
+    "id": "joint-check-111",
+    "input": "Write the three demo files into a folder called tutorial.",
+    "expected": "sample"
+  },
+  {
+    "id": "joint-check-112",
+    "input": "Show me the project's comparison history for evaluation scores.",
+    "expected": "comparisons"
+  },
+  {
+    "id": "joint-check-113",
+    "input": "Let the selected run access its sealed test set for the first time.",
+    "expected": "release"
+  },
+  {
+    "id": "joint-check-114",
+    "input": "Everything is configured. Launch the training job and let me follow along in this terminal.",
+    "expected": "run"
+  }
+]

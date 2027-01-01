@@ -3,11 +3,13 @@
 import re
 from collections import Counter
 from collections.abc import Mapping
+from copy import deepcopy
+from dataclasses import replace
 from operator import eq
 
 from bluefold.engine import Problem
 
-from . import experiment, research_ideas
+from . import experiment, research_ideas, study_cost
 from .improvement import Goal
 
 
@@ -47,11 +49,41 @@ def _goal(spec):
     )
 
 
+def _screened_since_selection(state):
+    # Pilot exits use trial budget, but supply no per-case coverage evidence.
+    trials = state.get("study", {}).get("trials")
+    if trials is None:
+        return 0
+    seen, complete, screened = set(), [], 0
+    for row in trials:
+        name, expanded = row["name"], row["expanded"]
+        if (
+            not isinstance(name, str)
+            or not name.strip()
+            or name in seen
+            or type(expanded) is not bool
+        ):
+            raise Problem(
+                "Provide distinct study trials with their expansion decisions."
+            )
+        seen.add(name)
+        if expanded:
+            complete.append(name)
+            if name == state["selected"]:
+                screened = 0
+        else:
+            screened += 1
+    if complete != [row["name"] for row in state["history"]]:
+        raise Problem("Study trials do not match the complete development history.")
+    return screened
+
+
 def diagnose(state, *, patience=3, exhausted=False):
     """Explain a plateau without assigning a causal bottleneck from scores alone.
 
     Recoverable counts misses passed by at least one other development arm,
-    including the original baseline. It is an upper bound for routing, not a gain.
+    including the original baseline. Early pilot exits count toward patience
+    but never establish whether an arm could recover an individual miss.
     """
     if type(patience) is not int or patience < 1 or type(exhausted) is not bool:
         raise Problem("Choose a positive number of consecutive rejected trials.")
@@ -75,13 +107,14 @@ def diagnose(state, *, patience=3, exhausted=False):
             and not missed
         )
         blocks = Counter(reason for row in stale for reason in row["reasons"])
+        screened = _screened_since_selection(state)
     except (KeyError, TypeError, AttributeError, ValueError) as exc:
         raise Problem(
             "Provide development feedback or a complete experiment report."
         ) from exc
     overlap = len(covered & failed)
     result = dict(
-        staleTrials=len(stale),
+        staleTrials=len(stale) + screened,
         patience=patience,
         unresolved=len(failed),
         recoverable=overlap,
@@ -101,7 +134,9 @@ def diagnose(state, *, patience=3, exhausted=False):
             status="stop",
             reason="Development meets the goal or passes every case within limits.",
         )
-    if len(stale) < patience and not (exhausted or state.get("stop") == "exhausted"):
+    if result["staleTrials"] < patience and not (
+        exhausted or state.get("stop") == "exhausted"
+    ):
         return dict(
             result,
             status="continue",
@@ -141,11 +176,12 @@ def diagnose(state, *, patience=3, exhausted=False):
         reason = "Other trials passed at least half the remaining misses. Test routing or reranking while protecting previous passes."
     else:
         layers = ["representation", "training", "model", "workflow", "inference"]
-        reason = (
-            "Most remaining errors persisted across trials. Test new features, training or a different model."
-            if failed
-            else "The primary objective still has room to improve. Test a different representation or training strategy."
-        )
+        if screened:
+            reason = "Pilot checks ruled out proposed changes before every case was scored. Test new features, training or a different model."
+        elif failed:
+            reason = "Test new features, training or a different model on the remaining errors."
+        else:
+            reason = "The primary objective still has room to improve. Test a different representation or training strategy."
     return dict(result, status="research", reason=reason, layers=layers)
 
 
@@ -196,13 +232,16 @@ def run(
     public=False,
     tried=(),
     on_trial=None,
+    study: experiment.Study | None = None,
 ):
     """Run a new bounded research round against a previous development incumbent.
 
     Reuse its objective and constraints. The mapping gives the allowed methods
     and their execution order, e.g. cheap controls before expensive experiments.
     Only the caller's zero-argument builders can run. Use the same cases and
-    protocol, and provide a *fresh* independent validation loader.
+    protocol, and provide a *fresh* independent validation loader. A Study can
+    add pilots and reusable regression checks. Keep fixed-builder options
+    (route_only, estimates and work_budget) for experiment.run().
     """
     if not isinstance(builders, Mapping) or any(
         not isinstance(k, str) or not callable(v) for k, v in builders.items()
@@ -210,32 +249,68 @@ def run(
         raise Problem("Map research methods to trusted local builders.")
     if validation is not None and not callable(validation):
         raise Problem("Supply a callable validation loader.")
+    if study is not None and not isinstance(study, experiment.Study):
+        raise Problem("Use Study to request staged evaluation.")
+    if study and (study.route_only or study.estimates or study.work_budget is not None):
+        raise Problem(
+            "Use experiment.run with fixed builders to estimate work or limit routing."
+        )
     if not isinstance(previous, Mapping):
         raise Problem("Provide development feedback or a complete experiment report.")
-    cases = experiment._cases(development, set(), set())
     splits = previous.get("splits", {})
     if not isinstance(splits, Mapping) or (
         "splits" in previous
         and (
             not isinstance(splits.get("validation"), list)
+            or not isinstance(splits.get("regression", []), list)
             or not all(
                 isinstance(k, str) and re.fullmatch("[0-9a-f]{64}", k)
-                for k in [splits.get("development"), *splits["validation"]]
+                for k in [
+                    splits.get("development"),
+                    *splits["validation"],
+                    *splits.get("regression", []),
+                ]
             )
         )
     ):
         raise Problem("Provide the original experiment split fingerprints.")
-    if (
-        "development" in splits
-        and experiment._development_key(cases) != splits["development"]
-    ):
-        raise Problem(
-            "Reproduce the same development cases and grading references.", "changed"
-        )
+
+    def anchored_cases():
+        # In a staged round the caller may pay to load a lazy dataset. Read it
+        # inside experiment.run's meter, before baseline evaluation or discovery.
+        cases = experiment._cases(development, set(), set())
+        if (
+            "development" in splits
+            and experiment._development_key(cases) != splits["development"]
+        ):
+            raise Problem(
+                "Reproduce the same development cases and grading references.",
+                "changed",
+            )
+        yield from cases
+
     seen = set(splits.get("validation", ()))
+    known = set(splits.get("regression", ()))
+    anchor = deepcopy(splits.get("regressionAnchor"))
     if previous.get("validation") is not None and not seen:
         raise Problem(
             "The previous validation has no split information. Start a new independent study."
+        )
+    prior_study = previous.get("study", {})
+    if (
+        not isinstance(prior_study, Mapping)
+        or seen & known
+        or bool(known) != bool(anchor)
+        or anchor is not None
+        and not isinstance(anchor, Mapping)
+        or (prior_study.get("verification") is not None and not known)
+    ):
+        raise Problem(
+            "Provide distinct fingerprints for prior regression and validation checks."
+        )
+    if known and validation is not None and (study is None or study.regression is None):
+        raise Problem(
+            "Repeat the previous regression checks before opening new validation cases."
         )
     earlier = previous.get("research", {})
     if (
@@ -255,23 +330,40 @@ def run(
         raise Problem("Provide previously tried method IDs.")
     attempted = set(tried) | set(earlier.get("tried", []))
     attempted.update(p["method"] for p in earlier.get("proposals", []) if "trial" in p)
-    research = plan(
-        previous,
-        patience=patience,
-        library=library,
-        public=public,
-        tried=sorted(attempted),
-    )
-    research["tried"] = sorted(attempted)
-    spec, _, current, failed = _evidence(previous)
-    proposals = {p["method"]: p for p in research["proposals"]}
-    queue = iter(
-        (name, builder) for name, builder in builders.items() if name in proposals
-    )
-    if proposals and not proposals.keys() & builders.keys():
-        research["warnings"].append(
-            "No local builder is registered for the proposed methods."
+    try:
+        spec, _, current, failed = _evidence(previous)
+        goal = _goal(spec)
+    except (KeyError, TypeError, AttributeError, ValueError) as exc:
+        raise Problem(
+            "Provide development feedback or a complete experiment report."
+        ) from exc
+    research, proposals = {}, {}
+
+    def discover():
+        research.update(
+            plan(
+                previous,
+                patience=patience,
+                library=library,
+                public=public,
+                tried=sorted(attempted),
+            )
         )
+        research["tried"] = sorted(attempted)
+        proposals.update({p["method"]: p for p in research["proposals"]})
+        if proposals and not proposals.keys() & builders.keys():
+            research["warnings"].append(
+                "No local builder is registered for the proposed methods."
+            )
+        return research
+
+    if study is None:
+        cases = list(anchored_cases())
+        discover()
+    else:
+        cases = anchored_cases()
+        study = replace(study, _plan=discover, _anchor=anchor)
+    queue = ((name, builder) for name, builder in builders.items() if name in proposals)
 
     def verify(before, misses):
         if (
@@ -294,13 +386,22 @@ def run(
             return name, build
         return None
 
-    def fresh():
-        rows = experiment._cases(validation(), set(), set())
-        if seen & experiment._validation_keys(rows):
+    def checked(loader, excluded, split):
+        rows = experiment._cases(loader(), set(), set())
+        if excluded & experiment._validation_keys(rows):
             raise Problem(
-                "Use fresh validation cases. A previous check used this ID or input."
+                f"Use different {split} cases. A previous check used this ID or input."
             )
         return rows
+
+    def fresh():
+        return checked(validation, seen | known, "validation")
+
+    if study is not None and study.regression is not None:
+        regression = study.regression
+        study = replace(
+            study, regression=lambda: checked(regression, seen, "regression")
+        )
 
     report = experiment.run(
         baseline,
@@ -309,12 +410,61 @@ def run(
         budget=budget,
         check=check,
         metrics=metrics,
-        goal=_goal(spec),
+        goal=goal,
         propose=propose,
         on_trial=on_trial,
+        study=study,
     )
     if not report["history"]:
         verify(report["baseline"], report["progress"]["development"]["failed"])
     report["splits"]["validation"] = sorted(seen.union(report["splits"]["validation"]))
+    if known:
+        report["splits"]["regressionAnchor"] = anchor
+        report["splits"]["regression"] = sorted(
+            known.union(report["splits"].get("regression", ()))
+        )
     report["research"] = research
+    if study is not None:
+        # This chain has one fixed objective, matching development fingerprints
+        # and disjoint independent checks. Never use its cost to select a trial.
+        result = report["study"]
+        past = prior_study.get("cumulative", prior_study.get("efficiency"))
+        if past is not None and not prior_study.get("replay"):
+            try:
+                result["cumulative"] = study_cost.aggregate(
+                    [past, result["efficiency"]]
+                )
+            except (Problem, OverflowError):
+                result["accountingWarning"] = (
+                    "Could not combine earlier study measurements."
+                )
     return report
+
+
+def plan_experiments(
+    diagnosis, *, generate=None, budget=12, public=False, library=False
+):
+    """Turn a development plateau into bounded numerical experiment designs.
+
+    Pass only the result of plateau.diagnose, not a validation report. The
+    optional local generator returns JSON. No model-supplied code is executed.
+    Hardware bottlenecks and recoverable routing errors get plans only.
+    """
+    from . import research_synthesis
+
+    if (
+        not isinstance(diagnosis, Mapping)
+        or diagnosis.get("action") not in ("stop", "continue", "escalate")
+        or generate is not None
+        and not callable(generate)
+        or type(budget) is not int
+        or not 1 <= budget <= 32
+    ):
+        raise Problem(
+            "Use a development plateau diagnosis, a callable planner and 1–32 experiments."
+        )
+    evidence = research_synthesis.discover(diagnosis, public=public, library=library)
+    designs = research_synthesis.design(
+        diagnosis, evidence, generate=generate, budget=budget
+    )
+    return dict(evidence=evidence, designs=designs)

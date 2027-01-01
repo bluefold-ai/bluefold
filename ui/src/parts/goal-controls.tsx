@@ -22,6 +22,7 @@ export type Request = Setup & { history: boolean; project: string | null; policy
 export type Preview = {
   example: boolean; protocol: string; context: Record<string, string>; development: number; validation: number; required: number
   metrics: string[]; methods: string[]; reducers: Record<string, string>; baseline: Limits; plan: Plan | null
+  study?: { area: string; pilotSize: number; regression: number; order: string[]; workBudget: number | null }
 }
 const defaultGoal = { metric: "accuracy", direction: "maximize" }
 const bounds = { minimums: "Minimum", maximums: "Maximum", maxIncreasePct: "Max rise %" }
@@ -55,6 +56,7 @@ export function CaseEditor({ current, example, apply, close, training = false }:
         <Textarea aria-label="Experiment JSON" className="h-[35vh] min-w-0 field-sizing-fixed font-mono text-xs md:text-xs" spellCheck={false}
           value={text} disabled={action.going} onChange={event => { action.clear(); setText(event.target.value) }} />
         <p className="text-xs text-muted-foreground">For your own data, remove <code>"example": true</code>. Set <code>protocol</code> and <code>context</code> to compare similar projects. Metric reductions include mean, p95, sum, min and max.</p>
+        {!training && <p className="text-xs text-muted-foreground">Add <code>{'"study": {"area": "agent", "pilotSize": 16}'}</code> for a pilot. You can include a separate <code>regression</code> array to check before validation.</p>}
         <p className="text-xs text-muted-foreground">Loading a dataset resets the goal and trial budget.</p>
       </div>
       <ProblemNote problem={action.problem} />

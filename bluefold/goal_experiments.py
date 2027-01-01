@@ -9,6 +9,7 @@ from tempfile import TemporaryDirectory
 
 from yoomi import auto_research, experiment
 from yoomi.improvement import Goal
+from yoomi.study import Estimate, Study
 
 from . import projects
 from .engine import Problem
@@ -139,7 +140,8 @@ def _valid_reading(reading, reducers):
 
 class _Replay:
     def __init__(self, payload):
-        fields = {"protocol", "context", "methods", "metrics", "development", "validation", "example"}
+        fields = {"protocol", "context", "methods", "metrics", "development", "validation", "example",
+                  "study", "regression"}
         if not isinstance(payload, dict) or payload.keys() - fields:
             raise Problem("Use one experiment object with the fields shown in the example.")
         self.example = payload.get("example", False)
@@ -155,9 +157,13 @@ class _Replay:
             raise Problem("List 1 to 64 distinct method names in the order you would try them.")
         self.reducers = _reducers(payload)
         dev, self.validation = payload.get("development"), payload.get("validation", [])
+        self.regression = payload.get("regression", [])
         if (not isinstance(dev, list) or not dev or not isinstance(self.validation, list)
-                or len(dev) + len(self.validation) > 5000):
-            raise Problem("Provide development cases and optional validation cases, up to 5,000 in total.")
+                or not isinstance(self.regression, list) or len(dev) + len(self.validation) + len(self.regression) > 5000):
+            raise Problem("Provide development cases and optional regression and validation cases, up to 5,000 in total.")
+        self.study = self.policy(payload["study"]) if "study" in payload else None
+        if self.regression and not self.study:
+            raise Problem("Specify study settings to run regression checks.")
         self.predictions = {}
         self.ids = set()
         self.development = self.cases(dev)
@@ -165,6 +171,26 @@ class _Replay:
         score = self.baseline.metrics["accuracy"]
         band = "under 50%" if score < 50 else "50–89%" if score < 90 else "90–100%"
         self.context = {**self.context, "baselineAccuracy": band}
+
+    def policy(self, options):
+        if not isinstance(options, dict) or options.keys() - {"area", "pilotSize", "estimates", "workBudget"}:
+            raise Problem("Use study settings with area, pilotSize, estimates or workBudget.")
+        prices = options.get("estimates", {})
+        if not isinstance(prices, dict) or any(
+            not isinstance(v, dict) or not {"benefit", "cost"} <= v.keys() <= {"benefit", "cost", "probability"}
+            for v in prices.values()
+        ):
+            raise Problem("Supply benefit, cost and optional probability for each method.")
+        # Probe JSON type distinctions before accepting even a historical replay.
+        spec = Study(
+            area=options.get("area", "agent"), pilot_size=options.get("pilotSize", 16),
+            estimates={k: Estimate(**v) for k, v in prices.items()}, work_budget=options.get("workBudget"),
+            controls=((dict(response=_canonical(True)), _canonical(True), True),
+                      (dict(response=_canonical(1)), _canonical(True), False)),
+            regression=(lambda: self.cases(self.regression, held_out=True)) if self.regression else None,
+        )
+        spec.order(self.methods)
+        return spec
 
     def cases(self, rows, *, held_out=False):
         cases = []
@@ -216,22 +242,30 @@ class _Replay:
 
     def preview(self, goal, history):
         experiment._guarded(goal)._check(self.baseline, baseline=True)
-        return dict(
+        info = dict(
             example=self.example, development=len(self.development), validation=len(self.validation),
             required=sum(row.required for row in self.development), baseline=dict(self.baseline.metrics),
             methods=self.methods, metrics=["accuracy", *self.reducers], reducers=self.reducers,
             context=self.context, protocol=self.protocol,
             plan=history.plan(self.methods, goal=goal) if history else None,
         )
+        if self.study:
+            order = self.study.order(info["plan"]["transfer"] if history else self.methods)
+            info["study"] = dict(area=self.study.area, pilotSize=min(len(self.development), self.study.pilot_size),
+                                 regression=len(self.regression), order=order, workBudget=self.study.work_budget)
+        return info
 
     def run(self, goal, history, budget):
-        return experiment.run(
+        report = experiment.run(
             self.predict(None),
             {name: lambda name=name: self.predict(name) for name in self.methods},
             development=self.development, goal=goal, budget=budget, history=history,
             validation=(lambda: self.cases(self.validation, held_out=True)) if self.validation else None,
-            metrics=self.metrics, check=_check,
+            metrics=self.metrics, check=_check, study=self.study,
         )
+        if self.study:
+            report["study"]["replay"] = True
+        return report
 
 
 def _project(project):

@@ -364,3 +364,132 @@ For adaptive proposals, use `Search(baseline, goal=goal, budget=8)`. Check `sear
 | `review` | The winner passed both stages. A person can review the evidence. |
 
 The JSON report includes the goal, budget, stop reason, trial history, selected name and validation evidence. `fixed` and `regressed` compare with the original baseline. `lost` also catches reversals of earlier fixes. Keep the case IDs and any custom rejection reasons private if they identify sensitive data.
+
+### Expand uncertain shortlists
+
+The fixed CLI shortlist contains the fast answer, the next two distinct ridge choices and, when different, a command from the live help catalog. A correct command outside that list cannot win. With [dynamic candidate recall](../../docs/api.md#dynamic-candidate-recall), a planned call can instead include the next two unseen ridge commands. Both alternatives keep the fast answer first. The predictor uses the normalized gap between the top two ridge scores before running the reranker.
+
+```sh
+python -m examples.improvement.cli_routing --recall --loss-weight 2 --cost-weight 0.01 --max-call-pct 50 --max-extra-cost-pct 25 --reranker "$RERANKER_PATH" --validate --output dist/p27/cli.json --replay dist/p27/recordings.json
+```
+
+`--recall` enables gain estimation, confidence reliability, answer verification and shortlist recording. Omit `--validate` to stop before the independent check. To replay offline, load `recordings.json` under **Route requests** and enable **Estimate reranking gain**, **Check confidence reliability**, **Expand uncertain shortlists** and **Verify reranked answers**. Use the weights and limits above.
+
+The study trained the classifier on 228 requests and made six-fold predictions on those requests to estimate gains. It tried a finer grid of dispatch thresholds on 216 development cases. All 532 earlier checks could veto a policy. The fixed and dynamic controls used the resulting dispatch rule, so the difference between them isolates the effect of expanding a list. Both corrected the previous skipped calls on `reliable-check-006` and `reliable-check-019`.
+
+The selected policy widens a planned call at a ridge gap of 0.11409 or lower (rounded). This cutoff is separate from the 0.06556 cutoff for pooling sparse evidence. It keeps the 0.20 dispatch threshold and 0.6875 verification floor. The [114 synthetic validation cases](cli-recall-check.json) cover three new requests per command and were opened once after selection.
+
+| Split | Fast correct | Fixed correct | Always wider correct | Dynamic correct | Calls / expanded | Pairs fixed / dynamic / wider |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Development (216) | 165 | 213 | 213 | 213 | 75 / 18 | 256 / 292 / 406 |
+| Known checks (532) | 415 | 509 | 513 | 514 | 203 / 78 | 704 / 860 / 1,110 |
+| Fresh check (114) | 91 | 105 | 106 | 106 | 39 / 15 | 139 / 169 / 217 |
+
+**Blocked on one required case.** On the fresh check the expected command appeared in 110 shortlists, up from 109. Expansion recovered `log` for a request about a third-party trainer's error output (`recall-check-032`). No fast or fixed-list pass was lost. Four remaining errors lacked the correct candidate and three had a wrong ranking. On `recall-check-014`, a request for training history, the original list already included `runs`. The estimated gain of 0.18581 fell below 0.20, so the router kept `log`. Full reranking picked `runs`, which made the case required. No policy was exported.
+
+Expanding 15 of 39 calls cost 21.6% more candidate scores than the fixed route and 22.1% fewer than expanding every call. In one Apple M4 Pro run the fixed route averaged 34.20 ms with p95 of 116.99 ms. Dynamic recall averaged 40.85 ms with p95 of 158.78 ms. Unconditionally reranking the original lists on all 114 requests averaged 93.26 ms with p95 of 117.76 ms. These are single-run timings. The always-wider comparison replays paired recordings on the same 39 calls. Use new validation cases after any further tuning.
+
+### Optimize candidates and P95
+
+Use [joint search](../../docs/api.md#joint-candidate-and-routing-search) to fit a dispatch rule and an answer verification threshold for each candidate generator. The CLI example uses a local MLX snapshot of Qwen3-Reranker-0.6B. Set `RERANKER_PATH` to its directory. Omit `--validate` to leave the independent check closed.
+
+```sh
+python -m examples.improvement.cli_joint --reranker "$RERANKER_PATH" --validate \
+  --max-p95-ms 120 --max-call-pct 50 --max-extra-cost-pct 25 \
+  --cost-weight 0.01 --loss-weight 2 \
+  --output dist/p28/cli.json --replay dist/p28/recordings.json
+```
+
+To replay offline, import `recordings.json` in **Route requests**. Enable **Estimate reranking gain**, **Check confidence reliability**, **Optimize candidates and P95** and **Verify reranked answers**. Set the limits and weights above. The replay includes the original requests and measured timings. It does not rerun the model.
+
+The search compared the original fixed and dynamic lists with two alternatives that reuse the model's instruction prefix. Neither caches user text. Both fill short lists to four when the normalized ridge gap is at most 0.12. The hybrid adds another distinct TF-IDF prediction at that point. The compact generator reserves that fifth slot for gaps up to 0.05. Above 0.30, both can prune the list to the fast answer, runner-up and catalog match. We measured each backend because prefix reuse can change scores.
+
+On one Apple M4 Pro run, only compact passed development and known checks. It dispatched above an estimated net gain of 0.12 and required a score advantage of at least 0.5625 to switch answers. The 228 out-of-fold examples supplied gain estimates. The 646 known checks included the previous 114 validation cases. After selection we opened [114 new synthetic requests](cli-joint-check.json) once.
+
+| Split | Fast correct | Joint correct | Calls | Scores fixed / wide / compact | Replay P95 | Live P95 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Development (216) | 165 | 213 | 80 | 272 / 308 / 265 | 101.93 ms | 95.04 ms |
+| Known checks (646) | 506 | 621 | 256 | 893 / 1,079 / 937 | 107.37 ms | 104.32 ms |
+| Fresh check (114) | 92 | 106 | 40 | 142 / 174 / 149 | 109.25 ms | 104.07 ms |
+
+The three score counts hold dispatch constant. On the fresh set, fixed and wide replay each got 106 correct at P95 of 123.02 and 170.19 ms. Separately, replaying the previous policy with its own gate got 105 correct in 36 calls and 158 scores. The joint route preserved all of those passes and recovered `recall-check-014` on the known set. These timings include bypasses and depend on the device and workload.
+
+**Blocked despite meeting the speed target.** Six errors lacked the correct command and one had a ranking error. On required case `joint-check-108` the fast model returned `split`. The compact list included `check`, which won the full rerank, but the router skipped that call. No evidence row matched this combination of signals. No policy was exported. Reserve new questions for any subsequent tuning.
+
+### Detect an exhausted route and design new experiments
+
+Run this comparison from a source checkout with the archived `cli.json` and `recordings.json` for each of P23 through P28 under `dist/p23` to `dist/p28`. Each round must use the same development IDs, inputs, grading references and required cases. Fresh scores from different rounds are not comparable.
+
+```sh
+python -m examples.improvement.cli_plateau --root dist --output dist/p29/cli.json
+```
+
+All six rounds got 213 of the same 216 development requests right. The same three failed each time. Even perfect selection among the recorded fast answers and the four P28 reranking outputs could have got only 213 right. Two errors had the right command available but ranked it incorrectly. One lacked the command altogether. This upper bound ignores costs and applies only to those recorded outputs. The two separate historical audits found ceilings of 621/646 and 108/114. Neither audit drives the research plan.
+
+The next command runs the [research program generator](../../docs/api.md#research-after-a-plateau) and a paired CLI Assistant comparison. Run on Apple silicon from unfrozen CPython with the MLX environment described above, NumPy, tokenizers and ONNX Runtime (tested with 1.23.2). Point `BGE_PATH` at a directory containing [model.onnx](https://huggingface.co/BAAI/bge-small-en-v1.5/blob/5c38ec7c405ec4b44b94cc5a9bb96e735b38267a/onnx/model.onnx) and [tokenizer.json](https://huggingface.co/BAAI/bge-small-en-v1.5/blob/5c38ec7c405ec4b44b94cc5a9bb96e735b38267a/tokenizer.json) from the same revision. The loader checks both files. Supply a trusted local `llama-completion` binary (tested with llama.cpp b13876), a Qwen3-8B GGUF for planning, and the previous local Qwen3 reranker snapshot. The output directory must be new.
+
+```sh
+python -m examples.improvement.cli_discovery --root dist --output dist/discovery \
+  --encoder "$BGE_PATH" --reranker "$RERANKER_PATH" \
+  --llama "$LLAMA_COMPLETION" --planner "$PLANNER_GGUF" --public --validate
+```
+
+Omit `--public` for offline planning with bundled sources. Public mode sends fixed research queries only. The planner receives summary counts and reference titles or notes. A separate local prompt generates descriptions from command help and up to three training examples per command. These texts provide experimental features, never reference answers. The program generator combines class prototypes, nearest training examples, catalog descriptions and generated descriptions. It rejects recipes outside the numeric grammar. The second round tests switching the document for an already scheduled ranking call. The local planner does not run at inference time.
+
+Only development outcomes select the two stages. Omit `--validate` to leave [114 reserved requests](cli-research-check.json) closed. With it, one frozen comparison measures the selected system and P28 on the same requests, even when historical vetoes prevent promotion. The original full-list reference is scored separately for new required cases. The live path must preserve every P28 pass, every fast pass and every required case, stay within each split's call, scoring and P95 budgets and improve on the independent split to reach review. There is no automatic deployment. These requests are now public and should only be used for reproduction or regression checking.
+
+| Split | P28 correct | Changed documents | Final correct | Fixed / lost | Calls | P28 P95 | Final P95 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Development (216) | 213 | 214 | 215 | 2 / 0 | 80 | 96.23 ms | 105.90 ms |
+| Historical (760) | 727 | 726 | 727 | 5 / 5 | 296 | 104.98 ms | 108.15 ms |
+| Independent (114) | 103 | 103 | 102 | 0 / 1 | 69 | 113.04 ms | 118.04 ms |
+
+**Blocked.** On one M4 Pro run, 16 numerical programs and 15 document comparisons recovered two persistent development misses. Only two development requests used the selected document switch. The semantic override changed one development answer. On the independent split it changed a correct `verdict` into `release`. Both systems used 69 reranking calls, over the limit of 57. The trial kept dispatch identical so this limit could not be rescued by either change. The 120 ms P95 limit passed on all three splits. Timings include the new encoder and exclude offline planning, warm-up and independent reference grading.
+
+### Train a semantic specialist and verify CLI work
+
+The CLI Assistant study now learns from paired requests, tries the selected commands in disposable projects and checks what the CLI actually produced. Use the local dependencies above and the P28 `recordings.json` and P30 `measurements.json` archives. Supply [model.safetensors](https://huggingface.co/BAAI/bge-small-en-v1.5/blob/5c38ec7c405ec4b44b94cc5a9bb96e735b38267a/model.safetensors) and the matching tokenizer in `BGE_TRAIN_PATH`. Both BGE loaders check the pinned files. This source example uses Apple silicon, MLX, NumPy, tokenizers and ONNX Runtime. It adds no desktop dependencies.
+
+```sh
+python -m examples.improvement.cli_semantic --root dist --output dist/semantic \
+  --encoder "$BGE_TRAIN_PATH" --onnx "$BGE_PATH" --reranker "$RERANKER_PATH" \
+  --llama "$LLAMA_COMPLETION" --writer "$PLANNER_GGUF" --validate
+```
+
+Use a new output directory. Omit `--validate` to keep both reserved suites closed. The [Python modules](../../docs/api.md#learn-from-confusable-actions) accept your own classes, examples, writer, verifier and encoder. The CLI run used these steps.
+
+1. Mine rival commands by leave-one-out voting on 228 training requests. Generate four pairs per edge from command descriptions with local Qwen3-8B. Check each side against the rival and a third nearby class with Qwen3-Reranker-0.6B. Both margins must exceed 0.5. Of 204 pairs, 17 lacked confirmation, 12 were duplicates or near duplicates and one failed format checks. The remaining 348 examples cover all 38 commands. The checks reduce noise but cannot guarantee the proposed labels.
+2. Tune the last two BGE blocks (3,548,928 parameters) and keep the original examples as class centers. Use the paired examples only for a margin loss. Save the two blocks in `specialist.safetensors` and class vectors in `head.json`, reload both and check development predictions. These are research artifacts. Generation and teacher verification are offline training costs.
+3. Accept the specialist when the gap between the two highest cosine scores exceeds the largest development error gap rounded up to a hundredth (0.10). Otherwise run the unchanged P28 experimental route. Compare with a separate live execution of P28 in alternating order. Reproduce archived decisions on all known requests before the [190 independent synthetic requests](cli-transfer-check.json). The full-list rerank used for required cases is outside the timing loop.
+4. In [16 separate workflows](cli-task-check.json), predict every explicit clause before execution. The harness splits on `. Then `, supplies file roles and flags, and allows 12 local commands. Each task gets an isolated project. A wrong choice, wrong exit code or failed file or state check stops that task. Tests include JUnit failures, TensorBoard readback and expected refusals that must leave files unchanged. The model does not generate shell commands, infer arbitrary arguments or replan from the project state.
+
+On development, frozen BGE scored 198/216 with the original examples and 176/216 with the expanded set. Tuning on the originals reached 202. Using every row for the class centers and cross entropy gave 189 with or without the extra pair loss. Using separate weights for originals and pairs, original-only centers and the pair loss reached 208. A subsequent development-only control with the same 108 update steps and zero pair weight reached 206. The six-epoch treatment and route were fixed before the paired comparisons. The control never selected a model.
+
+| Split | P28 | Specialist alone | With fallback | Fixed / lost | Reranks | Mean ms | P95 ms |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Development (216) | 213 | 208 | 214 | 1 / 0 | 80 → 28 | 30.05 → 15.31 | 99.27 → 98.57 |
+| Historical (874) | 830 | 780 | 836 | 9 / 3 | 365 → 185 | 36.58 → 22.04 | 107.20 → 100.24 |
+| Independent (190) | 151 | 139 | 156 | 6 / 1 | 120 → 84 | 56.41 → 43.74 | 114.95 → 117.55 |
+
+**Blocked.** In this single M4 Pro run, 82 independent requests bypassed P28. The candidate met the 120 ms P95 limit, 50% rerank limit and 25% extra scoring limit on every split. It lost three historical passes and one independent pass. Four historical and eight independent protected cases failed, including those losses. Timings cover command selection only. One generated request was close to historical `u011`, which both routes passed.
+
+Both routes completed 14/16 tasks and 5/7 multi-step tasks. They chose 23 and 22 correct commands respectively, with 22 and 21 steps actually verified. Both read a log instead of listing saved runs on `work-03`. On `work-11` the candidate read the log without importing the run. That command exited successfully but failed the task. P28 imported the run and failed on the next step. No policy was deployed. Use these now-public requests for regression tests and reserve new examples for future decisions.
+
+### Compare pilots with exhaustive checks
+
+Run `python -m examples.improvement.pilot_benchmark --pairs 9 --output dist/p35/live.json` to fit eight fixed text classifiers against the same baseline on CPU. Each pair alternates execution order. Both arms train from scratch on 228 examples and use only the 216 development cases. The script checks for agreement on the decision, selected method and score. Its elapsed and process CPU clocks include the baseline fit. This measures evaluation savings without claiming an independently verified gain.
+
+## Replay the staged CLI Assistant study
+
+Run the [staged experiment](../../docs/api.md#stage-a-python-experiment) on saved predictions from a source checkout with `dist/p23/recordings.json`, `dist/p31/measurements.json` and `dist/p31/screened.json`. Keep the original archive field order. The replay reads the shared files as text and decodes only the development arrays and the P31 historical array. It never decodes the reserved validation rows.
+
+```sh
+python -m examples.improvement.cli_study --root dist --output dist/study/cli.json
+```
+
+Omit `--output` to print JSON. The audit found development coverage for 24 of 38 training labels. The expected command appeared as a whole word in 136 of 348 generated examples and none of the 228 originals. This difference warrants checking for shortcuts.
+
+- **P23** always reranked for this comparison and scored 213/216. Perfect selection between the recorded fast and reranked answers could reach only 213. The runner skipped the routing builder before fitting. This bound concerns answer quality only.
+- **P31** used the specialist with fallback and passed 14 of 16 pilot cases. Reusing those readings, it improved on P28 from 213 to 214 correct out of 216. Historical accuracy rose from 830 to 836 correct out of 874, but the candidate lost three passing cases and failed four protected cases. These counts can overlap. The regression check blocked validation.
+
+The two studies used 2,396 prediction lookups. Times measure local replay. No model ran and no independent improvement was counted. Costs per improvement remain null.
