@@ -626,6 +626,24 @@ Use `yoomi.benchmark.separation(splits)` in a trusted data preparation step. Map
 
 Use `yoomi.benchmark.paired(cases, baseline, candidate, by=("kind",))` on scored text-label tasks. Each case needs `id`, `expected` and the requested slice fields. Both prediction maps must cover exactly the same IDs. Inspect `fixed`, `lost` and `bothWrong` alongside the correct counts. The macro accuracies weight each represented label equally. Check omitted labels separately with `yoomi.evaluation_audit.audit`. See the [CLI Assistant benchmark](../examples/improvement/#diagnose-the-cli-assistant-on-a-balanced-benchmark) for an example with real command execution.
 
+### Search a bounded policy space
+
+`yoomi.policy_search.search` evaluates discrete settings or alternative implementations registered by your application. Each evaluation returns results for the same development IDs in the same order. Use a component name in `stage` to attribute a failure. Only your trusted callback should interpret choices and execute actions.
+
+```python
+from yoomi.policy_search import Budget, search
+from examples.improvement import refund_env
+
+report = search(
+    refund_env.SPACE, refund_env.BASELINE, refund_env.evaluate,
+    budget=Budget(trials=16, cases=18, max_cost_per_case=5, seconds=5, cpu_seconds=5),
+    seed=3700, method="yoomi",
+)
+choice = report["policy"]
+```
+
+The budget includes the baseline. Supply `id`, `passed`, `critical`, `stage` and integer `cost` in each result. Enforce timeouts, side-effect limits and action costs in the callback. The runner checks after callbacks return and rejects overruns. Critical failures outweigh successful cases. The winner is for development only. Review per-case regressions and use a separate evaluator for final acceptance. See the [comparison example](../examples/improvement/#compare-a-reviewer-and-seven-policy-search-methods) for controls and an independent assessment phase.
+
 ### Train models
 
 The training entry points run [goal-based training](desktop.md#train-models) on this computer. Start with `goal_training_example()`. It returns UTF-8 JSON in `data`, the default `goal`, trial `budget`, `dynamic` switch and `timeout` in seconds. Save the optional `starter` string separately as a project Python file.

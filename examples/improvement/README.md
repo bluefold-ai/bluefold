@@ -535,3 +535,45 @@ The prior validation rows have already been published and count as history. A se
 P31 corrected two answers and lost four. Both routes completed 14/16 original tasks and 10/18 new ones. Expansion raised candidate recall from 138 to 145 but introduced two losses for one fix. The exploratory catalog reviewer corrected four P28 errors and lost ten passes. It stopped at development.
 
 A separate follow-up used an assistant with CLI documentation and a fresh context. It received only 50 disputed development requests and 13 disputed workflow clauses, with no proposed answers. The combined route reached 140/152, 16/16 and 15/18. Both local predictions agreed on the three remaining wrong commands. This follow-up used the same model family for drafting requests and reading them, after the development results were known. It gives no independent estimate of production accuracy, latency or cost.
+
+## Compare a reviewer and seven policy search methods
+
+These are two separate experiments. The [reviewer](cli_review_trial.py) allocates a fixed set of Qwen3-8B answers. The [search experiment](policy_trial.py) fits text classification heads over one frozen BGE representation or builds a tool-using policy in a simulated store. Their starting models and evaluation sets differ.
+
+### Review the same 195 public requests
+
+Use the P36 `routes.json` in `dist/p36/`, llama.cpp b13876, and the local Qwen3-8B Q4_K_M GGUF identified by `MODEL` in the script. To compute the specialist's margins for workflow steps, provide the earlier frozen BGE and reranker inputs from the [balanced benchmark](#diagnose-the-cli-assistant-on-a-balanced-benchmark) or put the saved margins in `dist/p37/cli-gaps.json`.
+
+```sh
+python -m examples.improvement.cli_review_trial --server "$LLAMA_SERVER" --model "$QWEN_GGUF" \
+  --encoder "$BGE_TRAIN_PATH" --reranker "$RERANKER_PATH" --output dist/local-review
+python -m examples.improvement.cli_review_trial --replay dist/local-review
+```
+
+The script locks the 38-command menu and allocations before collecting one constrained letter per request over loopback. It executes the five named sets of workflow choices locally. It computes an exact random expectation assuming every clause must be correct, and simulates 1,000 stratified allocations. Each limited strategy selects 50 of 152 development requests, 4 of 25 original steps and 9 of 18 added steps. The risk score adds 0.1 for disagreement and subtracts the specialist's margin. Times reflect the selected requests from a shared recording with a common cached prefix. They exclude model startup, the original predictions and workflow execution. Supply a new `--output` alongside `--replay` to rerun the offline workflows without the reviewer.
+
+### Search and freeze before assessment
+
+Use Python 3.12 on Apple silicon with the pinned P31 BGE weights, NumPy, MLX, tokenizers, Optuna (tested with 5.1.0) and the optional [GEPA 0.1.4 selector](gepa_trial.py). Use an isolated environment. Download the two public CSV files following [bank_transfer.py](bank_transfer.py). See [Banking77](https://huggingface.co/datasets/PolyAI/banking77) for source and CC BY 4.0 attribution. Keep `test.csv` out of the search environment if you control custody of test data. Every label is retained, conflicts and normalized duplicates are removed, and any test utterance also seen in the raw training CSV is excluded. There are no customer IDs.
+
+```sh
+export VECLIB_MAXIMUM_THREADS=1 OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1
+python -m examples.improvement.policy_trial search --folder dist/policy-race \
+  --encoder "$BGE_TRAIN_PATH" --cache .venv/features --bank .venv/qa37/bank
+# Record the printed SHA-256 before opening the evaluation split.
+python -m examples.improvement.policy_trial assess --folder dist/policy-race \
+  --encoder "$BGE_TRAIN_PATH" --cache .venv/features --bank .venv/qa37/bank --digest "$FREEZE_SHA"
+```
+
+Use a fresh folder. The freeze records source digests, development logs and one winner for every method and seed. Assessment refuses changed records or a second execution in that folder. This guard prevents accidents. For independent evaluation use separate data custodians, a trusted feature cache and an external grader. The public CLI split is a retrospective control. The separate private P36 reserve is never loaded.
+
+Each method starts at the same baseline and evaluates 16 distinct configurations for each of 20 seeds. Each search has identical five-second wall and CPU limits. The first limit reached invalidates the run if it exceeds a time cap. All methods completed their 16 proposals in this study. The measured time covers search and scoring on shared features. Embedding, training all common heads, and final assessment are accounted for separately. The simulator caps each episode at five tool attempts. Actual costs may differ under identical caps.
+
+- **Random**, **greedy** and **Optuna TPE** give an unguided control, a single-parent local search and an established categorical optimizer. Greedy follows the best measured parent, as in [autoresearch](https://github.com/karpathy/autoresearch). It uses bounded modules here.
+- **GEPA** draws parents with the upstream per-instance Pareto selector. The common proposer replaces one component. We do not run GEPA's reflection LLM or full optimization loop. Rebuilding the selector state from the journal costs extra time.
+- **Feedback** and **GEPA with feedback** prioritize modules responsible for failures. **Yoomi** adds complementary parent selection and occasional recombination to the feedback-guided greedy approach. Each method is scored by critical failures first, passes second, then tool cost. Only the feedback-aware methods use the attribution hints. A reference answer never enters inference.
+- [Text policies](policy_text.py) vary ridge regularization, neighbor voting, prototypes, label descriptions, rank fusion and confidence gating. The search space has 432 configurations. [Refund policies](refund_env.py) vary lookup, eligibility, retry, reconciliation and reply logic across 324 configurations. Inspired by [Hyper-τ](https://github.com/sierra-research/hyper-tau-bench), the outer builder gets only development evidence. A separate simulator checks committed state and response on 14 held-out combinations. These are synthetic local tasks, independent of the official benchmark data.
+
+Read `assessment.json` with the paired seed and case records in `*-outcomes.json`. Each `vsYoomi` delta is Yoomi fitted on the target task minus the named row. In the bank report, `cli_*` transfers the CLI configuration and refits the common heads on banking data. The paired bootstrap resamples cases after averaging over seeds. Its interval is conditional on those seeds and is exploratory. A trial can improve average accuracy and still lose earlier correct answers. `protectedGains` counts strict target gains without new lost passes or critical errors on either split. No deployment is performed.
+
+On 3,050 deduplicated Banking77 test cases, Yoomi and feedback-only search both averaged 93.66%, TPE 93.63% and random search 93.52%. No text method met the zero-lost-passes rule. On 14 synthetic refund cases, feedback-only search averaged 13 completions, Yoomi 12.8 and TPE 12. These small comparisons support keeping failure feedback and measuring the incremental benefit of more complex search separately.
