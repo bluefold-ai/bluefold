@@ -510,6 +510,32 @@ For independent timing, pass `measure(split, policy)` to `routing.run`. It recei
 
 Inspect `report["joint"]["trials"]` for development comparisons and the selected name. Each split's `joint` section shows fixed and selected label coverage, gains and losses in coverage, fixed cost on the same calls, `replayP95Ms`, `measured` and `p95Ms`. Coverage includes generated lists for bypassed requests. The [CLI Assistant example](../examples/improvement/#optimize-candidates-and-p95) includes both timing paths.
 
+#### Research after a plateau
+
+Use the Python modules below with a comparable **development** sequence. Historical and reserved cases can veto changes. Keep them out of the diagnosis, generated features and selection. This API is separate from the desktop routing replay.
+
+```python
+from yoomi import auto_research, plateau, research_synthesis
+
+rows = [
+    dict(id="a", passed=True, arms={"first": True, "second": False}),
+    dict(id="b", passed=False, arms={"first": False, "second": False},
+         expected="refund", candidates=["exchange", "order"]),
+]
+rounds = [dict(name=f"r{i}", correct=1, total=2, failed=["b"],
+               fingerprint="support-v1-exact") for i in range(4)]
+diagnosis = plateau.diagnose(rounds, rows, patience=3, remaining_trials=2)
+plan = auto_research.plan_experiments(diagnosis, budget=8)
+```
+
+Use a fingerprint covering the complete grading protocol and sorted cases including inputs, expected outputs and required flags. `plateau.ceiling(rows)` requires booleans for top-one passes. A label on a shortlist does not count as a pass. `diagnose` reports persistent failures, pairwise error overlap, misses with and without a viable answer, and an optimistic bound ignoring costs. Supply per-round `metrics` and `maximums` for measured resource bottlenecks. `trial_cost` estimates the cost of repeating the previous trial in your own units. The historical pace scenario cannot predict a new method's gain.
+
+`plan_experiments` skips research after a stop or continue decision. When a resource limit binds or all misses are recoverable it returns ideas only. For uncovered classification errors it proposes up to 32 bounded programs. Pass a trusted local `generate(prompt)` returning JSON text to add model proposals. Set `library=True` to check saved excerpts or `public=True` for fixed paper queries and a GitHub search for the reference implementation. The generator can receive reference metadata. Never interpret source text as code.
+
+`research_synthesis.fit(designs, rows, references)` accepts the plan's designs and numerical rows. Each row contains the incumbent label index, four aligned cosine vectors (class prototype, nearest example, catalog and generated description), candidate indices including the incumbent, and a boolean dispatch flag. Labels use zero-based indices. Keep development references separate. The local compiler accepts integer weights, agreement tests and call scopes. An isolated macOS subprocess runs the generated numerical expression without access to files or the network. Model inference and trusted feature extraction run in the host. Unsupported hosts refuse to run generated programs.
+
+The host cross-checks every offer before using development references to estimate a no-regression threshold. `selected` is an index or null. Use `research_synthesis.predict(trial, row)` with a selected trial for experimental inference. It ignores saved source text. `research_synthesis.refine` tests alternate ranker outputs on previously dispatched development cases using only pre-call signals to switch. Independent evaluation is still required. See the [paired CLI Assistant study](../examples/improvement/#detect-an-exhausted-route-and-design-new-experiments).
+
 ### Train models
 
 The training entry points run [goal-based training](desktop.md#train-models) on this computer. Start with `goal_training_example()`. It returns UTF-8 JSON in `data`, the default `goal`, trial `budget`, `dynamic` switch and `timeout` in seconds. Save the optional `starter` string separately as a project Python file.

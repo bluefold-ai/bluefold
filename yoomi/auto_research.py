@@ -318,3 +318,32 @@ def run(
     report["splits"]["validation"] = sorted(seen.union(report["splits"]["validation"]))
     report["research"] = research
     return report
+
+
+def plan_experiments(
+    diagnosis, *, generate=None, budget=12, public=False, library=False
+):
+    """Turn a development plateau into bounded numerical experiment designs.
+
+    Pass only the result of plateau.diagnose, not a validation report. The
+    optional local generator returns JSON. No model-supplied code is executed.
+    Hardware bottlenecks and recoverable routing errors get plans only.
+    """
+    from . import research_synthesis
+
+    if (
+        not isinstance(diagnosis, Mapping)
+        or diagnosis.get("action") not in ("stop", "continue", "escalate")
+        or generate is not None
+        and not callable(generate)
+        or type(budget) is not int
+        or not 1 <= budget <= 32
+    ):
+        raise Problem(
+            "Use a development plateau diagnosis, a callable planner and 1–32 experiments."
+        )
+    evidence = research_synthesis.discover(diagnosis, public=public, library=library)
+    designs = research_synthesis.design(
+        diagnosis, evidence, generate=generate, budget=budget
+    )
+    return dict(evidence=evidence, designs=designs)

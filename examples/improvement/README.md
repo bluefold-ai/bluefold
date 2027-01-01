@@ -415,3 +415,33 @@ On one Apple M4 Pro run, only compact passed development and known checks. It di
 The three score counts hold dispatch constant. On the fresh set, fixed and wide replay each got 106 correct at P95 of 123.02 and 170.19 ms. Separately, replaying the previous policy with its own gate got 105 correct in 36 calls and 158 scores. The joint route preserved all of those passes and recovered `recall-check-014` on the known set. These timings include bypasses and depend on the device and workload.
 
 **Blocked despite meeting the speed target.** Six errors lacked the correct command and one had a ranking error. On required case `joint-check-108` the fast model returned `split`. The compact list included `check`, which won the full rerank, but the router skipped that call. No evidence row matched this combination of signals. No policy was exported. Reserve new questions for any subsequent tuning.
+
+### Detect an exhausted route and design new experiments
+
+Run this comparison from a source checkout with the archived `cli.json` and `recordings.json` for each of P23 through P28 under `dist/p23` to `dist/p28`. Each round must use the same development IDs, inputs, grading references and required cases. Fresh scores from different rounds are not comparable.
+
+```sh
+python -m examples.improvement.cli_plateau --root dist --output dist/p29/cli.json
+```
+
+All six rounds got 213 of the same 216 development requests right. The same three failed each time. Even perfect selection among the recorded fast answers and the four P28 reranking outputs could have got only 213 right. Two errors had the right command available but ranked it incorrectly. One lacked the command altogether. This upper bound ignores costs and applies only to those recorded outputs. The two separate historical audits found ceilings of 621/646 and 108/114. Neither audit drives the research plan.
+
+The next command runs the [research program generator](../../docs/api.md#research-after-a-plateau) and a paired CLI Assistant comparison. Run on Apple silicon from unfrozen CPython with the MLX environment described above, NumPy, tokenizers and ONNX Runtime (tested with 1.23.2). Point `BGE_PATH` at a directory containing [model.onnx](https://huggingface.co/BAAI/bge-small-en-v1.5/blob/5c38ec7c405ec4b44b94cc5a9bb96e735b38267a/onnx/model.onnx) and [tokenizer.json](https://huggingface.co/BAAI/bge-small-en-v1.5/blob/5c38ec7c405ec4b44b94cc5a9bb96e735b38267a/tokenizer.json) from the same revision. The loader checks both files. Supply a trusted local `llama-completion` binary (tested with llama.cpp b13876), a Qwen3-8B GGUF for planning, and the previous local Qwen3 reranker snapshot. The output directory must be new.
+
+```sh
+python -m examples.improvement.cli_discovery --root dist --output dist/discovery \
+  --encoder "$BGE_PATH" --reranker "$RERANKER_PATH" \
+  --llama "$LLAMA_COMPLETION" --planner "$PLANNER_GGUF" --public --validate
+```
+
+Omit `--public` for offline planning with bundled sources. Public mode sends fixed research queries only. The planner receives summary counts and reference titles or notes. A separate local prompt generates descriptions from command help and up to three training examples per command. These texts provide experimental features, never reference answers. The program generator combines class prototypes, nearest training examples, catalog descriptions and generated descriptions. It rejects recipes outside the numeric grammar. The second round tests switching the document for an already scheduled ranking call. The local planner does not run at inference time.
+
+Only development outcomes select the two stages. Omit `--validate` to leave [114 reserved requests](cli-research-check.json) closed. With it, one frozen comparison measures the selected system and P28 on the same requests, even when historical vetoes prevent promotion. The original full-list reference is scored separately for new required cases. The live path must preserve every P28 pass, every fast pass and every required case, stay within each split's call, scoring and P95 budgets and improve on the independent split to reach review. There is no automatic deployment. These requests are now public and should only be used for reproduction or regression checking.
+
+| Split | P28 correct | Changed documents | Final correct | Fixed / lost | Calls | P28 P95 | Final P95 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Development (216) | 213 | 214 | 215 | 2 / 0 | 80 | 96.23 ms | 105.90 ms |
+| Historical (760) | 727 | 726 | 727 | 5 / 5 | 296 | 104.98 ms | 108.15 ms |
+| Independent (114) | 103 | 103 | 102 | 0 / 1 | 69 | 113.04 ms | 118.04 ms |
+
+**Blocked.** On one M4 Pro run, 16 numerical programs and 15 document comparisons recovered two persistent development misses. Only two development requests used the selected document switch. The semantic override changed one development answer. On the independent split it changed a correct `verdict` into `release`. Both systems used 69 reranking calls, over the limit of 57. The trial kept dispatch identical so this limit could not be rescued by either change. The 120 ms P95 limit passed on all three splits. Timings include the new encoder and exclude offline planning, warm-up and independent reference grading.
