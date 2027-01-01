@@ -78,7 +78,7 @@ def measure(engine, step):
     import mlx.nn as nn
 
     began, total, count, padding = time.time(), 0.0, 0, 0.0
-    rows = [json.loads(x)["messages"] for x in Path("data/validation.jsonl").read_text(encoding="utf-8").splitlines()]
+    rows = [json.loads(x)["messages"] for x in Path("data/validation.jsonl").read_text(encoding="utf-8").split("\n") if x.strip()]
     for row in rows:
         start = len(engine.tok.apply_chat_template(row[:-1], add_generation_prompt=True, return_dict=False))
         ids = engine.tok.apply_chat_template(row, return_dict=False)

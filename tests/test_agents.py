@@ -80,11 +80,13 @@ if name == "claude":
     print(json.dumps(dict(type="result", is_error=False, structured_output=answer, usage=dict(input_tokens=5, cache_read_input_tokens=7, output_tokens=3), modelUsage={{"claude-helper-1": dict(outputTokens=1), "claude-main-2": dict(outputTokens=3)}})))
 elif name == "codex":
     pathlib.Path(argv[argv.index("--output-last-message") + 1]).write_text(json.dumps(answer))
+    # JSON allows these characters unescaped.
+    print(json.dumps(dict(type="item.completed", item=dict(type="agent_message", text="one \\u2028 two \\u0085 three")), ensure_ascii=False))
     print(json.dumps(dict(type="turn.completed", usage=dict(input_tokens=12, output_tokens=3))))
 elif name == "cursor-agent":
     print(json.dumps(dict(type="result", is_error=False, result="Here it is:\\n```json\\n" + json.dumps(answer) + "\\n```", usage=dict(inputTokens=12, outputTokens=3))))
 elif name == "agy":
-    print(json.dumps(dict(event="init"))); print(json.dumps(dict(event="result", result=dict(status="SUCCESS", structured_output=answer, usage=dict(input_tokens=12, output_tokens=3)))))
+    print(json.dumps(dict(event="message", text="one \\u2028 two \\u0085 three"), ensure_ascii=False)); print(json.dumps(dict(event="result", result=dict(status="SUCCESS", structured_output=answer, usage=dict(input_tokens=12, output_tokens=3)))))
 else:
     print(json.dumps(dict(response=json.dumps(answer))))
 """
