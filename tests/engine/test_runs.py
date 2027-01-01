@@ -270,9 +270,10 @@ def test_a_note_with_line_separators_keeps_its_run(ft, new):
     assert [(r["run"], r["userNote"]) for r in ft("runs")] == [(made["run"], note)]
 
 
-def test_questions_with_line_separators(place):
+@pytest.mark.parametrize("encoding", ["utf-8", "utf-8-sig"])
+def test_questions_with_line_separators(place, encoding):
     question = dict(id="a", prompt="one \u2028 two")
-    (place / "ask.jsonl").write_text(json.dumps(question, ensure_ascii=False) + "\n", encoding="utf-8")
+    (place / "ask.jsonl").write_text(json.dumps(question, ensure_ascii=False) + "\n", encoding=encoding)
     assert cli.asked(SimpleNamespace(file=place / "ask.jsonl")) == [question]
 
 

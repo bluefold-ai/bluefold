@@ -20,6 +20,9 @@ CHAT = [dict(role="user", content=ASK), dict(role="assistant", content=SAY)]
     (dict(instruction=ASK, input="", output=SAY, history=[["Hi", "Hello"]]), "Alpaca", ASK, SAY),
     (dict(instruction=ASK, generation=SAY), "instruction and generation", ASK, SAY),
     (dict(question=ASK, answer=SAY), "question and answer", ASK, SAY),
+    (dict(problem=ASK, solution=SAY), "problem and solution", ASK, SAY),
+    (dict(problem=ASK, answer="short", solution=SAY), "problem and answer", ASK, "short"),
+    (dict(question=ASK, answer="short", solution=SAY), "question and answer", ASK, "short"),
     (dict(text=ASK, label="LAMP"), "text and label", ASK, "LAMP"),
     (dict(prompt=[CHAT[0]], completion=[CHAT[1]]), "prompt and completion", ASK, SAY),
     (dict(data=dict(text=ASK), annotations=[dict(result=[dict(value=dict(choices=["Lamp"]))])]), "Label Studio", ASK, "Lamp"),
@@ -127,6 +130,7 @@ def test_a_text_can_hold_any_line_separator(place, mark):
 
 def test_a_path_typed_by_hand(place, monkeypatch):
     monkeypatch.setenv("HOME", str(place))
+    monkeypatch.setenv("USERPROFILE", str(place))
     (place / "x.csv").write_text("a")
     assert api.find_file("~/x.csv") == dict(path=str(place / "x.csv"), name="x.csv")
     with pytest.raises(Problem, match="File not found"):
@@ -226,6 +230,37 @@ def test_auto_refuses_incomplete_or_mismatched_pairs(place, bad):
     with pytest.raises(Problem, match="Row 13.*choose SFT"):
         api.split(str(place), str(source), method="auto")
     assert not list(place.glob("uploads/split-*"))
+
+
+def test_jsonl_error_reports_real_line(place):
+    good = [json.dumps(dict(prompt=f"Question {i}", response="Yes")) for i in range(1, 4)]
+    bad = '{"prompt": "Question 4", "response": Yes}'
+    last = '{"prompt": "Question 5", "response": "Yes"}'
+    path = place / "typo.jsonl"
+    path.write_text("\n".join([*good, bad, last]) + "\n")
+    for call in (
+        lambda: api.split(str(place), str(path)),
+        lambda: api.check_files(train=str(path), practice=str(path)),
+    ):
+        with pytest.raises(Problem, match="Expecting value: line 4 column 38"):
+            call()
+
+    spaced = place / "spaced.jsonl"
+    spaced.write_text("\n".join([good[0], "", "   ", bad, last]) + "\n")
+    for call in (
+        lambda: api.split(str(place), str(spaced)),
+        lambda: api.check_files(train=str(spaced), practice=str(spaced)),
+    ):
+        with pytest.raises(Problem, match="Expecting value: line 4 column 38"):
+            call()
+
+    partial = place / "partial.jsonl"
+    partial.write_text("\n".join([*good, '{"prompt": "Question 4",']))
+    practice = place / "practice.jsonl"
+    practice.write_text("\n".join(json.dumps(dict(prompt=f"Practice {i}", response="Yes")) for i in range(1, 4)) + "\n")
+    assert api.check_files(train=str(partial), practice=str(practice))["rows"]["train"] == 3
+    with pytest.raises(Problem, match="line 4 column 25"):
+        api.split(str(place), str(partial))
 
 
 def test_csv_long_text_within_and_over_field_limit(place):

@@ -18,6 +18,13 @@ RELIABLE_SCHEMA = "yoomi-rerank-reliable-v1"
 _MIN_SUPPORT = 32
 # A fixed grid lets known cases veto choices without supplying new cutoffs.
 _THRESHOLDS = tuple(i / 20 for i in range(19, -1, -1))
+# Under a latency limit, finer cuts can keep an affordable subset of calls.
+_LATENCY_THRESHOLDS = tuple(
+    sorted(
+        set(_THRESHOLDS) | {i / 100 for i in (1, 2, 3, 4, 6, 8, 12, 14, 16, 18)},
+        reverse=True,
+    )
+)
 
 
 def weights(loss, cost):
@@ -116,7 +123,7 @@ def scorer(policy, names):
         or not isinstance(policy["counts"], list)
         or len(policy["counts"]) != 1 << len(policy["tests"])
         or not _finite(policy["threshold"])
-        or policy["threshold"] not in _THRESHOLDS
+        or policy["threshold"] not in _LATENCY_THRESHOLDS
     ):
         raise Problem("Choose an exported Yoomi gain policy.")
     loss, price, threshold = (
@@ -180,9 +187,10 @@ def _mask(flags):
     return sum(1 << i for i, flag in enumerate(flags) if flag)
 
 
-def _axes(rows, names, size):
-    # At most 24 candidate cuts, one per signal per table, at most 16 cells.
-    limit = min(6, 24 // len(names))
+def _axes(rows, names, size, *, refine=False):
+    # Allow a denser grid for the fixed control in recall studies. Both
+    # searches still use at most one cut per signal and 16 cells per table.
+    limit = min(9, 36 // len(names)) if refine else min(6, 24 // len(names))
     for name in names:
         values = [r["signals"][name] for r in rows]
         distinct = sorted(set(values[:size]))
@@ -198,7 +206,25 @@ def _axes(rows, names, size):
             yield cuts
 
 
-def _affordable(rows, price):
+def _latency_check(dev, known, max_p95_ms):
+    # Nearest-rank P95 <= limit iff at most floor(N / 20) values exceed
+    # the limit. Keep the two split budgets separate, even on tiny splits.
+    n = len(dev)
+    development = (1 << n) - 1
+    dev_limit, known_limit = n // 20, len(known) // 20
+    rows = [*dev, *known]
+    slow_bypass = _mask(r["fastMs"] > max_p95_ms for r in rows)
+    slow_call = _mask(r["elapsedMs"] > max_p95_ms for r in rows)
+
+    def allows(calls):
+        late = (slow_call & calls) | (slow_bypass & ~calls)
+        dev_late = (late & development).bit_count()
+        return dev_late <= dev_limit and (late >> n).bit_count() <= known_limit
+
+    return allows
+
+
+def _affordable(rows, price, thresholds):
     # Exact same subtraction and strict comparison as the live scorer.
     # Prefix masks avoid rescanning all rows for each possible cutoff.
     amounts = {}
@@ -214,7 +240,7 @@ def _affordable(rows, price):
     def eligible(value):
         return tuple(
             masks[bisect_left(fees, True, key=lambda fee: value - fee > cutoff)]
-            for cutoff in _THRESHOLDS
+            for cutoff in thresholds
         )
 
     return eligible
@@ -228,7 +254,7 @@ def _confidence_masks(rows, n):
         yield cut, _mask(row["confidence"] <= cut for row in rows)
 
 
-def _tables(axes, training, targets, fixes, losses, loss, eligible, cuts):
+def _tables(axes, training, targets, fixes, losses, loss, eligible, cuts, thresholds):
     def count(g):
         return [g.bit_count(), (fixes & g).bit_count(), (losses & g).bit_count()]
 
@@ -247,7 +273,7 @@ def _tables(axes, training, targets, fixes, losses, loss, eligible, cuts):
                     groups = [
                         child for g in groups for child in (g & lower, g & ~lower)
                     ]
-                calls = [0] * len(_THRESHOLDS)
+                calls = [0] * len(thresholds)
                 counts = [count(group & training) for group in groups]
                 for group, local in zip(groups, counts, strict=True):
                     add(calls, group, _rates(local))
@@ -269,7 +295,19 @@ def _tables(axes, training, targets, fixes, losses, loss, eligible, cuts):
 
 
 def fit(
-    dev, names, cap, loss, price, evidence, known, total_cost, *, reliability=False
+    dev,
+    names,
+    cap,
+    loss,
+    price,
+    evidence,
+    known,
+    total_cost,
+    *,
+    reliability=False,
+    refine=False,
+    max_p95_ms=None,
+    within_cost=None,
 ):
     n = len(dev)
     rows = [*dev, *known, *evidence]
@@ -286,20 +324,41 @@ def fit(
         return None, [], 0
     must_call = required & ~fast
     forbid = losses & (development | checks)
-    axes = list(_axes(rows, names, n))
-    eligible = _affordable(rows[: n + len(known)], price)
+    axes = list(_axes(rows, names, n, refine=refine))
+    thresholds = _THRESHOLDS
+    latency = None
+    if max_p95_ms is not None:
+        thresholds = _LATENCY_THRESHOLDS
+        latency = _latency_check(dev, known, max_p95_ms)
+    eligible = _affordable(rows[: n + len(known)], price, thresholds)
     baseline = (fast & development).bit_count()
     seen, best = set(), {}
     selected = key = None
     cuts = _confidence_masks(rows, n) if reliability else ()
     tables = _tables(
-        axes, training, development | checks, fixes, losses, loss, eligible, cuts
+        axes,
+        training,
+        development | checks,
+        fixes,
+        losses,
+        loss,
+        eligible,
+        cuts,
+        thresholds,
     )
     for tests, counts, calls, cut, low_counts in tables:
-        for threshold, mask in zip(_THRESHOLDS, calls, strict=True):
+        for threshold, mask in zip(thresholds, calls, strict=True):
             if mask & forbid or (mask & checks).bit_count() * 100 > cap * len(known):
                 break  # Lower cutoffs can only add calls.
             if must_call & ~mask:
+                continue
+            # Identical development calls can have different known-case tails.
+            # A later threshold may replace a slow bypass with a faster call.
+            if latency is not None and not latency(mask):
+                continue
+            if within_cost and not (
+                within_cost(mask & development) and within_cost(mask & checks)
+            ):
                 continue
             active = mask & development
             if active in seen:

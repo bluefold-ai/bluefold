@@ -46,6 +46,8 @@ _SETTINGS = {
     "tensorParallel": "Tensor parallel", "pipelineParallel": "Pipeline parallel", "maxSequences": "Max sequences",
     "maxBatchedTokens": "Batched tokens", "maxPrefillTokens": "Prefill tokens", "maxModelLen": "Context length",
     "blockSize": "Block size", "kvCacheDtype": "KV cache dtype", "prefixCaching": "Prefix caching", "dtype": "Precision",
+    "gpuMemoryUtilization": "GPU memory fraction", "chunkedPrefill": "Chunked prefill",
+    "enforceEager": "Eager execution", "attentionBackend": "Attention backend",
     "quantization": "Quantization", "method": "Method", "tuning": "Tuning",
 }
 _MODEL = re.compile(r"(?:^|[/_-])(qwen|llama|mistral|mixtral|gemma|deepseek|phi|gpt|claude|gemini|falcon|bert)(?=\d|[-_.:/]|$)", re.I)

@@ -1,5 +1,6 @@
 """Review, dispatch and manage isolated Codex and Claude Code assignments."""
 
+import re
 from contextlib import suppress
 from pathlib import Path
 from uuid import uuid4
@@ -8,15 +9,24 @@ from . import team_git, traces
 from .engine import Problem, tasks
 from .engine.api import call
 from .engine.files import digest, locked, now
-from .team_plan import approved_only, profile_for, require_stamp, review, team_plan
+from .team_plan import (
+    approved_only,
+    profile_for,
+    references,
+    require_stamp,
+    review,
+    team_plan,
+)
 from .team_store import (
     ACTIVE,
+    busy,
     changes,
     directory,
     event,
     folder,
     history,
     idle,
+    inbox_stamp,
     load,
     member,
     save,
@@ -48,9 +58,9 @@ def _launch(session, row, *, terminal=False):
 
 
 @call
-def start_team(project, root, head, goal, area, files, workers, stamp, approved=False, evidence=None, memory=None):
+def start_team(project, root, head, goal, area, files, workers, stamp, approved=False, evidence=None, memory=None, context=None):
     approved_only(approved)
-    session, preview = review(project, root, head, goal, area, files, workers, require_stamp(stamp), evidence, memory)
+    session, preview = review(project, root, head, goal, area, files, workers, require_stamp(stamp), evidence, memory, context)
     plan = team_plan(project, root, goal, area)
     session.update(id=uuid4().hex, createdAt=now(), checks=plan["checks"], objective=plan["objective"])
     base = folder(project, session["id"])
@@ -98,6 +108,12 @@ def team_list(project):
 @call
 def team_status(project, id):
     with transaction(project, id, update=False) as session:
+        # A user can also edit a private checkout outside Yoomi. Refresh evidence on
+        # reconnect without persisting changes to the conversation or its timestamp.
+        if not any(map(busy, session["workers"])):
+            for row in session["workers"]:
+                if row.get("comparisons") or any(e.get("diffStamp") or e.get("compareCommand") for e in row["events"]):
+                    changes(session, row)
         return view(session)
 
 
@@ -124,11 +140,20 @@ def team_check_history(project, id):
     return sorted(recent.values(), key=lambda entry: entry["at"], reverse=True)[:5]
 
 
-def _context(session, row, sender):
+def _context(session, row, sender, tools=None):
     idle(row)
     profile_for(row)
     sources = team_git.read(row["tree"], session["files"])
-    payload = dict(sources=sources, history=history(row), briefing=session.get("briefing", []))
+    if tools is None:
+        tools = row.get("tools", False)
+    if type(tools) is not bool or row["queue"] and tools != row.get("tools", False):
+        raise Problem("Keep the current tool setting until the queue is empty.", "changed")
+    payload = dict(sources=sources, history=history(row), briefing=session.get("briefing", []), tools=tools,
+                   queue=row["queue"], queueHeld=bool(row.get("queueHold")))
+    if tools and session.get("context"):
+        payload["references"] = references(row["tree"], session["head"], session["files"], session["context"])
+        if digest(payload["references"]) != session["contextStamp"]:
+            raise Problem("The approved references changed. Review the project again.", "changed")
     if sender is not None:
         other = member(session, sender)
         idle(other, applied=True)
@@ -141,35 +166,96 @@ def _context(session, row, sender):
         if len(diff) > 32000:
             raise Problem("The diff is too long to share. Send a short summary instead.")
         payload["handoff"] = f"{other['role']}\n{report}\n{diff}"
-    return dict(payload, stamp=digest([session["id"], row["id"], row["binding"], row["state"], sender, payload]))
+    return dict(payload, stamp=digest([session["id"], row["id"], row["binding"], row["state"], inbox_stamp(row), sender, payload]))
 
 
 @call
-def team_context(project, id, worker, fromWorker=None):
+def team_context(project, id, worker, fromWorker=None, tools=None):
     with transaction(project, id, update=False) as session:
-        return _context(session, member(session, worker), fromWorker)
+        return _context(session, member(session, worker), fromWorker, tools)
+
+
+_QUEUE_ACTIONS = ("edit_queued", "remove_queued", "move_earlier", "move_later", "steer_queued", "hold_queue", "resume_queue")
+
+
+def _steer(row, text):
+    if row["state"] != "running" or not row["canSteer"] or row["steers"]:
+        raise Problem("Live steering is unavailable. Queue this for the next turn.", "not_ready")
+    row["steers"].append(dict(id=uuid4().hex, text=text, at=now()))
+
+
+def _change_queue(row, action, position, text):
+    queue = row["queue"]
+    if row["state"] in ("pausing", "stopping"):
+        raise Problem("Wait for the worker to stop.", "not_ready")
+    if action in ("hold_queue", "resume_queue"):
+        if not queue:
+            raise Problem("There are no queued messages.", "changed")
+        if action == "hold_queue":
+            # Stop automatic dispatch under the same lock used to start the next turn.
+            # A disconnected editor cannot accidentally release a message.
+            if row.get("queueHold"):
+                raise Problem("The queue is already on hold.", "changed")
+            row["queueHold"] = uuid4().hex
+        else:
+            if not row.get("queueHold") or row["state"] not in ("running", "waiting"):
+                raise Problem("Review the next queued message before starting a new turn.", "changed")
+            row.pop("queueHold")
+        return
+    if type(position) is not int or not 0 <= position < len(queue):
+        raise Problem("Choose a queued message.")
+    if action == "edit_queued":
+        queue[position] = text
+    elif action in ("move_earlier", "move_later"):
+        target = position + (-1 if action == "move_earlier" else 1)
+        if not 0 <= target < len(queue):
+            raise Problem("Choose a position within this queue.")
+        queue.insert(target, queue.pop(position))
+    else:
+        if action == "steer_queued":
+            # One transaction. An unavailable provider leaves the queue intact.
+            _steer(row, queue[position])
+        queue.pop(position)
 
 
 @call
-def team_control(project, id, worker, action, text="", approved=False, stamp=None, fromWorker=None):
+def team_control(project, id, worker, action, text="", approved=False, stamp=None, fromWorker=None, position=None, submissionId=None, tools=None):
     with transaction(project, id) as session:
         row = member(session, worker)
         state = row["state"]
-        if action in ("steer", "queue", "send", "resume"):
+        if action in ("steer", "queue", "send", "resume", "edit_queued", "steer_queued", "resume_queue", "send_next"):
             approved_only(approved)
-            if action != "resume":
+            if action in ("steer", "queue", "send", "edit_queued"):
                 text = traces.field(text, 4000, "a message", multiline=True)
-        if action in ("steer", "queue"):
+        if submissionId is not None:
+            if action not in ("steer", "queue") or not isinstance(submissionId, str) or not re.fullmatch("[a-f0-9]{32}", submissionId):
+                raise Problem("Choose a valid message ID.")
+            if submissionId in row.get("recentSubmissions", ()):
+                raise Problem("Yoomi already received this message. Check the conversation or queue.", "changed")
+        if action in _QUEUE_ACTIONS or submissionId is not None or (stamp is not None and action in ("steer", "queue", "discard_queue", "stop", "pause")):
+            if require_stamp(stamp) != inbox_stamp(row):
+                raise Problem("The turn or queue changed. Review the current messages and try again.", "changed")
+        if action in ("approve_tool", "decline_tool"):
+            from .team_tools import decide
+
+            if action == "approve_tool":
+                approved_only(approved)
+            decide(session, row, require_stamp(stamp), action == "approve_tool")
+        elif action in _QUEUE_ACTIONS:
+            _change_queue(row, action, position, text)
+        elif action in ("steer", "queue"):
             if state not in ("waiting", "running"):
                 raise Problem("This turn ended. Review a follow-up instead.", "not_ready")
             if len(row["steers"]) + len(row["queue"]) >= 8:
                 raise Problem("Wait for a message to finish before adding more.")
             if action == "steer":
-                if not row["canSteer"]:
-                    raise Problem("Live steering is unavailable. Queue this for the next turn.", "not_ready")
-                row["steers"].append(dict(id=uuid4().hex, text=text))
+                _steer(row, text)
             else:
                 row["queue"].append(text)
+            if submissionId is not None:
+                # Commit the local receipt together with the inbox mutation. It
+                # says nothing about whether the provider read a steer.
+                row["recentSubmissions"] = [*row.get("recentSubmissions", ()), submissionId][-8:]
         elif action == "discard_queue":
             row["queue"] = []
         elif action in ("stop", "pause"):
@@ -183,8 +269,8 @@ def team_control(project, id, worker, action, text="", approved=False, stamp=Non
             if not row["terminal"] or not row["terminal"]["running"]:
                 raise Problem("The command already finished.")
             row["terminalStop"] = True
-        elif action in ("send", "resume"):
-            preview = _context(session, row, fromWorker)
+        elif action in ("send", "resume", "send_next"):
+            preview = _context(session, row, fromWorker, tools)
             if preview["stamp"] != require_stamp(stamp):
                 raise Problem("The conversation or files changed. Review again.", "changed")
             if action == "resume":
@@ -192,14 +278,26 @@ def team_control(project, id, worker, action, text="", approved=False, stamp=Non
                     raise Problem("Choose a paused, failed or stopped worker to resume.")
                 event(row, "system", "Resuming from saved messages and files.")
             else:
+                if action == "send_next":
+                    if not row["queue"] or fromWorker is not None:
+                        raise Problem("Choose a queued message without a handoff.")
+                    text = row["queue"].pop(0)
+                    row.pop("queueHold", None)
                 row.update(lastRequest=text, handoff=preview.get("handoff"))
                 if fromWorker:
                     event(row, "system", "Included findings from " + member(session, fromWorker)["role"])
                 event(row, "user", text)
-            row["approvedFiles"] = digest(preview["sources"])
+            row.update(approvedFiles=digest(preview["sources"]), tools=preview["tools"])
             _launch(session, row)
         else:
             raise Problem("Unknown team action.")
+        if not row["queue"]:
+            row.pop("queueHold", None)
+        elif row.get("queueHold") and action in _QUEUE_ACTIONS and action != "hold_queue":
+            # Let the edit outlive a completed turn, but never follow a different card.
+            row["queueHold"] = uuid4().hex
+        if action in _QUEUE_ACTIONS or action in ("queue", "steer", "discard_queue"):
+            row["inboxVersion"] = uuid4().hex
     return view(session)
 
 
@@ -217,7 +315,11 @@ def _file(row, path):
 @call
 def team_file(project, id, worker, path):
     with transaction(project, id, update=False) as session:
-        return _file(member(session, worker), path)
+        row = member(session, worker)
+        if path in session.get("context", []):
+            text = team_git.read_head(row["tree"], session["head"], [path])[path]
+            return dict(text=text, stamp=digest([row["id"], path, text]))
+        return _file(row, path)
 
 
 @call
@@ -226,6 +328,8 @@ def save_team_file(project, id, worker, path, text, stamp, approved=False):
     with transaction(project, id) as session:
         row = member(session, worker)
         idle(row)
+        if path in session.get("context", []):
+            raise Problem("This reference is read only. Start a new plan to change the edit scope.")
         if _file(row, path)["stamp"] != require_stamp(stamp):
             raise Problem("This file changed. Reload it before saving.", "changed")
         team_git.edit(row["tree"], {path: text})
@@ -299,3 +403,47 @@ def archive_team(project, id, approved=False):
         with suppress(OSError):
             base.rmdir()
     return True
+
+
+@call
+def team_activity(project, ids):
+    """Resolve task handles locally, without copying chats, inputs or output to the global inbox."""
+    from . import projects
+    from .team_plan import project_path
+    from .team_store import active_tool
+
+    current = project_path(project)
+    if (not isinstance(ids, list) or len(ids) > 128
+            or any(not isinstance(key, str) or not re.fullmatch("[a-f0-9]{32}", key) for key in ids)):
+        raise Problem("Choose saved teams to inspect.")
+    unresolved, rows = set(ids), []
+    for owner in dict.fromkeys([current, *projects.known()]):
+        if not unresolved:
+            break
+        try:
+            base = directory(owner)
+        except Problem:
+            continue
+        if not base.is_dir():
+            continue
+        for key in list(unresolved):
+            if not (base / key / "session.json").is_file():
+                continue
+            try:
+                session = load(owner, key)
+            except Problem:
+                continue
+            unresolved.remove(key)
+            for row in session["workers"]:
+                tool = active_tool(row)
+                terminal = row["terminal"] or {}
+                reviewing = row["state"] == "running" and tool and tool["state"] == "pending"
+                phase = "Experiment" if terminal.get("loop") else "Terminal"
+                pane = ("Optimize" if terminal.get("loop") else "Terminal") if terminal.get("running") else "Conversation"
+                rows.append(dict(project=owner, id=key, worker=row["id"], area=session["area"], pane=pane,
+                                 role=row["role"] if owner == current else "Team task",
+                                 phase=phase if terminal.get("running") else "Command approval" if reviewing else
+                                 row["reason"] if owner == current and row["state"] in ACTIVE else row["state"],
+                                 approval=tool["id"] if reviewing else None,
+                                 expiresAtMs=tool["expiresAtMs"] if reviewing else None))
+    return rows

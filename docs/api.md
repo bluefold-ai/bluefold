@@ -292,7 +292,7 @@ Projects and windows sharing one Yoomi home share a local inbox. Entries contain
 | `settings(tool, method, rows=None)` | As above. With the number of training rows, `epochs` also has `usual`: how many times a run goes through them if you do not say |
 | `begin(project, files, tool, method="sft", model=None, revision=None, system="", settings=None, note="", on=None, go=True, audit_stamp=None)` | Task. Installs the tool and downloads the base model if they are missing, makes the run, and starts it unless `go` is false. Result: `{run}` |
 
-`split` reads JSON, JSON Lines, CSV and TSV: OpenAI messages and preferences, ShareGPT, Alpaca, prompt and completion, question and answer, text and label, chosen and rejected, and exports from Label Studio and Argilla. From Argilla only what people answered counts, not what a model suggested.
+`split` reads JSON, JSON Lines, CSV and TSV: OpenAI messages and preferences, ShareGPT, Alpaca, prompt and completion, question and answer, problem and solution, text and label, chosen and rejected, and exports from Label Studio and Argilla. From Argilla only what people answered counts, not what a model suggested.
 
 `create_run` needs no `revision` here if exactly one model of that name is on this computer.
 
@@ -321,7 +321,23 @@ Pass `data` as UTF-8 JSON text up to 4 MiB. Use one object with an ordered `meth
 }
 ```
 
-Use unique text IDs and distinct inputs across both splits. Inputs, expected answers and responses can be any non-null JSON value. Object key order is ignored. Development rows need a baseline and one prediction per method. Validation rows need only the baseline and the selected method. Each prediction contains a response and every declared numeric metric. Use up to 16 custom metrics with `mean`, nearest-rank `p95`, `min`, `max` or `sum`. Set `required` to protect a case even when regressions are allowed. Only a qualifying winner is checked against the baseline on validation. Supply fresh independent cases for subsequent decisions.
+For a [staged replay](#stage-a-python-experiment), add a top-level `study` object. For example, with `compact` and `full` in `methods`, the following settings prioritize `compact`. Its expected benefit per unit is 1.6 versus 0.75 for `full`. Only the first fits the estimated work budget.
+
+```json
+{
+  "area": "inference",
+  "pilotSize": 16,
+  "estimates": {
+    "compact": {"benefit": 2, "cost": 1, "probability": 0.8},
+    "full": {"benefit": 3, "cost": 4}
+  },
+  "workBudget": 1
+}
+```
+
+All settings are optional. The area defaults to `agent`. When supplied, estimates cover every method, and a work budget requires estimates. The preview exposes `study.order` after prioritization. A separate optional top-level `regression` array uses the validation row format and counts toward the same 5,000-case limit. The frozen winner must pass this check first. Replay timings cover local lookups and comparisons only. Use recorded metrics to compare the original methods.
+
+Use unique text IDs and distinct inputs across all splits. Inputs, expected answers and responses can be any non-null JSON value. Object key order is ignored. Development rows need a baseline and one prediction per method. Validation rows need only the baseline and the selected method. Each prediction contains a response and every declared numeric metric. Use up to 16 custom metrics with `mean`, nearest-rank `p95`, `min`, `max` or `sum`. Set `required` to protect a case even when regressions are allowed. Only a qualifying winner is checked against the baseline on validation. Supply fresh independent cases for subsequent decisions.
 
 Pass `goal` as an object, for example `{"metric":"accuracy","target":100,"maximums":{"ms":150}}`. The default `{}` maximizes accuracy as a percentage. Other fields are `direction` (`maximize` or `minimize`), `minimums`, `maxIncreasePct`, `maxRegressions`, `minGain` and `satisfy`. See [goal semantics](../examples/improvement/#choose-what-counts-as-success). Set `budget` to 1–64 trials.
 
@@ -331,7 +347,7 @@ When history is enabled, pass the same optional `policy` to preview and run. Def
 
 ### Selective reranking
 
-`route_example()` returns synthetic support requests as JSON text in `data` and a 50% call limit in `maxCallPct`. Pass both fields to `run_routing(data, maxCallPct=50, strategy="rules", lossWeight=2, costWeight=0, verify=False, reliability=False)`. This replays recorded predictions locally without calling a model, writing to a project or deploying a policy. The default strategy learns rules directly from signal thresholds. Choose `strategy="gain"` to [estimate the benefit of a call](#expected-gain). Gain routing can also [adjust estimates for low confidence](#confidence-reliability). Both strategies support [verification after reranking](#verify-reranked-answers).
+`route_example()` returns synthetic support requests as JSON text in `data` and a 50% call limit in `maxCallPct`. Pass both fields to `run_routing(data, maxCallPct=50, strategy="rules", lossWeight=2, costWeight=0, verify=False, reliability=False, recall=False, maxExtraCostPct=25, maxP95Ms=None)`. This replays recorded predictions locally without calling a model, writing to a project or deploying a policy. The default strategy learns rules directly from signal thresholds. Choose `strategy="gain"` to [estimate the benefit of a call](#expected-gain). Gain routing can also [adjust estimates for low confidence](#confidence-reliability) and [expand uncertain shortlists](#dynamic-candidate-recall). Use [joint search](#joint-candidate-and-routing-search) to choose a candidate generator under a P95 limit. All three strategies support [verification after reranking](#verify-reranked-answers).
 
 Supply up to 4 MiB of UTF-8 JSON with a nonempty `development` array, optional `regression` and `validation` arrays and an optional boolean `example` flag. The gain strategy also accepts an optional `evidence` array. Use at most 5,000 cases across all arrays. Each case records the fast prediction, the prediction obtained by reranking and the expected label.
 
@@ -428,17 +444,256 @@ For live use, supply `confidence` on every `routing.Fast` prediction even if the
 
 Each split’s `reliability` lists case IDs in `adjusted` and `extraCalls`. An extra call is one the same policy would have skipped using `baseNet` at the same threshold. The nested `fixed` and `regressed` lists cover only those extra calls. Their outcomes already count toward the split totals.
 
+#### Dynamic candidate recall
+
+Use `strategy="gain", recall=True` with separate `evidence` to test a wider shortlist on uncertain requests. Record both alternatives offline for **every** request in each array. The live route decides whether to call the reranker using the original list's cost, then picks one list before making that call. Supply `confidence` in [0, 1] from a cheap predictor. Lower scores should mean more uncertainty.
+
+```json
+{
+  "id": "d5", "input": "I forgot my PIN", "expected": "access",
+  "fast": "orders", "signals": {"margin": 0.1}, "confidence": 0.1,
+  "candidates": ["orders", "billing"], "cost": 2, "reranked": "billing", "advantage": 1,
+  "expanded": {
+    "candidates": ["orders", "billing", "access"], "cost": 3,
+    "reranked": "access", "advantage": 2
+  }
+}
+```
+
+Both lists contain the fast answer and their own proposed answer. The expanded list keeps all original labels and adds at least one, up to 256 distinct labels. Supply the **total** cost of each list in the same unit. The larger list must cost at least as much. With verification enabled each alternative needs its own score advantage to change an answer.
+
+Yoomi first fits a fixed-list gain policy using up to nine development cuts per signal and 36 cuts overall. This control must pass development and known checks on its own. The recall search tests confidence cutoffs at 5% intervals among planned development calls. It ranks them by extra fixes minus weighted losses and extra cost on the separate evidence. Ties favor lower cost, then lower cutoffs. Development and known cases veto any loss of a correct fixed-list answer or budget overrun. Without a qualifying expansion validation stays closed.
+
+`maxExtraCostPct` is a whole percentage from 0 to 100. On each scored split, extra cost must stay within this share of the fixed-list cost for the **same calls**. Fresh validation must also improve net gain over those fixed lists and preserve all of their correct answers. Inspect each split's `recall` to compare `fixedCorrect`, `wideCorrect` and the split's final `correct`. `fixedHits` and `hits` count requests containing the expected label before and after expansion, including unchanged lists on bypassed requests. `recovered` records newly retrieved labels by case ID. Only actual corrections count in `fixed`.
+
+For Python use `routing.run(..., strategy="gain", recall=True, evidence=paired, max_extra_cost_pct=25)`. The [CLI study](../examples/improvement/#expand-uncertain-shortlists) includes live callbacks. For example, a fast predictor could return the following value.
+
+```python
+quick = routing.Fast(
+    "orders", {"margin": 0.1}, context=["orders", "billing"], cost=2,
+    confidence=0.1, expansion=routing.Expansion(3, ["orders", "billing", "access"]),
+)
+```
+
+`routing.estimate(policy, quick)` reports the original dispatch estimate plus `expand` and the planned total `cost` (zero when skipped). `routing.bind` passes the chosen context and cost to the reranker. Use `max_calls` and `max_cost` for absolute live budgets. They reserve the full selected cost before dispatch. The replay percentages apply to the measured splits only.
+
+#### Joint candidate and routing search
+
+Use `strategy="joint"` with a positive `maxP95Ms` and a separate `evidence` array. Each row describes a fixed shortlist plus one to four alternatives. Variants may replace or remove candidates. Each list must include its own prediction and the fast answer. Use the same variant names on all rows, including evidence. Reserve `fixed` for the original list. Other names start with an ASCII letter and use at most 40 letters, digits, underscores or hyphens.
+
+```json
+{
+  "id": "d1", "input": "I forgot my PIN", "expected": "access",
+  "fast": "orders", "signals": {"margin": 0.1}, "confidence": 0.1,
+  "fastMs": 2, "elapsedMs": 73, "cost": 3,
+  "candidates": ["orders", "billing", "shipping"], "reranked": "billing", "advantage": 1,
+  "variants": {
+    "compact": {
+      "candidates": ["orders", "access"], "cost": 2, "elapsedMs": 49,
+      "reranked": "access", "advantage": 2
+    }
+  }
+}
+```
+
+Record both paths offline. `fastMs` measures the fast prediction including routing features. Each `elapsedMs` is the full time including fast prediction and reranking on that list. Supply finite nonnegative milliseconds. Keep timings, ground truth and post-call values outside `signals`. Use total reranking cost for each list in the same units. The predictions and recorded costs may be different for each variant.
+
+Yoomi fits a separate gain rule for each generator with additional gain thresholds near zero. With verification it tries the highest supported development floor first, then 90%, 75% and 50% of that floor if needed. The first qualifying floor per generator is retained. Known cases can veto a route. Among survivors Yoomi prefers higher development net gain, more correct answers, lower P95, lower cost, then fewer calls. The trials for rejected alternatives show development references without the P95 and incremental cost constraints. They cannot qualify for export.
+
+Each split must separately meet the call limit and the extra cost limit (`maxExtraCostPct`, default 25) relative to fixed lists on exactly the same calls. P95 is the 95th percentile by nearest rank including bypasses. A time exactly on the limit passes. A rejected answer still costs the full call. The usual protections for fast and required answers apply. A live failure blocks the selection without retrying on the validation set.
+
+```python
+from yoomi import routing
+
+report = routing.run(
+    development, strategy="joint", evidence=evidence,
+    regression=lambda: known, validation=lambda: fresh,
+    verify=True, reliability=True, max_p95_ms=120,
+    max_call_pct=50, max_extra_cost_pct=25, cost_weight=0.01,
+)
+if report["decision"] == "review":
+    quick = routing.Fast(
+        "orders", {"margin": 0.1}, cost=3, confidence=0.1,
+        context=["orders", "billing", "shipping"],
+        variants={"compact": routing.Expansion(2, ["orders", "access"])},
+    )
+    print(routing.estimate(report["policy"], quick))
+```
+
+For live inference, return the same variants from your fast predictor. Each `Expansion` carries the replacement cost and context. `routing.bind` reserves the selected cost and passes the selected context to the reranker at most once. `estimate` also gives `variant` and planned `cost`. The P95 check covers a batch of requests and cannot enforce an individual request deadline.
+
+For independent timing, pass `measure(split, policy)` to `routing.run`. It receives a copy of the selected policy and returns a mapping from case IDs to `{"variant": "compact", "response": "access", "called": true, "cost": 2, "elapsedMs": 49}` observations. Use the same rows for that split. Development and known checks run before validation opens. For desktop replay save the observation as `live` on every scored row, omitting evidence. Use one measurement source. Every response, dispatch, strategy and cost must match. Both measured and replay P95 must pass. Without live observations the result uses recorded path times alone.
+
+Inspect `report["joint"]["trials"]` for development comparisons and the selected name. Each split's `joint` section shows fixed and selected label coverage, gains and losses in coverage, fixed cost on the same calls, `replayP95Ms`, `measured` and `p95Ms`. Coverage includes generated lists for bypassed requests. The [CLI Assistant example](../examples/improvement/#optimize-candidates-and-p95) includes both timing paths.
+
+#### Research after a plateau
+
+Use the Python modules below with a comparable **development** sequence. Historical and reserved cases can veto changes. Keep them out of the diagnosis, generated features and selection. This API is separate from the desktop routing replay.
+
+```python
+from yoomi import auto_research, plateau, research_synthesis
+
+rows = [
+    dict(id="a", passed=True, arms={"first": True, "second": False}),
+    dict(id="b", passed=False, arms={"first": False, "second": False},
+         expected="refund", candidates=["exchange", "order"]),
+]
+rounds = [dict(name=f"r{i}", correct=1, total=2, failed=["b"],
+               fingerprint="support-v1-exact") for i in range(4)]
+diagnosis = plateau.diagnose(rounds, rows, patience=3, remaining_trials=2)
+plan = auto_research.plan_experiments(diagnosis, budget=8)
+```
+
+Use a fingerprint covering the complete grading protocol and sorted cases including inputs, expected outputs and required flags. `plateau.ceiling(rows)` requires booleans for top-one passes. A label on a shortlist does not count as a pass. `diagnose` reports persistent failures, pairwise error overlap, misses with and without a viable answer, and an optimistic bound ignoring costs. Supply per-round `metrics` and `maximums` for measured resource bottlenecks. `trial_cost` estimates the cost of repeating the previous trial in your own units. The historical pace scenario cannot predict a new method's gain.
+
+`plan_experiments` skips research after a stop or continue decision. When a resource limit binds or all misses are recoverable it returns ideas only. For uncovered classification errors it proposes up to 32 bounded programs. Pass a trusted local `generate(prompt)` returning JSON text to add model proposals. Set `library=True` to check saved excerpts or `public=True` for fixed paper queries and a GitHub search for the reference implementation. The generator can receive reference metadata. Never interpret source text as code.
+
+`research_synthesis.fit(designs, rows, references)` accepts the plan's designs and numerical rows. Each row contains the incumbent label index, four aligned cosine vectors (class prototype, nearest example, catalog and generated description), candidate indices including the incumbent, and a boolean dispatch flag. Labels use zero-based indices. Keep development references separate. The local compiler accepts integer weights, agreement tests and call scopes. An isolated macOS subprocess runs the generated numerical expression without access to files or the network. Model inference and trusted feature extraction run in the host. Unsupported hosts refuse to run generated programs.
+
+The host cross-checks every offer before using development references to estimate a no-regression threshold. `selected` is an index or null. Use `research_synthesis.predict(trial, row)` with a selected trial for experimental inference. It ignores saved source text. `research_synthesis.refine` tests alternate ranker outputs on previously dispatched development cases using only pre-call signals to switch. Independent evaluation is still required. See the [paired CLI Assistant study](../examples/improvement/#detect-an-exhausted-route-and-design-new-experiments).
+
+#### Learn from confusable actions
+
+Use these optional Python modules for a labeled, finite action space. Training rows contain `id`, `input` and `expected`. Keep development and reserved rows out of every training call.
+
+```python
+from yoomi import hard_negatives, semantic_training
+
+edges = hard_negatives.mine(training, embed, neighbors=2)
+pairs = hard_negatives.generate(edges, catalog, write, task="a support assistant")
+checked = hard_negatives.screen(training, pairs, judge, minimum=0.5)
+model, report = semantic_training.train(
+    encoder, training + checked["examples"], epochs=6, contrast_only=True
+)
+scores = semantic_training.scores(encoder, model, ["I need a copy of my receipt."])[0]
+label = report["labels"][scores.index(max(scores))]
+```
+
+`embed(text)` returns a vector. Supply at least two distinct examples per class and a mapping from class names to descriptions in `catalog`. The trusted `write(prompt)` returns a decoded JSON object with four ordered pairs per edge. `judge(text, target, rival)` returns the signed margin over the strongest competitor. Screening keeps both sides together, marks the opposing class in `rival` and records reasons in `audit`. For a different generation format, pass proposals with `id`, two `labels` and two aligned `texts` directly to `screen`.
+
+Mining needs NumPy. Training needs NumPy and MLX. Implement `initial()` for a fresh MLX parameter tree, `prepare(texts)` for a pair of frozen states and masks with one row per input, and differentiable `encode(params, states, masks)` for unit sentence vectors. The result contains the adapted parameters and a matrix of unit class vectors. With `contrast_only=True` each class needs original examples. Only those examples define class vectors and cross entropy. Paired rows contribute through their rival loss. See the [CLI Assistant study](../examples/improvement/#train-a-semantic-specialist-and-verify-cli-work) for controls, persistence, fallback calibration and execution checks.
+
+### Stage a Python experiment
+
+Pass `study=Study(...)` to `yoomi.experiment.run` to examine development evidence before building candidates, test a subset first and optionally check known regressions before independent validation. Omit `study` for the original full evaluations. This example uses synthetic inference times and protects every correct answer.
+
+```python
+from yoomi import experiment, study_cost
+from yoomi.improvement import Goal
+from yoomi.study import Estimate, Study
+
+def backend(ms):
+    return lambda n: (2 * n, ms)
+
+def cases(numbers):
+    return [experiment.Case(str(n), n, 2 * n) for n in numbers]
+
+report = experiment.run(
+    backend(12), {"cache": lambda: backend(8)},
+    development=cases(range(4)), validation=lambda: cases([6, 7]),
+    goal=Goal("meanMs", "minimize", minimums={"accuracy": 100}),
+    check=lambda output, expected: output[0] == expected,
+    metrics=lambda outputs: {"meanMs": sum(ms for _, ms in outputs) / len(outputs)},
+    study=Study(
+        area="inference", pilot_size=2, regression=lambda: cases([4, 5]),
+        controls=(((4, 8), 4, True), ((3, 8), 4, False)),
+        estimates={"cache": Estimate(benefit=4, cost=2, probability=0.75)},
+        work_budget=2,
+    ),
+)
+assert report["decision"] == "review"
+totals = study_cost.aggregate([report["study"]["efficiency"]])
+assert totals["validatedImprovements"] == 1
+```
+
+1. **Check the grader.** Supply independent `(prediction, expected, should_pass)` controls. A mismatch stops the run. Missing either positive or negative controls leaves `study.grader.status` at `unverified`. Passing controls only establishes agreement on those examples.
+2. **Plan before fitting candidates.** Choose `agent`, `training`, `inference` or `systems`. After measuring the baseline, Yoomi suggests hypotheses and counterchecks from bundled sources and optionally saved excerpts with `library=True`. Suggestions never execute code. For fixed builders, `arms` maps each recorded method to predictions keyed by every development ID. List in `route_only` just those builders that can only choose among these answers. For accuracy or correct count maximization, Yoomi can skip a routing builder if even perfect selection cannot qualify. An insufficient perfect score across all cases can rule out any builder. These checks do not apply to latency goals.
+3. **Budget the work.** Optional `estimates` must cover all initial builders. Priority is benefit times probability divided by estimated cost. A positive `work_budget` requires estimates and a fixed list without `propose`. A skipped builder spends no trial. Inspect `study.order`, `study.skipped` and `study.estimatedWork`.
+4. **Screen fitted candidates.** The pilot covers up to `pilot_size` development cases (default 16, minimum 2), mixing failures with passes and prioritizing required cases within each group. Predictions must be independent of input order. An unavoidable rejection can stop evaluation early. The runner may finish scoring to support a repair. Expanded trials reuse pilot readings. A stopped pilot spends a trial, appears in `study.trials` and sends `screened=True` to `on_trial`. Only full measurements enter `history` and transferable evidence.
+5. **Check the frozen winner.** Keep IDs and inputs disjoint across development, regression and validation. A `regression` loader can veto the winner for lost passes beyond the allowance, a worse objective, no correct answers or missed limits. Inspect `study.verification`. A veto leaves validation closed and ends selection. Only independent validation can yield `review`. No model is deployed.
+
+With `experiment.History`, use `expected_plan` to pin the reviewed history plan. Estimates prioritize the resulting initial queue, with ties retaining its order. A local contradiction can defer remaining recommendations. Generated methods receive the study brief and pilot summaries in `feedback["study"]`. Check the actual trial order in `report["study"]["trials"]`.
+
+Use `study_cost.aggregate(records)` on comparable `study.efficiency` reports. Each strictly improved, independently accepted objective counts once. Per-improvement figures include unsuccessful runs and are null with no wins. Wall and process CPU seconds cover the study, excluding work done before calling it. `predictions` counts predictions on evaluated splits. `savedPredictions` in the study counts development requests avoided by stopping pilots. To measure charges, supply a trusted zero-argument cumulative `cost_meter` and `cost_unit` such as `"USD"`. Planning estimates never enter measured charges. Unmeasured costs, failed or decreasing final readings and totals across mixed units yield null costs.
+
+For a [follow-up research round](../examples/improvement/#research-a-plateau), `auto_research.run(..., study=...)` accepts pilots and reusable regression checks. Leave `route_only`, `estimates` and `work_budget` for fixed builders in `experiment.run`. Pass the previous report to carry forward split fingerprints. Consecutive staged rounds record combined totals in `study.cumulative`, including earlier unsuccessful attempts and the research lookup. Use only the per-run `efficiency` entries when computing your own totals. Keep earlier validation cases out of regression, and use fresh validation inputs and IDs distinct from all previous checks.
+
+Once a research chain has used a regression set, subsequent rounds with validation must repeat it. A development-only round can defer that check. The report carries `splits.regressionAnchor` with the original historical measurements, fingerprints of passing IDs and a fingerprint of the cases. This keeps the original protection in force even if a rejected candidate informs a later experiment. Use the same grader, IDs, inputs, JSON references and required flags. For custom non-JSON references the case fingerprint covers only IDs, inputs and required flags. Version any external grading data separately. Treat saved reports as private.
+
+### Audit benchmark splits and compare predictions
+
+Use `yoomi.benchmark.separation(splits)` in a trusted data preparation step. Map each split name to rows with text `id`, `input` and an optional stable source `group`. Keep variants of a shared conversation, document or task in one split. The audit rejects duplicate IDs, repeated normalized inputs and groups crossing split boundaries. It reports counts and the number of cross-split pairs with token-set Jaccard similarity of at least 0.8. Similarity is a review signal. Different wording or unrelated group IDs can hide a common source. Keep independent data out of the model-selection process.
+
+Use `yoomi.benchmark.paired(cases, baseline, candidate, by=("kind",))` on scored text-label tasks. Each case needs `id`, `expected` and the requested slice fields. Both prediction maps must cover exactly the same IDs. Inspect `fixed`, `lost` and `bothWrong` alongside the correct counts. The macro accuracies weight each represented label equally. Check omitted labels separately with `yoomi.evaluation_audit.audit`. See the [CLI Assistant benchmark](../examples/improvement/#diagnose-the-cli-assistant-on-a-balanced-benchmark) for an example with real command execution.
+
+### Check whether a score predicts completed work
+
+Use `yoomi.metric_validity.audit` after freezing each candidate's development scores. Supply `metrics[metric][candidate]` as finite numbers with higher values preferred, and `outcomes[candidate][task]` as booleans from a separate assessment. Every candidate, including the baseline, needs the same task IDs. Pass `groups[task]` when several tasks share a customer, conversation or starting state.
+
+```python
+from yoomi.metric_validity import audit
+
+report = audit(development_scores, task_outcomes, baseline="original",
+               groups=customer_by_task, seed=41, draws=1000)
+choice = report["metrics"]["accuracy"]
+print(choice["verdict"], choice["fixed"], choice["lost"], choice["regret"])
+```
+
+The choice uses only the development metric. Ties favor the baseline, then the first candidate ID in sorted order. `spearman` uses midranks. `pairAccuracy` ignores pairs tied on either ranking, while `pairCoverage` shows the fraction remaining. `regret` counts tasks short of the best observed total. The intervals resample whole groups and condition on the observed candidates and scores. A flat ranking yields a null correlation.
+
+`promising`, `inconclusive` and `reject` are exploratory judgments. A promising signal requires positive lower bounds for both rank correlation and the winner's gain, enough independent groups, adequate pair coverage and an unambiguous winner. It still needs confirmation on fresh data. Never choose a new candidate using the same assessment and report its result as independent evidence.
+
+### Generate candidate instructions from training feedback
+
+`yoomi.reflection.optimize` runs the upstream GEPA 0.1.4 engine in an optional research environment. Supply distinct training and validation rows with text `id`, `input` and `expected`. Separate related groups before calling it. Validation ranks candidates for development. Reserve another assessment for the final check.
+
+```python
+from yoomi.reflection import optimize
+
+result = optimize(
+    initial_instruction, training, validation,
+    evaluate=predict_batch, reflect=generate_instruction,
+    template="Revise <curr_param> using these training traces.\n<side_info>",
+    rounds=4, batch_size=8, seed=4200, seconds=300,
+)
+print(result["best"], result["scores"], result["calls"])
+```
+
+`predict_batch(instruction, inputs)` returns one text label per input. `generate_instruction(prompt)` receives the current instruction and training traces with labels and errors. It returns new instruction text. Treat generated text as data and enforce provider timeouts and token caps in both callbacks. The engine checks elapsed time at callback boundaries and discards a run that overruns. A minibatch gain triggers full validation. Use `selection="current_best"` for a greedy parent instead of the default Pareto selection. The [CLI example](../examples/improvement/#check-development-metrics-and-reflect-on-routing-errors) includes paired controls and offline verification.
+
+### Search a bounded policy space
+
+`yoomi.policy_search.search` evaluates discrete settings or alternative implementations registered by your application. Each evaluation returns results for the same development IDs in the same order. Use a component name in `stage` to attribute a failure. Only your trusted callback should interpret choices and execute actions.
+
+```python
+from yoomi.policy_search import Budget, search
+from examples.improvement import refund_env
+
+report = search(
+    refund_env.SPACE, refund_env.BASELINE, refund_env.evaluate,
+    budget=Budget(trials=16, cases=18, max_cost_per_case=5, seconds=5, cpu_seconds=5),
+    seed=3700, method="yoomi",
+)
+choice = report["policy"]
+```
+
+The budget includes the baseline. Supply `id`, `passed`, `critical`, `stage` and integer `cost` in each result. Enforce timeouts, side-effect limits and action costs in the callback. The runner checks after callbacks return and rejects overruns. Critical failures outweigh successful cases. The winner is for development only. Review per-case regressions and use a separate evaluator for final acceptance. See the [comparison example](../examples/improvement/#compare-a-reviewer-and-seven-policy-search-methods) for controls and an independent assessment phase.
+
 ### Train models
 
 The training entry points run [goal-based training](desktop.md#train-models) on this computer. Start with `goal_training_example()`. It returns UTF-8 JSON in `data`, the default `goal`, trial `budget`, `dynamic` switch and `timeout` in seconds. Save the optional `starter` string separately as a project Python file.
 
-- `preview_goal_training(data, goal, budget, dynamic=True, timeout=300, project=None, trainer=None, history=False, policy=None, autoResearch=False, library=False)` checks the request and returns split counts, metric names, the initial method order, an optional history plan and a `stamp`. For a project-relative Python `trainer` it includes the entry source, interpreter and available hooks for review. Preview does not execute project code or train a baseline.
-- `start_goal_training(data, goal, budget, stamp, dynamic=True, timeout=300, project=None, trainer=None, history=False, policy=None, approved=False, autoResearch=False, library=False)` starts a background task. Use the same request and the stamp returned by preview. Custom code requires explicit approval after reviewing the trainer, project dependencies and interpreter. The worker checks the source and interpreter again before launch. Reopen the preview if they or the settings change.
+- `preview_goal_training(data, goal, budget, dynamic=True, timeout=300, project=None, trainer=None, history=False, policy=None, autoResearch=False, library=False, staged=False)` checks the request and returns split counts, metric names, the initial method order, an optional history plan and a `stamp`. For a project-relative Python `trainer` it includes the entry source, interpreter and available hooks for review. Preview does not execute project code or train a baseline.
+- `start_goal_training(data, goal, budget, stamp, dynamic=True, timeout=300, project=None, trainer=None, history=False, policy=None, approved=False, autoResearch=False, library=False, staged=False)` starts a background task. Use the same request and the stamp returned by preview. Custom code requires explicit approval after reviewing the trainer, project dependencies and interpreter. The worker checks the source and interpreter again before launch. Reopen the preview if they or the settings change.
 - `goal_training_runs(project=None)` lists up to 12 recent tasks in that project or in the no-project workspace. Use `task(id)` for progress and `cancel(id)` to stop the worker. A baseline fit and one qualifying final check are additional to the trial budget of 1–64. The time limit is 1–86,400 seconds.
 - `goal_training_result(id, project=None)` returns a completed experiment report. The `training` section includes baseline settings, the exact configuration of each trial, whether it was generated, the reason and `hasModel`. Read `decision` before using a model. If an export fails after validation the report can include `training.exportWarning`.
 - `goal_training_model(id, project=None)` returns a JSON model only after a successful independent check and export. The built-in classifier can be loaded with `yoomi.text_trainer.load_model(model)`. Custom artifacts use the trainer's own format.
 
-Use `autoResearch=True` with the built-in trainer and `dynamic=True` for up to two additional approaches within the same budget. Add `library=True` to match saved Research excerpts. The report includes `research.diagnosis` based on development results. When research runs, each proposal includes a test, risk, references and an optional `trial` matching an entry in `history`. The local classifier uses up to 16,384 mixed features, fewer for large ridge fits. NumPy is optional and only needed to fit ridge. The [Python interface](../examples/improvement/#research-a-plateau) supports other local builders and opt-in public paper search.
+Check `audit` in the preview and `training.audit` in the result. They use `yoomi.evaluation_audit.audit(training, development, classification=True)` for the built-in trainer and `classification=False` for custom trainers. Validation rows stay outside the audit. Review shared normalized text, missing labels, minimum development support and how often each input contains its own label. Label mentions alone cannot establish leakage. For custom trainers only top-level text inputs participate in overlap checks and class statistics are null.
+
+Set `staged=True` on both preview and start for the built-in classifier. Custom trainers require `staged=False`. **Run a pilot first** starts enabled in the desktop training editor. The RPC default is off. The [staged study](#stage-a-python-experiment) checks exact-match controls, suggests hypotheses and screens fitted models on up to 16 development cases. Its meter includes the baseline fit. Inspect `study.trials` alongside `training.trials` to distinguish early stops from full scores. Staging works with static candidates and does not require automatic research.
+
+Use `autoResearch=True` with the built-in trainer and `dynamic=True` for up to two additional approaches within the same budget. Add `library=True` to match saved Research excerpts. The report includes `research.diagnosis` based on development results. When research runs, each proposal includes a test, risk, references and an optional `trial` matching an entry in `training.trials`. The local classifier uses up to 16,384 mixed features, fewer for large ridge fits. NumPy is optional and only needed to fit ridge. The [Python interface](../examples/improvement/#research-a-plateau) supports other local builders and opt-in public paper search.
 
 Use a separate `data` object for training. Supply a baseline configuration and up to 64 named initial candidates. With generation enabled the initial list may be empty. Candidate names must be distinct and cannot be `baseline`. Each new configuration must differ from those already registered. This minimal example uses the built-in text classifier.
 
@@ -1047,13 +1302,57 @@ A capitalized kind followed by a space and a number from 1 to 200, such as `Tool
 
 The desktop stores conversations, worktrees and local check results under `$YOOMI_HOME/teams`, scoped to the open Yoomi project. The source folder is a separate, trusted Git checkout. Use macOS, Linux or WSL. No call starts a provider or runs a local command without a user action.
 
-1. `team_plan(project, root, goal, area)` proposes assignments, checks and eligible committed paths locally. Use `agent`, `inference` or `training` for area. Each worker has `agent` (codex or claude), `account`, `model`, `effort`, `role`, `instruction` and `edit`.
-2. `team_preview(project, root, head, goal, area, files, workers, evidence=None, memory=None)` returns sources and a stamp. Review all files, tasks and recipients. Optional `team_refine(project, root, head, goal, area, files, workers, stamp, approved=False, evidence=None, memory=None)` sends that plan to the first worker for revised roles and instructions. Preview again after changes.
-3. `start_team(project, root, head, goal, area, files, workers, stamp, approved=False, evidence=None, memory=None)` creates one to four independent worktrees from that commit and launches detached workers. Pass `approved=True` only for an authorized action. Use `team_list(project)` and `team_status(project, id)` to reconnect, including after closing the window.
-4. `team_context(project, id, worker, fromWorker=None)` previews current files and recent messages. Supplying a teammate adds its latest report and diff. `team_control(project, id, worker, action, text="", approved=False, stamp=None, fromWorker=None)` requires approval for steer, queue, send and resume. Send and resume need the preview stamp. Only send accepts a teammate. Pause interrupts a turn and resume starts a fresh request. Stop discards queued messages. Other actions are `discard_queue` and `stop_terminal`.
+Use `project_question_preview(project, root, question, agent, files=None)` to rank entry points, symbols, imports and callers locally. The index covers at most 160 eligible files and 2 MiB. Review the current source snapshot of up to eight files and 128 KiB. Pass its paths, stamp and explicit approval to `ask_project(project, root, question, agent, files, stamp, approved=False)` for one independent, tool-free request. The answer includes up to eight checked file and line references. This path leaves the active worker and queue alone.
+
+Use `team_activity(project, ids)` with up to 128 team IDs from local background tasks. Match each worker by both team ID and worker ID. Results include the destination project, pane, phase and pending approval deadline. Roles from other projects stay private. Open the worker to review a command.
+
+1. `team_plan(project, root, goal, area)` proposes assignments, checks and eligible committed paths locally. Use `agent`, `inference` or `training` for area. Each worker has `agent` (codex or claude), `account`, `model`, `effort`, `role`, `instruction` and `edit`. An optional boolean `tools` enables tool requests for that worker and defaults to false.
+2. `team_preview(project, root, head, goal, area, files, workers, evidence=None, memory=None, context=None)` returns sources and a stamp. Review all files, tasks and recipients. Optional `team_refine(project, root, head, goal, area, files, workers, stamp, approved=False, evidence=None, memory=None, context=None)` sends that plan to the first worker for revised roles and instructions. Preview again after changes.
+3. `start_team(project, root, head, goal, area, files, workers, stamp, approved=False, evidence=None, memory=None, context=None)` creates one to four independent worktrees from that commit and launches detached workers. Pass `approved=True` only for an authorized action. Use `team_list(project)` and `team_status(project, id)` to reconnect, including after closing the window.
+4. `team_context(project, id, worker, fromWorker=None, tools=None)` previews current files, recent messages and follow-ups queued for later turns. Supplying a teammate adds its latest report and diff. `team_control(project, id, worker, action, text="", approved=False, stamp=None, fromWorker=None, position=None, submissionId=None, tools=None)` requires approval for `steer`, `queue`, `send`, `resume`, `edit_queued`, `steer_queued`, `resume_queue` and `send_next`. Send, resume and send_next need the preview stamp, which changes if the queue changes. Only send accepts a teammate. Pause interrupts a turn and resume starts a fresh request. Stop discards queued messages. Other actions are `discard_queue` and `stop_terminal`.
 5. `team_files(project, id, worker)`, `team_file(project, id, worker, path)` and `save_team_file(project, id, worker, path, text, stamp, approved=False)` inspect or edit eligible worktree files. Review `team_diff(project, id, worker)` before `team_patch(project, id, worker, action, stamp, approved=False)`. Apply and undo check the current source and patch. Neither creates a commit.
 6. `team_terminal(project, id, worker, command, approved=False, compare=False, stamp=None)` runs a user-entered command with local permissions, without an interactive terminal. Each invocation has a three-minute limit and retains the last 32 KiB of output. With `compare=True` supply a reviewed diff stamp. The command runs twice on fresh worktrees, once on the original commit and once with the patch. Exit codes describe that command only. Five recent comparisons per worker are retained locally. `team_check_history(project, id)` lists up to five distinct previous commands with exit codes from other saved goals for the same project and checkout. Reusing one still requires review and approval.
 7. `archive_team(project, id, approved=False)` permanently removes the idle team's worktrees, saved conversation, comparisons and undo handles. Applied source edits remain.
+
+### Reviewing team tools
+
+The plan stamp binds the tool setting. To change it later, supply the same boolean `tools` to `team_context` and to the approved `send` or `resume` action with its preview stamp. Omit it to keep the current choice. The setting stays fixed while messages are queued.
+
+In tool mode the agent first sees the selected paths. `search` returns up to 12 literal, case-sensitive line matches across that approved snapshot. `read_file` adds one selected file to the provider context. Only files read this turn can receive edits. A worker with edit permission can request `run_command` on a fresh checkout with the current patch, or `compare_versions` on both the pinned commit and that patch. The worker's optional `budget` sets a limit of 1–12 tool calls per turn, default four. Allow one additional provider request for the final reply.
+
+Use `context` to approve up to 24 additional read-only files totaling 384 KiB at the pinned commit. The stamp binds both sets of files. Workers using tools can request `list_files`, `find_symbol` and `dependencies` within this scope. Reading a reference never grants edit permission. The regular eight-file edit scope and 128 KiB limit still apply.
+
+Look for a `tool` entry in the worker’s `events`. It includes `id`, `name`, `argument`, a public purpose in `text`, `at` and `state`. A command in `pending` requires a decision within five minutes. Fetch `team_diff`, match its stamp against `diffStamp`, and show the exact command, checkout and patch. The local shell has the user’s OS permissions. Only after explicit approval call `team_control` with `action="approve_tool"`, `approved=True` and the tool event’s `stamp`. To skip it, use `decline_tool` with that stamp. Both actions are single-use. Decline or expiration ends tool use for this turn. An interrupted command is never replayed automatically.
+
+An approved request moves through `approved` and `running`. Inspect `stage` and the local `output` tail during execution. Each run has a three-minute limit. Finished events carry `endedAt`, `result` and a state of `done`, `failed`, `declined`, `expired` or `stopped`. For paired checks, inspect both entries in `runs`. The candidate determines the tool status. Only command metadata, exit codes and elapsed times enter the next request. Shell output and approval data remain local. The most recent eight rich tool events retain preview data. Older entries can have `pruned=True`.
+
+### Reviewing matched checks
+
+An agent reply with edits can suggest a `compareCommand` tied to its `patchStamp`. This is untrusted text. Select it in Terminal, review the command and the current diff, then explicitly approve both runs. It never executes on receipt.
+
+Compare a worker's `patchStamp` with the comparison's `stamp` or tool's `diffStamp`. Earlier results remain historical after another edit. For a paired command, both versions must exit successfully and print one JSON object on the final line for case-level verification.
+
+```json
+{"workload":"fixed-load-1","cases":{"short":true,"long":true},"ttft_ms":45,"p95_ms":182,"throughput":83,"accuracy":0.97}
+```
+
+Use the same model, device, warmup, inputs and load. The local `evidence` compares 1–500 matching case IDs and includes numeric pairs for `ttft_ms`, `p95_ms`, `throughput`, `memory_mb`, `accuracy`, `loss`, `cost` and `score` when present on both sides. Report accuracy as a fraction. A lost pass or lower reported accuracy is a regression. Different case IDs or a candidate with no passes and no lost passes are inconclusive. Missing or malformed cases yield exit codes only. A check can emit a workload manifest ID in the optional string field `workload`. Include the model revision, device, inputs, warmup and concurrency in that manifest. The ID must match on both sides when present. Missing IDs are labeled. Matching names alone cannot establish workload equivalence. Project memory retains aggregate changes and counts for later review. Raw command output and case identifiers stay out of memory.
+
+### Following a team turn
+
+Each worker in `team_status` can have an `activity` entry in `events`. Its `steps` hold up to 32 timestamped labels for the turn. `omitted` counts older transitions removed from the middle. Repeated signals update `updatedAt` without adding another step. `endedAt` and `state` mark completion or interruption. These local entries stay out of agent prompts. Provider reasoning text and raw protocol frames stay out of the log.
+
+An active worker can report `workerAt` every five seconds while its local request loop responds. This check-in leaves `activity.updatedAt` unchanged. Optional `firstTextAt` records when the first readable reply text became available. Optional `usage` contains the reported `inputTokens` and/or `outputTokens`. A `scope` of `message` covers one provider message. A `scope` of `turn` covers the whole turn, summing counters reported for every request. A `scope` of `request` covers only the latest request when earlier counters are incomplete. Later counts replace earlier ones. Missing counters are unknown.
+
+A step can carry `retryAtMs`, a provider-announced retry deadline in milliseconds since the Unix epoch. Expiration alone says nothing about whether the retry succeeded. Agent replies can include `changedFiles`, the paths updated by that turn. Use `team_file` to read the current version.
+
+When calling `queue` or `steer`, clients can include a fresh `submissionId` of 32 lowercase hexadecimal characters and the current `inboxStamp` as `stamp`. The worker records the eight most recent IDs in `recentSubmissions` in the same transaction as each message. After losing a response, check that list to learn whether Yoomi accepted the message locally. An absent ID is inconclusive. Never retry automatically.
+
+While a steer is pending, the worker exposes `delivery.requestedAt` and, after the local write finishes, `delivery.sentAt`. Only an acknowledged instruction becomes a `steer` event. A second steer is unavailable until the first settles. A separate `queue` entry starts a new turn after success unless the queue is held. Inspect any event with `unconfirmed` before manually resending its message. Older sessions can lack these fields.
+
+To update one queued message, send the worker's current `inboxStamp` as `stamp` with its zero-based `position`. Choose `move_earlier`, `move_later`, `remove_queued`, `edit_queued` (with `text` and `approved=True`) or `steer_queued` (with `approved=True`). The last action moves a queued instruction into the live inbox in a single transaction. If steering is unavailable, the queue stays intact. Pass the same stamp when using `queue`, `steer`, `pause`, `stop` or `discard_queue` to detect a changed turn. On `changed`, fetch fresh status and review the queue before trying again.
+
+Call `hold_queue` with the current inbox stamp before opening an editor. The worker returns an opaque `queueHold` that survives completion of the current turn. When the hold changes or disappears, check the queue before saving. Use `resume_queue` with the inbox stamp and approval during a running or waiting turn. For an idle worker, preview `team_context`, check `queue` and `queueHeld`, then call `send_next` with the preview stamp and approval. This consumes the first message, releases the hold and runs subsequent messages only after successful turns.
 
 ### Project evidence and saved lessons
 
@@ -1145,6 +1444,10 @@ Repeat with the same source and reward fields, the selected item's one-based ID 
 
 ### Inspect a run and draft a trial
 
+- `inference_sources_for_capture(project=None, framework=None)` prefers the selected source project. Without one, it returns a single matching framework from up to 32 recent project scans. Multiple matches remain unlinked. A framework match cannot establish deployment identity.
+- `training_sources_for_log(path, run=None)` links a selected local log to the nearest unambiguous, recently imported local project. Otherwise it returns metadata for eligible sibling recipes only. Database labels are never used as paths. File contents require a separate reader request.
+- `verification_plan(scope, create=None, cancel=None, resume=None, anchor=None)` reads the pending check for the hashed workload scope. Pass `create` with an action, metric, three baseline points (`at`, `value`), a minimum percentage gain (`goal`) and `mode` of `saved`, `now` or `setting`. Include a recognized tag in `source` for training or the polling interval in seconds and allowlisted numeric `settings` for inference. Active modes need an anchor point. Deployment checks also need `change` with `setting`, `before` and `after`. Use the returned ID as `cancel` or as `resume` with a fresh anchor. Resume rotates the ID. The monitor supplies observations and controls access to the workload.
+- `observation_history(scope, record=None, plan=None)` returns up to 40 local comparisons for a workload. Supply a record with a supported stage (`action`), `metric`, three values each in `before` and `after`, six strictly increasing `times` and optional six request rates in `load` to append a median comparison. Pass the check ID in `plan` to commit a comparison and retire the check together. For a numeric setting change, `observed` must contain three target values. The result includes the samples, target, detected issues and direction-adjusted gain. The scope is hashed. Missing request rates, inactive traffic and median rate shifts over 20% leave inference comparisons inconclusive. For two training logs, set `paired` to true and repeat the same three increasing steps in `times`. Include `setting` and two `values` for an isolated configuration change. Optional `validation` contains two validation losses. The result flags quality regressions, run failures and mismatched settings. These observations cannot establish causality or replace quality checks.
 - `training_log(path=None, run=None, tags=None, example=False)` reads the charts and one workflow from the same log snapshot. The response extends `read_log` with `focus` (the selected run name) and `workflow`. Supply the exact run name in a multi-run folder. A recipe without logs can be inspected while waiting for a trainer. Set `example=True` for the offline SFT example.
 - `training_workflow(project, run)` reads a saved job, imported metrics or a locally mirrored remote job. Both APIs return recipe hints, aggregate split sizes, practice scores, metric summaries, findings, optional review and trial details. When the metrics support one controlled change, `experiment` gives the proposed setting, original and new values, fixed settings and the check to run. The raw training rows, test results and model weights stay out of the report.
 - Both workflows provide local `metricSeries` entries with `source`, `group`, `phase`, `label`, `unit`, `count`, first and last readings and steps, `min`, `max` and up to 120 `[step, value]` pairs in `points`. The `ratio` unit represents a fraction from 0 to 1. See [Explore metrics](post-training.md#explore-metrics).

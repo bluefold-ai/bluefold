@@ -77,13 +77,47 @@ def steer(request_id, text):
     return dict(mode="steer")
 
 
+def token_counts(data):
+    """Only provider-reported counters that survive a round trip through the UI."""
+    return {key: data[key] for key in ("inputTokens", "outputTokens")
+            if type(data.get(key)) is int and 0 <= data[key] < 2 ** 53}
+
+
 class _Turn:
     def __init__(self):
         self.ready = self.stopped = False
         self.pending = self.update = self.sent = None
         self.confirm_by = None
         self.accepted = []
-        self.stream = self.block = None
+        self.stream = self.block = self.activity = None
+
+    def signal(self, phase):
+        # Emit fixed lifecycle markers only. Never relay a provider frame,
+        # reasoning content, tool arguments or other unreviewed strings.
+        if self.activity:
+            self.activity(phase)
+
+    def retry(self, status=None, error=None, attempt=None, limit=None, delay=None):
+        # A provider error string can contain project data. Forward only fixed
+        # categories and bounded numbers from the retry notification.
+        if not self.activity:
+            return
+        fields = {}
+        if status == 429 or error in ("rate_limit", "rate_limit_error", "rate_limit_exceeded"):
+            fields["kind"] = "rate_limit"
+        elif status == 529 or error in ("overloaded", "overloaded_error", "serverOverloaded"):
+            fields["kind"] = "overloaded"
+        elif type(status) is int and 500 <= status <= 599:
+            fields["kind"] = "server"
+        elif error in ("connection_error", "api_connection_error"):
+            fields["kind"] = "connection"
+        if type(attempt) is int and 0 < attempt < 1000:
+            fields["attempt"] = attempt
+            if type(limit) is int and attempt <= limit < 1000:
+                fields["limit"] = limit
+        if type(delay) in (int, float) and 0 < delay <= 3_600_000:
+            fields["delayMs"] = round(delay)
+        self.activity("retry", retry=fields)
 
     def take(self):
         with _lock:
@@ -126,6 +160,20 @@ class _Claude(_Turn):
         self.session = ""
         self.first = self.message(text)
         self.extra = [0, 0]
+        self.message_usage = {}
+
+    def report_usage(self, values):
+        # message_delta counts are cumulative within the current API message.
+        if not self.activity or not isinstance(values, dict):
+            return
+        inputs = [values.get(key, 0) for key in ("input_tokens", "cache_creation_input_tokens", "cache_read_input_tokens")]
+        data = dict(outputTokens=values.get("output_tokens"))
+        if "input_tokens" in values and all(type(n) is int and n >= 0 for n in inputs):
+            data["inputTokens"] = sum(inputs)
+        counts = token_counts(data)
+        if counts and any(self.message_usage.get(k) != v for k, v in counts.items()):
+            self.message_usage.update(counts)
+            self.activity("usage", usage=dict(self.message_usage), scope="message")
 
     def message(self, text):
         return dict(type="user", uuid=self.sent or str(uuid4()), session_id=self.session, parent_tool_use_id=None,
@@ -136,18 +184,36 @@ class _Claude(_Turn):
         if kind == "system" and event.get("subtype") == "init":
             self.session = event.get("session_id", "")
             self.ready = True
+            self.signal("connected")
+        elif kind == "system" and event.get("subtype") == "api_retry" and not event.get("parent_tool_use_id"):
+            self.retry(event.get("error_status"), event.get("error"), event.get("attempt"),
+                       event.get("max_retries"), event.get("retry_delay_ms"))
+        elif kind == "system" and event.get("subtype") == "status" and event.get("status") == "compacting":
+            self.signal("compacting")
         elif kind == "stream_event" and self.stream and not event.get("parent_tool_use_id"):
             part = event.get("event") or {}
-            if part.get("type") == "content_block_start":
+            if part.get("type") == "message_start":
+                self.signal("responding")
+                self.message_usage = {}
+                self.report_usage((part.get("message") or {}).get("usage"))
+            elif part.get("type") == "message_delta":
+                self.report_usage(part.get("usage"))
+            elif part.get("type") == "content_block_start":
                 self.block = None
                 block = part.get("content_block") or {}
+                if block.get("type") in ("thinking", "redacted_thinking"):
+                    self.signal("analyzing")
                 if block.get("type") == "text" or (block.get("type") == "tool_use" and block.get("name") == "StructuredOutput"):
+                    self.signal("structured" if block["type"] == "tool_use" else "responding")
                     self.block = part.get("index")
                     self.stream(None)
+            elif part.get("type") == "content_block_delta" and (part.get("delta") or {}).get("type") == "thinking_delta":
+                self.signal("analyzing")
             elif part.get("type") == "content_block_delta" and self.block is not None and self.block == part.get("index"):
                 delta = part.get("delta") or {}
                 key = {"input_json_delta": "partial_json", "text_delta": "text"}.get(delta.get("type"))
                 if key and isinstance(delta.get(key), str):
+                    self.signal("structured" if key == "partial_json" else "responding")
                     self.stream(delta[key])
             elif part.get("type") in ("content_block_stop", "message_stop"):
                 self.block = None
@@ -164,6 +230,7 @@ class _Claude(_Turn):
             # A steer written just before the result can start the following
             # cycle of the same CLI session. Wait for its echo and its answer.
             if self.sent:
+                self.signal("awaiting_receipt")
                 self.confirm_by = self.confirm_by or time.monotonic() + _ACK_TIMEOUT
                 usage = event.get("usage") or {}
                 self.extra[0] += sum(usage.get(k) or 0 for k in ("input_tokens", "cache_creation_input_tokens", "cache_read_input_tokens"))
@@ -234,6 +301,7 @@ class _Codex(_Turn):
             elif rpc == 3 and self.thread and not self.turn:
                 self.turn = result["turn"]["id"]
                 self.ready = True
+                self.signal("connected")
             return
         params = event.get("params") or {}
         if not self.thread or params.get("threadId") != self.thread:
@@ -242,20 +310,51 @@ class _Codex(_Turn):
         if method == "turn/started" and not self.turn:
             self.turn = turn["id"]
             self.ready = True
+            self.signal("connected")
         if not self.turn or (params.get("turnId") or turn.get("id")) != self.turn:
             return
         if method == "thread/tokenUsage/updated":
-            self.usage = params["tokenUsage"]["total"]
+            usage = params.get("tokenUsage")
+            total = usage.get("total") if isinstance(usage, dict) else None
+            counts = token_counts(total) if isinstance(total, dict) else {}
+            if counts and any(self.usage.get(k) != v for k, v in counts.items()):
+                self.usage.update(counts)
+                if self.activity:
+                    self.activity("usage", usage=dict(self.usage), scope="turn")
+        elif method == "error" and params.get("willRetry") is True:
+            error = params.get("error")
+            error = error if isinstance(error, dict) else {}
+            info, status = error.get("codexErrorInfo"), None
+            if isinstance(info, dict):
+                detail = next(iter(info.values()), None)
+                if isinstance(detail, dict):
+                    status = detail.get("httpStatusCode")
+            message = error.get("message")
+            attempt = limit = None
+            if isinstance(message, str) and len(message) <= 80:
+                if match := re.fullmatch(r"Reconnecting(?:…|\.{3})\s+(\d{1,3})\s*/\s*(\d{1,3})", message.strip(), re.I):
+                    attempt, limit = map(int, match.groups())
+            self.retry(status, info, attempt, limit)
+        elif method in ("item/reasoning/summaryTextDelta", "item/reasoning/textDelta"):
+            self.signal("analyzing")
         elif method == "item/started" and self.stream:
             item = params["item"]
-            if item.get("type") == "agentMessage" and item.get("phase") != "commentary":
+            if item.get("type") == "contextCompaction":
+                self.signal("compacting")
+            elif item.get("type") == "reasoning":
+                self.signal("analyzing")
+            elif item.get("type") == "agentMessage" and item.get("phase") != "commentary":
+                self.signal("responding")
                 self.block = item.get("id")
                 self.stream(None)
         elif method == "item/agentMessage/delta" and self.stream and self.block and self.block == params.get("itemId"):
+            self.signal("responding")
             self.stream(params["delta"])
         elif method == "item/completed":
             item = params["item"]
-            if item.get("type") == "agentMessage" and item.get("phase") != "commentary":
+            if item.get("type") == "contextCompaction":
+                self.signal("connected")
+            elif item.get("type") == "agentMessage" and item.get("phase") != "commentary":
                 self.answer = item["text"]
         elif method == "turn/completed":
             if turn["status"] != "completed":
@@ -278,6 +377,7 @@ def _exchange(child, turn, check, until):
         outgoing.extend((json.dumps(frame) + "\n").encode())
 
     send(turn.first)
+    sending_update = False
     while True:
         check()
         if turn.stopped:
@@ -288,9 +388,13 @@ def _exchange(child, turn, check, until):
             raise Problem("The agent did not finish in time.", "agent_failed")
         if update := turn.take():
             send(update)
+            sending_update = True
         if outgoing:
             with contextlib.suppress(BlockingIOError):
                 del outgoing[:os.write(child.stdin.fileno(), outgoing)]
+                if sending_update and not outgoing:
+                    sending_update = False
+                    turn.signal("sent")
         try:
             data = os.read(child.stdout.fileno(), 65536)
         except BlockingIOError:
@@ -311,7 +415,7 @@ def _exchange(child, turn, check, until):
                     return answer
 
 
-def run(request_id, agent, command, text, read, schema, model, effort, folder, wall, env, check, seconds, *, accepted=None, stream=None):
+def run(request_id, agent, command, text, read, schema, model, effort, folder, wall, env, check, seconds, *, accepted=None, stream=None, activity=None):
     # A reviewed chat can use the same event protocol without registering a
     # steering channel. Its cancellation check belongs to the caller.
     if request_id is not None or stream is None:
@@ -320,6 +424,7 @@ def run(request_id, agent, command, text, read, schema, model, effort, folder, w
         raise Problem("This agent does not support steering.", "not_supported")
     turn = _Claude(command, text, read) if agent == "claude" else _Codex(command, text, schema, model, effort, folder)
     turn.stream = stream
+    turn.activity = activity
     if agent == "claude":
         if request_id is not None:
             turn.command.append("--replay-user-messages")

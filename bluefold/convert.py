@@ -17,8 +17,8 @@ from .engine.files import lines, write
 from .engine.project import Project
 
 ROLES = {"human": "user", "user": "user", "gpt": "assistant", "assistant": "assistant", "bot": "assistant", "model": "assistant", "chatgpt": "assistant", "system": "system"}
-QUESTION = ("prompt", "instruction", "question", "query", "input", "text")
-ANSWER = ("response", "completion", "output", "answer", "generation", "target", "label")
+QUESTION = ("prompt", "instruction", "question", "query", "input", "text", "problem")
+ANSWER = ("response", "completion", "output", "answer", "generation", "target", "label", "solution")
 PREFERENCES = ("chosen", "rejected", "preferred_output", "non_preferred_output")
 MOST = data.LIMIT
 SPLIT_NAME = re.compile(r"(train|practice|validation|valid|val|dev|test)(?:-(\d{1,6})-of-(\d{1,6}))?")
@@ -188,7 +188,15 @@ def records(path):
         text = path.read_text(encoding="utf-8-sig")
         if text.lstrip().startswith("["):
             return json.loads(text)
-        return [json.loads(line) for line in text.split("\n") if line.strip()]
+        result = []
+        for n, line in enumerate(text.split("\n"), 1):
+            if not line.strip():
+                continue
+            try:
+                result.append(json.loads(line))
+            except json.JSONDecodeError as e:
+                raise ValueError(f"{e.msg}: line {n} column {e.colno}") from None
+        return result
     except (ValueError, csv.Error, OSError) as e:
         raise Problem(f"{path.name} is not JSON, JSON Lines, CSV or TSV: {e}") from None
 

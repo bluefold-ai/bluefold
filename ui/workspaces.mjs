@@ -274,13 +274,22 @@ try {
   const json = page.getByRole("textbox", { name: "Experiment JSON" })
   const caseData = JSON.parse(await json.inputValue())
   delete caseData.example
+  caseData.regression = caseData.validation
   delete caseData.validation
+  caseData.study = { area: "inference", pilotSize: 2, workBudget: 1, estimates: {
+    full: { benefit: 3, cost: 4 }, compact: { benefit: 2, cost: 1, probability: 0.8 },
+  } }
   await json.fill(JSON.stringify(caseData))
   await button("Use cases").click()
+  await page.getByText("Planned order · compact → full").waitFor()
   assert.equal(await page.getByRole("switch", { name: "Use local project history" }).isChecked(), false)
   await page.getByLabel("Trial budget", { exact: true }).fill("1")
   await button("Run experiment").click()
   await heading("Needs validation").waitFor()
+  await page.getByText(/Regression check · passed/).waitFor()
+  await page.getByText(/Timing covers replay only/).waitFor()
+  await page.getByText("Work budget · 1 / 1 estimated units").waitFor()
+  await shot("pilot-replay")
 
   // Replay recorded predictions, then check that editing the budget or data invalidates policy export.
   await page.setViewportSize({ width: 320, height: 720 })
@@ -380,6 +389,70 @@ try {
   assert.equal(await reliability.isChecked(), false)
   await button("Load example").click()
 
+  // The same four calls can use different lists. Widening every list loses three answers.
+  const recall = page.getByRole("switch", { name: "Expand uncertain shortlists" })
+  const expansionCases = prefix => [0, 1, 2, 3].map(i => ({
+    id: prefix + i, input: prefix + " request " + i, expected: i ? "billing" : "access",
+    fast: "orders", reranked: "billing", candidates: ["orders", "billing"], cost: 2,
+    signals: { margin: 0 }, confidence: i ? 0.9 : 0.1,
+    expanded: { candidates: ["orders", "billing", "access"], reranked: "access", cost: 3 },
+  }))
+  await gain.click()
+  assert.equal(await recall.isChecked(), false)
+  await recall.click()
+  const extraBudget = page.getByRole("spinbutton", { name: "Maximum extra candidate cost (%)" })
+  assert.equal(await extraBudget.inputValue(), "25")
+  await cap.fill("100")
+  await routingData.fill(JSON.stringify({
+    example: true, evidence: expansionCases("e"), development: expansionCases("d"), validation: expansionCases("v"),
+  }))
+  await button("Run routing").click()
+  await heading("Ready for review").waitFor()
+  await heading("Dynamic candidate recall").waitFor()
+  assert.match(await validation.innerText(), /Fixed lists\s+3\s+4\s+8\s+All lists wider\s+1\s+4\s+12\s+Dynamic\s+4\s+4\s+9/)
+  await shot("goal-routing-recall-narrow")
+  await button("Edit routing").click()
+  await extraBudget.fill("12")
+  await button("Run routing").click()
+  await heading("Keep the baseline").waitFor()
+  await heading("Validation skipped").waitFor()
+  assert.equal(await button(/Export .*policy/).count(), 0)
+  await button("Edit routing").click()
+  await button("Load example").click()
+  await gain.click()
+  assert.equal(await recall.isChecked(), false)
+
+  // A faster variant can qualify on development but exceed the validation tail.
+  const joint = page.getByRole("switch", { name: "Optimize candidates and P95" })
+  await recall.click()
+  await joint.click()
+  assert.equal(await recall.isChecked(), false)
+  assert.ok(await recall.isDisabled())
+  const tailLimit = page.getByRole("spinbutton", { name: "Maximum P95 (ms)" })
+  assert.equal(await tailLimit.inputValue(), "120")
+  const profiled = prefix => expansionCases(prefix).map(({ expanded, ...row }, i) => ({
+    ...row, fastMs: 2, elapsedMs: 180, variants: {
+      compact: { candidates: ["orders", row.expected], cost: 2, reranked: row.expected,
+        elapsedMs: prefix === "v" && i === 0 ? 121 : 45 },
+    },
+  }))
+  await cap.fill("100")
+  await routingData.fill(JSON.stringify({
+    example: true, evidence: profiled("e"), development: profiled("d"), validation: profiled("v"),
+  }))
+  await button("Run routing").click()
+  await heading("Change blocked").waitFor()
+  await heading("Candidate and routing trials").waitFor()
+  await page.getByText("P95 limit exceeded on validation", { exact: true }).waitFor()
+  assert.equal(await button(/Export .*policy/).count(), 0)
+  await shot("goal-routing-joint-narrow")
+  await button("Edit routing").click()
+  await tailLimit.fill("121")
+  await button("Run routing").click()
+  await heading("Ready for review").waitFor()
+  await button("Edit routing").click()
+  await button("Load example").click()
+
   // Reranking still costs two calls when a weak change gets rejected.
   const verify = page.getByRole("switch", { name: "Verify reranked answers" })
   assert.equal(await verify.isChecked(), false)
@@ -472,10 +545,16 @@ try {
   // Fit models on fresh training rows and require a generated candidate for the example.
   await view("Train models")
   const generation = page.getByRole("switch", { name: "Generate candidates" })
+  const pilot = page.getByRole("switch", { name: "Run a pilot first" })
+  const study = page.getByRole("region", { name: "Experiment plan" })
   const autoResearch = page.getByRole("switch", { name: "Auto research" })
   const library = page.getByRole("switch", { name: "Search local Research library" })
   const repairHint = page.getByText(/Yoomi can try to recover them/)
   await repairHint.waitFor()
+  assert.equal(await pilot.isChecked(), true)
+  await pilot.click()
+  assert.equal(await pilot.isChecked(), false)
+  await pilot.click()
   assert.equal(await autoResearch.isChecked(), false)
   await autoResearch.click()
   assert.equal(await library.isChecked(), false)
@@ -488,12 +567,16 @@ try {
   assert.equal(await autoResearch.isChecked(), false)
   await library.waitFor({ state: "hidden" })
   await page.getByRole("spinbutton", { name: "Baseline n-gram size" }).waitFor()
+  await page.getByText("Development cases cover 2 of 2 training labels.").waitFor()
+  await page.evaluate(() => window.scrollTo(0, 0))
   await shot("goal-training-narrow")
   await page.setViewportSize({ width: 1250, height: 820 })
   await shot("goal-training")
   await button("Start training").click()
   await heading("Ready for review").waitFor()
   const diagnosis = page.getByRole("region", { name: "Development diagnosis" })
+  await study.getByText("1 validated improvement", { exact: true }).waitFor()
+  assert.match(await study.innerText(), /Per improvement .*elapsed .*CPU/)
   await diagnosis.getByText("Auto research off").waitFor()
   assert.match(await trials.innerText(), /1\. word-2-512[\s\S]*2\. char-3-512[\s\S]*Generated/)
   await shot("goal-training-result")
@@ -510,6 +593,7 @@ try {
   await button("Back to setup").click()
   await view("Custom Python")
   await repairHint.waitFor({ state: "hidden" })
+  await pilot.waitFor({ state: "hidden" })
   await autoResearch.waitFor({ state: "hidden" })
   await page.getByRole("textbox", { name: "Python file in this project" }).fill("trainer.py")
   const trust = page.getByRole("checkbox", { name: /I reviewed this trainer/ })
@@ -525,6 +609,7 @@ try {
   assert.match(await trials.innerText(), /substring-3[\s\S]*Generated/)
   await button("Back to setup").click()
   await view("Text classifier")
+  assert.equal(await pilot.isChecked(), true)
   await button("Edit or import JSON").click()
   const repairData = JSON.parse(await json.inputValue())
   repairData.candidates = [{ name: "fragments", config: { unit: "char", ngram: 3 } }]
@@ -533,7 +618,10 @@ try {
   ))
   await json.fill(JSON.stringify(repairData))
   await button("Use cases").click()
+  await json.waitFor({ state: "hidden" })
+  await page.getByText("Original order · fragments", { exact: true }).waitFor()
   await page.getByText("1 initial candidate · 8 trials available").waitFor()
+  await page.getByText("Development cases cover 1 of 2 training labels.").waitFor()
   await page.getByLabel("Trial budget", { exact: true }).fill("2")
   await page.getByText("1 initial candidate · 2 trials available").waitFor()
   await button("Start training").click()
@@ -556,6 +644,8 @@ try {
   await library.click()
   await button("Start training").click()
   await heading("Needs validation").waitFor()
+  await study.getByText("0 validated improvements", { exact: true }).waitFor()
+  assert.doesNotMatch(await study.innerText(), /Per improvement/)
   assert.match(await trials.getByRole("listitem").first().innerText(), /1\. fragments[\s\S]*Selected/)
   assert.match(await trials.innerText(), /research-tfidf/)
   await diagnosis.getByText("Auto research on").waitFor()

@@ -1,0 +1,952 @@
+[
+  {
+    "id": "transfer-check-001",
+    "input": "Before I write the launch script, tell me the allowed training flags for this backend and their defaults.",
+    "expected": "settings"
+  },
+  {
+    "id": "transfer-check-002",
+    "input": "Which run came out on top in our previous tuning campaign?",
+    "expected": "improvements"
+  },
+  {
+    "id": "transfer-check-003",
+    "input": "Can I get an Ollama-ready copy of this job without having to load a separate adapter?",
+    "expected": "merge"
+  },
+  {
+    "id": "transfer-check-004",
+    "input": "I've got my shell in the right directory. Bring up Yoomi's graphical view from here.",
+    "expected": "open"
+  },
+  {
+    "id": "transfer-check-005",
+    "input": "Will the longest question in this file fit if I reserve room for a 500-token reply?",
+    "expected": "tokens"
+  },
+  {
+    "id": "transfer-check-006",
+    "input": "After unlocking the exam, where do I go to collect ungraded replies from the model?",
+    "expected": "answer"
+  },
+  {
+    "id": "transfer-check-007",
+    "input": "Maintenance interrupted my agent-led search. Reuse its original session to complete the outstanding trials.",
+    "expected": "carry-on"
+  },
+  {
+    "id": "transfer-check-008",
+    "input": "Have our shell script ping the desktop user here if a download fails.",
+    "expected": "notify"
+  },
+  {
+    "id": "transfer-check-009",
+    "input": "I plugged in the USB kit my teammate made. Install the bundled models from it.",
+    "expected": "unpack"
+  },
+  {
+    "id": "transfer-check-010",
+    "input": "Show me the configurable training options specific to preference tuning.",
+    "expected": "settings"
+  },
+  {
+    "id": "transfer-check-011",
+    "input": "Make my finished fine-tune available to other software via a local HTTP endpoint.",
+    "expected": "serve"
+  },
+  {
+    "id": "transfer-check-012",
+    "input": "Start an agent-planned series of fine-tunes and include three practice examples in the planner's input.",
+    "expected": "improve"
+  },
+  {
+    "id": "transfer-check-013",
+    "input": "Show the learning rate trend from an old training CSV in the terminal. Leave the file alone.",
+    "expected": "log"
+  },
+  {
+    "id": "transfer-check-014",
+    "input": "My evaluation script expects an OpenAI-compatible base URL. Can Yoomi host the model for it?",
+    "expected": "serve"
+  },
+  {
+    "id": "transfer-check-015",
+    "input": "The exam file was missing at setup time. Link this holdout to our job.",
+    "expected": "set-test"
+  },
+  {
+    "id": "transfer-check-016",
+    "input": "Give me an exit code if the new model's aggregate score isn't better than the old one.",
+    "expected": "compare"
+  },
+  {
+    "id": "transfer-check-017",
+    "input": "I made three JSONL files for fine-tuning. Would the loader reject any rows?",
+    "expected": "check"
+  },
+  {
+    "id": "transfer-check-018",
+    "input": "The dataset is staged and the trainer is installed. Fire up our prepared job with live progress.",
+    "expected": "run"
+  },
+  {
+    "id": "transfer-check-019",
+    "input": "Can I build a portable offline installer with a pinned model revision on this connected Mac?",
+    "expected": "pack"
+  },
+  {
+    "id": "transfer-check-020",
+    "input": "Use the saved configuration as is to launch a single training session.",
+    "expected": "run"
+  },
+  {
+    "id": "transfer-check-021",
+    "input": "Did the new agent lose any previously correct cases? Show their IDs from the two JSONL files.",
+    "expected": "regression"
+  },
+  {
+    "id": "transfer-check-022",
+    "input": "Begin training job H19 on the office GPU as a background process.",
+    "expected": "run"
+  },
+  {
+    "id": "transfer-check-023",
+    "input": "Which base weights can I use without going online?",
+    "expected": "models"
+  },
+  {
+    "id": "transfer-check-024",
+    "input": "Can I resume a paused series of agent-planned runs in the background?",
+    "expected": "carry-on"
+  },
+  {
+    "id": "transfer-check-025",
+    "input": "I haven't chosen a base model. Can you validate practice.csv and train.jsonl anyway?",
+    "expected": "check"
+  },
+  {
+    "id": "transfer-check-026",
+    "input": "Finish the interrupted search for better hyperparameters. I still have its session identifier.",
+    "expected": "carry-on"
+  },
+  {
+    "id": "transfer-check-027",
+    "input": "I want this particular run to see the secret questions. They've already been attached.",
+    "expected": "release"
+  },
+  {
+    "id": "transfer-check-028",
+    "input": "Tell me which reasoning effort choices my planner's model supports.",
+    "expected": "agents"
+  },
+  {
+    "id": "transfer-check-029",
+    "input": "Have the planning agent use practice results to propose and launch the next fine-tune.",
+    "expected": "improve"
+  },
+  {
+    "id": "transfer-check-030",
+    "input": "Save the dependencies I'll need for an air-gapped training setup into a fresh directory.",
+    "expected": "pack"
+  },
+  {
+    "id": "transfer-check-031",
+    "input": "Host the fine-tuned job locally so my OpenAI client can use it.",
+    "expected": "serve"
+  },
+  {
+    "id": "transfer-check-032",
+    "input": "My colleague completed our experiment offsite. Add the returned job folder to the current workspace.",
+    "expected": "import"
+  },
+  {
+    "id": "transfer-check-033",
+    "input": "Reject this PR unless the updated agent keeps every scenario the old build solved.",
+    "expected": "regression"
+  },
+  {
+    "id": "transfer-check-034",
+    "input": "I'm polling job 17 from a script. Print its training state and metrics once, then exit.",
+    "expected": "watch"
+  },
+  {
+    "id": "transfer-check-035",
+    "input": "Remove an obsolete SSH machine from my local address book without changing the remote disk.",
+    "expected": "computers"
+  },
+  {
+    "id": "transfer-check-036",
+    "input": "Closing the monitor left my GPU busy. Cancel the underlying training.",
+    "expected": "stop"
+  },
+  {
+    "id": "transfer-check-037",
+    "input": "I'm trying to remember which checkpoints we scored against each other. List those past matchups.",
+    "expected": "comparisons"
+  },
+  {
+    "id": "transfer-check-038",
+    "input": "I want to chat with a local base model once from the shell, no server.",
+    "expected": "ask"
+  },
+  {
+    "id": "transfer-check-039",
+    "input": "I can't deploy the LoRA separately. Bake it into the base checkpoint.",
+    "expected": "merge"
+  },
+  {
+    "id": "transfer-check-040",
+    "input": "Which names has Yoomi saved for the workstations I reach via SSH?",
+    "expected": "computers"
+  },
+  {
+    "id": "transfer-check-041",
+    "input": "Can you bring back the project-wide list of training attempts? Tuesday's job ID escapes me.",
+    "expected": "runs"
+  },
+  {
+    "id": "transfer-check-042",
+    "input": "Unseal the final test data for our selected entry.",
+    "expected": "release"
+  },
+  {
+    "id": "transfer-check-043",
+    "input": "Test error notifications by putting a dummy alert in the app's inbox.",
+    "expected": "notify"
+  },
+  {
+    "id": "transfer-check-044",
+    "input": "The network is metered now. Cancel the weights transfer I kicked off earlier.",
+    "expected": "tasks"
+  },
+  {
+    "id": "transfer-check-045",
+    "input": "Install the training package TRL. The checkpoint is already on disk.",
+    "expected": "tools"
+  },
+  {
+    "id": "transfer-check-046",
+    "input": "Put the job definition in its own folder and assign it the tag receipts-v3.",
+    "expected": "new"
+  },
+  {
+    "id": "transfer-check-047",
+    "input": "Restart the automatic experiment search from where it was interrupted, using the same campaign ID.",
+    "expected": "carry-on"
+  },
+  {
+    "id": "transfer-check-048",
+    "input": "Try a quick test request with my coding agent before trusting it to plan any jobs.",
+    "expected": "agents"
+  },
+  {
+    "id": "transfer-check-049",
+    "input": "Are there any background installs still going? I want to shut down the laptop.",
+    "expected": "tasks"
+  },
+  {
+    "id": "transfer-check-050",
+    "input": "Recreate job 827's trainer installation here, matching its version.",
+    "expected": "tools"
+  },
+  {
+    "id": "transfer-check-051",
+    "input": "Give me a reply to \"What is a watershed?\" with thinking enabled.",
+    "expected": "ask"
+  },
+  {
+    "id": "transfer-check-052",
+    "input": "The current session needs more wall time. Change its cutoff to 120 minutes.",
+    "expected": "limit"
+  },
+  {
+    "id": "transfer-check-053",
+    "input": "I need the tokenized sizes of a batch of customer questions for the tuned checkpoint.",
+    "expected": "tokens"
+  },
+  {
+    "id": "transfer-check-054",
+    "input": "Find the ID of the automatic search I interrupted yesterday.",
+    "expected": "improvements"
+  },
+  {
+    "id": "transfer-check-055",
+    "input": "I started a batch of model replies ten minutes ago. Is the request still in the queue?",
+    "expected": "tasks"
+  },
+  {
+    "id": "transfer-check-056",
+    "input": "Can the graphical client listen on port 8765? Another program occupies the default.",
+    "expected": "open"
+  },
+  {
+    "id": "transfer-check-057",
+    "input": "What's in this single CSV from our evaluation harness? I haven't selected a baseline.",
+    "expected": "results"
+  },
+  {
+    "id": "transfer-check-058",
+    "input": "Are any prompts too long for this tokenizer's context window?",
+    "expected": "tokens"
+  },
+  {
+    "id": "transfer-check-059",
+    "input": "Our reserved questions contain duplicates. Use my cleaned copy for that run instead.",
+    "expected": "set-test"
+  },
+  {
+    "id": "transfer-check-060",
+    "input": "A bad learning rate is wasting compute. Kill the current fit.",
+    "expected": "stop"
+  },
+  {
+    "id": "transfer-check-061",
+    "input": "Is that job still making progress? Show its latest loss and keep updating.",
+    "expected": "watch"
+  },
+  {
+    "id": "transfer-check-062",
+    "input": "Which metrics does this individual lm-eval report contain?",
+    "expected": "results"
+  },
+  {
+    "id": "transfer-check-063",
+    "input": "Check these two sets of agent traces in CI against our per-request dollar ceiling.",
+    "expected": "regression"
+  },
+  {
+    "id": "transfer-check-064",
+    "input": "Can I inspect one named session in this Trackio directory?",
+    "expected": "log"
+  },
+  {
+    "id": "transfer-check-065",
+    "input": "Forget the hosted model connection without touching the SSH computer entry.",
+    "expected": "servers"
+  },
+  {
+    "id": "transfer-check-066",
+    "input": "Grade our chosen job against its own starting point using the untouched final questions.",
+    "expected": "verdict"
+  },
+  {
+    "id": "transfer-check-067",
+    "input": "I have saved practice responses from a different inference tool. Associate them with my current job.",
+    "expected": "import"
+  },
+  {
+    "id": "transfer-check-068",
+    "input": "Export one self-contained model from the finished fine-tune and leave the shell free.",
+    "expected": "merge"
+  },
+  {
+    "id": "transfer-check-069",
+    "input": "Tell me on this Mac when the nightly scoring script is done. What's the local alert command?",
+    "expected": "notify"
+  },
+  {
+    "id": "transfer-check-070",
+    "input": "Convert our saved learning metrics into something TensorBoard can plot.",
+    "expected": "curves"
+  },
+  {
+    "id": "transfer-check-071",
+    "input": "What knobs does TRL expose for an SFT job?",
+    "expected": "settings"
+  },
+  {
+    "id": "transfer-check-072",
+    "input": "Show offline options for an AI planner.",
+    "expected": "agents"
+  },
+  {
+    "id": "transfer-check-073",
+    "input": "I've got a new HTTPS inference endpoint. Add it to Yoomi with a display name.",
+    "expected": "servers"
+  },
+  {
+    "id": "transfer-check-074",
+    "input": "Review earlier score matchups in this workspace.",
+    "expected": "comparisons"
+  },
+  {
+    "id": "transfer-check-075",
+    "input": "Use the two saved evaluation reports to decide whether our candidate model beats last week's.",
+    "expected": "compare"
+  },
+  {
+    "id": "transfer-check-076",
+    "input": "I've been given the GPU for the night. Remove the time cap from my running fine-tune.",
+    "expected": "limit"
+  },
+  {
+    "id": "transfer-check-077",
+    "input": "The installation folder is already on our disconnected computer. Set up the tools it contains.",
+    "expected": "unpack"
+  },
+  {
+    "id": "transfer-check-078",
+    "input": "Build the final combined model and tell me whether its practice replies match those from the separate adapter.",
+    "expected": "merge"
+  },
+  {
+    "id": "transfer-check-079",
+    "input": "Someone sent me test predictions in the save_answers format. File them under yesterday's existing run.",
+    "expected": "import"
+  },
+  {
+    "id": "transfer-check-080",
+    "input": "What's in the catalog of evaluation utilities, and which have I installed?",
+    "expected": "tools"
+  },
+  {
+    "id": "transfer-check-081",
+    "input": "Produce the three data partitions from one Label Studio file.",
+    "expected": "split"
+  },
+  {
+    "id": "transfer-check-082",
+    "input": "Can I measure how much context my French question takes up before I send it?",
+    "expected": "tokens"
+  },
+  {
+    "id": "transfer-check-083",
+    "input": "Have the fine-tuned weights respond to the released test batch.",
+    "expected": "answer"
+  },
+  {
+    "id": "transfer-check-084",
+    "input": "Can you recognize this JSON file I exported after the benchmark and tell me what's inside?",
+    "expected": "results"
+  },
+  {
+    "id": "transfer-check-085",
+    "input": "I've got a prepared training job with no test data. Attach the file we just received.",
+    "expected": "set-test"
+  },
+  {
+    "id": "transfer-check-086",
+    "input": "Return an inventory of previous model-versus-model score reports.",
+    "expected": "comparisons"
+  },
+  {
+    "id": "transfer-check-087",
+    "input": "Send one test question to the remote planner connection we saved yesterday.",
+    "expected": "agents"
+  },
+  {
+    "id": "transfer-check-088",
+    "input": "Start the local inference endpoint and show the evaluator commands for a specific run.",
+    "expected": "serve"
+  },
+  {
+    "id": "transfer-check-089",
+    "input": "Will Yoomi ignore any of the spreadsheet columns in these training and practice files?",
+    "expected": "check"
+  },
+  {
+    "id": "transfer-check-090",
+    "input": "I need to bring in saved responses for an older dataset, not the latest one. Can I specify its ID?",
+    "expected": "import"
+  },
+  {
+    "id": "transfer-check-091",
+    "input": "Our annotators gave me a single ShareGPT export. Turn it into all the subsets Yoomi needs.",
+    "expected": "split"
+  },
+  {
+    "id": "transfer-check-092",
+    "input": "Use our only unlock on experiment C. Don't touch A.",
+    "expected": "release"
+  },
+  {
+    "id": "transfer-check-093",
+    "input": "We have two releases of TRL. Uninstall just the older one.",
+    "expected": "tools"
+  },
+  {
+    "id": "transfer-check-094",
+    "input": "Test my preference pairs and both question sets for format problems.",
+    "expected": "check"
+  },
+  {
+    "id": "transfer-check-095",
+    "input": "Try a single greeting against the new checkpoint with a different system message.",
+    "expected": "ask"
+  },
+  {
+    "id": "transfer-check-096",
+    "input": "How many reserved questions would the one-shot evaluation use? Preview it without committing.",
+    "expected": "verdict"
+  },
+  {
+    "id": "transfer-check-097",
+    "input": "Swap in the corrected exam CSV before anybody uses the holdout.",
+    "expected": "set-test"
+  },
+  {
+    "id": "transfer-check-098",
+    "input": "I'd like the saved final judgment for this run again, without rerunning the model.",
+    "expected": "verdict"
+  },
+  {
+    "id": "transfer-check-099",
+    "input": "I need a head-to-head on latency from these two CSVs, with smaller values winning.",
+    "expected": "compare"
+  },
+  {
+    "id": "transfer-check-100",
+    "input": "Leave a warning about an expiring GPU lease in Yoomi's local inbox.",
+    "expected": "notify"
+  },
+  {
+    "id": "transfer-check-101",
+    "input": "Copy Yoomi's built-in exercise data to an empty tutorial folder.",
+    "expected": "sample"
+  },
+  {
+    "id": "transfer-check-102",
+    "input": "Where do I find the default learning rate without creating anything?",
+    "expected": "settings"
+  },
+  {
+    "id": "transfer-check-103",
+    "input": "Take this single corpus and carve out two sets of questions, leaving training examples in a third file.",
+    "expected": "split"
+  },
+  {
+    "id": "transfer-check-104",
+    "input": "Get a one-time status snapshot of the active fine-tune with its recorded metrics.",
+    "expected": "watch"
+  },
+  {
+    "id": "transfer-check-105",
+    "input": "Combine both sets of weights into a single directory I can point vLLM at.",
+    "expected": "merge"
+  },
+  {
+    "id": "transfer-check-106",
+    "input": "We're behind a firewall. Set up the prebuilt offline kit we received yesterday.",
+    "expected": "unpack"
+  },
+  {
+    "id": "transfer-check-107",
+    "input": "Launch the GUI directly in my receipts workspace.",
+    "expected": "open"
+  },
+  {
+    "id": "transfer-check-108",
+    "input": "Show me all the planning sessions for this project, including how far each one got.",
+    "expected": "improvements"
+  },
+  {
+    "id": "transfer-check-109",
+    "input": "How do I see all pending downloads along with their IDs?",
+    "expected": "tasks"
+  },
+  {
+    "id": "transfer-check-110",
+    "input": "Before the final evaluation I'd like to replace the reserved question file. How?",
+    "expected": "set-test"
+  },
+  {
+    "id": "transfer-check-111",
+    "input": "Extract just the loss history from these existing TensorBoard events.",
+    "expected": "log"
+  },
+  {
+    "id": "transfer-check-112",
+    "input": "Post a success alert titled 'Adapter ready' across my local projects.",
+    "expected": "notify"
+  },
+  {
+    "id": "transfer-check-113",
+    "input": "Show job IDs and notes from this project's past fine-tunes in JSON.",
+    "expected": "runs"
+  },
+  {
+    "id": "transfer-check-114",
+    "input": "I have chosen and rejected responses together. Make separate DPO datasets from this CSV.",
+    "expected": "split"
+  },
+  {
+    "id": "transfer-check-115",
+    "input": "The old checkpoint and the latest one share a score file. Which did better on accuracy?",
+    "expected": "compare"
+  },
+  {
+    "id": "transfer-check-116",
+    "input": "I got a promptfoo artifact from CI. Show me the available tasks and scores in it.",
+    "expected": "results"
+  },
+  {
+    "id": "transfer-check-117",
+    "input": "I need a JUnit report for the new agent build showing which release checks failed.",
+    "expected": "regression"
+  },
+  {
+    "id": "transfer-check-118",
+    "input": "Can I browse finished and failed training sessions together?",
+    "expected": "runs"
+  },
+  {
+    "id": "transfer-check-119",
+    "input": "I don't have a corpus yet. Take the bundled exercise all the way through its first training.",
+    "expected": "sample"
+  },
+  {
+    "id": "transfer-check-120",
+    "input": "How much VRAM is on the GPU box I connect to over SSH? Refresh its hardware report.",
+    "expected": "computers"
+  },
+  {
+    "id": "transfer-check-121",
+    "input": "Create a graphable event file using job R5's recorded metrics.",
+    "expected": "curves"
+  },
+  {
+    "id": "transfer-check-122",
+    "input": "Can you check how much storage is free on our lab's GPU workstation before I send a job?",
+    "expected": "computers"
+  },
+  {
+    "id": "transfer-check-123",
+    "input": "Register a model served over an existing SSH tunnel without sending a test request.",
+    "expected": "servers"
+  },
+  {
+    "id": "transfer-check-124",
+    "input": "Cut the training allowance for this job from three hours to one.",
+    "expected": "limit"
+  },
+  {
+    "id": "transfer-check-125",
+    "input": "Get the training kit and its base weights ready to carry on a USB stick.",
+    "expected": "pack"
+  },
+  {
+    "id": "transfer-check-126",
+    "input": "The installer folder arrived by courier on a disk. How do I use it on the receiving workstation?",
+    "expected": "unpack"
+  },
+  {
+    "id": "transfer-check-127",
+    "input": "The SSH alias for our training workstation has changed. Register the new host with Yoomi.",
+    "expected": "computers"
+  },
+  {
+    "id": "transfer-check-128",
+    "input": "Read my colleague's MLflow directory and show the learning rate history without adding a run.",
+    "expected": "log"
+  },
+  {
+    "id": "transfer-check-129",
+    "input": "My colleague wants the practice predictions from our trained model in a file.",
+    "expected": "answer"
+  },
+  {
+    "id": "transfer-check-130",
+    "input": "How big is this Hugging Face model download going to be at the revision I picked?",
+    "expected": "models"
+  },
+  {
+    "id": "transfer-check-131",
+    "input": "Why did our earlier tuning session skip a round? Pull up its recorded decisions.",
+    "expected": "improvements"
+  },
+  {
+    "id": "transfer-check-132",
+    "input": "Show a running feed of training progress for the job I detached before lunch.",
+    "expected": "watch"
+  },
+  {
+    "id": "transfer-check-133",
+    "input": "Use our TOML policy to enforce a P95 deadline on the candidate agent version.",
+    "expected": "regression"
+  },
+  {
+    "id": "transfer-check-134",
+    "input": "Retrieve the exact prompt sent to the coding agent during the last round of this optimization.",
+    "expected": "improvements"
+  },
+  {
+    "id": "transfer-check-135",
+    "input": "The benchmark renamed its metric between releases. Measure the change between the two exports.",
+    "expected": "compare"
+  },
+  {
+    "id": "transfer-check-136",
+    "input": "I need held-out sets. The only thing in this folder is an Alpaca dump.",
+    "expected": "split"
+  },
+  {
+    "id": "transfer-check-137",
+    "input": "I'd like to experiment with the three toy datasets bundled with the app.",
+    "expected": "sample"
+  },
+  {
+    "id": "transfer-check-138",
+    "input": "Bring the externally trained adapter into Yoomi along with its matching metrics file.",
+    "expected": "import"
+  },
+  {
+    "id": "transfer-check-139",
+    "input": "Set up tomorrow's fine-tune with a custom chat template. Leave it ready for the morning shift.",
+    "expected": "new"
+  },
+  {
+    "id": "transfer-check-140",
+    "input": "Make the baseline checkpoint reply to our practice batch so we can save its predictions.",
+    "expected": "answer"
+  },
+  {
+    "id": "transfer-check-141",
+    "input": "We're out of GPU credit. Shut down the training process.",
+    "expected": "stop"
+  },
+  {
+    "id": "transfer-check-142",
+    "input": "I copied a checkpoint folder here manually. Give it a friendly name in the local library.",
+    "expected": "models"
+  },
+  {
+    "id": "transfer-check-143",
+    "input": "Remember the HTTPS address and model name for our team's GPU service.",
+    "expected": "servers"
+  },
+  {
+    "id": "transfer-check-144",
+    "input": "My queued job hasn't started yet. Give it a maximum duration of fifteen minutes.",
+    "expected": "limit"
+  },
+  {
+    "id": "transfer-check-145",
+    "input": "Read trainer_state.json for a summary of step counts and loss changes. Keep my project unchanged.",
+    "expected": "log"
+  },
+  {
+    "id": "transfer-check-146",
+    "input": "Which training jobs belong to this folder? Include the ones I abandoned.",
+    "expected": "runs"
+  },
+  {
+    "id": "transfer-check-147",
+    "input": "Try four automatically planned training variations starting from the current checkpoint.",
+    "expected": "improve"
+  },
+  {
+    "id": "transfer-check-148",
+    "input": "I'm in a second terminal. Stream step numbers for training job J42.",
+    "expected": "watch"
+  },
+  {
+    "id": "transfer-check-149",
+    "input": "Can this job keep training until it finishes instead of timing out? Lift its deadline.",
+    "expected": "limit"
+  },
+  {
+    "id": "transfer-check-150",
+    "input": "Download SmolLM at the pinned revision and let me keep typing.",
+    "expected": "models"
+  },
+  {
+    "id": "transfer-check-151",
+    "input": "Restore the offline software bundle here without contacting the package registry.",
+    "expected": "unpack"
+  },
+  {
+    "id": "transfer-check-152",
+    "input": "Stage a DPO job targeting the lab GPU workstation. We'll kick it off later.",
+    "expected": "new"
+  },
+  {
+    "id": "transfer-check-153",
+    "input": "The loss just shot up. How do I terminate this job before another epoch starts?",
+    "expected": "stop"
+  },
+  {
+    "id": "transfer-check-154",
+    "input": "I'm done selecting checkpoints. Grade both versions on the unseen portion and tell me whether the training helped.",
+    "expected": "verdict"
+  },
+  {
+    "id": "transfer-check-155",
+    "input": "What's our recent token spend on planning requests by agent?",
+    "expected": "agents"
+  },
+  {
+    "id": "transfer-check-156",
+    "input": "Do a read-only dry run on these input files and give me row counts for each.",
+    "expected": "check"
+  },
+  {
+    "id": "transfer-check-157",
+    "input": "Make the reserved set available to this job now, leaving answer generation for later.",
+    "expected": "release"
+  },
+  {
+    "id": "transfer-check-158",
+    "input": "Generate TensorBoard data for my fine-tune and print the viewing instructions.",
+    "expected": "curves"
+  },
+  {
+    "id": "transfer-check-159",
+    "input": "Can I browse the existing head-to-head reports without generating another one?",
+    "expected": "comparisons"
+  },
+  {
+    "id": "transfer-check-160",
+    "input": "Build a USB installer containing TRL for an isolated lab workstation.",
+    "expected": "pack"
+  },
+  {
+    "id": "transfer-check-161",
+    "input": "Start the graphical app without launching a browser on this headless box.",
+    "expected": "open"
+  },
+  {
+    "id": "transfer-check-162",
+    "input": "Using the same weights this job started from, respond to my custom question about invoices.",
+    "expected": "ask"
+  },
+  {
+    "id": "transfer-check-163",
+    "input": "I've already staged the files. How do I move this job from ready to training?",
+    "expected": "run"
+  },
+  {
+    "id": "transfer-check-164",
+    "input": "I need a machine-readable menu of supported hyperparameters for our job creation form.",
+    "expected": "settings"
+  },
+  {
+    "id": "transfer-check-165",
+    "input": "Expose our finished checkpoints on port 8091 for a benchmark client.",
+    "expected": "serve"
+  },
+  {
+    "id": "transfer-check-166",
+    "input": "Bring up my training sessions, even those still marked ready.",
+    "expected": "runs"
+  },
+  {
+    "id": "transfer-check-167",
+    "input": "Start a fresh optimization session with an overall budget of 45 minutes.",
+    "expected": "improve"
+  },
+  {
+    "id": "transfer-check-168",
+    "input": "Can I submit my own list of ad hoc prompts from a JSONL file to a model?",
+    "expected": "ask"
+  },
+  {
+    "id": "transfer-check-169",
+    "input": "I have a trainer, local weights and three datasets. Make a ready-to-launch training job.",
+    "expected": "new"
+  },
+  {
+    "id": "transfer-check-170",
+    "input": "I'm preparing the flash drive for another machine. Include two trainer packages in the installation bundle.",
+    "expected": "pack"
+  },
+  {
+    "id": "transfer-check-171",
+    "input": "I need valid example JSONL files to show a colleague what to export.",
+    "expected": "sample"
+  },
+  {
+    "id": "transfer-check-172",
+    "input": "Prepare a two-epoch training directory using the system message in policy.txt.",
+    "expected": "new"
+  },
+  {
+    "id": "transfer-check-173",
+    "input": "Job A4 is marked ready. Let's get it training.",
+    "expected": "run"
+  },
+  {
+    "id": "transfer-check-174",
+    "input": "Launch an automated tuning campaign on our GPU box, then detach.",
+    "expected": "improve"
+  },
+  {
+    "id": "transfer-check-175",
+    "input": "Give me the dashboard URL and let me decide which browser to use.",
+    "expected": "open"
+  },
+  {
+    "id": "transfer-check-176",
+    "input": "My colleague uses TensorBoard. Export our training loss for her.",
+    "expected": "curves"
+  },
+  {
+    "id": "transfer-check-177",
+    "input": "My laptop rebooted halfway through the third tuning round. Continue the interrupted series.",
+    "expected": "carry-on"
+  },
+  {
+    "id": "transfer-check-178",
+    "input": "Which metrics viewers can Yoomi install?",
+    "expected": "tools"
+  },
+  {
+    "id": "transfer-check-179",
+    "input": "Allocate the sealed question set to our winning checkpoint, and leave it at that.",
+    "expected": "release"
+  },
+  {
+    "id": "transfer-check-180",
+    "input": "I saved the ID from a detached model export. Can I follow that operation to completion?",
+    "expected": "tasks"
+  },
+  {
+    "id": "transfer-check-181",
+    "input": "My training job just finished. Produce its batch of practice replies.",
+    "expected": "answer"
+  },
+  {
+    "id": "transfer-check-182",
+    "input": "Did fine-tuning actually beat the original weights on the sealed exam? I'm ready to spend the attempt.",
+    "expected": "verdict"
+  },
+  {
+    "id": "transfer-check-183",
+    "input": "I want a quick summary of an EvalScope output file, not a new training run.",
+    "expected": "results"
+  },
+  {
+    "id": "transfer-check-184",
+    "input": "Where's the ledger of the score checks between two versions that we've already completed?",
+    "expected": "comparisons"
+  },
+  {
+    "id": "transfer-check-185",
+    "input": "List saved inference connections with their key environment variable names.",
+    "expected": "servers"
+  },
+  {
+    "id": "transfer-check-186",
+    "input": "I've never used the app. Can it train a tiny demo with made-up data for me?",
+    "expected": "sample"
+  },
+  {
+    "id": "transfer-check-187",
+    "input": "Point Yoomi at the foundation model in /Volumes/Work/q3 instead of fetching it again.",
+    "expected": "models"
+  },
+  {
+    "id": "transfer-check-188",
+    "input": "Count the input length after my system message is included, without generating text.",
+    "expected": "tokens"
+  },
+  {
+    "id": "transfer-check-189",
+    "input": "Wrong dataset! Terminate that fine-tune right away.",
+    "expected": "stop"
+  },
+  {
+    "id": "transfer-check-190",
+    "input": "Write the metrics of a Yoomi job out to my chosen plotting directory.",
+    "expected": "curves"
+  }
+]

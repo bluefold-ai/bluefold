@@ -140,13 +140,13 @@ def read_lines(path):
     text = Path(path).read_text(encoding="utf-8-sig")
     rows = text.split("\n")
     result = []
-    for i, line in enumerate(rows):
+    for n, line in enumerate(rows, 1):
         if not line.strip():
             continue
         try:
             result.append(json.loads(line))
-        except ValueError:
-            if i == len(rows) - 1:
+        except json.JSONDecodeError as e:
+            if n == len(rows):
                 break
-            raise
+            raise ValueError(f"{e.msg}: line {n} column {e.colno}") from None
     return result

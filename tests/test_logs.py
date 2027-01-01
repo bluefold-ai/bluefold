@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from bluefold import api, logs
+from bluefold import api, logs, platforms
 from bluefold.engine import Problem
 
 FILES = Path(__file__).parent / "files"
@@ -127,6 +127,7 @@ def test_one_of_these_runs_next_to_our_own(place, base, new, ft):
         api.keep_log(".", str(place / "rewards"))
 
 
+@pytest.mark.skipif(platforms.WINDOWS, reason="Training requires WSL2 on Windows")
 def test_our_runs_for_other_tools(place, new, ft):
     run = new()["run"]
     with pytest.raises(Problem, match="no numbers yet"):
@@ -172,3 +173,24 @@ def test_kept_metrics_keep_one_canonical_field_and_no_test_timestamps():
     ]
     with pytest.raises(Problem, match="holds no loss"):
         logs.as_rows({"reward_std": tags["reward_std"], "test/loss": tags["loss"]})
+
+
+def test_verl_experiments_in_folder(tmp_path):
+    project = tmp_path / "project"
+    project.mkdir()
+    first = project / "first.jsonl"
+    first.write_text('{"step":1,"data":{"loss":2}}\n{"step":2,"data":{"loss":1}}\n')
+    (project / "train.jsonl").write_text('{"prompt":"a","response":"b"}\n')
+    assert logs.read(project) == logs.read(first)
+    (project / "second.jsonl").write_text('{"step":1,"data":{"loss":3}}\n')
+    assert logs.read(tmp_path) == ("verl", {
+        "project/first": {"loss": [(1, 2.0, None), (2, 1.0, None)]},
+        "project/second": {"loss": [(1, 3.0, None)]},
+    })
+    assert {p.name for _, p in logs.places(project)} == {"first.jsonl", "second.jsonl"}
+
+
+def test_verl_folder_probe_skips_oversized_first_row(tmp_path):
+    large = tmp_path / "large.jsonl"
+    large.write_text(json.dumps({"step": 1, "data": {}, "text": "x" * 1_000_000}) + "\n")
+    assert not logs.verl_log(large)

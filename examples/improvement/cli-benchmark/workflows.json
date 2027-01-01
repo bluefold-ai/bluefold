@@ -1,0 +1,110 @@
+[
+  {
+    "id": "wf-01",
+    "input": "Which jobs in this project reached the final training step and which ones stopped reporting early?",
+    "expected": "runs",
+    "case": "job-history"
+  },
+  {
+    "id": "wf-02",
+    "input": "I have a single CSV of graded questions with some blanks. Show the average and how many actually got a score.",
+    "expected": "results",
+    "case": "missing-grades"
+  },
+  {
+    "id": "wf-03",
+    "input": "How many requests and tokens did Yoomi use per assistant over the last month? Stick to the local records.",
+    "expected": "agents",
+    "case": "local-usage"
+  },
+  {
+    "id": "wf-04",
+    "input": "Try installing from the offline bundle I copied here. Stop if the package is incomplete.",
+    "expected": "unpack",
+    "case": "incomplete-kit"
+  },
+  {
+    "id": "wf-05",
+    "input": "For TRL preference training, what are the default LoRA rank, learning rate and batch size?",
+    "expected": "settings",
+    "case": "training-defaults"
+  },
+  {
+    "id": "wf-06",
+    "input": "We picked run-0001 on practice. Give it the one-use test questions, keeping the reference responses private.",
+    "expected": "release",
+    "case": "first-release"
+  },
+  {
+    "id": "wf-07",
+    "input": "Which SSH machines have I registered, and what GPUs did they have the last time we checked?",
+    "expected": "computers",
+    "case": "saved-hosts"
+  },
+  {
+    "id": "wf-08",
+    "input": "Show the history of automated tuning sessions, newest first, including the best checkpoint from each.",
+    "expected": "improvements",
+    "case": "tuning-history"
+  },
+  {
+    "id": "wf-09",
+    "input": "Calculate the accuracy from this spreadsheet, but flag repeated question IDs instead of counting them twice.",
+    "expected": "results",
+    "case": "duplicate-grades"
+  },
+  {
+    "id": "wf-10",
+    "input": "Try generating practice responses for run-0001 here. It finished on another machine and we only brought its records.",
+    "expected": "answer",
+    "case": "external-responses"
+  },
+  {
+    "id": "wf-11",
+    "input": "What API base URL, model ID and key variable did I save for my remote inference endpoint?",
+    "expected": "servers",
+    "case": "saved-endpoint"
+  },
+  {
+    "id": "wf-12",
+    "input": "Before I confirm the final before-and-after evaluation for run-0001, tell me how many held-out questions it would consume.",
+    "expected": "verdict",
+    "case": "preview"
+  },
+  {
+    "id": "wf-13",
+    "input": "Pull up the stored head-to-head decisions for this project so I can see the wins and losses without rerunning the scoring.",
+    "expected": "comparisons",
+    "case": "decision-history"
+  },
+  {
+    "id": "wf-14",
+    "input": "Try another automatic round of hyperparameter tuning from run-0001 using the fixed plan. We have no local recipe for this job.",
+    "expected": "improve",
+    "case": "missing-recipe"
+  },
+  {
+    "id": "wf-15",
+    "input": "Attach the practice responses our lab generated elsewhere to run-0001 and record the match count.",
+    "expected": "import",
+    "case": "attach-responses"
+  },
+  {
+    "id": "wf-16",
+    "input": "Save another model endpoint for remote inference only if its address uses secure transport.",
+    "expected": "servers",
+    "case": "unsafe-endpoint"
+  },
+  {
+    "id": "wf-17",
+    "input": "Recover the exact prompt and reply from round two of the tuning session named improve-a100.",
+    "expected": "improvements",
+    "case": "round-transcript"
+  },
+  {
+    "id": "wf-18",
+    "input": "Hand the test set to run-0001 again if allowed. Its questions may have been used already.",
+    "expected": "release",
+    "case": "repeat-release"
+  }
+]

@@ -320,6 +320,6 @@ function Saved({ project, id }: { project: string | null; id: string }) {
 
 export default function InferencePage({ project, id, initialService }: { project: string | null; id?: string; initialService?: LiveService }) {
   return <div className="@container/results mx-auto grid min-w-0 max-w-workspace grid-cols-1 gap-5 text-xm [overflow-wrap:anywhere]">
-    {id === "live" ? <LiveInference initialService={initialService} /> : id ? <Saved project={project} id={id} /> : <Choose project={project} />}
+    {id === "live" ? <LiveInference initialService={initialService} project={project} /> : id ? <Saved project={project} id={id} /> : <Choose project={project} />}
   </div>
 }

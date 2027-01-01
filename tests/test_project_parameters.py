@@ -176,3 +176,16 @@ vllm.LLM(dtype=vendor.bfloat16, gpu_memory_utilization=1.01)
 vllm.LLM(dtype=secret(), gpu_memory_utilization=True)
 """)
     assert summary(rows) == [(3, "vLLM", "Precision", "bfloat16"), (3, "vLLM", "GPU memory fraction", "0.9")]
+
+
+def test_serving_flags_keep_locations_for_matching_runtime_configuration():
+    rows = events("serve.sh", """vllm serve tiny --api-key PRIVATE \\
+  --enable-chunked-prefill --gpu-memory-utilization .85 \\
+  --attention-backend FLASH_ATTN --enforce-eager
+""")
+    assert summary(rows) == [
+        (2, "vLLM", "Chunked prefill", "enabled"),
+        (2, "vLLM", "GPU memory fraction", "0.85"),
+        (3, "vLLM", "Attention backend", "flash_attn"),
+        (3, "vLLM", "Eager execution", "enabled"),
+    ]

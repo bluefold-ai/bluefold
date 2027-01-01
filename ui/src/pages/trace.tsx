@@ -152,6 +152,12 @@ export function TracePage({ project, id, comparison, onChange, research }: { res
       <Button variant="ghost" size="sm" className="mr-auto" asChild><a href={at("eval")}><ArrowLeft />Back to monitor</a></Button>
       <Button variant="ghost" size="sm" onClick={() => document.getElementById("task-evidence")?.scrollIntoView({block: "start"})}>Jump to evidence</Button>
       {!trace.experimentStale && <PlanWithTeam intent={{ area: "agent", sourceId: "trace:" + trace.id,
+        snapshot: { title: "Agent trace", readings: [
+          { label: "Steps", value: String(trace.steps) },
+          { label: "Tool errors", value: String(trace.toolErrors) },
+          ...(total != null ? [{ label: "Tokens", value: total.toLocaleString("en-US") }] : []),
+          ...(trace.durationMs != null ? [{ label: "Duration", value: elapsed(trace.durationMs) }] : []),
+        ] },
         goal: (trace.toolErrors ? "Reproduce the tool errors without repeating external side effects. "
           : taskOutcome(trace) === "fail" ? "Reproduce the failing case and isolate the earliest incorrect step. "
           : "Turn the observed behavior into a repeatable check. ") +

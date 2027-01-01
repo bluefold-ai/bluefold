@@ -192,3 +192,31 @@ def test_custom_objective_reducers_and_required_limits():
 def test_replay_rejects_invalid_parameters_before_any_history_access(bad):
     with pytest.raises(api.Problem):
         api.preview_goal_experiment(**(_request() | bad))
+
+
+def test_staged_replay_orders_trials_and_keeps_validation_closed_after_regression():
+    old = dict(id="r", input=10, expected=True, baseline=dict(response=True, latency=1),
+               candidates=dict(careful=dict(response=1, latency=3)))
+    settings = dict(area="systems", pilotSize=2, workBudget=2, estimates=dict(
+        cheap=dict(benefit=1, cost=1, probability=0.1), careful=dict(benefit=3, cost=2)))
+    args = _request(study=settings, regression=[old], validation=[{"secret": "unused"}])
+    preview = api.preview_goal_experiment(**args)
+    assert preview["study"] == dict(area="systems", pilotSize=2, regression=1, order=["careful", "cheap"], workBudget=2)
+    report = api.run_goal_experiment(**args)
+    assert report["decision"] == "blocked" and report["validation"] is None
+    assert report["study"]["order"] == preview["study"]["order"]
+    assert report["study"]["verification"]["lost"] == 1
+    assert report["study"]["estimatedWork"] == 2 and report["study"]["replay"]
+    assert "private prompt" not in json.dumps(report)
+
+
+@pytest.mark.parametrize("settings", [
+    {"area": "unknown"}, {"costMeter": "exec"}, {"pilotSize": True}, None,
+    {"estimates": {"careful": {"cost": 2}}}, {"workBudget": 1},
+    {"estimates": {"cheap": {"cost": 1, "benefit": 1}}},
+    {"estimates": {name: {"cost": 1e308, "benefit": 1} for name in ("cheap", "careful")}},
+])
+def test_invalid_study_settings_rejected_before_replay(settings):
+    for call in (api.preview_goal_experiment, api.run_goal_experiment):
+        with pytest.raises(api.Problem):
+            call(**_request(study=settings))

@@ -171,7 +171,7 @@ function Connect({ start, initial }: { start: (monitor: Monitor) => void; initia
   </section>
 }
 
-function Monitoring({ monitor, edit }: { monitor: Monitor; edit: () => void }) {
+function Monitoring({ project, monitor, edit }: { project: string | null; monitor: Monitor; edit: () => void }) {
   const { id, scope, interval } = monitor
   const [samples, setSamples] = useState<LiveSample[]>([])
   const [analysis, setAnalysis] = useState<Analysis>()
@@ -218,15 +218,15 @@ function Monitoring({ monitor, edit }: { monitor: Monitor; edit: () => void }) {
       <Button size="sm" variant="outline" onClick={() => setStopped(true)}><Square />Stop monitoring</Button>} />
     {error && <p role="alert" className="text-warning">{error}</p>}
     {windowId > 0 && !stopped && <p className="text-xs text-muted-foreground">The engine, GPU inventory or reading interval changed. Charts restarted and any agent watch ended.</p>}
-    {last && <LiveDashboard key={windowId} scope={scope} samples={samples} interval={interval} analysis={analysis}
+    {last && <LiveDashboard project={project} key={windowId} scope={scope} samples={samples} interval={interval} analysis={analysis}
       session={id} stopped={stopped} target={monitor.args.target} selectDevice={uuid => { selected.current = uuid }} />}
   </>
 }
 
-export function LiveInference({ initialService }: { initialService?: LiveService }) {
+export function LiveInference({ initialService, project }: { initialService?: LiveService; project: string | null }) {
   const [monitor, setMonitor] = useState<Monitor>()
   return <>
-    {monitor ? <Monitoring monitor={monitor} edit={() => setMonitor(undefined)} /> : <>
+    {monitor ? <Monitoring project={project} monitor={monitor} edit={() => setMonitor(undefined)} /> : <>
       <PageHeader title="Live monitor" description="Follow requests from the serving engine to the GPU, or inspect a saved CUDA profile."
         actions={<Button variant="ghost" size="sm" asChild><a href={at("inference")}><ArrowLeft />Inference</a></Button>} />
       <Connect start={setMonitor} initial={initialService} />

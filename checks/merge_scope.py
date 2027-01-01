@@ -54,6 +54,12 @@ def browser(path: Path) -> set[str]:
         return set()
     if name in OFFLINE:
         return {name}
+    if name.startswith(("investigation", "observation-", "training-investigation")):
+        return {"training-hardware", "inference-live"}
+    if name.startswith(("inference-codesign", "inference-stage-evidence", "inference-pair", "inference-paths",
+                        "inference-layer-map", "inference-trace-detail",
+                        "inference-design-settings", "inference-capacity", "live-dashboard")):
+        return {"inference-live", "inference-local"}
     for suite, prefixes in UI.items():
         if name.startswith(prefixes):
             return {suite}

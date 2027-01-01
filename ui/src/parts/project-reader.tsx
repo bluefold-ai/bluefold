@@ -9,6 +9,7 @@ import { cn } from "@/lib/utils"
 import { CodeSource, type SourcePosition } from "@/parts/code-source"
 import { ProblemNote } from "@/parts/state"
 
+export type SourceReport = Pick<ProjectOverview, "source" | "project" | "revision" | "modules" | "name"> & { watchRoot?: boolean }
 export type Location = { path: string; line?: number }
 type Tab = Location & { position: RefObject<SourcePosition | null> }
 export const metadata = (file: ProjectModule) => file.components.some(c => c.kind === "data" || c.label === "Training logs")
@@ -56,16 +57,24 @@ export function useProjectReader() {
     window.addEventListener("keydown", escape)
     return () => window.removeEventListener("keydown", escape)
   }, [visible, hide])
-  return { tabs, current, visible, size, resize, open, activate, hide, close }
+  function reset() {
+    setTabs([])
+    select(undefined)
+    display(false)
+    opener.current = null
+  }
+  return { tabs, current, visible, size, resize, open, activate, hide, close, reset }
 }
 
 type Reader = ReturnType<typeof useProjectReader>
 
-function SourceFile({ report, location }: { report: ProjectOverview; location: Tab }) {
+function SourceFile({ report, location }: { report: SourceReport; location: Tab }) {
   const { project, revision, source } = report
   const { path, line } = location
   const args = { project, path, revision }
-  const { data, problem, reload } = useCall<FileReply>("project_file", args)
+  const watch = report.watchRoot && source.kind === "local"
+  const { data, problem, reload } = useCall<FileReply>(watch ? "code_file" : "project_file",
+    watch && source.kind === "local" ? { root: source.path, path } : args)
   const [loaded, setLoaded] = useState<FileReply>()
   const action = useAction()
   const reply = loaded ?? data
@@ -98,7 +107,7 @@ function SourceFile({ report, location }: { report: ProjectOverview; location: T
   </>
 }
 
-export function ProjectReader({ report, reader }: { report: ProjectOverview; reader: Reader }) {
+export function ProjectReader({ report, reader }: { report: SourceReport; reader: Reader }) {
   const { tabs, open, activate, current, close, hide } = reader
   const panel = useRef<HTMLElement>(null)
   const bar = useRef<HTMLDivElement>(null)

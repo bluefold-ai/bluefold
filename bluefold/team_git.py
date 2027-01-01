@@ -69,13 +69,13 @@ class _Repo:
                 raise Problem("Remove unsupported Git filters before creating a team.")
             self.options.extend(["-c", key + ("=false" if key.endswith(".required") else "=")])
 
-    def run(self, *args, missing=False):
+    def run(self, *args, missing=False, data=None):
         # Do not inherit another repository's Git environment, credentials or external helpers.
         env = dict(PATH=os.defpath, LC_ALL="C", GIT_CONFIG_NOSYSTEM="1", GIT_CONFIG_GLOBAL=os.devnull,
                    GIT_TERMINAL_PROMPT="0", GIT_OPTIONAL_LOCKS="0", GIT_NO_REPLACE_OBJECTS="1", GIT_ALLOW_PROTOCOL="")
         with tempfile.TemporaryFile() as output:
             result = subprocess.run([self.git, "--no-pager", *self.options, *args], cwd=self.root, env=env,
-                                    stdin=subprocess.DEVNULL, stdout=output, stderr=subprocess.DEVNULL, timeout=60)
+                                    input=data, stdin=None if data is not None else subprocess.DEVNULL, stdout=output, stderr=subprocess.DEVNULL, timeout=60)
             if result.returncode and not (missing and result.returncode == 1):
                 raise Problem("Git could not " + ("update the worktree. Check the folder and available disk space."
                                                   if "worktree" in args else "read this checkout. Check the repository and its commits."))
@@ -280,6 +280,41 @@ def _base(repo, head, paths, allow_new=False):
             raise Problem(_FORMAT)
         texts[path] = text
     return texts, entries
+
+
+@_checked
+def index_sources(root, head, names, *, required=False):
+    """Read a bounded batch of regular Git blobs without running checkout filters."""
+    repo = _Repo(root)
+    repo.head(head)
+    entries = dict(repo.entries(head))
+    selected = {}
+    remaining = (384 if required else 2048) * 1024
+    for name in names:
+        if _eligible(name) and name in entries:
+            oid, size, _ = entries[name]
+            if size <= min(remaining, source._MAX_BYTES):
+                selected[name] = (oid, size)
+                remaining -= size
+    data = repo.run("cat-file", "--batch", data=b"".join(oid.encode() + b"\n" for oid, _ in selected.values()))
+    texts = {}
+    start = 0
+    for name, (oid, size) in selected.items():
+        header = f"{oid} blob {size}\n".encode()
+        if not data.startswith(header, start):
+            raise Problem(_STALE, "changed")
+        start += len(header)
+        raw = data[start:start + size]
+        start += size + 1
+        try:
+            text = raw.decode()
+        except UnicodeDecodeError:
+            continue
+        if len(raw) == size and not source.unsafe_text(text):
+            texts[name] = text
+    if required and len(texts) != len(names):
+        raise Problem("Choose up to 384 KiB of readable UTF-8 reference files.")
+    return texts
 
 
 @_checked

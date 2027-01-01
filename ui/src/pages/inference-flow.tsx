@@ -7,6 +7,7 @@ import { exampleFlow } from "@/lib/inference-flow"
 import { getLiveFlow } from "@/lib/inference-flow-live"
 import type { FlowSnapshot } from "@/lib/inference-flow-types"
 import type { Kernel } from "@/lib/nsight"
+import { CoDesign } from "@/parts/inference-codesign"
 import { FlowBenchmark } from "@/parts/inference-flow-benchmark"
 import { FlowImport, FlowProfile } from "@/parts/inference-flow-import"
 import { FlowMap } from "@/parts/inference-flow-map"
@@ -31,6 +32,7 @@ export default function InferenceFlow({ project, source }: { project: string | n
         <SegmentedControlItem value="vllm">vLLM JSON</SegmentedControlItem>
         {mode === "live" && <SegmentedControlItem value="live">Snapshot</SegmentedControlItem>}
       </SegmentedControl>
+      {request && <CoDesign project={project} point={{ s: request }} profile={kernel}/>}
       <Button size="sm" variant="outline" asChild><a href={at("inference", "live")}><Activity />{mode === "live" ? "Reopen monitor" : "Live monitor"}</a></Button>
     </>} />
     {mode === "benchmark" && <FlowBenchmark project={project} id={source === "benchmark" ? undefined : source} onChange={setRequest} />}

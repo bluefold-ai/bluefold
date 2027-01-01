@@ -365,7 +365,9 @@ export default function CodePage({ project, workspace, intent, session }: { proj
     last.current = session
     const existing = [task, ...tasks].find(t => intent.plan ? t.plan?.id === intent.plan.id && t.plan.instruction === intent.plan.instruction :
       !t.plan && (!intent.previewFile || t.previewFile === intent.previewFile) && intent.source && (t.folder?.root === intent.source || t.source === intent.source))
-    if (existing && !intent.setting) setCurrent(existing.id)
+    // A new experiment can refer to the same launch file with different evidence.
+    // Keep the earlier draft intact and open the incoming instruction in its own task.
+    if (existing && !intent.setting && !intent.experiment) setCurrent(existing.id)
     else start({ source: task.folder?.root, ...intent })
   }, [session, intent, task, tasks])
   useLayoutEffect(() => { tab.current?.scrollIntoView({ block: "nearest", inline: "nearest" }) }, [current, tasks.length])

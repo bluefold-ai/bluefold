@@ -1,0 +1,572 @@
+[
+  {
+    "id": "recall-check-001",
+    "input": "I'd like to graph the loss over time from this job's recorded metrics.",
+    "expected": "curves"
+  },
+  {
+    "id": "recall-check-002",
+    "input": "Before I edit this job, which knobs does the trainer expose?",
+    "expected": "settings"
+  },
+  {
+    "id": "recall-check-003",
+    "input": "How much did my score change between these two saved runs?",
+    "expected": "compare"
+  },
+  {
+    "id": "recall-check-004",
+    "input": "Install Yoomi here from the archive I brought on a USB drive.",
+    "expected": "unpack"
+  },
+  {
+    "id": "recall-check-005",
+    "input": "I want a side-by-side view of the new and old model grades.",
+    "expected": "compare"
+  },
+  {
+    "id": "recall-check-006",
+    "input": "Remove a retired workstation from my saved SSH hosts.",
+    "expected": "computers"
+  },
+  {
+    "id": "recall-check-007",
+    "input": "Add an experiment that was completed outside this Yoomi installation.",
+    "expected": "import"
+  },
+  {
+    "id": "recall-check-008",
+    "input": "Expose the current model over an OpenAI-compatible HTTP API.",
+    "expected": "serve"
+  },
+  {
+    "id": "recall-check-009",
+    "input": "What requests is Yoomi still handling right now?",
+    "expected": "tasks"
+  },
+  {
+    "id": "recall-check-010",
+    "input": "I put one prompt in a text file. Can I try it on the model?",
+    "expected": "ask"
+  },
+  {
+    "id": "recall-check-011",
+    "input": "Fold my LoRA adapter into the pretrained weights for deployment.",
+    "expected": "merge"
+  },
+  {
+    "id": "recall-check-012",
+    "input": "Read an existing evaluation output file and show what was graded.",
+    "expected": "results"
+  },
+  {
+    "id": "recall-check-013",
+    "input": "Have the checkpoint respond to my practice set without grading it.",
+    "expected": "answer"
+  },
+  {
+    "id": "recall-check-014",
+    "input": "Show my training history from last week.",
+    "expected": "runs"
+  },
+  {
+    "id": "recall-check-015",
+    "input": "I closed the progress display by accident. How do I get it back while training continues?",
+    "expected": "watch"
+  },
+  {
+    "id": "recall-check-016",
+    "input": "Write out TensorBoard events for the loss metrics.",
+    "expected": "curves"
+  },
+  {
+    "id": "recall-check-017",
+    "input": "Turn these three datasets into a job I can start tomorrow.",
+    "expected": "new"
+  },
+  {
+    "id": "recall-check-018",
+    "input": "I'd like an inventory of past training jobs with their identifiers.",
+    "expected": "runs"
+  },
+  {
+    "id": "recall-check-019",
+    "input": "Replace the job's final questions with this corrected file.",
+    "expected": "set-test"
+  },
+  {
+    "id": "recall-check-020",
+    "input": "Export training statistics so I can plot learning progress in TensorBoard.",
+    "expected": "curves"
+  },
+  {
+    "id": "recall-check-021",
+    "input": "Chat with this checkpoint once from the command line.",
+    "expected": "ask"
+  },
+  {
+    "id": "recall-check-022",
+    "input": "Display the configuration options I can change for a given experiment.",
+    "expected": "settings"
+  },
+  {
+    "id": "recall-check-023",
+    "input": "Set up a tiny demonstration job with example questions.",
+    "expected": "sample"
+  },
+  {
+    "id": "recall-check-024",
+    "input": "Measure prompt lengths with the selected tokenizer.",
+    "expected": "tokens"
+  },
+  {
+    "id": "recall-check-025",
+    "input": "The trainer is already working in a different terminal. Show me live progress here.",
+    "expected": "watch"
+  },
+  {
+    "id": "recall-check-026",
+    "input": "Start a local endpoint that accepts chat completion requests.",
+    "expected": "serve"
+  },
+  {
+    "id": "recall-check-027",
+    "input": "Have Yoomi plan the next candidate configurations and try training them.",
+    "expected": "improve"
+  },
+  {
+    "id": "recall-check-028",
+    "input": "List the supported training frameworks and tell me which are installed here.",
+    "expected": "tools"
+  },
+  {
+    "id": "recall-check-029",
+    "input": "Give me a toy dataset so I can try the workflow before preparing my own.",
+    "expected": "sample"
+  },
+  {
+    "id": "recall-check-030",
+    "input": "Partition my labeled prompts into the three subsets Yoomi expects.",
+    "expected": "split"
+  },
+  {
+    "id": "recall-check-031",
+    "input": "Send a single question to the trained model and print its reply.",
+    "expected": "ask"
+  },
+  {
+    "id": "recall-check-032",
+    "input": "What did the third-party trainer write to stderr just before crashing?",
+    "expected": "log"
+  },
+  {
+    "id": "recall-check-033",
+    "input": "The model download looks stuck. Show me the active transfers.",
+    "expected": "tasks"
+  },
+  {
+    "id": "recall-check-034",
+    "input": "Show the previous comparison reports for this project.",
+    "expected": "comparisons"
+  },
+  {
+    "id": "recall-check-035",
+    "input": "I paused an optimization campaign yesterday. Pick up at the last trial.",
+    "expected": "carry-on"
+  },
+  {
+    "id": "recall-check-036",
+    "input": "Set up the missing fine-tuning dependencies for me.",
+    "expected": "tools"
+  },
+  {
+    "id": "recall-check-037",
+    "input": "I gave the job the wrong data. Abort it mid-epoch.",
+    "expected": "stop"
+  },
+  {
+    "id": "recall-check-038",
+    "input": "I'd like the web interface for my local projects to appear in a browser tab.",
+    "expected": "open"
+  },
+  {
+    "id": "recall-check-039",
+    "input": "Let this job use its held-out data for the first time without generating predictions yet.",
+    "expected": "release"
+  },
+  {
+    "id": "recall-check-040",
+    "input": "Generate predictions for all the practice questions and save them.",
+    "expected": "answer"
+  },
+  {
+    "id": "recall-check-041",
+    "input": "Check my candidate agent against the baseline before approving a pull request.",
+    "expected": "regression"
+  },
+  {
+    "id": "recall-check-042",
+    "input": "Unlock the final test file now that model selection is over.",
+    "expected": "release"
+  },
+  {
+    "id": "recall-check-043",
+    "input": "Display the underlying training utility's diagnostic output.",
+    "expected": "log"
+  },
+  {
+    "id": "recall-check-044",
+    "input": "Kick off the trainer now and stream progress to my terminal.",
+    "expected": "run"
+  },
+  {
+    "id": "recall-check-045",
+    "input": "The test data is unlocked. Produce the model's responses in bulk.",
+    "expected": "answer"
+  },
+  {
+    "id": "recall-check-046",
+    "input": "Bring a training run from a coworker's machine into my project.",
+    "expected": "import"
+  },
+  {
+    "id": "recall-check-047",
+    "input": "Download the pretrained weights to this computer ahead of the workshop.",
+    "expected": "models"
+  },
+  {
+    "id": "recall-check-048",
+    "input": "List the experiments I've already trained on this machine.",
+    "expected": "runs"
+  },
+  {
+    "id": "recall-check-049",
+    "input": "What can I use to remove a trainer I no longer need?",
+    "expected": "tools"
+  },
+  {
+    "id": "recall-check-050",
+    "input": "Design and train a first batch of optimization trials for this project.",
+    "expected": "improve"
+  },
+  {
+    "id": "recall-check-051",
+    "input": "Which automated planners can I use and what model does each one call?",
+    "expected": "agents"
+  },
+  {
+    "id": "recall-check-052",
+    "input": "Cancel this unfinished training job before it burns more compute.",
+    "expected": "stop"
+  },
+  {
+    "id": "recall-check-053",
+    "input": "Attach to my active training job so I can follow each step.",
+    "expected": "watch"
+  },
+  {
+    "id": "recall-check-054",
+    "input": "Add my lab workstation as an SSH training host.",
+    "expected": "computers"
+  },
+  {
+    "id": "recall-check-055",
+    "input": "Change the timeout on a job that's already in progress.",
+    "expected": "limit"
+  },
+  {
+    "id": "recall-check-056",
+    "input": "Can you spot invalid examples across train, practice and test inputs before I start?",
+    "expected": "check"
+  },
+  {
+    "id": "recall-check-057",
+    "input": "Prepare the offline installer on my connected Mac.",
+    "expected": "pack"
+  },
+  {
+    "id": "recall-check-058",
+    "input": "The job directory is ready. Start it and stay attached.",
+    "expected": "run"
+  },
+  {
+    "id": "recall-check-059",
+    "input": "Review the history of automated tuning attempts on this job.",
+    "expected": "improvements"
+  },
+  {
+    "id": "recall-check-060",
+    "input": "Show the score difference between two completed evaluations without retraining.",
+    "expected": "compare"
+  },
+  {
+    "id": "recall-check-061",
+    "input": "Which base checkpoints are on disk and available offline?",
+    "expected": "models"
+  },
+  {
+    "id": "recall-check-062",
+    "input": "Create the job folder from my prepared inputs and leave training for later.",
+    "expected": "new"
+  },
+  {
+    "id": "recall-check-063",
+    "input": "Inspect the evaluator's output from yesterday.",
+    "expected": "results"
+  },
+  {
+    "id": "recall-check-064",
+    "input": "Can I send a desktop alert from a shell script when the queue drains?",
+    "expected": "notify"
+  },
+  {
+    "id": "recall-check-065",
+    "input": "What parameters can I set for this job?",
+    "expected": "settings"
+  },
+  {
+    "id": "recall-check-066",
+    "input": "Remove an old cloud GPU server from the remote pool.",
+    "expected": "servers"
+  },
+  {
+    "id": "recall-check-067",
+    "input": "Launch training for this prepared job and keep showing me the live updates.",
+    "expected": "run"
+  },
+  {
+    "id": "recall-check-068",
+    "input": "Which improvement campaigns have I tried already?",
+    "expected": "improvements"
+  },
+  {
+    "id": "recall-check-069",
+    "input": "Combine the trained delta with the original model for use in Ollama.",
+    "expected": "merge"
+  },
+  {
+    "id": "recall-check-070",
+    "input": "Initialize a training project on disk without launching the trainer.",
+    "expected": "new"
+  },
+  {
+    "id": "recall-check-071",
+    "input": "Where do I manage the hosted GPU instances used for training?",
+    "expected": "servers"
+  },
+  {
+    "id": "recall-check-072",
+    "input": "Where can I see the history of score checks I've already made?",
+    "expected": "comparisons"
+  },
+  {
+    "id": "recall-check-073",
+    "input": "My backup script should put a completion message in the local inbox.",
+    "expected": "notify"
+  },
+  {
+    "id": "recall-check-074",
+    "input": "Show the GPU machines I've configured for SSH access.",
+    "expected": "computers"
+  },
+  {
+    "id": "recall-check-075",
+    "input": "Gather the dependencies into a bundle I can take to an air-gapped laptop.",
+    "expected": "pack"
+  },
+  {
+    "id": "recall-check-076",
+    "input": "I need the official held-out evaluation for the trained model.",
+    "expected": "verdict"
+  },
+  {
+    "id": "recall-check-077",
+    "input": "I have one big JSONL and need three disjoint files for training, practice and testing.",
+    "expected": "split"
+  },
+  {
+    "id": "recall-check-078",
+    "input": "List ongoing package installations on this machine.",
+    "expected": "tasks"
+  },
+  {
+    "id": "recall-check-079",
+    "input": "Continue the existing improvement plan with the remaining budget.",
+    "expected": "carry-on"
+  },
+  {
+    "id": "recall-check-080",
+    "input": "I want a dry run of data validation before spending GPU time.",
+    "expected": "check"
+  },
+  {
+    "id": "recall-check-081",
+    "input": "Start an automated search for stronger model settings from scratch.",
+    "expected": "improve"
+  },
+  {
+    "id": "recall-check-082",
+    "input": "Put a portion of this dataset aside for validation and another portion for final evaluation.",
+    "expected": "split"
+  },
+  {
+    "id": "recall-check-083",
+    "input": "List my earlier side-by-side evaluations.",
+    "expected": "comparisons"
+  },
+  {
+    "id": "recall-check-084",
+    "input": "Resume the search where it left off instead of making another plan.",
+    "expected": "carry-on"
+  },
+  {
+    "id": "recall-check-085",
+    "input": "I need other apps to be able to query this checkpoint over HTTP.",
+    "expected": "serve"
+  },
+  {
+    "id": "recall-check-086",
+    "input": "How do I bring up the desktop app without clicking its icon?",
+    "expected": "open"
+  },
+  {
+    "id": "recall-check-087",
+    "input": "Score my trained weights on the final exam.",
+    "expected": "verdict"
+  },
+  {
+    "id": "recall-check-088",
+    "input": "Terminate the active trainer immediately.",
+    "expected": "stop"
+  },
+  {
+    "id": "recall-check-089",
+    "input": "Set up the training environment using an installer archive made elsewhere.",
+    "expected": "unpack"
+  },
+  {
+    "id": "recall-check-090",
+    "input": "Grade the finished checkpoint against its final test questions.",
+    "expected": "verdict"
+  },
+  {
+    "id": "recall-check-091",
+    "input": "Estimate how much context space the questions in this input file will consume.",
+    "expected": "tokens"
+  },
+  {
+    "id": "recall-check-092",
+    "input": "Go through my three data files for formatting issues without setting up a job.",
+    "expected": "check"
+  },
+  {
+    "id": "recall-check-093",
+    "input": "Make a single standalone model from the base checkpoint and this finished adapter.",
+    "expected": "merge"
+  },
+  {
+    "id": "recall-check-094",
+    "input": "Build a portable installation archive for a machine with no internet.",
+    "expected": "pack"
+  },
+  {
+    "id": "recall-check-095",
+    "input": "Which formerly correct tasks did the new agent get wrong?",
+    "expected": "regression"
+  },
+  {
+    "id": "recall-check-096",
+    "input": "Read the raw messages printed by my external training backend.",
+    "expected": "log"
+  },
+  {
+    "id": "recall-check-097",
+    "input": "Will my input questions fit the context window? I need a count for each.",
+    "expected": "tokens"
+  },
+  {
+    "id": "recall-check-098",
+    "input": "Move the deadline forward for the active trainer so it ends before lunch.",
+    "expected": "limit"
+  },
+  {
+    "id": "recall-check-099",
+    "input": "I'm on the disconnected machine. Apply the offline installation bundle.",
+    "expected": "unpack"
+  },
+  {
+    "id": "recall-check-100",
+    "input": "Point the existing experiment at a different held-out dataset.",
+    "expected": "set-test"
+  },
+  {
+    "id": "recall-check-101",
+    "input": "I have a saved score report. Display its contents without invoking the model.",
+    "expected": "results"
+  },
+  {
+    "id": "recall-check-102",
+    "input": "I copied a finished run onto the laptop. How do I register it here?",
+    "expected": "import"
+  },
+  {
+    "id": "recall-check-103",
+    "input": "Fail CI if this agent update breaks a case the previous version passed.",
+    "expected": "regression"
+  },
+  {
+    "id": "recall-check-104",
+    "input": "Take me from this terminal to Yoomi’s graphical workspace.",
+    "expected": "open"
+  },
+  {
+    "id": "recall-check-105",
+    "input": "I have weights on an external SSD. Register that directory with the local model manager.",
+    "expected": "models"
+  },
+  {
+    "id": "recall-check-106",
+    "input": "Test whether a planner is available before I start optimization.",
+    "expected": "agents"
+  },
+  {
+    "id": "recall-check-107",
+    "input": "My training job is still busy. Give it an extra forty minutes to finish.",
+    "expected": "limit"
+  },
+  {
+    "id": "recall-check-108",
+    "input": "Show me the optimization plans that were created earlier.",
+    "expected": "improvements"
+  },
+  {
+    "id": "recall-check-109",
+    "input": "List the remote GPU server entries in my account.",
+    "expected": "servers"
+  },
+  {
+    "id": "recall-check-110",
+    "input": "Grant one-time access to the sealed test questions.",
+    "expected": "release"
+  },
+  {
+    "id": "recall-check-111",
+    "input": "I prepared training and practice earlier. Attach the final assessment questions now.",
+    "expected": "set-test"
+  },
+  {
+    "id": "recall-check-112",
+    "input": "I just installed Yoomi. Can it supply mock data for a tutorial?",
+    "expected": "sample"
+  },
+  {
+    "id": "recall-check-113",
+    "input": "Show the usage statistics for my configured planning assistants.",
+    "expected": "agents"
+  },
+  {
+    "id": "recall-check-114",
+    "input": "Broadcast a heads-up to every project on this Mac.",
+    "expected": "notify"
+  }
+]

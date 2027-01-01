@@ -1212,6 +1212,8 @@ try {
           r.height > 0 && r.top >= box.top && r.bottom <= box.bottom && r.left >= box.left && r.right <= box.right
       })
       await at(2)
+      // PDF.js fits this page only after the jump. Redrawing its text clears a selection made before that.
+      await fitted(2, true)
     }
     const pdfText = page.locator('.pdfViewer .page[data-page-number="2"] .textLayer span').first()
     // Selecting with Notes open must not swallow the request or lose the notes.
