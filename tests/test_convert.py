@@ -270,3 +270,24 @@ def test_jsonl_error_reports_real_line(place):
     assert api.check_files(train=str(partial), practice=str(practice))["rows"]["train"] == 3
     with pytest.raises(Problem, match="line 4 column 25"):
         api.split(str(place), str(partial))
+
+
+def test_csv_long_text_within_and_over_field_limit(place):
+    long_text = "x" * 200_000
+    long_csv = place / "long.csv"
+    rows = "".join(f"Question {i} {long_text if i == 3 else 'x'},Answer {i}\n" for i in range(9))
+    long_csv.write_text("prompt,response\n" + rows, encoding="utf-8")
+    practice = place / "practice.jsonl"
+    practice.write_text('{"prompt": "Another question", "response": "Yes"}\n', encoding="utf-8")
+
+    made = api.split(str(place), str(long_csv))
+    saved = [json.loads(line) for file in made["files"].values() for line in Path(file).read_text(encoding="utf-8").splitlines()]
+    assert any(row["prompt"] == f"Question 3 {long_text}" for row in saved)
+    assert api.check_files(train=str(long_csv), practice=str(practice))["rows"] == {"train": 9, "practice": 1, "test": 0}
+
+    too_long = place / "too_long.csv"
+    too_long.write_text(f"prompt,response\n{'x' * (4 * 2**20 + 1)},Answer\n", encoding="utf-8")
+    with pytest.raises(Problem, match=r"field larger than field limit \(4194304\)"):
+        api.split(str(place), str(too_long))
+    with pytest.raises(Problem, match=r"field larger than field limit \(4194304\)"):
+        api.check_files(train=str(too_long), practice=str(practice))
