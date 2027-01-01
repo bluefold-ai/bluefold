@@ -61,14 +61,15 @@ def finish_activity(row, state):
 
 def record_comparison(session, row, comparison):
     row["comparisons"] = [comparison, *row.get("comparisons", [])][:5]
-    remember(session, row, comparison)
+    if remember(session, row, comparison):
+        comparison["memorySaved"] = True
 
 
 def remember(session, row, comparison):
     from . import team_memory
 
     try:
-        team_memory.record(session, row, comparison)
+        return team_memory.record(session, row, comparison)
     except (Problem, OSError) as error:
         event(row, "error", f"Could not save to project memory. {error}")
 
@@ -102,6 +103,7 @@ def changes(session, row):
         row.update(changed=preview["files"], diffStamp=preview["stamp"])
     except (Problem, OSError):
         row["changed"] = []
+        row.pop("diffStamp", None)
         event(row, "system", "Cannot review these files automatically. Inspect the worktree before continuing.")
 
 
@@ -208,7 +210,11 @@ def summary(session):
     elif changed:
         checks = [r["comparisons"][0] for r in rows if r["changed"] and not r["applied"] and r.get("comparisons")
                   and r.get("diffStamp") == r["comparisons"][0]["stamp"]]
-        if any(c["candidate"]["code"] != 0 for c in checks):
+        if any(c.get("evidence", {}).get("verdict") == "regression" for c in checks):
+            text = "Regression detected · Review correctness"
+        elif any(c.get("evidence", {}).get("verdict") == "inconclusive" for c in checks):
+            text = "Inconclusive comparison · Review cases"
+        elif any(c["candidate"]["code"] != 0 for c in checks):
             text = "Candidate check failed · Review output"
         elif len(checks) == changed:
             text = "Checks completed · Review changes"
@@ -238,6 +244,7 @@ def view(session):
     for row in session["workers"]:
         fields = {k: v for k, v in row.items() if k not in _PRIVATE}
         fields["inboxStamp"] = inbox_stamp(row)
+        fields["patchStamp"] = row.get("diffStamp")
         if row["state"] == "running" and row["job"]:
             # Read the worker clock without making it a conversation update.
             task = read_json(tasks.place(row["job"]) / "status.json") or {}
@@ -247,5 +254,5 @@ def view(session):
             first = row["steers"][0]
             fields.update(canSteer=False, delivery=dict(requestedAt=first.get("at"), sentAt=first.get("sentAt")))
         rows.append(dict(fields, pending=[s["text"] for s in row["steers"]]))
-    return dict(summary(session), workers=rows, files=session["files"], branch=session["branch"], head=session["head"],
+    return dict(summary(session), workers=rows, files=session["files"], context=session.get("context", []), branch=session["branch"], head=session["head"],
                 briefing=session.get("briefing", []), objective=session["objective"], checks=session["checks"], createdAt=session["createdAt"])

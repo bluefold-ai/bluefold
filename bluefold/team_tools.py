@@ -7,11 +7,12 @@ one-shot decision and runs on a fresh Git checkout, with local OS permissions.
 import time
 from uuid import uuid4
 
-from . import team_git, team_terminal, traces
+from . import team_explore, team_git, team_terminal, traces
 from .agent_preview import CREDENTIAL
 from .diagnosis import TEXT, _object
 from .engine import Problem, tasks
 from .engine.files import digest, now
+from .team_plan import references
 from .team_store import (
     active_tool,
     event,
@@ -28,7 +29,10 @@ _COMMANDS = ("run_command", "compare_versions")
 ROLE = """Use Yoomi's tools only through this JSON response. You have no direct access to a shell or filesystem.
 For a tool request, give a short public purpose in message, empty edits and one tool with name and argument.
 The availableFiles list is the approved scope. search takes a case-sensitive literal across those files.
-read_file takes one exact path. Its text appears in files on the next request. Read a file before proposing edits.
+list_files takes a directory prefix or "." for the approved tree. find_symbol looks up a definition by name.
+dependencies takes one approved path and lists its imports and callers. read_file takes one exact path.
+Read an editable file before proposing edits. readOnlyFiles are committed references and can never be edited.
+Their text appears in referenceTexts when requested. Never invent additional file access.
 When available, run_command requests one trusted, single-line local check in a fresh copy of the current worktree patch.
 compare_versions requests the same check on the original commit and on the current patch. No proposed edits run.
 Only request relevant, non-destructive checks. No secrets, network access, installs or background processes.
@@ -70,10 +74,11 @@ def _search(sources, query):
 
 def _append(row, tool):
     # Keep summaries and receipts, but bound the extra output in status polls.
-    rich = [e for e in row["events"] if e["type"] == "tool" and ("output" in e or "hits" in e)]
+    rich = [e for e in row["events"] if e["type"] == "tool" and ("output" in e or "hits" in e or "links" in e)]
     for old in rich[:-7]:
         old.pop("output", None)
         old.pop("hits", None)
+        old.pop("links", None)
         old["pruned"] = True
     activity = progress(row, row["reason"])
     activity["toolCount"] = activity.get("toolCount", 0) + 1
@@ -87,10 +92,17 @@ class ToolTurn:
         self.sources, self.check, self.current = sources, check, current
         self.results = []
         self.files = {}
-        self.remaining = LIMIT
+        self.remaining = row.get("budget", LIMIT)
+        self.references = (references(row["tree"], session["head"], session["files"], session["context"])
+                           if session.get("context") else {})
+        if self.references and digest(self.references) != session["contextStamp"]:
+            raise Problem("The reference snapshot changed. Review the files again.", "changed")
+        self.reference_texts = {}
+        self.scope = sources | self.references
+        self.index = None
         self.names = ["finish"]
-        if sources:
-            self.names.extend(("read_file", "search"))
+        if self.scope:
+            self.names.extend(("read_file", "search", "list_files", "find_symbol", "dependencies"))
         if row["edit"]:
             self.names.append("run_command")
             if row.get("changed"):
@@ -102,10 +114,24 @@ class ToolTurn:
         self.task.tell(reason=text)
 
     def prepare(self, data, schema):
-        data.update(availableFiles=list(self.sources), files=self.files, toolResults=self.results, toolsRemaining=self.remaining)
+        data.update(availableFiles=list(self.scope), files=self.files, toolResults=self.results, toolsRemaining=self.remaining,
+                    readOnlyFiles=list(self.references), referenceTexts=self.reference_texts)
         if not self.remaining:
             return schema, FINAL
         return _object(**schema["properties"], tool=_object(name=dict(type="string", enum=self.names), argument=TEXT)), ROLE
+
+    def _navigate(self, name, arg):
+        if name == "list_files":
+            prefix = "" if arg == "." else arg.rstrip("/") + "/"
+            return [dict(path=p, relation="Reference" if p in self.references else "Selected")
+                    for p in self.scope if p.startswith(prefix)]
+        if self.index is None:
+            self.index = team_explore.analyze(self.scope)
+        if name == "find_symbol":
+            return [dict(path=p, line=s["line"], relation=s["name"]) for p, row in self.index.items()
+                    for s in row["symbols"] if arg.casefold() == s["name"].casefold()][:24]
+        return ([dict(path=p, relation="Imports") for p in self.index[arg]["dependencies"]]
+                + [dict(path=p, relation="Imported by") for p, row in self.index.items() if arg in row["dependencies"]])
 
     def request(self, answer):
         """Validate a complete structured response before exposing or executing a tool."""
@@ -127,7 +153,7 @@ class ToolTurn:
         traces.field(arg, 160 if name == "search" else 2000, "a tool argument")
         if CREDENTIAL.search(message) or CREDENTIAL.search(arg):
             raise Problem("A tool request may contain a credential. Check the assignment before resuming.", "agent_reply")
-        if name == "read_file" and arg not in self.sources:
+        if name in ("read_file", "dependencies") and arg not in self.scope:
             raise Problem("The agent requested a file outside the approved selection.", "agent_reply")
 
         self.check()
@@ -140,18 +166,25 @@ class ToolTurn:
                 diff = team_git.diff(target["tree"], active["head"])
                 if name == "compare_versions" and not diff["files"]:
                     raise Problem("There is no worktree patch to compare.", "changed")
+                target["diffStamp"] = diff["stamp"]
                 tool.update(state="pending", diffStamp=diff["stamp"], expiresAtMs=round((time.time() + _REVIEW_SECONDS) * 1000))
                 tool["stamp"] = _stamp(active, target, tool)
                 self._status(target, "Waiting for command approval")
             else:
                 if name == "read_file":
-                    self.files[arg] = self.sources[arg]
-                    lines = len(self.sources[arg].splitlines())
+                    target_files = self.reference_texts if arg in self.references else self.files
+                    target_files[arg] = self.scope[arg]
+                    lines = len(self.scope[arg].splitlines())
                     tool.update(result=f"{lines} line{'s' if lines != 1 else ''}")
                     self._status(target, "Read " + arg)
-                else:
-                    tool["hits"], tool["result"] = _search(self.sources, arg)
+                elif name == "search":
+                    tool["hits"], tool["result"] = _search(self.scope, arg)
                     self._status(target, "Searched selected files")
+                else:
+                    links = self._navigate(name, arg)
+                    tool.update(links=links, result=f"{len(links)} result{'s' if len(links) != 1 else ''}")
+                    self._status(target, {"find_symbol": "Looked up ", "dependencies": "Traced imports for ",
+                                          "list_files": "Listed "}[name] + arg)
                 tool.update(state="done", endedAt=now())
             # A late acknowledgement from the previous provider process can
             # never arrive once the structured request has been returned.
@@ -164,7 +197,7 @@ class ToolTurn:
         if name in _COMMANDS:
             tool = self._command(tool)
         # Never copy the local event or its output wholesale into a provider request.
-        self.results.append({k: tool[k] for k in ("name", "argument", "state", "result", "hits", "runs") if k in tool})
+        self.results.append({k: tool[k] for k in ("name", "argument", "state", "result", "hits", "links", "runs") if k in tool})
         return True
 
     def _live(self, active, tool):
@@ -225,5 +258,7 @@ class ToolTurn:
                          result=result, output=output[-_TAIL:], truncated=any(len(runs[k]["output"]) > (3900 if compare else _TAIL) for k in codes))
             self._status(target, result)
             if compare:
+                if runs.get("evidence"):
+                    entry["evidence"] = runs["evidence"]
                 record_comparison(active, target, runs)
             return entry

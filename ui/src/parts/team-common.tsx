@@ -23,15 +23,15 @@ export function ToolChoice({ enabled, edit, change, disabled, label }: {
 }) {
   const hint = edit ? "Read and search selected files. Review each shell command before it runs." : "Read and search selected files."
   return <label className="flex shrink-0 items-center gap-1.5 text-xs text-muted-foreground has-checked:text-foreground"
-    title={hint + " Up to four extra requests per turn."}>
+    title={hint}>
     <input type="checkbox" aria-label={label} checked={enabled} disabled={disabled} onChange={e => change(e.target.checked)}/>
     Use tools
   </label>
 }
 
-export function ToolScope({ edit }: { edit: boolean }) {
+export function ToolScope({ edit, budget = 4 }: { edit: boolean; budget?: number }) {
   return <p className="text-xs text-muted-foreground">
-    The agent can read and search the selected files on demand. Each tool call starts another provider request, up to four per turn.
+    The agent can read and search the selected files on demand. Each tool call starts another provider request, up to {budget === 4 ? "four" : budget} per turn.
     {edit && " Local commands and version comparisons require separate approval."}
   </p>
 }
@@ -40,6 +40,10 @@ export function Sources({ preview }: { preview: TeamPreview }) {
   return <>
     <Briefing items={preview.briefing} />
     <SourceTexts preview={preview} />
+    {!!preview.references && !!Object.keys(preview.references).length && <>
+      <h3 className="font-medium">Read-only references · On demand for agents with tools</h3>
+      <SourceTexts preview={{ ...preview, sources: preview.references }}/>
+    </>}
   </>
 }
 

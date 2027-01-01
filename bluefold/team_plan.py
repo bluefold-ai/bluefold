@@ -9,6 +9,7 @@ from . import (
     agents,
     platforms,
     projects,
+    team_explore,
     team_git,
     team_runtime,
     traces,
@@ -96,10 +97,11 @@ def _checks(goal, area):
               "Test one change on a small matched sample, including a counterexample."]
     if re.search(r"cost|cheap|token|成本|费用|便宜", goal, re.I):
         checks.append("Report tokens and cost per successful case at both settings.")
-    if re.search(r"latency|p95|faster|speed|延迟|提速|耗时", goal, re.I):
+    if re.search(r"latency|p95|ttft|faster|speed|slow|延迟|提速|耗时|慢", goal, re.I):
         checks.append("Record baseline and candidate P95 with identical warmup and load.")
     if re.search(r"kernel|gpu|cuda|metal\b|bandwidth|hardware|硬件|显存|带宽|算子", goal, re.I):
         checks.extend([
+            "Link the model, serving or training configuration and selected GPU to specific source lines. Flag uncertain placement.",
             "Profile compute, memory traffic and transfers on the target device before changing a kernel.",
             "Compare numerical error, peak memory and end-to-end time on the same device, precision and batch shapes.",
         ])
@@ -119,9 +121,19 @@ def team_plan(project, root, goal, area):
         edit = False
     else:
         edit = True
-    workers = [_spec("codex", implementation, change, edit), _spec("claude", review, verify, False)]
-    return dict(**repo, workers=workers, selected=_relevant(repo["files"], goal, area), objective=objective,
-                checks=_checks(goal, area))
+    preferred = _relevant(repo["files"], goal, area)
+    inquiry = team_explore.question_goal(goal)
+    paths = team_explore.candidates(repo["files"], goal, [] if inquiry else preferred)
+    selected, index = team_explore.rank(team_git.index_sources(repo["root"], repo["head"], paths),
+                                        goal, [] if inquiry else preferred)
+    if inquiry:
+        objective = "Explain how the project works using references to the selected files."
+        workers = [_spec("codex", "Project guide", objective + " Start with the entry point and follow imports and calls.", False)]
+        checks = [objective, "Distinguish static evidence from observed behavior and cite file paths and line numbers."]
+    else:
+        workers = [_spec("codex", implementation, change, edit), _spec("claude", review, verify, False)]
+        checks = _checks(goal, area)
+    return dict(**repo, workers=workers, selected=selected, index=index, objective=objective, checks=checks)
 
 
 def profile_for(spec):
@@ -132,7 +144,8 @@ def profile_for(spec):
 
 
 def _checked_worker(value):
-    if (not isinstance(value, dict) or value.keys() - {"tools"} != {"agent", "account", "model", "effort", "role", "instruction", "edit"}
+    if (not isinstance(value, dict) or value.keys() - {"tools", "budget"} != {"agent", "account", "model", "effort", "role", "instruction", "edit"}
+            or type(value.get("budget", 4)) is not int or not 1 <= value.get("budget", 4) <= 12
             or type(value.get("tools", False)) is not bool
             or value["agent"] not in ("claude", "codex") or type(value["edit"]) is not bool):
         raise Problem("Choose a Codex or Claude Code assignment.")
@@ -154,7 +167,14 @@ def _briefing(project, area, evidence, memory):
     ]
 
 
-def review(project, root, head, goal, area, files, workers, stamp=None, evidence=None, memory=None):
+def references(root, head, files, paths):
+    if (not isinstance(paths, list) or len(paths) > 24 or not all(isinstance(p, str) for p in paths)
+            or len(set(paths)) != len(paths) or set(paths).intersection(files)):
+        raise Problem("Select up to 24 distinct read-only references outside the shared files.")
+    return team_git.index_sources(root, head, paths, required=True) if paths else {}
+
+
+def review(project, root, head, goal, area, files, workers, stamp=None, evidence=None, memory=None, context=None):
     project = project_path(project)
     goal = _goal(goal, area)
     if not isinstance(workers, list) or not 1 <= len(workers) <= 4:
@@ -171,19 +191,24 @@ def review(project, root, head, goal, area, files, workers, stamp=None, evidence
     sources = team_git.read_head(repo["root"], head, files)
     info = dict(project=project, root=repo["root"], head=head, branch=repo["branch"], area=area, goal=goal,
                 files=files, workers=specs)
+    extra = references(repo["root"], head, files, [] if context is None else context)
+    if extra:
+        if not any(w.get("tools") for w in specs) or any(p not in repo["files"] for p in extra):
+            raise Problem("Select listed reference files and enable tools for at least one worker.")
+        info.update(context=list(extra), contextStamp=digest(extra))
     briefing = _briefing(project, area, evidence, memory)
     if briefing:
         info["briefing"] = briefing
     current = digest(["team-v2", info, sources, evidence or [], memory or []])
     if stamp is not None and stamp != current:
         raise Problem("The plan, evidence, accounts or files changed. Review the plan again.", "changed")
-    return info, dict(stamp=current, sources=sources, briefing=briefing)
+    return info, dict(stamp=current, sources=sources, briefing=briefing, references=extra)
 
 
 @call
-def team_preview(project, root, head, goal, area, files, workers, evidence=None, memory=None):
+def team_preview(project, root, head, goal, area, files, workers, evidence=None, memory=None, context=None):
     """Preview committed contents, not unstaged or staged changes."""
-    return review(project, root, head, goal, area, files, workers, evidence=evidence, memory=memory)[1]
+    return review(project, root, head, goal, area, files, workers, evidence=evidence, memory=memory, context=context)[1]
 
 
 def require_stamp(stamp):
@@ -193,10 +218,10 @@ def require_stamp(stamp):
 
 
 @call
-def team_refine(project, root, head, goal, area, files, workers, stamp, approved=False, evidence=None, memory=None):
+def team_refine(project, root, head, goal, area, files, workers, stamp, approved=False, evidence=None, memory=None, context=None):
     """The first chosen provider can refine assignments, never add accounts, files or privileges."""
     approved_only(approved)
-    args = (project, root, head, goal, area, files, workers, require_stamp(stamp), evidence, memory)
+    args = (project, root, head, goal, area, files, workers, require_stamp(stamp), evidence, memory, context)
     info, preview = review(*args)
     lead = info["workers"][0]
     roles = [{k: w[k] for k in ("role", "instruction", "edit")} for w in info["workers"]]

@@ -13,6 +13,7 @@ import { ProjectImport, useProjectImport } from "@/parts/project-import"
 import { ProjectInspector } from "@/parts/project-inspector"
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog"
 import { ProblemNote } from "@/parts/state"
+import { AskProject } from "@/parts/ask-project"
 import { PlanWithTeam } from "@/parts/team-launch"
 import { useNativeWindows } from "@/platform"
 import { at, go } from "@/route"
@@ -105,6 +106,7 @@ function Report({ report, done, inspect }: { report: ProjectOverview; done: (rep
   return <div className="@container grid min-w-0 grid-cols-1 gap-5 text-xm">
     <PageHeader title={name} description={<>{report.destination}{report.revision && <span title={report.revision}> · {report.revision.slice(0, 10)}</span>}</>}
       actions={<>
+        {root && !windows && <AskProject key={root} project={report.project} root={root}/>}
         <Button variant="ghost" size="sm" asChild><a href={at("overview", "import")}><FolderInput />Import project</a></Button>
         <Button variant="secondary" size="sm" disabled={!!panel || action.going} loading={action.going}
           onClick={() => void action.run(() => start(source))}><RefreshCw />{live ? "Sample again" : "Rescan"}</Button>

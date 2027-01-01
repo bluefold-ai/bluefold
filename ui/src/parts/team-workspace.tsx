@@ -25,7 +25,8 @@ export function Files(props: TaskProps & { request?: { path: string; match?: Sou
   const list = useCall<string[]>("team_files", args(props))
   const file = useCall<FileData>(path ? "team_file" : null, { ...args(props), path })
   const action = useAction()
-  const locked = working(worker) || !!worker.terminal?.running || worker.applied
+  const reference = team.context?.includes(path)
+  const locked = reference || working(worker) || !!worker.terminal?.running || worker.applied
   const stale = draft && draft.stamp !== file.data?.stamp
   const { reload: readFile } = file
   const { reload: readList } = list
@@ -117,6 +118,7 @@ export function Files(props: TaskProps & { request?: { path: string; match?: Sou
       <p className={cn("text-xs text-muted-foreground", stale && "text-warning")}>
         {location && <span>{location} · </span>}
         {stale ? "File changed. Copy your edits before discarding them to reload."
+          : reference ? "Read-only reference from commit " + team.head.slice(0, 8) + "."
           : locked ? "Read only while the task is active or applied."
             : draft ? "Unsaved edits. Save to this worktree before leaving the team."
               : shared ? "Shared file. Review its contents before the next request." : "Only saved to this worktree."}
@@ -138,12 +140,14 @@ export function Changes(props: TaskProps) {
   const [review, setReview] = useState<{ diff: TeamDiff; undo: boolean }>()
   const { data, problem, reload } = useCall<TeamDiff>("team_diff", args(props))
   const busy = working(worker) || worker.terminal?.running
+  const latest = worker.comparisons?.[0]
+  const regression = latest?.stamp === data?.stamp && latest?.evidence?.verdict === "regression"
   useEffect(() => { if (!busy) reload() }, [busy, reload])
   return <div className="flex min-h-0 flex-1 flex-col">
     <div className="flex items-center gap-2 border-b px-3 py-2">
       <span className="mr-auto truncate text-xs text-muted-foreground">{team.head.slice(0, 8)} · {worker.applied ? "Applied" : "Worktree"}</span>
       <Button variant="ghost" size="icon-sm" aria-label="Refresh changes" onClick={reload}><RefreshCw /></Button>
-      {data && data.files.length > 0 && <Button size="sm" disabled={busy} onClick={() => setReview({ diff: data, undo: worker.applied })}>
+      {data && data.files.length > 0 && <Button size="sm" variant={regression && !worker.applied ? "outline" : "default"} disabled={busy} onClick={() => setReview({ diff: data, undo: worker.applied })}>
         {worker.applied ? <><RotateCcw />Undo changes</> : <>Apply changes<ArrowRight /></>}
       </Button>}
     </div>
@@ -154,6 +158,8 @@ export function Changes(props: TaskProps) {
     {review && <Review title={review.undo ? "Undo changes in the project?" : "Apply changes to the project?"}
       description={review.undo ? "Revert this patch in the source folder. The worktree will keep its changes."
         : "Write the reviewed changes to the source folder. Nothing will be committed."}
+      danger={!review.undo && regression}
+      consent={!review.undo && regression ? "I reviewed the regression and still want to apply this patch." : undefined}
       cancel={() => setReview(undefined)} confirm={review.undo ? "Confirm undo" : "Confirm apply"}
       submit={async () => {
         await call("team_patch", { ...args(props), action: review.undo ? "undo" : "apply", stamp: review.diff.stamp, approved: true })

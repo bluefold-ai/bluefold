@@ -116,8 +116,8 @@ def _unique(items):
     return dict(items)
 
 
-def result(output, metric):
-    """Require the check to name its cases. The pass rate is derived, never self-reported."""
+def _report(output):
+    """Read one validated, case-level observation from a command's final line."""
     try:
         payload = json.loads(output.strip().splitlines()[-1], object_pairs_hook=_unique)
     except (IndexError, ValueError, RecursionError):
@@ -126,10 +126,21 @@ def result(output, metric):
     if (not isinstance(cases, dict) or not 1 <= len(cases) <= 500 or
             not all(0 < len(k) <= 128 and k.strip() and k.isprintable() and type(v) is bool for k, v in cases.items())):
         raise Problem("Report 1–500 named cases as true or false on the final line.", "measurement")
+    return payload
+
+
+def _value(payload, metric):
+    cases = payload["cases"]
     value = sum(cases.values()) / len(cases) if metric == "pass_rate" else payload.get(metric)
     if (not _number(value) or (value < 0 and metric != "score") or (metric == "accuracy" and value > 1)):
         raise Problem(f"Report a valid numeric {metric} on the final line.", "measurement")
-    return value, cases
+    return value
+
+
+def result(output, metric):
+    """Require the check to name its cases. The pass rate is derived, never self-reported."""
+    report = _report(output)
+    return _value(report, metric), report["cases"]
 
 
 def verdict(metric, baseline, candidate):
@@ -143,3 +154,34 @@ def verdict(metric, baseline, candidate):
         return "unchanged"
     better = candidate["value"] < baseline["value"] if metric in LOWER else candidate["value"] > baseline["value"]
     return "improved" if better else "worse"
+
+
+def paired_evidence(baseline, candidate):
+    """Local-only, one paired observation. Never turn a successful exit into a measured gain."""
+    if baseline["code"] or candidate["code"]:
+        return None
+    try:
+        before, after = _report(baseline["output"]), _report(candidate["output"])
+        left, right = before["cases"], after["cases"]
+    except Problem:
+        return None
+    if left.keys() != right.keys():
+        return dict(verdict="inconclusive", reason="The case IDs differ. Replay the same cases.")
+    # Compare any workload manifest IDs exactly. Keep only the match flag.
+    workload = before.get("workload")
+    identified = "workload" in before or "workload" in after
+    if identified and (not isinstance(workload, str) or not workload.strip() or len(workload) > 256
+                       or not workload.isprintable() or workload != after.get("workload")):
+        return dict(verdict="inconclusive", reason="Workload identifiers differ or are invalid. Repeat under the same load.")
+    lost = [key for key, passed in left.items() if passed and not right[key]]
+    metrics = []
+    for name in sorted((METRICS - {"pass_rate"}) | {"ttft_ms"}):
+        try:
+            old, new = _value(before, name), _value(after, name)
+        except Problem:
+            continue
+        metrics.append(dict(name=name, before=old, after=new, lower=name in LOWER or name == "ttft_ms"))
+    accuracy_drop = any(m["name"] == "accuracy" and m["after"] < m["before"] for m in metrics)
+    return dict(verdict="regression" if lost or accuracy_drop else "matched" if any(right.values()) else "inconclusive",
+                workloadMatched=identified, total=len(left), passed=sum(left.values()), candidatePassed=sum(right.values()),
+                lost=len(lost), lostCases=lost[:8], metrics=metrics)

@@ -13,6 +13,7 @@ import { EditExperiment } from "./code-launch"
 import { CodeDivider } from "./code-divider"
 import { FlowAgent } from "./inference-flow-agent"
 import { InvestigationTabs, SourceList, SourceProject, useSourceProject, type View } from "./investigation"
+import { TeamWorkbench } from "./team-workbench"
 import { InvestigationPatch } from "./investigation-patch"
 import { LinesChart, short } from "./lines"
 import { ObservationCheck, PastResult, observationBrief, VerificationStatus, VerificationTarget } from "./observation-check"
@@ -252,6 +253,13 @@ function Inspector({ report: latest, active, example, source, job, trial, paused
               <h4>Hold constant</h4><p>Base model, splits, seed and all other settings.</p>
               <h4>Verification</h4><p>{check}</p>
               <PastResult observations={observations} stage={stage}/>
+              <TeamWorkbench project={project} intent={{ area: "training", goal: instruction,
+                snapshot: { title: issue?.title ?? "Training snapshot", readings: baseline.metrics
+                  .filter(m => m.step === baseline.step).slice(0, 4).map(m => ({
+                    label: m.label.replace(/^Train · /, ""), value: number(m.value) + " " + m.unit,
+                  })) },
+                sourceId: project && run && !example ? "run:" + run : undefined,
+                root: report?.source.kind === "local" ? report.source.path : undefined }}/>
               <InvestigationPatch instruction={instruction} report={report} files={files}/>
               <div className="cd-controls">{trial(snapshot)}
                 <Button variant="outline" onClick={() => visit("Verify")}>Review verification <ArrowRight/></Button>

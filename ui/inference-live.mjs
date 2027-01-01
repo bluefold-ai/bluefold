@@ -129,10 +129,13 @@ try {
   }
   // No project yet. The saved profile is used only for the diagnosis-to-sweep handoff.
   backend = spawn(join(root, ".venv/bin/python"), ["-I", "-c", `
+from pathlib import Path
+import sys
 from bluefold import api, server
+server.WEB = Path(sys.argv[1])
 api.add_model_server("Observed", "http://127.0.0.1:${engine.address().port}/v1", "tiny")
 server.serve(None, 0, False)
-`], { cwd: home, env })
+`, process.env.YOOMI_TEST_WINDOW || join(root, "bluefold/web")], { cwd: home, env })
   const address = await new Promise((resolve, reject) => {
     let text = ""
     const timeout = setTimeout(() => reject(Error("Test service did not start")), 15000)
@@ -525,7 +528,13 @@ server.serve(None, 0, False)
     'echo "0, ' + uuids[0] + ', NVIDIA H100 80GB HBM3, 570.86.10, 54912, 81559, 86, 57, 390, 71, 1830, 2619"',
     "",
   ].join("\n"))
-  await role("link", "Live monitor").click()
+  allowed.add("team_list")
+  await page.goto(address + "#/team")
+  const question = "为什么我的模型在这张 GPU 上这么慢？"
+  await role("textbox", "Goal").fill(question)
+  assert.equal(await role("radio", "Inference").getAttribute("aria-checked"), "true")
+  await button("Measure on GPU").click()
+  assert.ok(!page.url().includes(encodeURIComponent(question)))
   await role("combobox", "Connection").click()
   await role("option", "Observed · Saved server").click()
   await role("checkbox", "GPU metrics").check()
@@ -562,6 +571,22 @@ server.serve(None, 0, False)
   await button("Review concurrency sweep").waitFor()
   await page.keyboard.press("Escape")
   await lab.waitFor({ state: "hidden" })
+  await button("Open team workspace").click()
+  const workspace = role("dialog", "Team workspace")
+  const captured = workspace.getByRole("textbox", { name: "Goal", exact: true })
+  await captured.waitFor()
+  const task = await captured.inputValue()
+  assert.ok(task.startsWith(question))
+  assert.match(task, /TTFT P95 \(ms\) \d+/)
+  assert.match(task, /GPU busy \(%\) 86/)
+  assert.match(task, /Unreported .*Kernel duration/)
+  assert.match(task, /Possible queue pressure/)
+  assert.doesNotMatch(task, /127\.0\.0\.1|PRIVATE_|GPU-34319582/)
+  await response("inference_live_sample")
+  assert.equal(await captured.inputValue(), task)
+  if (screens) await page.screenshot({ path: join(screens, "gpu-team.png"), animations: "disabled" })
+  await page.keyboard.press("Escape")
+  await workspace.waitFor({ state: "hidden" })
   await shot("gpu-diagnosis")
   if(screens) await map.screenshot({path:join(screens, "gpu-architecture.png"),animations:"disabled"})
   await shot("gpu-diagnosis-narrow",390)

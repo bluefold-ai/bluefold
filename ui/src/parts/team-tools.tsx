@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState } from "react"
-import { Check, ChevronDown, ChevronRight, CircleAlert, Clock3, FileText, GitCompareArrows, LoaderCircle, Search, SquareTerminal } from "lucide-react"
+import { Check, ChevronDown, ChevronRight, CircleAlert, Clock3, FileText, FolderSearch, Network, CodeXml, GitCompareArrows, LoaderCircle, Search, SquareTerminal } from "lucide-react"
 import { call, Problem, useAction } from "@/api"
 import { Button } from "@/components/ui/button"
 import { CopyButton } from "@/components/ui/copy-button"
@@ -7,10 +7,14 @@ import type { OpenTeamFile, TeamDiff, ToolEvent } from "@/lib/team"
 import { elapsed, secondsSince } from "@/lib/team-activity"
 import { cn } from "@/lib/utils"
 import { ProblemNote } from "./state"
+import { PairEvidence } from "./team-verification"
 import { useClock } from "./team-activity"
 import { identity, Review, type TaskProps } from "./team-common"
 
 const tools = {
+  list_files: { label: "Browse files", icon: FolderSearch },
+  find_symbol: { label: "Find symbol", icon: CodeXml },
+  dependencies: { label: "Trace imports", icon: Network },
   search: { label: "Search", icon: Search },
   read_file: { label: "Read file", icon: FileText },
   run_command: { label: "Run command", icon: SquareTerminal },
@@ -110,13 +114,16 @@ export function ToolCall({ tool, task, disconnected, openFile }: EntryProps & { 
   const active = !tool.endedAt
   const now = useClock(active && !disconnected)
   const command = tool.name === "run_command" || tool.name === "compare_versions"
-  const failed = tool.state === "failed"
+  const failed = tool.state === "failed" || tool.evidence?.verdict === "regression"
+  const stale = command && !!tool.startedAt && !!tool.endedAt && tool.diffStamp !== task.worker.patchStamp
+  const uncertain = tool.evidence?.verdict === "inconclusive"
+  const duration = tool.endedAt && secondsSince(tool.at, tool.endedAt)
   const open = pending || (expanded ?? (active || failed))
   const Chevron = open ? ChevronDown : ChevronRight
-  const State = pending ? Clock3 : active ? LoaderCircle : tool.state === "done" ? Check : CircleAlert
+  const State = pending ? Clock3 : active ? LoaderCircle : tool.state === "done" && !failed && !stale && !uncertain ? Check : CircleAlert
   const run = tool.runs?.candidate
   const base = tool.runs?.baseline
-  return <section aria-label={label + " tool"} className={cn("min-w-0 text-xs", pending && "rounded-lg border border-warning/40 p-3")}>
+  return <section data-tool={tool.id} aria-label={label + " tool"} className={cn("min-w-0 text-xs", pending && "rounded-lg border border-warning/40 p-3")}>
     <button type="button" aria-expanded={open} aria-label={label + " details"} disabled={pending}
       className="flex w-full flex-wrap items-center gap-x-2 gap-y-1 rounded-sm py-1 text-left focus-ring enabled:hover:text-action-ink"
       onClick={() => toggle(!open)}>
@@ -127,10 +134,15 @@ export function ToolCall({ tool, task, disconnected, openFile }: EntryProps & { 
       <span className={cn("ml-auto flex min-w-0 items-center gap-1.5 text-muted-foreground tabular-nums",
         failed && "text-destructive", pending && "text-warning", active && !pending && "text-action-ink")} title={new Date(tool.at).toLocaleString()}>
         <State className={cn("size-3.5 shrink-0", active && !pending && !disconnected && "motion-safe:animate-spin",
-          tool.state === "done" && "text-success")}/>
+          tool.state === "done" && !failed && !stale && !uncertain && "text-success")}/>
         {status(tool, now, disconnected)}{run && !base && " · " + seconds(run.seconds)}
+        {!command && typeof duration === "number" && (duration ? " · " + elapsed(duration) : " · <1s")}
       </span>
     </button>
+    {stale && <p className="mt-1 ml-6 text-warning">Earlier version · This check does not cover the current patch.</p>}
+    {!open && tool.text && <p className="mt-0.5 ml-6 truncate text-muted-foreground" title={tool.text}>{tool.text}</p>}
+    {tool.evidence && !open && !stale && tool.evidence.verdict !== "matched" &&
+      <p className="ml-6 text-warning">{tool.evidence.verdict === "regression" ? "Regression detected" : "Inconclusive check"}</p>}
     {open && <div className={cn("mt-1.5 grid min-w-0 grid-cols-1 gap-2", !pending && "ml-2 border-l pl-4")}>
       <p className="max-h-32 overflow-auto leading-relaxed whitespace-pre-wrap text-muted-foreground">{tool.text}</p>
       {tool.name === "read_file" && <button type="button" className="w-fit max-w-full text-left font-mono text-action-ink focus-ring hover:underline"
@@ -142,12 +154,22 @@ export function ToolCall({ tool, task, disconnected, openFile }: EntryProps & { 
           <code className="ml-2 whitespace-pre-wrap">{snippet}</code>
         </li>)}
       </ul>}
+      {!!tool.links?.length && <ul className="grid gap-1">
+        {tool.links.map((link,i) => <li key={i}>
+          <button type="button" disabled={disconnected} className="rounded-sm text-left focus-ring hover:underline"
+            onClick={() => openFile(link.path, link.line ? {line: link.line, snippet: link.relation, query: link.relation} : undefined)}>
+            {link.relation} · <code className="text-action-ink">{link.path}{link.line && ":" + link.line}</code>
+          </button>
+        </li>)}
+      </ul>}
       {command && <pre dir="ltr" tabIndex={0} className="overflow-auto rounded-md bg-muted/60 px-2 py-1.5 leading-relaxed whitespace-break-spaces">{tool.argument}</pre>}
       {pending && <Approval tool={tool} task={task} disconnected={disconnected}/>}
       {base && run && <div className="flex flex-wrap gap-x-4 gap-y-1 tabular-nums">
         <span>Baseline · Exit {base.code} · {seconds(base.seconds)}</span>
         <span>Candidate · Exit {run.code} · {seconds(run.seconds)}</span>
       </div>}
+      {tool.evidence && <PairEvidence pair={tool.evidence}/>}
+      {tool.startedAt && <p className="text-muted-foreground">Base {task.team.head.slice(0,8)} · Patch {tool.diffStamp?.slice(0,8)}</p>}
       {tool.output != null && <ToolOutput text={tool.output} live={active && !disconnected} truncated={tool.truncated}/>}
       {tool.pruned && <p className="text-muted-foreground">Only recent tool results keep their previews.</p>}
       {command && tool.endedAt && <p className="text-muted-foreground">

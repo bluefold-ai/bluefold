@@ -9,8 +9,14 @@ export type WorkerSpec = {
   instruction: string
   edit: boolean
   tools?: boolean
+  budget?: number
+}
+export type SourceRow = {
+  path: string; entry: boolean; line: number; dependencies: string[]
+  symbols: { name: string; line: number }[]; calls: { name: string; line: number }[]
 }
 export type TeamPlan = {
+  index: SourceRow[]
   root: string
   head: string
   branch: string
@@ -23,7 +29,7 @@ export type TeamPlan = {
   selected: string[]
 }
 export type Brief = { kind: Area | "research" | "memory"; title: string; context: string }
-export type TeamPreview = { tools?: boolean; briefing?: Brief[]; queue?: string[]; queueHeld?: boolean; stamp: string; sources: Record<string, string>; handoff?: string; history?: {type: string; text: string}[] }
+export type TeamPreview = { references?: Record<string, string>; tools?: boolean; briefing?: Brief[]; queue?: string[]; queueHeld?: boolean; stamp: string; sources: Record<string, string>; handoff?: string; history?: {type: string; text: string}[] }
 export type TurnActivity = {
   type: "activity"
   text: string
@@ -43,11 +49,13 @@ export type ToolEvent = {
   type: "tool"
   id: string
   at: string
-  name: "read_file" | "search" | "run_command" | "compare_versions"
+  name: "list_files" | "find_symbol" | "dependencies" | "read_file" | "search" | "run_command" | "compare_versions"
   argument: string
   text: string
   state: "pending" | "approved" | "running" | "done" | "failed" | "declined" | "expired" | "stopped"
   result?: string
+  links?: { path: string; relation: string; line?: number }[]
+  evidence?: EvidencePair
   hits?: { path: string; line: number; snippet: string }[]
   stamp?: string
   diffStamp?: string
@@ -66,11 +74,18 @@ export type TeamEvent = TurnActivity | ToolEvent | {
   text: string
   at: string
   changedFiles?: string[]
+  compareCommand?: string
+  patchStamp?: string | null
   requestedAt?: string
   unconfirmed?: boolean
 }
 type CheckResult = { code: number; seconds: number; output: string }
-export type Comparison = { stamp: string; at: string; command: string; baseline: CheckResult; candidate: CheckResult }
+export type EvidencePair = {
+  verdict: "regression" | "matched" | "inconclusive"; reason?: string; workloadMatched?: boolean; total?: number
+  passed?: number; candidatePassed?: number; lost?: number; lostCases?: string[]
+  metrics?: {name: string; before: number; after: number; lower: boolean}[]
+}
+export type Comparison = { memorySaved?: boolean; evidence?: EvidencePair; stamp: string; at: string; command: string; baseline: CheckResult; candidate: CheckResult }
 export type Worker = WorkerSpec & {
   id: string
   accountName: string
@@ -81,6 +96,7 @@ export type Worker = WorkerSpec & {
   stream: string
   canSteer: boolean
   workerAt?: string
+  patchStamp?: string | null
   inboxStamp?: string
   recentSubmissions?: string[]
   queueHold?: string
@@ -106,6 +122,7 @@ export type TeamSummary = {
 export type Team = TeamSummary & {
   briefing: Brief[]
   workers: Worker[]
+  context?: string[]
   files: string[]
   branch: string
   head: string

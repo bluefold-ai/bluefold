@@ -16,7 +16,9 @@ const env = { HOME: home, BLUEFOLD_HOME: join(home, ".bluefold"), PATH: "/usr/bi
 // Exercise the same draft, syntax, apply and undo paths with an offline answer.
 const backend = spawn(join(root, ".venv/bin/python"), ["-B", "-c", `
 from pathlib import Path
+import sys
 from bluefold import agents, api, server
+server.WEB = Path(sys.argv[1])
 
 def ask(agent, prompt, *args, **kwargs):
     Path("request.json").write_text(prompt)
@@ -28,7 +30,7 @@ agents.listing = lambda: [agents.shown("codex", agents.known("codex"), "program"
 api.agent_choices = lambda **kwargs: None
 api.set_agent_preference("codex")
 server.serve(port=0, browser=False)
-`], { cwd: home, env: { ...env, PYTHONPATH: root } })
+`, process.env.YOOMI_TEST_WINDOW || join(root, "bluefold/web")], { cwd: home, env: { ...env, PYTHONPATH: root } })
 let browser, page
 try {
   const address = await new Promise((resolve, reject) => {
@@ -116,6 +118,20 @@ try {
   await reader.waitFor({ state: "hidden" })
   await tab("Experiment")
   await save("training-experiment")
+  await button("Open team workspace").click()
+  const workspace = page.getByRole("dialog", { name: "Team workspace" })
+  await workspace.getByLabel("Project name").fill("Training experiments")
+  await workspace.getByRole("button", { name: "Create project" }).click()
+  const goal = workspace.getByRole("textbox", { name: "Goal", exact: true })
+  await goal.waitFor()
+  assert.match(await goal.inputValue(), /Post-training experiment/)
+  assert.match(await goal.inputValue(), /Keep model, data splits and seed fixed/)
+  assert.doesNotMatch(await goal.inputValue(), /654321/)
+  assert.equal(await workspace.getByLabel("Source folder", { exact: true }).inputValue(), logs)
+  await save("training-team")
+  await page.keyboard.press("Escape")
+  await workspace.waitFor({ state: "hidden" })
+  await lab.getByText(/Pinned · Step 12/).waitFor()
   await button("Preview patch request").click()
   const review = page.getByRole("dialog", { name: "Review patch request" })
   const consent = review.getByRole("checkbox")

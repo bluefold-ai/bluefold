@@ -4,6 +4,7 @@ import json
 import time
 
 from . import code_edits, projects, steering, team_git, team_runtime, team_tools
+from .agent_preview import CREDENTIAL
 from .diagnosis import TEXT, _object
 from .engine import Problem, tasks
 from .engine.files import digest, home, now
@@ -31,6 +32,15 @@ Use exact non-overlapping replacements. Path must be a key in files, old must ma
 is literal replacement text. Return an empty edits array for a read-only request or if no change is needed."""
 _ROLE = _BASE + "\nYou cannot use tools, read other files or run commands. Do not claim you ran any tests."
 _SCHEMA = _object(message=TEXT, edits=dict(type="array", items=_object(path=TEXT, old=TEXT, new=TEXT)))
+
+
+_EDIT_SCHEMA = _object(**_SCHEMA["properties"], compareCommand=TEXT)
+_CHECK = """For a final reply with edits, compareCommand may suggest a single non-destructive local command
+already supported by this project, suitable for two fresh Git checkouts. Prefer an existing test or benchmark
+with fixed inputs, load and warmup. For measured checks prefer a final JSON line with cases (case ID to boolean)
+and a workload identifier for the fixed inputs and load, plus relevant numeric fields such as ttft_ms, p95_ms, throughput, accuracy, loss, memory_mb and cost.
+Never fabricate a measurement or a command. No secrets, downloads, installs or background processes.
+Use an empty string when unsure, when requesting a tool, or without edits. The user must review and approve it."""
 
 
 def _usage(previous, usage):
@@ -127,10 +137,12 @@ def _turn(task, project, id, worker):
                         break
 
     while True:
-        schema, role = _SCHEMA, _ROLE
+        schema, role = _EDIT_SCHEMA if row["edit"] else _SCHEMA, _ROLE
         if tools:
-            schema, instruction = tools.prepare(data, _SCHEMA)
+            schema, instruction = tools.prepare(data, schema)
             role = _BASE + "\n" + instruction
+        if row["edit"]:
+            role += "\n" + _CHECK
         result = team_runtime.invoke(profile_for(row), json.dumps(data, ensure_ascii=False), schema, role, row["model"], row["effort"],
                                      check=check, emit=emit, pending=pending,
                                      keep_out=[home(), projects.place(), *projects.known(), project, session["root"]])
@@ -138,6 +150,10 @@ def _turn(task, project, id, worker):
         if totals:
             emit(dict(type="usage", usage=dict(totals, scope="turn")))
         answer = result["answer"]
+        proposal = answer.pop("compareCommand", "") if row["edit"] and isinstance(answer, dict) else ""
+        if (not isinstance(proposal, str) or len(proposal) > 2000
+                or proposal and (not proposal.isprintable() or CREDENTIAL.search(proposal) or not answer.get("edits"))):
+            raise Problem("Invalid suggested check. No edits were made.", "agent_reply")
         reviewing = tools and isinstance(answer, dict) and isinstance(answer.get("tool"), dict) and answer["tool"].get("name") != "finish"
         emit(dict(type="status", text="Checking tool request" if reviewing else "Checking reply and proposed changes", canSteer=False))
         if not tools or not tools.remaining or not tools.request(answer):
@@ -171,7 +187,8 @@ def _turn(task, project, id, worker):
         else:
             progress(row, "Checked reply · No file changes")
         finish_activity(row, "done")
-        event(row, "agent", message, changedFiles=sorted(edits))
+        suggestion = {"compareCommand": proposal.strip()} if edits and proposal.strip() and row.get("diffStamp") else {}
+        event(row, "agent", message, changedFiles=sorted(edits), patchStamp=row.get("diffStamp"), **suggestion)
         for steer in row["steers"]:
             event(row, "system", "Turn ended before delivery. Send again if needed.\n" + steer["text"], unconfirmed=True)
         row.update(steers=[], canSteer=False, stream="", handoff=None)

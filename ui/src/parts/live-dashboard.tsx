@@ -5,6 +5,8 @@ import { SectionHeader } from "@/components/ui/page-header"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { planSweep, proposedLevels, type SweepSuggestion } from "@/lib/diagnosis-sweep"
+import { TeamWorkbench } from "./team-workbench"
+import { inferenceGoal, inferenceSnapshot } from "@/lib/team-inference"
 import { liveFlow } from "@/lib/inference-flow-live"
 import { CoDesign } from "./inference-codesign"
 import { GpuTopology, placement, type Topology, type TpPlan } from "./gpu-topology"
@@ -182,7 +184,8 @@ export function LiveDashboard({ project, samples, scope, interval, analysis, ses
   }
   const m = engine?.metrics
   const hasReadings = !!gpu || Object.values(m ?? {}).some(value => value != null)
-  const flow = showFlow ? liveFlow(sample, gpu, scope.model) : null
+  const snapshotFlow = liveFlow(sample, gpu, scope.model)
+  const flow = showFlow ? snapshotFlow : null
   const following = !stopped && (focused < 0 || (cursor == null && index === samples.length - 1))
   const settings = engine?.settings
   const triton = engine?.framework === "Triton"
@@ -305,6 +308,11 @@ export function LiveDashboard({ project, samples, scope, interval, analysis, ses
           ["First token", time("ttftP95Ms")], ["Queue", time("queueP95Ms")], ["Prefill", time("prefillP95Ms")],
           ["Decode", time("decodeP95Ms")], ["Per output token", time("tpotP95Ms")], ["Inter-token", time("itlP95Ms")], ["End to end", time("e2eP95Ms")],
         ]} />}
+        {hasReadings && <TeamWorkbench project={project} intent={{ area: "inference",
+          snapshot: inferenceSnapshot(snapshotFlow, index === samples.length - 1 ? diagnosis?.title : undefined),
+          goal: inferenceGoal(snapshotFlow, index === samples.length - 1 && diagnosis ?
+            [diagnosis.title, diagnosis.observation, diagnosis.alternative, diagnosis.experiment, diagnosis.verification].join("\n") :
+            "Measure queueing, prefill and decode separately. Compare one reversible change.") }}/>}
         {engine && !triton && !windows && <Button variant="outline" size="sm" asChild><a href={at("benchmark", "optimize")}>Test a configuration <ArrowRight /></a></Button>}
       </aside>
     </section>
