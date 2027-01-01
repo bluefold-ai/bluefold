@@ -165,3 +165,18 @@ def test_kept_metrics_keep_one_canonical_field_and_no_test_timestamps():
     ]
     with pytest.raises(Problem, match="holds no loss"):
         logs.as_rows({"reward_std": tags["reward_std"], "test/loss": tags["loss"]})
+
+
+def test_verl_experiments_in_folder(tmp_path):
+    project = tmp_path / "project"
+    project.mkdir()
+    first = project / "first.jsonl"
+    first.write_text('{"step":1,"data":{"loss":2}}\n{"step":2,"data":{"loss":1}}\n')
+    (project / "train.jsonl").write_text('{"prompt":"a","response":"b"}\n')
+    assert logs.read(project) == logs.read(first)
+    (project / "second.jsonl").write_text('{"step":1,"data":{"loss":3}}\n')
+    assert logs.read(tmp_path) == ("verl", {
+        "project/first": {"loss": [(1, 2.0, None), (2, 1.0, None)]},
+        "project/second": {"loss": [(1, 3.0, None)]},
+    })
+    assert {p.name for _, p in logs.places(project)} == {"first.jsonl", "second.jsonl"}
