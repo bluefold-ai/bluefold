@@ -77,13 +77,13 @@ def test_retrieves_distinct_sources_and_restores_duplicate_paragraphs(monkeypatc
 
 
 def test_handles_long_blocks_non_latin_and_unsaved_results(monkeypatch):
-    text = "甲" * 702 + "降低模型推理成本" * 4 + "乙" * 720
+    text = "π" * 702 + "αβγδεζηθ" * 4 + "λ" * 720
     save_paper(monkeypatch, FIRST, text)
     papers._preview(dict(paper(SECOND), abstract="unsaved"))
     assert search_research("unsaved")["hits"] == []
-    hit = search_research("成本降低")["hits"][0]
+    hit = search_research("ηθαβ")["hits"][0]
     excerpt = hit["excerpt"]
-    assert "成本降低" in excerpt["quote"]
+    assert "ηθαβ" in excerpt["quote"]
     assert 1 <= len(excerpt["quote"]) <= 720
     assert ("Results" + text)[excerpt["offset"]:].startswith(excerpt["quote"])
     assert resolve_passages([hit["ref"]]) == [hit]

@@ -2,18 +2,18 @@ import assert from "node:assert/strict"
 import test from "node:test"
 import { replyBlocks, replySpans } from "./src/lib/home-reply-text.ts"
 
-test("keeps Chinese and line breaks, groups lists and preserves step numbers", () => {
-  const blocks = replyBlocks("## 先对比\r\n单卡结果\r\n保持批次不变\r\n\r\n- 延迟\n- 吞吐\n3. 调整并发\n5) 重试")
+test("keeps Unicode and line breaks, groups lists and preserves step numbers", () => {
+  const blocks = replyBlocks("## Compare first\r\nSingle GPU results\r\nKeep the batch fixed\r\n\r\n- Latency\n- Throughput\n3. Change concurrency\n5) Retry")
   assert.deepEqual(blocks, [
-    { type: "heading", text: "先对比" },
-    { type: "paragraph", text: "单卡结果\n保持批次不变" },
-    { type: "list", ordered: false, items: [{ value: undefined, text: "延迟" }, { value: undefined, text: "吞吐" }] },
-    { type: "list", ordered: true, items: [{ value: 3, text: "调整并发" }, { value: 5, text: "重试" }] },
+    { type: "heading", text: "Compare first" },
+    { type: "paragraph", text: "Single GPU results\nKeep the batch fixed" },
+    { type: "list", ordered: false, items: [{ value: undefined, text: "Latency" }, { value: undefined, text: "Throughput" }] },
+    { type: "list", ordered: true, items: [{ value: 3, text: "Change concurrency" }, { value: 5, text: "Retry" }] },
   ])
 })
 
 test("fences keep the code exactly as copied, without treating its contents as formatting", () => {
-  const code = "# training\nif loss < 5:\n    print('**原文**')\n\n"
+  const code = "# training\nif loss < 5:\n    print('**source**')\n\n"
   const blocks = replyBlocks("Before\n```python\n" + code + "\n```\nAfter")
   assert.deepEqual(blocks, [
     { type: "paragraph", text: "Before" },
@@ -30,9 +30,9 @@ test("keeps truncated fences and partial formatting visible", () => {
   }
 })
 
-test("inline markers style complete spans, including Chinese, without parsing inside code", () => {
-  assert.deepEqual(replySpans("保留**这个版本**和`x**2`，再看 *loss*。").filter(s => s.type !== "text"), [
-    { type: "strong", text: "这个版本" }, { type: "code", text: "x**2" }, { type: "em", text: "loss" },
+test("inline markers style complete spans, including Unicode, without parsing inside code", () => {
+  assert.deepEqual(replySpans("Keep **this version ✓** and `x**2`, then check *loss*.").filter(s => s.type !== "text"), [
+    { type: "strong", text: "this version ✓" }, { type: "code", text: "x**2" }, { type: "em", text: "loss" },
   ])
 })
 

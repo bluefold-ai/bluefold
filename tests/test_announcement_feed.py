@@ -8,7 +8,7 @@ import pytest
 from bluefold.announcement_feed import MAX_BYTES, parse_feed
 from checks import announce
 
-ITEM = dict(id="notice-1", title="Yoomi 通知", body="Line one\nLine two", level="info",
+ITEM = dict(id="notice-1", title="Yoomi notice", body="Line one\nLine two", level="info",
             createdAt="2000-02-29T12:00:00Z", expiresAt="2000-03-01T12:00:00Z")
 
 
@@ -21,7 +21,7 @@ def test_checked_in_feed():
 
 
 def test_validates_dates_without_expiring_messages():
-    item = dict(ITEM, id="a" * 64, title="a" * 100, body="文" * 1000)
+    item = dict(ITEM, id="a" * 64, title="a" * 100, body="✓" * 1000)
     assert parse_feed(feed(item).ljust(MAX_BYTES)) == [item]
     rows = [dict(ITEM, id=str(i)) for i in range(50)]
     assert parse_feed(feed(*rows)) == rows
@@ -59,14 +59,14 @@ def test_one_bad_record_rejects_whole_feed(bad):
 def test_add_preview_prune_and_withdraw(tmp_path, capsys):
     path = tmp_path / "announcements.json"
     path.write_bytes(feed(ITEM))
-    add = ["add", "new-id", "--title", "维护通知", "--body", "请保存工作", "--level", "warning", "--days", "2"]
+    add = ["add", "new-id", "--title", "Maintenance notice", "--body", "Save your work", "--level", "warning", "--days", "2"]
     announce.main([*add, "--preview"], path=path)
     assert parse_feed(capsys.readouterr().out.encode())[0]["id"] == "new-id"
     assert path.read_bytes() == feed(ITEM)
     announce.main(add, path=path)
     saved = path.read_bytes()
     [item] = parse_feed(saved)
-    assert (item["title"], item["body"], item["level"]) == ("维护通知", "请保存工作", "warning")
+    assert (item["title"], item["body"], item["level"]) == ("Maintenance notice", "Save your work", "warning")
     assert datetime.fromisoformat(item["expiresAt"]) - datetime.fromisoformat(item["createdAt"]) == timedelta(days=2)
     for bad in (add, ["withdraw", "missing"], ["add", "new-id-2", "--title", "Title", "--body", "Text", "--days", "0"]):
         with pytest.raises(SystemExit, match="2"):

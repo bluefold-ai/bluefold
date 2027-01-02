@@ -47,11 +47,11 @@ def test_partial_first_record_multibyte_and_last_row(tmp_path):
         file.write_text(text)
         assert trace_watch.poll(None, str(file))["trace"] is None
     prefix = START + MESSAGE + '{"type":"turn.failed","error":{"message":"'
-    file.write_bytes(prefix.encode() + "错".encode()[:2])
+    file.write_bytes(prefix.encode() + "✓".encode()[:2])
     partial = trace_watch.poll(None, str(file))
     assert partial["trace"]["status"] == "unknown" and INCOMPLETE in partial["trace"]["notes"]
     assert "sensitive" not in json.dumps(partial)
-    file.write_bytes(b"\xef\xbb\xbf" + (prefix + '错"}}').encode())
+    file.write_bytes(b"\xef\xbb\xbf" + (prefix + '✓"}}').encode())
     assert trace_watch.poll(None, str(file), partial["cursor"])["trace"]["status"] == "error"
 
 

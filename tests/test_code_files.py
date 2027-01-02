@@ -20,7 +20,7 @@ def root(tmp_path):
 
 
 def test_catalog_only_reads_metadata(root, monkeypatch):
-    names = ["agent.py", "web/main.tsx", "web/main.js", "src/lib.rs", "README.md", "docs/setup.yaml", "空 白.yml",
+    names = ["agent.py", "web/main.tsx", "web/main.js", "src/lib.rs", "README.md", "docs/setup.yaml", "a b_π.yml",
              "kernels/attention.cu", "kernels/block.CUH", "train.py", "triton/decode.py", "launch.sh", "recipe.toml"]
     for name in names:
         path = root / name
@@ -98,7 +98,7 @@ def test_limits_and_truncation(root, monkeypatch):
     names = [f"{i}.py" for i in range(9)]
     for name in names:
         (root / name).touch()
-    (root / "0.py").write_bytes("界".encode() * 43690 + b"\r\n")
+    (root / "0.py").write_bytes("✓".encode() * 43690 + b"\r\n")
     assert code.snapshot(str(root), names[:8])["0.py"].endswith("\r\n")
     with pytest.raises(Problem, match="128 KiB"):
         code.snapshot(str(root), names)
@@ -133,7 +133,7 @@ def test_replace_subset_preserves_modes_and_exact_newlines(root):
     initial = untouched.stat()
     before = code.snapshot(str(root), ["src/run.py", "other.md"])
     assert before == {"src/run.py": "\ufeffstart\r\nline\rend\n", "other.md": ""}
-    after = {"src/run.py": before["src/run.py"].replace("line", "中文")}
+    after = {"src/run.py": before["src/run.py"].replace("line", "π✓")}
     assert code.apply(str(root), before, after) is None
     assert path.read_bytes() == after["src/run.py"].encode()
     assert stat.S_IMODE(path.stat().st_mode) == 0o751

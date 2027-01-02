@@ -126,7 +126,7 @@ function Controls({ project, team, worker, refresh }: TaskProps) {
   if (problem) return <ProblemNote problem={problem}><Button variant="link" onClick={reload}>Retry</Button></ProblemNote>
   if (!data) return <p role="status">Looking for numeric settings…</p>
   if (!selected) return <p>No numeric setting found in the assigned files. Use a simple assignment like <code>batch_size = 8</code> or a numeric JSON field. Use Terminal to check other changes.</p>
-  const choices = values.split(/[,，\s]+/).filter(Boolean).map(Number)
+  const choices = values.split(/[,\uff0c\s]+/).filter(Boolean).map(Number)
   const config: Config = { metric, setting: selected.key, command, trials: Math.min(trials, choices.length), seconds, retries, advisor, values: choices }
   return <form className="grid min-w-0 gap-3" onSubmit={event => {
     event.preventDefault()

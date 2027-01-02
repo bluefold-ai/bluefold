@@ -29,7 +29,7 @@ def test_offline_matches_verify_without_touching_project_or_home(tmp_path, monke
     scratch.mkdir()
     monkeypatch.setattr(tempfile, "tempdir", str(scratch))
     one = dict(ROW, id="A", durationMs=120, generationMs=80, inputTokens=100, outputTokens=20, costUsd=0.01)
-    two = dict(one, id="收据", prompt="请处理\n🚀", expected="已完成", response="已完成")
+    two = dict(one, id="Receipt", prompt="Please process\n🚀", expected="Done ✓", response="Done ✓")
     base = [one, dict(two, response="pending")]
     next_run = [two, dict(one, response="private-failure", costUsd=0.03)]
     left = write(tmp_path / "private-base.jsonl", *base)
@@ -41,7 +41,7 @@ def test_offline_matches_verify_without_touching_project_or_home(tmp_path, monke
     assert not list(scratch.iterdir())
     assert {p: p.read_bytes() for p in (left, right)} == originals
     assert card["fixed"] == card["regressed"] == 1
-    assert {t["name"]: t["change"] for t in card["rows"]} == {"A": "regressed", "收据": "fixed"}
+    assert {t["name"]: t["change"] for t in card["rows"]} == {"A": "regressed", "Receipt": "fixed"}
     assert "private-" not in json.dumps(card)
     project = tmp_path / "reference"
     api.import_agent_run(project, "baseline", base)

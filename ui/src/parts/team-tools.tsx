@@ -132,7 +132,7 @@ export function ToolCall({ tool, task, disconnected, openFile }: EntryProps & { 
       <span className="shrink-0 font-medium">{label}</span>
       {(!command || !open) && <code className="min-w-16 flex-1 truncate text-muted-foreground" title={tool.argument}>{tool.argument}</code>}
       <span className={cn("ml-auto flex min-w-0 items-center gap-1.5 text-muted-foreground tabular-nums",
-        failed && "text-destructive", pending && "text-warning", active && !pending && "text-action-ink")} title={new Date(tool.at).toLocaleString()}>
+        failed && "text-destructive", pending && "text-warning", active && !pending && "text-action-ink")} title={new Date(tool.at).toLocaleString("en-US")}>
         <State className={cn("size-3.5 shrink-0", active && !pending && !disconnected && "motion-safe:animate-spin",
           tool.state === "done" && !failed && !stale && !uncertain && "text-success")}/>
         {status(tool, now, disconnected)}{run && !base && " · " + seconds(run.seconds)}
@@ -173,8 +173,8 @@ export function ToolCall({ tool, task, disconnected, openFile }: EntryProps & { 
       {tool.output != null && <ToolOutput text={tool.output} live={active && !disconnected} truncated={tool.truncated}/>}
       {tool.pruned && <p className="text-muted-foreground">Only recent tool results keep their previews.</p>}
       {command && tool.endedAt && <p className="text-muted-foreground">
-        {tool.startedAt ? "Approved" : tool.state === "declined" ? "Declined" : "Requested"} · {new Date(tool.decidedAt ?? tool.at).toLocaleTimeString()}
-        {" · "}Ended {new Date(tool.endedAt).toLocaleTimeString()}
+        {tool.startedAt ? "Approved" : tool.state === "declined" ? "Declined" : "Requested"} · {new Date(tool.decidedAt ?? tool.at).toLocaleTimeString("en-US")}
+        {" · "}Ended {new Date(tool.endedAt).toLocaleTimeString("en-US")}
       </p>}
     </div>}
   </section>

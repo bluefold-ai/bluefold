@@ -25,7 +25,7 @@ assert "PRIVATE question" in prompt and "RF-030" not in prompt
 with (root / "sent").open("a") as log:
     print("once", file=log)
 print("PRIVATE diagnostic", file=sys.stderr, flush=True)
-print('{"answer":"保留 ', end="", flush=True)
+print('{"answer":"Keep ', end="", flush=True)
 # The browser must actually receive a delta before this stand-in can finish.
 until = time.monotonic() + 10
 while not (root / "release").exists():
@@ -35,7 +35,7 @@ while not (root / "release").exists():
 if (root / "malformed").exists():
     print("PRIVATE unfinished output")
 else:
-    print('90 步。","experiment":"Retest","verification":"Preserve passes","action":{"name":"compare_practice"}}')
+    print('90 steps.","experiment":"Retest","verification":"Preserve passes","action":{"name":"compare_practice"}}')
 '''
 
 
@@ -103,7 +103,7 @@ def test_partial_answer_precedes_completion_and_only_success_is_saved(window, pl
     key = json.dumps({"request_id": request["request_id"]})
     with frames(window, request) as events:
         assert next(events) == {"type": "phase", "state": "agent"}
-        assert next(events) == {"type": "delta", "text": "保留 "}
+        assert next(events) == {"type": "delta", "text": "Keep "}
         assert call(window, "home_agent_status", body=key) == (200, {"state": "agent"})
         assert call(window, "list_home_chats") == (200, [])
         if ending == "malformed":
@@ -137,7 +137,7 @@ def test_partial_answer_precedes_completion_and_only_success_is_saved(window, pl
     code, chat = call(window, "home_chat", body=json.dumps({"chat_id": request["chat"]["id"]}))
     assert code == 200 and chat["count"] == 1
     turn, = chat["turns"]
-    assert turn["answer"] == "保留 90 步。" and turn["id"] == request["request_id"]
+    assert turn["answer"] == "Keep 90 steps." and turn["id"] == request["request_id"]
     assert turn["tool"] == "compare_practice" and "RF-030" in turn["result"]["summary"]
     assert "preview" not in turn and "PRIVATE diagnostic" not in str(turn)
     assert (place / "sent").read_text().splitlines() == ["once"]
@@ -151,11 +151,11 @@ def test_preview_only_decodes_first_answer_field_and_handles_split_escapes_and_r
         stream(r'd \ud83d')
         stream(r'\ude80","action":{"name":"PRIVATE"}}')
         stream(None)
-        stream('{"answer":"新')
-        stream('回答","experiment":"PRIVATE"}')
+        stream('{"answer":"New ✓')
+        stream(' reply","experiment":"PRIVATE"}')
     assert events == [
         {"type": "delta", "text": "First "}, {"type": "delta", "text": "word 🚀"},
-        {"type": "reset"}, {"type": "delta", "text": "新"}, {"type": "delta", "text": "回答"},
+        {"type": "reset"}, {"type": "delta", "text": "New ✓"}, {"type": "delta", "text": " reply"},
     ]
     assert home_stream.preview(lambda: None, 2400) is None
 

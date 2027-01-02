@@ -45,8 +45,8 @@ function reference(text: string, limit: number) {
 }
 
 function readingArea(quote: string): Area {
-  return suggestReadingLane(quote) ?? (/\b(?:inference|kv cache|serving|throughput|latency|prefill)\b|推理|延迟|吞吐/i.test(quote)
-    ? "inference" : /\b(?:training|fine[- ]?tuning|sft|dpo|lora)\b|训练|微调/i.test(quote) ? "training" : "agent")
+  return suggestReadingLane(quote) ?? (/\b(?:inference|kv cache|serving|throughput|latency|prefill)\b|\u63a8\u7406|\u5ef6\u8fdf|\u541e\u5410/i.test(quote)
+    ? "inference" : /\b(?:training|fine[- ]?tuning|sft|dpo|lora)\b|\u8bad\u7ec3|\u5fae\u8c03/i.test(quote) ? "training" : "agent")
 }
 
 export function libraryIntent(sourceId: string, summary: string): TeamIntent {

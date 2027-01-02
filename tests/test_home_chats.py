@@ -19,7 +19,7 @@ def fresh():
     return str(uuid.uuid4())
 
 
-def turn(question="这个模型还能再快一点吗？"):
+def turn(question="Can this model run faster?"):
     return dict(id=fresh(), question=question, answer="Recheck the same requests.", agent="Local agent",
                 workspace="training", experiment="Try 75 steps.", verification="Check accuracy.",
                 stamp="snapshot", tool="compare_practice", result=dict(summary="Simulated comparison."),
@@ -32,11 +32,11 @@ def test_private_history_is_separate_from_projects_and_unsent_requests(place):
     chat = fresh()
     home_chats.validate_target(project, chat, None, SOURCE)
     assert api.list_home_chats(project) == [] and not (home() / "home-chats").exists()
-    item = turn("  比较两个版本  \n   看看延迟")
+    item = turn("  Compare both versions  \n   Check latency")
     details = dict(approved=True, draft="private draft", preview="private preview", prompt="private prompt")
     summary = home_chats.append_turn(project, chat, SOURCE, dict(item, **details), previous=None)
     assert summary.keys() == {"id", "title", "updatedAt", "count"}
-    assert summary["title"] == "比较两个版本 看看延迟" and summary["count"] == 1
+    assert summary["title"] == "Compare both versions Check latency" and summary["count"] == 1
     assert api.list_home_chats(project) == [summary]
     assert api.home_chat(chat.upper(), project) == dict(**summary, source=SOURCE, turns=[item])
     assert not (place / "private-project").exists()
@@ -62,8 +62,8 @@ def test_rename_delete_and_concurrent_continuation_do_not_overwrite_history(plac
     separate = home_chats.append_turn(None, another, None, turn(), previous=None)
     assert api.list_home_chats() == [separate, summary]
     home_chats.validate_target(None, chat, first["id"], SOURCE)
-    renamed = api.rename_home_chat(chat, "  保留原先答案  ")
-    assert renamed["title"] == "保留原先答案"
+    renamed = api.rename_home_chat(chat, "  Keep the original answer  ")
+    assert renamed["title"] == "Keep the original answer"
     assert api.list_home_chats() == [renamed, separate]
     second = turn()
     latest = home_chats.append_turn(None, chat, dict(SOURCE, label="Renamed source"), second, previous=first["id"])
@@ -136,7 +136,7 @@ def test_reject_malformed_inputs_and_oversized_records(place):
         with pytest.raises(Problem):
             home_chats.validate_target(None, chat, None, bad)
     with pytest.raises(Problem):
-        home_chats.append_turn(None, chat, SOURCE, dict(turn(), data={"large": "字" * 23000}), previous=None)
+        home_chats.append_turn(None, chat, SOURCE, dict(turn(), data={"large": "✓" * 23000}), previous=None)
     assert api.list_home_chats() == []
 
 

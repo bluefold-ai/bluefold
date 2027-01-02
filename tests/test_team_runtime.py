@@ -274,9 +274,9 @@ def test_cancel_settles_pending_delivery(providers, monkeypatch, index):
 def test_preview_handles_unicode_escapes_and_filters_private_fields():
     events = []
     live = team_runtime._Live(events.append, None)
-    live.stream(r'{"message":"hi \"world\" \u4e2d文')
-    assert events == [dict(type="delta", text='hi "world" 中文')]
-    live.preview('hi "world" 中文 sk-live-token')
+    live.stream(r'{"message":"hi \"world\" \u03c0✓')
+    assert events == [dict(type="delta", text='hi "world" π✓')]
+    live.preview('hi "world" π✓ sk-live-token')
     assert len(events) == 1
     assert not team_runtime._preview('{"edits":[{"message":"PRIVATE nested"}]}')
     assert not team_runtime._preview('{"message":"unfinished\\')

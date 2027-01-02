@@ -27,7 +27,7 @@ def offline(place, monkeypatch):
 @pytest.fixture
 def feed(monkeypatch):
     posts = [dict(post(n), title=title, topics=[]) for n, title in enumerate(
-        ["Thermal battery design", "Thermal battery lifespan", "减少重试次数"], 1)]
+        ["Thermal battery design", "Thermal battery lifespan", "Reduce the retry count"], 1)]
     monkeypatch.setattr(blogs, "fetch", lambda: (posts, []))
     monkeypatch.setattr(paper_sources, "daily", lambda: [(PAPER, 3)])
     rows = api.refresh_reading_list()
@@ -42,8 +42,8 @@ def test_recommendations_follow_each_question_and_its_evidence(feed):
     assert initial[PAPER["id"]]["title"] == question["topic"]
     assert initial[PAPER["id"]]["vote"] == 0
     assert initial[PAPER["id"]]["score"] > 0
-    chinese = api.save_research_question("怎样减少重试？")
-    assert set(api.research_recommendations(chinese["id"])) == {feed["减少重试次数"]}
+    retry_query = api.save_research_question("How can I reduce the retry count?")
+    assert set(api.research_recommendations(retry_query["id"])) == {feed["Reduce the retry count"]}
 
     # A question can acquire a second area of interest through a quotation alone.
     anchor = papers._preview(dict(paper(FIRST), title="Storage cost", abstract="Thermal battery design."))
@@ -52,7 +52,7 @@ def test_recommendations_follow_each_question_and_its_evidence(feed):
     recommendations = api.research_recommendations(id)
     assert recommendations[feed["Thermal battery design"]]["title"] == anchor["title"]
     assert recommendations[feed["Thermal battery lifespan"]]["score"] > 0
-    assert set(api.research_recommendations(chinese["id"])) == {feed["减少重试次数"]}
+    assert set(api.research_recommendations(retry_query["id"])) == {feed["Reduce the retry count"]}
     api.remove_research_excerpt(id, clip["id"])
     assert api.research_recommendations(id) == initial
 

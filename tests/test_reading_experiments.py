@@ -119,11 +119,11 @@ def test_improving_a_different_failure_cannot_meet_the_reading_goal(place):
 
 
 @pytest.mark.parametrize(("text", "kind"), [
-    ("重试之前先检查状态。", "tools"),
+    ("Check the status before retrying.", "tools"),
     ("Rerank retrieved passages.", "context"),
-    ("用自洽性投票。", "workflow"),
+    ("Use self-consistency voting.", "workflow"),
     ("Require verification first.", "prompt"),
-    ("只接受有效回执。", "prompt"),
+    ("Only accept valid receipts.", "prompt"),
     ("Use NVFP4 for routed experts.", "model"),
 ])
 def test_local_starters_use_selected_method_without_copying_the_quote(place, failure, text, kind):

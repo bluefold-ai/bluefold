@@ -52,7 +52,7 @@ With one worker, include the counterexample in the same assignment. Request spec
 Keep exactly the supplied number of workers and order. Respect read-only roles and scope. Allocate independent,
 non-overlapping tasks that can run concurrently from the same base. Identify the specific files and measurable
 success or regression checks. No tools, file access or commands. Do not claim to have executed anything.
-Return concise role names (60 characters each) and assignments (up to 2000 characters each) in the goal's language."""
+Return concise role names (60 characters each) and assignments (up to 2000 characters each) in English."""
 _PLAN_SCHEMA = _object(workers=dict(type="array", items=_object(role=TEXT, instruction=TEXT)))
 
 
@@ -95,11 +95,11 @@ def _checks(goal, area):
               "Identify the baseline, smallest useful gain and budget. Flag missing evidence.",
               "Estimate the largest possible gain. Drop this approach if its upper bound falls below the minimum.",
               "Test one change on a small matched sample, including a counterexample."]
-    if re.search(r"cost|cheap|token|成本|费用|便宜", goal, re.I):
+    if re.search(r"cost|cheap|token|\u6210\u672c|\u8d39\u7528|\u4fbf\u5b9c", goal, re.I):
         checks.append("Report tokens and cost per successful case at both settings.")
-    if re.search(r"latency|p95|ttft|faster|speed|slow|延迟|提速|耗时|慢", goal, re.I):
+    if re.search(r"latency|p95|ttft|faster|speed|slow|\u5ef6\u8fdf|\u63d0\u901f|\u8017\u65f6|\u6162", goal, re.I):
         checks.append("Record baseline and candidate P95 with identical warmup and load.")
-    if re.search(r"kernel|gpu|cuda|metal\b|bandwidth|hardware|硬件|显存|带宽|算子", goal, re.I):
+    if re.search(r"kernel|gpu|cuda|metal\b|bandwidth|hardware|\u786c\u4ef6|\u663e\u5b58|\u5e26\u5bbd|\u7b97\u5b50", goal, re.I):
         checks.extend([
             "Link the model, serving or training configuration and selected GPU to specific source lines. Flag uncertain placement.",
             "Profile compute, memory traffic and transfers on the target device before changing a kernel.",
@@ -116,7 +116,7 @@ def team_plan(project, root, goal, area):
     goal = _goal(goal, area)
     repo = team_git.inspect(root)
     objective, implementation, change, review, verify, _ = _AREAS[area]
-    if re.search(r"read[- ]only|review only|do not (?:modify|edit|change)|只读|不要改|只分析|仅分析|先别改", goal, re.I):
+    if re.search(r"read[- ]only|review only|do not (?:modify|edit|change)|\u53ea\u8bfb|\u4e0d\u8981\u6539|\u53ea\u5206\u6790|\u4ec5\u5206\u6790|\u5148\u522b\u6539", goal, re.I):
         change = "Investigate the cause. Do not edit files. " + change
         edit = False
     else:

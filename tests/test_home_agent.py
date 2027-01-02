@@ -23,8 +23,8 @@ from bluefold.engine.project import Project
 from .conftest import write
 from .test_home_inference import saved
 
-QUESTION = "下一步该做什么实验？"
-ADVICE = dict(answer="先检查验证集。", experiment="只调整训练步数。", verification="比较同一批练习样本。")
+QUESTION = "Which experiment should I run next?"
+ADVICE = dict(answer="Check the validation set first.", experiment="Change only the training step count.", verification="Compare the same practice samples.")
 MODEL = "Qwen/Qwen3-4B"
 RECIPE = dict(model=MODEL, method="dpo", tuning="qlora", template="qwen3_nothink")
 TURN = dict(question=QUESTION, **ADVICE, result="One regression.")
@@ -87,7 +87,7 @@ def test_local_comparison_is_only_shared_in_an_approved_followup(agent):
     assert all(a["required"] == ["name"] for a in agent.call_args.args[2]["properties"]["action"]["anyOf"])
     assert all(value in local for value in ("RF-030", "60 steps settled", "90 steps pending"))
     history = [dict(TURN, result=local)]
-    follow = approve("为什么？", history=history, **source)
+    follow = approve("Why?", history=history, **source)
     assert facts(follow)["history"] == history
     with pytest.raises(Problem, match="changed"):
         api.ask_home_agent(**(follow | dict(history=[TURN])))
@@ -194,7 +194,7 @@ def test_simulated_ranking_can_include_midpoint(agent):
 
 
 def test_editable_recipe_honors_the_requested_model_and_template(agent):
-    request = approve(f"为 {MODEL} 生成 DPO 的 QLoRA 配方，模板为 qwen3_nothink。")
+    request = approve(f"Create a DPO recipe for {MODEL} with QLoRA. The template is qwen3_nothink.")
     propose(agent, "training_recipe", dict(RECIPE, template="llama3"))
     recipe = api.ask_home_agent(**request)["result"]
     assert recipe["recipe"] == RECIPE and "LLaMA-Factory" in recipe["summary"]

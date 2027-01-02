@@ -3,9 +3,9 @@ import type { Kernel } from "./nsight"
 
 // A manually selected area always wins. Keep ambiguous requests in the current workspace.
 export function suggestGoalArea(goal: string) {
-  if (/\b(?:post[- ]?training|training|fine[- ]?tuning|sft|dpo|lora|grpo)\b|训练|微调/i.test(goal)) return "training"
-  if (/\b(?:inference|vllm|sglang|ttft|prefill|kv cache)\b|推理/i.test(goal) ||
-    /gpu|cuda|显卡|显存/i.test(goal) && /slow|latency|throughput|bottleneck|慢|延迟|吞吐|瓶颈/i.test(goal)) return "inference"
+  if (/\b(?:post[- ]?training|training|fine[- ]?tuning|sft|dpo|lora|grpo)\b|\u8bad\u7ec3|\u5fae\u8c03/i.test(goal)) return "training"
+  if (/\b(?:inference|vllm|sglang|ttft|prefill|kv cache)\b|\u63a8\u7406/i.test(goal) ||
+    /gpu|cuda|\u663e\u5361|\u663e\u5b58/i.test(goal) && /slow|latency|throughput|bottleneck|\u6162|\u5ef6\u8fdf|\u541e\u5410|\u74f6\u9888/i.test(goal)) return "inference"
 }
 
 export function inferenceSnapshot(s: FlowSnapshot, title?: string) {

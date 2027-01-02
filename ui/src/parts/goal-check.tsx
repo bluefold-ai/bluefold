@@ -36,7 +36,7 @@ function RecordView({ record }: { record: Comparison }) {
   return <details className="border-t py-2 text-xs">
     <summary className="cursor-pointer rounded-sm font-medium focus-ring">
       <span className={record.candidate.code || record.evidence && record.evidence.verdict !== "matched" ? "text-warning" : "text-foreground"}>{outcome(record)}</span>
-      <span className="ml-2 text-muted-foreground">{new Date(record.at).toLocaleString()}</span>
+      <span className="ml-2 text-muted-foreground">{new Date(record.at).toLocaleString("en-US")}</span>
     </summary>
     <code className="mt-2 block break-all">{record.command}</code>
     <p className="my-1 text-muted-foreground">Patch {record.stamp.slice(0,8)}</p>
@@ -59,7 +59,7 @@ function PreviousChecks({ project, id, reuse }: { project: string; id: string; r
     <summary className="cursor-pointer rounded-sm text-muted-foreground focus-ring hover:text-foreground">Previous checks</summary>
     {data.map(check => <div key={check.command} className="mt-2 grid min-w-0 gap-1 border-t pt-2 [overflow-wrap:anywhere]">
       <span className="truncate font-medium" title={check.goal}>{check.goal}</span>
-      <span className="text-muted-foreground">{new Date(check.at).toLocaleDateString()} · {check.head.slice(0, 8)} · Baseline exit {check.baseline} · Candidate exit {check.candidate}</span>
+      <span className="text-muted-foreground">{new Date(check.at).toLocaleDateString("en-US")} · {check.head.slice(0, 8)} · Baseline exit {check.baseline} · Candidate exit {check.candidate}</span>
       <code className="whitespace-pre-wrap">{check.command}</code>
       <Button variant="outline" size="xs" className="w-fit" onClick={() => reuse(check.command)}>Use command</Button>
     </div>)}

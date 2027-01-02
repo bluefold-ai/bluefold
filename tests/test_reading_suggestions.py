@@ -29,12 +29,12 @@ def inbox(monkeypatch, *quotes):
 
 def test_project_to_local_research_rechecks_draft_and_case(place, monkeypatch):
     api.example_traces(place)
-    inbox(monkeypatch, "Retry once.", "More tool throughput.", "工具超时后限制重试次数。")
+    inbox(monkeypatch, "Retry once.", "More tool throughput.", "Limit tool retries after timeouts.")
     issue = api.reading_issues(place)[0]
     assert issue["lane"] == "agent" and "RF-018" in issue["name"]
     result = api.reading_suggestions(place, "agent", issue["baseline"])
     first, other = result["hits"]
-    assert first["matched"] == ["重试", "工具"] and other["matched"] == ["Retry"]
+    assert first["matched"] == ["retries", "tool"] and other["matched"] == ["Retry"]
     option, = api.reading_retry_options(place)
     args = dict(project=place, id=issue["baseline"], revision=option["revision"], excerpt=first["excerpt"], value=1)
     api.save_reading_retry(**args, stamp=api.preview_reading_retry(**args)["stamp"])

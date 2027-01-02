@@ -241,7 +241,7 @@ def test_a_folder_without_a_revision_gets_one_and_is_watched(place, shop):
 
 
 def test_a_folder_name_becomes_a_name_the_libraries_accept(place, shop):
-    folder = (place / "shop").rename(place / "模型 - 135M.. v2")
+    folder = (place / "shop").rename(place / "β - 135M.. v2")
     assert api.add_model(folder)["name"] == "local/135M.v2"
     with pytest.raises(Problem, match="model name"):
         api.add_model(folder, "a--b")

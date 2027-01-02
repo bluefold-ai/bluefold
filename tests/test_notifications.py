@@ -24,8 +24,8 @@ def announcement(key="maintenance", **changes):
 
 def test_shared_inbox_keeps_arrivals_unread_and_isolates_homes(store, monkeypatch):
     assert notices.inbox() == [] and not store.exists()
-    item = notices.send(" Example ", "第一段\n第二段")
-    assert item["title"] == "Example" and item["body"] == "第一段\n第二段"
+    item = notices.send(" Example ", "First paragraph\nSecond paragraph")
+    assert item["title"] == "Example" and item["body"] == "First paragraph\nSecond paragraph"
     assert (item["source"], item["level"], item["read"]) == ("local", "info", False)
     task = notices.task_notice("Finished", "Open results.", "success")
     assert task["source"] == "task" and notices.inbox() == [task, item]

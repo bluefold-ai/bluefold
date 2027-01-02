@@ -12,7 +12,7 @@ ROWS = [
     dict(label="Decode", metrics=dict(launches=42)),
 ]
 CHECK = dict(id="compare_layers", label="Compare layer timings")
-REQUEST = dict(source="recording", rows=ROWS, checks=[CHECK], question="先优化哪里？")
+REQUEST = dict(source="recording", rows=ROWS, checks=[CHECK], question="What should I optimize first?")
 ANSWER = dict(
     observation="Token 12 spends 164.509 µs in the selected launch.",
     hypothesis="An attention copy could dominate this layer.",

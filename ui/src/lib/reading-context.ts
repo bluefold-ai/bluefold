@@ -7,15 +7,15 @@ const common = new Set(`
   describe discuss gist give how i in is it its key main me more of on or overview page paper please points post say so
   summarize summary takeaways tell that the
   their these they this to us was were what when where which who why with would you
-  什么 为什么 怎么 如何 这个 这篇 这篇文章 论文 文章 博客 作者 主要 核心 一下 总结 概括 介绍 解释 内容 中文 英文
-  还有 为何 怎么说 文中 告诉 能不能 观点 摘要 请用 说说
+  \u4ec0\u4e48 \u4e3a\u4ec0\u4e48 \u600e\u4e48 \u5982\u4f55 \u8fd9\u4e2a \u8fd9\u7bc7 \u8fd9\u7bc7\u6587\u7ae0 \u8bba\u6587 \u6587\u7ae0 \u535a\u5ba2 \u4f5c\u8005 \u4e3b\u8981 \u6838\u5fc3 \u4e00\u4e0b \u603b\u7ed3 \u6982\u62ec \u4ecb\u7ecd \u89e3\u91ca \u5185\u5bb9 \u4e2d\u6587 \u82f1\u6587
+  \u8fd8\u6709 \u4e3a\u4f55 \u600e\u4e48\u8bf4 \u6587\u4e2d \u544a\u8bc9 \u80fd\u4e0d\u80fd \u89c2\u70b9 \u6458\u8981 \u8bf7\u7528 \u8bf4\u8bf4
 `.trim().split(/\s+/))
 // Small vocabulary for common questions about English-language papers.
 const aliases = [
-  "消融 ablation", "实验 experiment experimental", "结果 result", "方法 method approach methodology",
-  "限制 局限 局限性 limitation", "数据 数据集 dataset", "基线 baseline", "指标 metric", "结论 conclusion",
-  "延迟 latency", "吞吐量 throughput", "训练 training", "推理 inference", "准确率 accuracy",
-  "表格 table", "模型 model", "算法 algorithm", "性能 performance", "架构 architecture",
+  "\u6d88\u878d ablation", "\u5b9e\u9a8c experiment experimental", "\u7ed3\u679c result", "\u65b9\u6cd5 method approach methodology",
+  "\u9650\u5236 \u5c40\u9650 \u5c40\u9650\u6027 limitation", "\u6570\u636e \u6570\u636e\u96c6 dataset", "\u57fa\u7ebf baseline", "\u6307\u6807 metric", "\u7ed3\u8bba conclusion",
+  "\u5ef6\u8fdf latency", "\u541e\u5410\u91cf throughput", "\u8bad\u7ec3 training", "\u63a8\u7406 inference", "\u51c6\u786e\u7387 accuracy",
+  "\u8868\u683c table", "\u6a21\u578b model", "\u7b97\u6cd5 algorithm", "\u6027\u80fd performance", "\u67b6\u6784 architecture",
 ].map(group => group.split(" "))
 const words = new Intl.Segmenter("zh", { granularity: "word" })
 
@@ -27,13 +27,13 @@ function clipped(text: string, length: number) {
   return text.slice(0, length).replace(/[\uD800-\uDBFF]$/, "").trim()
 }
 
-const numberedPage = /(?:\bpage\s*|\bp\.\s*)(\d{1,5})\b|第\s*(\d{1,5})\s*页/i
+const numberedPage = /(?:\bpage\s*|\bp\.\s*)(\d{1,5})\b|\u7b2c\s*(\d{1,5})\s*\u9875/i
 
 // Resolve relative references only for local retrieval. Keep the user's
 // original wording in the message and the conversation history.
 export function pageQuestion(question: string, current?: number) {
   if (!current || numberedPage.test(question)) return question
-  return question.replace(/\b(?:this|current) page\b|这(?:一)?页|当前页|本页/i, " page " + current + " ")
+  return question.replace(/\b(?:this|current) page\b|\u8fd9(?:\u4e00)?\u9875|\u5f53\u524d\u9875|\u672c\u9875/i, " page " + current + " ")
 }
 
 export function query(question: string, previous = "") {
@@ -45,7 +45,7 @@ export function query(question: string, previous = "") {
     terms.add(segment)
     if (terms.size === 16) break
   }
-  if (!terms.size && !page && previous && /^(?:why\b|how so\b|what else\b|and\b|tell me more\b|为什么|为何|怎么说|还有呢)/i.test(question.trim())) {
+  if (!terms.size && !page && previous && /^(?:why\b|how so\b|what else\b|and\b|tell me more\b|\u4e3a\u4ec0\u4e48|\u4e3a\u4f55|\u600e\u4e48\u8bf4|\u8fd8\u6709\u5462)/i.test(question.trim())) {
     return query(previous)
   }
   return { terms: [...terms], page: page ? Number(page[1] ?? page[2]) : null }
@@ -53,7 +53,7 @@ export function query(question: string, previous = "") {
 
 // A feed description is usually a teaser. For a full post, draw from across
 // the article while retaining the section of each excerpt in the preview.
-const overviewWords = new Set("brief concise short whole full entire summarise tl dr 博文 全文 要点 大意 简要 简单 总结一下 写的 讲述".split(" "))
+const overviewWords = new Set("brief concise short whole full entire summarise tl dr \u535a\u6587 \u5168\u6587 \u8981\u70b9 \u5927\u610f \u7b80\u8981 \u7b80\u5355 \u603b\u7ed3\u4e00\u4e0b \u5199\u7684 \u8bb2\u8ff0".split(" "))
 
 function postOverview(parts: ReadingPassage[], summary: string): ReadingPassage[] {
   const chunks: ReadingPassage[] = []

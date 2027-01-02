@@ -35,7 +35,7 @@ def test_input_is_bounded_before_launch(monkeypatch):
     with pytest.raises(Problem, match="input"):
         worker._run(ECHO, {"text": "x" * 256})
     with pytest.raises(Problem, match="short"):
-        worker._run("界" * (worker._SOURCE_LIMIT // 2), {})
+        worker._run("✓" * (worker._SOURCE_LIMIT // 2), {})
     with pytest.raises(Problem, match="object"):
         worker._run(ECHO, [])
     with pytest.raises(Problem, match="finite"):
@@ -45,7 +45,7 @@ def test_input_is_bounded_before_launch(monkeypatch):
 @isolated
 def test_large_unicode_packet_runs_in_fresh_python(monkeypatch):
     monkeypatch.setenv("EXPERIMENT_SECRET", "private")
-    rows = ["你好", "fake code'); raise RuntimeError()", "x" * 100_000]
+    rows = ["Hello ✓", "fake code'); raise RuntimeError()", "x" * 100_000]
     program = """
 def run(data):
     import os, sys

@@ -110,7 +110,7 @@ def desk(place, monkeypatch):
 
 def test_review_local_plan_and_constrain_refinement(desk):
     for area in ("agent", "inference", "training"):
-        plan = team_plan.team_plan(**dict(desk.plan, area=area, goal="只读 agent.py 优化延迟和成本"))
+        plan = team_plan.team_plan(**dict(desk.plan, area=area, goal="Read-only review of agent.py for latency and cost"))
         assert not any(worker["edit"] for worker in plan["workers"])
         assert plan["selected"][0] == "agent.py"
         assert len(plan["checks"]) >= 4
@@ -163,7 +163,7 @@ def test_team_shares_the_same_pilot_and_independent_checks(desk, area, cause, ch
 
 
 def test_hardware_plan_checks_device_costs_and_numerical_error(desk):
-    plan = team_plan.team_plan(**dict(desk.plan, area="inference", goal="优化显存和推理速度"))
+    plan = team_plan.team_plan(**dict(desk.plan, area="inference", goal="Optimize GPU memory and inference speed"))
     checks = " ".join(plan["checks"])
     assert all(term in checks for term in ("transfers", "numerical error", "peak memory", "batch shapes"))
 

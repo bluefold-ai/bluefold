@@ -107,8 +107,8 @@ page = """<html><head><title>How we measure agents</title><script>MathJax = {tex
 read = []
 def once(url, source):
     if url == "https://lab.example/2":
-        return """<article><figure><a href="/full.PNG?size=large"><img src="/detail.png" alt="各版本的准确率"></a>
-            <figcaption>在相同任务上比较各版本的表现。</figcaption></figure>
+        return """<article><figure><a href="/full.PNG?size=large"><img src="/detail.png" alt="Accuracy by version"></a>
+            <figcaption>Compare versions on the same tasks.</figcaption></figure>
             <p><a href="/report?file=graph.png"><img src="/wide.png" alt="Read report"></a></p></article>"""
     assert not read, "A page is downloaded once"
     read.append(url)
@@ -430,10 +430,10 @@ try {
     // gets a separate local viewer, even if another URL mentions a .png.
     await page.getByRole("button", { name: /^Measuring agents twice/ }).click()
     await button("Open reader").click()
-    await see("在相同任务上比较各版本的表现。")
-    const linked = button("Enlarge 各版本的准确率")
+    await see("Compare versions on the same tasks.")
+    const linked = button("Enlarge Accuracy by version")
     await linked.press("Space")
-    const chartPreview = page.getByRole("dialog", { name: "各版本的准确率" })
+    const chartPreview = page.getByRole("dialog", { name: "Accuracy by version" })
     await chartPreview.waitFor()
     await page.keyboard.press("Escape")
     await chartPreview.waitFor({ state: "hidden" })
@@ -1072,25 +1072,25 @@ try {
     // The first question needs no selection. A follow-up can cite a different page.
     await button("Ask agent").click()
     await chooseReviewer("Reading")
-    await chat.fill("这篇论文讲什么")
+    await chat.fill("What does this paper say?")
     await chat.press("Enter")
     const abstract = "A paper about evaluation and reliability in agent systems."
     const intro = "DeepSeekMath — " + abstract
     await assistant.getByText(intro).waitFor()
     assert.deepEqual(documents[1], { agent: "reviewer", model: null, effort: null,
-      quote: null, question: "这篇论文讲什么", history: [],
+      quote: null, question: "What does this paper say?", history: [],
       document: { kind: "paper", title: "DeepSeekMath", summary: abstract, passages: [] } })
-    await chat.fill("第2页讲什么？")
+    await chat.fill("What does page 2 say?")
     await assistant.locator("summary").filter({ hasText: "Page 2" }).click()
     await assistant.locator('[aria-label="Document preview"]').getByText("Reliability results.").waitFor()
     await readerShot("pdf-document-context")
     await send.click()
     await assistant.getByText("DeepSeekMath — Reliability results.").waitFor()
-    assert.deepEqual(documents[2].history, [{ question: "这篇论文讲什么", answer: intro }])
+    assert.deepEqual(documents[2].history, [{ question: "What does this paper say?", answer: intro }])
     assert.deepEqual(documents[2].document.passages, [{ page: 2, section: "", text: "Reliability results." }])
     await assistant.getByRole("button", { name: "Page 2", exact: true }).click()
     await at(2)
-    await chat.fill("这页讲什么？")
+    await chat.fill("What is this page about?")
     await assistant.locator("summary").filter({ hasText: "Page 2" }).waitFor()
     await button("Back to page 1").click()
     await at(1)

@@ -17,6 +17,8 @@ export default defineConfig({
   plugins: [react(), tailwindcss(), pdf],
   resolve: { alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) } },
   base: "/",
+  // Keep bundled dependency strings and Unicode lookup tables portable across checkouts.
+  esbuild: { charset: "ascii" },
   build: {
     outDir: "../bluefold/web",
     emptyOutDir: true,

@@ -66,7 +66,7 @@ export function LivePage({ project, ensureProject, onSaved }: Props) {
         if (closed) return
         previous = next.cursor
         if (next.changed) setReading(next)
-        setChecked(new Date().toLocaleTimeString())
+        setChecked(new Date().toLocaleTimeString("en-US"))
         setProblem(null)
       } catch (e) {
         if (closed) return

@@ -166,9 +166,9 @@ const Response = memo(function Response({ turn, source, project, follow, compose
         {turn.execution && <details className="min-w-0 open:basis-full">
           <summary className={summary}>Run details<ChevronDown className={caret} /></summary>
           <ol className="grid gap-1 py-2 text-xs text-muted-foreground">
-            <li>{agent} · {turn.execution.agentMs.toLocaleString()} ms</li>
+            <li>{agent} · {turn.execution.agentMs.toLocaleString("en-US")} ms</li>
             {!!turn.execution.files.length && <li>Attached for this turn · {turn.execution.files.join(", ")}</li>}
-            <li>{tool === "none" ? "No local tool ran" : tools[tool] + " · " + turn.execution.toolMs.toLocaleString() + " ms"}</li>
+            <li>{tool === "none" ? "No local tool ran" : tools[tool] + " · " + turn.execution.toolMs.toLocaleString("en-US") + " ms"}</li>
           </ol>
           {result && <div className="max-h-60 overflow-auto rounded-md bg-muted p-3 text-xs">
             <strong>Local tool · {tool}</strong>
@@ -281,7 +281,7 @@ function ChatPane({ workspace, research, visitedResearch, project, runs, panel: 
   const windows = useNativeWindows()
   const goal = review?.args.question ?? text
   const area = !windows && !temporary && !conversation && !source && !files.length && goal.length <= 2400 &&
-    /slow|throughput|latency|ttft|p95|gpu|cuda|utilization|bottleneck|profil|memory|loss|logs?|慢|延迟|吞吐|瓶颈|显存|显卡|利用率|日志|损失/i.test(goal)
+    /slow|throughput|latency|ttft|p95|gpu|cuda|utilization|bottleneck|profil|memory|loss|logs?|\u6162|\u5ef6\u8fdf|\u541e\u5410|\u74f6\u9888|\u663e\u5b58|\u663e\u5361|\u5229\u7528\u7387|\u65e5\u5fd7|\u635f\u5931/i.test(goal)
     ? suggestGoalArea(goal) : undefined
   const measurement = area && <Button type="button" size="sm" variant="outline" disabled={action.going}
     onClick={() => measure({ area, goal })}>

@@ -15,10 +15,10 @@ function body(text, split = false) {
 
 test("Home decodes split UTF-8 and multiple frames without treating previews as completed turns", async () => {
   const events = [
-    { type: "phase", state: "agent" }, { type: "delta", text: "试 🧪" },
-    { type: "reset" }, { type: "delta", text: "复测\n结果" }, { type: "phase", state: "tool" },
+    { type: "phase", state: "agent" }, { type: "delta", text: "Test 🧪" },
+    { type: "reset" }, { type: "delta", text: "Retest\nresults" }, { type: "phase", state: "tool" },
   ]
-  const final = { type: "result", value: { answer: "复测结果", tool: "none" } }
+  const final = { type: "result", value: { answer: "Retest results", tool: "none" } }
   const text = [...events, final].map(event => JSON.stringify(event) + "\n").join("")
   for (const split of [true, false]) {
     const updates = []

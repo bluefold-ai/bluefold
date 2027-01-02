@@ -94,7 +94,7 @@ export function TeamTimeline({ worker, jump, openFile, offline }: {
         const Icon = problem ? CircleAlert : live ? Clock3 : Check
         return <li key={worker.events.length-i} className="relative ml-2 grid min-w-0 gap-1 border-l pb-4 pl-4 last:border-transparent">
           <Icon className={cn("absolute top-0 -left-2 size-4 rounded-full bg-background text-muted-foreground", live && "text-action-ink", problem && "text-destructive")}/>
-          <time className="text-muted-foreground tabular-nums" title={new Date(event.at).toLocaleString()}>{new Date(event.at).toLocaleTimeString("en-GB")}</time>
+          <time className="text-muted-foreground tabular-nums" title={new Date(event.at).toLocaleString("en-US")}>{new Date(event.at).toLocaleTimeString("en-GB")}</time>
           <Entry event={event} patch={worker.patchStamp} jump={jump} openFile={openFile} now={now}/>
         </li>
       })}

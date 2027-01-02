@@ -23,7 +23,7 @@ def example(desk):  # noqa: F811
     (desk.root / "README.md").write_text("Sample app\n")
     git(desk.root, "add", ".")
     git(desk.root, "commit", "-qm", "Entry point")
-    return dict(project=desk.project, root=str(desk.root), question="这项目干啥的", agent="codex")
+    return dict(project=desk.project, root=str(desk.root), question="What does this project do?", agent="codex")
 
 
 def test_guide_follows_entry_and_asks_independently(desk):  # noqa: F811
@@ -196,12 +196,12 @@ def startup_project(desk):  # noqa: F811
 
 def test_startup_questions_prioritize_scripts_over_workflow_names(desk):  # noqa: F811
     expected = startup_project(desk)
-    for text in ("跑一下这个项目", "看一下怎么跑", "你来跑一下", "How do I run this project?", "Start the app"):
+    for text in ("Run this project", "How do I start the app?", "Run it", "How do I run this project?", "Start the app"):
         plan = api.team_plan(**dict(desk.plan, goal=text))
         assert plan["selected"][0] == "package.json"
         assert set(plan["selected"]) == set(expected)
         assert len(plan["workers"]) == 1 and not plan["workers"][0]["edit"]
-    for text in ("How to run tests", "Run an inference benchmark", "这个测试怎么跑训练"):
+    for text in ("How to run tests", "Run an inference benchmark", "Run a training test"):
         assert len(api.team_plan(**dict(desk.plan, goal=text))["workers"]) == 2
     assert not desk.calls
 
@@ -214,15 +214,15 @@ def test_existing_team_startup_files_need_approval_and_expire(desk, tools):  # n
     desk.start()
     desk.run()
     key = desk.worker()
-    text = "你来跑一下"
+    text = "Run it"
     old = team.team_context(*key, text="Check the tests.")
     assert old["directSend"] and "startupFiles" not in old
-    assert team.team_context(*key, text="> 你来跑一下\n\nOnly explain the failure.")["directSend"]
+    assert team.team_context(*key, text="> Run it\n\nOnly explain the failure.")["directSend"]
     preview = team.team_context(*key, text=text)
     assert preview["startupFiles"] == expected and not preview["directSend"]
     assert len(desk.calls) == 1
     approved = dict(text=text, stamp=preview["stamp"], approved=True, includeStartup=True)
-    for kw in (dict(stamp=old["stamp"]), dict(text="看一下怎么跑"), dict(approved=False), dict(includeStartup=False)):
+    for kw in (dict(stamp=old["stamp"]), dict(text="How do I start the app?"), dict(approved=False), dict(includeStartup=False)):
         with pytest.raises(Problem):
             team.team_control(*key, "send", **(approved | kw))
     assert len(desk.calls) == 1

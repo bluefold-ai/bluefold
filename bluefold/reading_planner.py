@@ -22,23 +22,23 @@ from .repeats import judge
 # Recognize direction, never parse instructions, amounts, code or paths out of external content.
 _CUES = {
     "agent": (
-        r"\bretr(?:y|ies|ying)\b|重试",
-        r"\b(?:limit|cap|fewer|reduce|lower)\b[^.!?]{0,48}\bretr(?:ies|y)\b|retry once|减少重试|限制.{0,6}重试|重试一次",
-        r"\b(?:more|increase|additional) (?:tool )?retries\b|retry twice|增加重试|重试两次",
+        r"\bretr(?:y|ies|ying)\b|\u91cd\u8bd5",
+        r"\b(?:limit|cap|fewer|reduce|lower)\b[^.!?]{0,48}\bretr(?:ies|y)\b|retry once|\u51cf\u5c11\u91cd\u8bd5|\u9650\u5236.{0,6}\u91cd\u8bd5|\u91cd\u8bd5\u4e00\u6b21",
+        r"\b(?:more|increase|additional) (?:tool )?retries\b|retry twice|\u589e\u52a0\u91cd\u8bd5|\u91cd\u8bd5\u4e24\u6b21",
     ),
     "inference": (
-        r"\bconcurren(?:cy|t)\b|并发",
-        r"\b(?:less|lower|low|decreas\w*|reduc\w*|limit) (?:request )?concurren|(?:减少|降低|限制)并发",
-        r"\b(?:more|higher|high|increas\w*|rais\w*|doubl\w*) (?:request )?concurren|(?:增加|提高|提升)并发",
+        r"\bconcurren(?:cy|t)\b|\u5e76\u53d1",
+        r"\b(?:less|lower|low|decreas\w*|reduc\w*|limit) (?:request )?concurren|(?:\u51cf\u5c11|\u964d\u4f4e|\u9650\u5236)\u5e76\u53d1",
+        r"\b(?:more|higher|high|increas\w*|rais\w*|doubl\w*) (?:request )?concurren|(?:\u589e\u52a0|\u63d0\u9ad8|\u63d0\u5347)\u5e76\u53d1",
     ),
     "training": (
-        r"\b(?:training|steps?|early stopping|fine[- ]?tun\w*)\b|训练|步数|早停",
-        r"\b(?:fewer|less|shorter|reduce|lower) (?:training )?(?:steps|training|step budget)\b|(?:减少|降低|缩短)(?:训练)?步数",
-        r"\b(?:more|extra|increase|additional) (?:training )?steps\b|train(?:ing)? longer|(?:增加|提高)(?:训练)?步数",
+        r"\b(?:training|steps?|early stopping|fine[- ]?tun\w*)\b|\u8bad\u7ec3|\u6b65\u6570|\u65e9\u505c",
+        r"\b(?:fewer|less|shorter|reduce|lower) (?:training )?(?:steps|training|step budget)\b|(?:\u51cf\u5c11|\u964d\u4f4e|\u7f29\u77ed)(?:\u8bad\u7ec3)?\u6b65\u6570",
+        r"\b(?:more|extra|increase|additional) (?:training )?steps\b|train(?:ing)? longer|(?:\u589e\u52a0|\u63d0\u9ad8)(?:\u8bad\u7ec3)?\u6b65\u6570",
     ),
 }
-_EARLY = r"early[- ]stopping|stop(?:ping)? (?:training|runs?)\b[^.!?]{0,48}\bearly\b|早停|提前停止训练"
-_DISABLE = r"\b(?:no|zero|disable|avoid|without) (?:tool )?retries\b|never retry|(?:不再|关闭|禁用)重试"
+_EARLY = r"early[- ]stopping|stop(?:ping)? (?:training|runs?)\b[^.!?]{0,48}\bearly\b|\u65e9\u505c|\u63d0\u524d\u505c\u6b62\u8bad\u7ec3"
+_DISABLE = r"\b(?:no|zero|disable|avoid|without) (?:tool )?retries\b|never retry|(?:\u4e0d\u518d|\u5173\u95ed|\u7981\u7528)\u91cd\u8bd5"
 
 
 def _direction(lane, quote):
@@ -48,15 +48,15 @@ def _direction(lane, quote):
         down = "early"
     elif lane == "agent" and re.search(_DISABLE, text):
         down = "disable"
-    elif lane == "agent" and re.search(r"retry once|重试一次", text):
+    elif lane == "agent" and re.search(r"retry once|\u91cd\u8bd5\u4e00\u6b21", text):
         down = "once"
     else:
         down = "down" if re.search(less, text) else None
     up = bool(re.search(more, text))
     if not re.search(subject, text) and (any(re.search(rule[0], text) for rule in _CUES.values())
-                                        or re.search(r"quantiz|quantis|precision|rerank|learning rate|量化|学习率", text)):
+                                        or re.search(r"quantiz|quantis|precision|rerank|learning rate|\u91cf\u5316|\u5b66\u4e60\u7387", text)):
         return None, "The passage describes a different change. This alternative uses the baseline alone. "
-    if down and up or re.search(r"\b(?:not|never|avoid) (?:increas|decreas|limit|reduc|rais|lower)|不要(?:增加|减少|降低|提高)", text):
+    if down and up or re.search(r"\b(?:not|never|avoid) (?:increas|decreas|limit|reduc|rais|lower)|\u4e0d\u8981(?:\u589e\u52a0|\u51cf\u5c11|\u964d\u4f4e|\u63d0\u9ad8)", text):
         return None, "The direction is unclear. This alternative uses the baseline alone. "
     if down or up:
         return down or "up", ""

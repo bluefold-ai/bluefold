@@ -64,7 +64,7 @@ export function ActivityLog({ entry, files, workerAt, disconnected, openFile }: 
             </details> : <span className={cn(last && active && "font-medium text-foreground")}>{step.text}</span>}
             {i === 0 && !!entry.omitted && <p className="mt-1">{entry.omitted} earlier steps omitted</p>}
           </div>
-          <time dateTime={step.at} className="ml-auto shrink-0 tabular-nums" title={new Date(step.at).toLocaleString()}>
+          <time dateTime={step.at} className="ml-auto shrink-0 tabular-nums" title={new Date(step.at).toLocaleString("en-US")}>
             {took != null && <span aria-live="off" className={cn("mr-2", last && active && "text-foreground")}>{took ? elapsed(took) : "<1s"}</span>}
             <span className="hidden sm:inline">{new Date(step.at).toLocaleTimeString("en-GB")}</span>
           </time>

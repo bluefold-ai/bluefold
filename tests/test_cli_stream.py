@@ -36,7 +36,7 @@ def asked(text):
     with (root / "sent").open("a") as log:
         print(name, file=log)
 
-first, second = '{"answer":"First ', '答"}'
+first, second = '{"answer":"First ', '✓"}'
 reply = json.loads(first + second)
 if name == "codex":
     if "exec" in sys.argv:
@@ -129,8 +129,8 @@ def test_deltas_before_completion_without_steering(standins, agent):
             (standins / ("received" if len(chunks) == 1 else "complete")).touch()
 
     result = agents.ask(agent, "PRIVATE question", SCHEMA, model="chosen", seconds=5, stream=stream)
-    assert chunks == ['{"answer":"First ', '答"}']
-    assert result["answer"] == dict(answer="First 答") and "steers" not in result
+    assert chunks == ['{"answer":"First ', '✓"}']
+    assert result["answer"] == dict(answer="First ✓") and "steers" not in result
     if agent != "custom":
         assert (result["inputTokens"], result["outputTokens"], result["model"]) == (8, 4, "chosen")
     assert (standins / "sent").read_text().splitlines() == [agent]
@@ -157,7 +157,7 @@ def test_only_pre_prompt_fallback_for_old_codex(standins, monkeypatch):
     monkeypatch.setenv("CLI_MODE", "old")
     chunks = []
     result = agents.ask("codex", "PRIVATE question", SCHEMA, seconds=5, stream=chunks.append)
-    assert result["answer"] == dict(answer="First 答") and not chunks
+    assert result["answer"] == dict(answer="First ✓") and not chunks
     assert (standins / "sent").read_text().splitlines() == ["codex"]
 
 

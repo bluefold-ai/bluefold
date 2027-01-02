@@ -51,13 +51,13 @@ def test_parallel_worktrees_keep_user_index_and_edits(repo):
         list(pool.map(lambda tree: team.create(root, head, tree), [first, other]))
     assert git(first, "rev-parse", "--abbrev-ref", "HEAD") == "HEAD"
     assert not team.diff(other, head)["files"]
-    edits = {"main.py": "你好\n", "src/new file.py": "changed"}
+    edits = {"main.py": "Hello ✓\n", "src/new file.py": "changed"}
     team.edit(first, edits)
     assert team.read(first, list(edits)) == edits
     assert team.list_files(first) == ["main.py", "other.txt", "src/new file.py"]
     assert team.read(other, ["main.py"]) == {"main.py": "before\n"}
     patch = team.diff(first, head)
-    assert patch["files"] == list(edits) and "+你好" in patch["diff"] and "--- /dev/null" in patch["diff"]
+    assert patch["files"] == list(edits) and "+Hello ✓" in patch["diff"] and "--- /dev/null" in patch["diff"]
     team.edit(other, {"main.py": "another"})
     second = team.diff(other, head)
     team.apply(root, first, head, patch["stamp"])

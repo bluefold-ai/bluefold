@@ -226,7 +226,7 @@ Select up to 4,000 characters. Choose **Highlights → Highlight selection** or 
 
 Open **Highlights** in the same source and view to jump back, edit the annotation or delete the highlight. The quote remains available there even if Yoomi cannot match it to the current text. An abstract, a reading copy and a PDF each have their own highlights. Removing a source from Library leaves saved highlights and evidence on this computer. Delete unwanted highlights separately before removing the source.
 
-Choose **Bilingual reading** to compare a paragraph or selection with its translation. In PDFs, select text on one page. Pick **中文** or **English**, choose an agent and review the passage. Only **Translate passage** or **Translate again** sends it with translation instructions. The request excludes notes and conversation history. The provider may charge for usage.
+Choose **Bilingual reading** to compare a paragraph or selection with its translation. In PDFs, select text on one page. English is the default target. Select **Chinese** to request a translation into Simplified Chinese. Choose an agent and review the passage. Only **Translate passage** or **Translate again** sends it with translation instructions. The request excludes notes and conversation history. The provider may charge for usage.
 
 Use the arrows to move between paragraphs. The panel keeps up to 100 translations while the view stays open. Yoomi substitutes markers for supported inline formulas and code in a paragraph, then restores the originals in the translation. If the markers change, retry with a different agent. Check terminology, numbers and PDF text against the original.
 

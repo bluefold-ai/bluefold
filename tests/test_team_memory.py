@@ -61,8 +61,8 @@ def test_annotations_stay_in_project_and_stale_previews_fail(projects):
         team_memory.team_memory_action(source, **ref(original), action="share")
     with pytest.raises(Problem):
         action(source, original, "note", note="x" * 1001)
-    action(source, original, "note", note="注意预热\nPRIVATE model")
-    revised, = team_memory.team_memory(source, "inference", "预热 Model")
+    action(source, original, "note", note="Check warmup\nPRIVATE model")
+    revised, = team_memory.team_memory(source, "inference", "warmup Model")
     assert revised["stamp"] != original["stamp"] and not team_memory.team_memory(source, "inference", "missing")
     for stale in ([ref(original)], [ref(revised)] * 2, [dict(ref(revised), title="inject")], [{}], "x", [ref(revised)] * 4):
         with pytest.raises(Problem):

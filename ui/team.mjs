@@ -56,7 +56,7 @@ def respond(profile, prompt, schema, role, model=None, effort=None, **options):
         assert list(data["files"]) == ["inference.py"]
         return {"answer": dict(answer="The entry file configures a prefill batch of eight.",
             references=[dict(path="inference.py", line=1)])}
-    if data.get("request") == "你来跑一下":
+    if data.get("request") == "Run it":
         assert set(data["startupFiles"]) == {"package.json", "start.sh"}
         assert "startupFiles" in role and not data.get("allowEdits")
         return {"answer": dict(message="Found dev-all. Check the scheduler before starting.", edits=[])}
@@ -467,14 +467,14 @@ try {
   await shown("Teammate report and changes")
   await click("Send to Claude Code")
   await shown("Reviewed the proposed batch change.")
-  await field("Follow-up").fill("你来跑一下")
+  await field("Follow-up").fill("Run it")
   await click("Send")
   const startup = page.getByRole("dialog", { name: "Share startup files?" })
   await startup.getByText("package.json", {exact:true}).click()
   await startup.getByText(/node backend\/server\.js/).waitFor()
   await shot("team-startup")
   await click("Cancel")
-  assert.equal(await field("Follow-up").inputValue(), "你来跑一下")
+  assert.equal(await field("Follow-up").inputValue(), "Run it")
   assert.ok(!requests().some(r => r.prompt.startupFiles))
   await field("Follow-up").press("Control+Enter")
   await click("Share and send")

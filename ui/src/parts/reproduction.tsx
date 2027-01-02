@@ -104,7 +104,7 @@ function History({ project, trace, options, latest, refresh }: Props & { options
       <select aria-label="Saved test" className={cn(picker, "flex-1")} value={selected.id}
         onChange={e => { choose(e.target.value); confirm(false); showOriginal(false); action.clear() }}>
         {options.history.map((r, index) => <option key={r.id} value={r.id}>
-          #{options.history.length - index} · {r.name} · {new Date(r.createdAt).toLocaleString()} · {r.paired ? "Paired" : "One run"}{r.stale ? " · Earlier revision" : ""}
+          #{options.history.length - index} · {r.name} · {new Date(r.createdAt).toLocaleString("en-US")} · {r.paired ? "Paired" : "One run"}{r.stale ? " · Earlier revision" : ""}
         </option>)}
       </select>
       <Button size="icon-sm" variant="ghost" aria-label="Remove saved test" onClick={() => confirm(true)}><Trash2 /></Button>

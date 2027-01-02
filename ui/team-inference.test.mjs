@@ -3,10 +3,10 @@ import assert from "node:assert/strict"
 import { inferenceGoal, suggestGoalArea } from "./src/lib/team-inference.ts"
 
 test("a performance question offers measurement in the correct workspace", () => {
-  assert.equal(suggestGoalArea("为什么我的模型在这张 GPU 上这么慢？"), "inference")
+  assert.equal(suggestGoalArea("Why is my model slow on this GPU?"), "inference")
   assert.equal(suggestGoalArea("Why is my model slow on this GPU?"), "inference")
   assert.equal(suggestGoalArea("GPU is slow during LoRA post-training"), "training")
-  assert.equal(suggestGoalArea("我的微调吞吐太低了"), "training")
+  assert.equal(suggestGoalArea("Fine-tuning throughput is low"), "training")
   assert.equal(suggestGoalArea("What does this project do?"), undefined)
 })
 

@@ -97,7 +97,7 @@ export function BilingualPanel({ source, mode, container, task, open, close, exc
   const { run, going, problem, clear } = useAction()
   const block = blocks[index]
   const passage = useMemo(() => open ? selection ?? (block && paragraph(block)) : undefined, [open, selection, block])
-  const language = target ?? (/\p{Script=Han}/u.test(passage?.text ?? "") ? "en" : "zh")
+  const language = target ?? "en"
   const key = passage && JSON.stringify([language, passage.text, plain(passage)])
   const pair = key ? pairs.get(key) : undefined
 
@@ -233,8 +233,8 @@ export function BilingualPanel({ source, mode, container, task, open, close, exc
         {blocks.length > 1 && <Button variant="ghost" size="icon-xs" aria-label="Next paragraph" disabled={going || index + 1 >= blocks.length} onClick={() => move(index + 1)}><ChevronRight /></Button>}
       </div>
       <SegmentedControl aria-label="Translate into" disabled={going} value={language} onValueChange={value => { clear(); setTarget(value) }}>
-        <SegmentedControlItem value="zh">中文</SegmentedControlItem>
         <SegmentedControlItem value="en">English</SegmentedControlItem>
+        <SegmentedControlItem value="zh">Chinese</SegmentedControlItem>
       </SegmentedControl>
     </div>
     <div className="assistant-log bilingual-text" ref={log}>
