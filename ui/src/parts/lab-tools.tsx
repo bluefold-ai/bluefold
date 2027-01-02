@@ -79,6 +79,7 @@ export function McpSetup({ project }: { project: string | null }) {
   const config = JSON.stringify({ mcpServers: { yoomi: { command: "python", args: ["-I", "-m", "yoomi.mcp_server", "--project", path] } } }, null, 2)
   return <section aria-label="MCP setup" className="grid min-w-0 gap-4 text-xm">
     <SectionHeader title="Read-only MCP server" description="Give an external assistant access to numeric summaries for one project over stdio. Yoomi does not change client settings or start a server here." />
+    <p>Agent team uses these tools locally by default. Only external assistants need this setup.</p>
     <ol className="grid list-decimal gap-1 pl-5 text-muted-foreground">
       <li>Install yoomi[mcp] in an isolated Python environment.</li>
       <li>Choose a project. Review what your assistant will be able to read.</li>
@@ -87,6 +88,8 @@ export function McpSetup({ project }: { project: string | null }) {
     <div className="grid gap-1 text-xs">
       <p><code>experiment_summary</code> · Counts by workspace and up to 50 benchmark references with status. Archived records are excluded.</p>
       <p><code>compare_benchmark</code> · Paired outcomes and available numeric measurements for a completed benchmark.</p>
+      <p><code>agent_regressions</code> · Passes, fixes and regressions from a current prompt comparison.</p>
+      <p><code>training_practice</code> · Practice scores and regressions from a current training review.</p>
     </div>
     <label className="grid gap-1.5 font-medium">Project folder
       <Input value={folder} autoComplete="off" spellCheck={false} placeholder="Absolute project path" onChange={e => setFolder(e.target.value)} />

@@ -7,9 +7,11 @@ from . import (
     code_edits,
     projects,
     steering,
+    team_expertise,
     team_explore,
     team_git,
     team_manager,
+    team_qualification,
     team_review,
     team_runtime,
     team_tools,
@@ -205,6 +207,9 @@ def _turn(task, project, id, worker):
                                   unconfirmed=True)
                         break
 
+    index = session["workers"].index(row)
+    team_qualification.qualify(task, session, index, check)
+    guidance = team_expertise.attach(session, index, data)
     findings = None
     while True:
         schema = _REVIEW_SCHEMA if blind else _EDIT_SCHEMA if row["edit"] else _SCHEMA
@@ -212,6 +217,7 @@ def _turn(task, project, id, worker):
         if tools:
             schema, instruction = tools.prepare(data, schema)
             role = _BASE + "\n" + instruction
+        role += guidance
         if reviewer and data["handoff"]:
             role += "\n" + _review_brief(session, row, blind)
         if repair:

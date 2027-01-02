@@ -19,6 +19,7 @@ import { TeamLab } from "@/parts/team-lab"
 import { Briefing } from "@/parts/team-evidence"
 import { MemoryLibrary, TeamMemory } from "@/parts/team-memory"
 import { NewTeam } from "@/parts/team-plan"
+import { RolePreparation } from "@/parts/team-expertise"
 import { Changes, Files, Terminal } from "@/parts/team-workspace"
 import { useNativeWindows } from "@/platform"
 
@@ -173,8 +174,9 @@ function Board({ project, id, close, changed, menu, focus, clearFocus }: Focus &
         <div className="grid min-w-0 gap-3 text-xm [overflow-wrap:anywhere]">
           <p className="text-xs text-muted-foreground">{team.root} · {team.branch || "Detached"} · {team.head.slice(0, 8)}</p>
           {team.manager?.requestLimit && <p className="text-xs text-muted-foreground">
-            Up to {team.manager.requestLimit} requests per round{team.manager.blind && " · Blind review"}{team.manager.repair && " · One repair pass"}
+            Up to {team.manager.requestLimit} work requests per round{team.manager.blind && " · Blind review"}{team.manager.repair && " · One repair pass"}
           </p>}
+          {team.expertise && <RolePreparation expertise={team.expertise} workers={team.workers} />}
           {team.workers.map((w, index) => <div className="border-t pt-2" key={w.id}>
             <h3 className="font-medium">{teammateName(team.workers, w)}{team.manager?.reviewers.includes(index) && " · Review stage"} · {provider[w.agent]} · {w.accountName}{w.tools && " · Tools on"}</h3>
             {!!team.manager?.dependencies?.[index]?.length && <p className="mt-1 text-xs text-muted-foreground">

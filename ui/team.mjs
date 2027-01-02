@@ -48,6 +48,7 @@ git("add", ".")
 git("-c", "user.email=test@example.org", "-c", "user.name=Test", "commit", "-qm", "Baseline")
 const log = join(home, "requests.jsonl")
 writeFileSync(log, "")
+const roleChecks = () => readFileSync(join(home, "role-checks.jsonl"), "utf8").trim().split("\n").length
 const requests = () => readFileSync(log, "utf8").split("\n").filter(Boolean).map(line => JSON.parse(line))
 
 writeFileSync(join(home, "sitecustomize.py"), `
@@ -58,6 +59,12 @@ from bluefold import team_runtime
 def respond(profile, prompt, schema, role, model=None, effort=None, **options):
     home = Path.home()
     data = json.loads(prompt)
+    if "roleCheck" in data:
+        from tests.role_answers import solve
+        assert set(data) == {"roleCheck"}
+        with (home / "role-checks.jsonl").open("a") as stream:
+            print(json.dumps(data), file=stream)
+        return {"answer": solve(data["roleCheck"])}
     with (home / "requests.jsonl").open("a") as stream:
         print(json.dumps(dict(provider=profile.agent, account=profile.name, model=model, effort=effort, prompt=data)), file=stream)
     if data.get("goal") == "Reduce inference latency with managed review.":
@@ -941,15 +948,32 @@ echo "{\"p95_ms\":$n,\"cases\":{\"first\":true,\"second\":true}}"`)
   await field("Goal").fill("Reduce inference latency with managed review.")
   await field("Source folder").fill(repo)
   const beforeManaged = requests().length
+  const checksBeforeManaged = roleChecks()
   await click("Plan with Yoomi")
   assert.ok(await field("Yoomi Manager").isChecked())
   await shot("team-managed-plan")
   await click("Review plan")
-  await page.getByRole("dialog").getByText(/one extra read-only request/).waitFor()
+  const reviewTeam = page.getByRole("dialog")
+  await reviewTeam.getByText(/one extra read-only request/).waitFor()
+  await reviewTeam.getByText(/Up to 8 provider requests including 3 role checks/).waitFor()
+  await reviewTeam.getByText("Role preparation", { exact: true }).click()
+  await reviewTeam.locator("summary").filter({ hasText: "optimize-inference" }).click()
+  const engineerRole = reviewTeam.locator("details[open]").filter({ has: page.locator("summary", { hasText: "optimize-inference" }) }).last()
+  await engineerRole.getByText(/experiment_summary · MCP · read-only/).waitFor()
+  await engineerRole.getByText("site/assets/runs/vllm.json").waitFor()
+  await engineerRole.getByText("View exercise").click()
+  await engineerRole.getByText("No predictions changed", { exact: true }).waitFor()
+  await engineerRole.getByText("View exercise").click()
+  await shot("team-expertise")
+  assert.equal(roleChecks(), checksBeforeManaged)
   await click("Start team")
   await shown("Test the smaller prefill batch before applying it. Compare P95 and correctness on the same prompts.")
   assert.equal(requests().length, beforeManaged + 3)
   await shown("3 / 5 requests")
+  assert.equal(roleChecks(), checksBeforeManaged + 3)
+  await click("Plan")
+  await page.getByRole("dialog").getByText(/3 passed/).waitFor()
+  await page.keyboard.press("Escape")
   assert.equal(await button("Manager").getAttribute("aria-pressed"), "true")
   await click("Benchmark reviewer")
   await shown("Keep the same workload and check long prompts.")
@@ -981,6 +1005,7 @@ echo "{\"p95_ms\":$n,\"cases\":{\"first\":true,\"second\":true}}"`)
   await click("Run team")
   await shown("The revised batch fits six prompts. Verify it under the same load.")
   await shown("5 / 5 requests")
+  assert.equal(roleChecks(), checksBeforeManaged + 3)
   await shown("1 revision")
   assert.equal(requests().length, beforeManaged + 9)
   await click("Benchmark reviewer")

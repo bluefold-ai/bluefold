@@ -129,8 +129,9 @@ def test_blind_tool_iterations_are_isolated_and_revision_turns_have_no_tools(des
     schemas = []
 
     def invoke(profile, prompt, schema, *args, **kwargs):
-        assert team_store.load(*desk.key)["manager"]["requestsUsed"] == len(desk.calls) + 1
-        schemas.append(schema)
+        if "roleCheck" not in json.loads(prompt):
+            assert team_store.load(*desk.key)["manager"]["requestsUsed"] == len(desk.calls) + 1
+            schemas.append(schema)
         return desk.invoke(profile, prompt, schema, *args, **kwargs)
 
     monkeypatch.setattr(team_runtime, "invoke", invoke)

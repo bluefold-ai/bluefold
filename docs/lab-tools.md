@@ -55,7 +55,9 @@ Add allowed values, including all previous ones. **Suggest next trial** sends se
 
 ## Give an assistant read-only access
 
-Install the source in a separate virtual environment with `python -m pip install '.[mcp]'`. Use **MCP server** to prepare an example configuration for a trusted client. Replace `python` with the absolute path to that environment’s interpreter. Point it at a single existing project. The client launches the [MCP Python SDK](https://github.com/modelcontextprotocol/python-sdk) server over stdio using the following form.
+[Agent team](connect.md#run-a-team-in-yoomi) runs matched read-only handlers locally when you review a plan. Yoomi chooses the project, role and result fields. Agents receive the approved snapshot and cannot supply tool arguments or connect to a server. Disable **Include project metrics** to skip this step.
+
+For an external assistant, install the source in a separate virtual environment with `python -m pip install '.[mcp]'`. Use **MCP server** to prepare an example configuration for a trusted client. Replace `python` with the absolute path to that environment’s interpreter. Point it at a single existing project. The client launches the [MCP Python SDK](https://github.com/modelcontextprotocol/python-sdk) server over stdio using the following form.
 
 ```sh
 python -I -m yoomi.mcp_server --project /absolute/path/to/project
@@ -63,5 +65,7 @@ python -I -m yoomi.mcp_server --project /absolute/path/to/project
 
 - `experiment_summary` counts unarchived records by workspace and lists up to 50 benchmark references and statuses.
 - `compare_benchmark` takes one current reference and returns available numeric measurements and paired outcomes for a completed benchmark. Refresh the summary if the reference changes.
+- `training_practice` returns numeric practice scores and regressions from a current training review.
+- `agent_regressions` returns pass, fix, regression and unverified counts from a current prompt comparison.
 
 No shell, write or job tools are exposed. The MCP client sees the project path in its configuration and may send tool results to its model provider. Keep the configuration private and remove it from the client to stop future launches.

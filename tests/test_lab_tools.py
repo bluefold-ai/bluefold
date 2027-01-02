@@ -135,10 +135,15 @@ def test_stdio_mcp_handshake(tmp_path):
         async with stdio_client(server) as streams, ClientSession(*streams) as session:
             await session.initialize()
             options = (await session.list_tools()).tools
-            assert {tool.name for tool in options} == {"experiment_summary", "compare_benchmark"}
+            assert {tool.name for tool in options} == {
+                "experiment_summary", "compare_benchmark", "training_practice", "agent_regressions",
+            }
             assert all(tool.annotations.readOnlyHint for tool in options)
             result = await session.call_tool("experiment_summary", {})
             assert json.loads(result.content[0].text) == {"counts": {}, "benchmarks": []}
+            for name in ("training_practice", "agent_regressions"):
+                result = await session.call_tool(name, {})
+                assert json.loads(result.content[0].text) == {}
             result = await session.call_tool("compare_benchmark", {"reference": "unknown"})
             assert "error" in json.loads(result.content[0].text)
     asyncio.run(asyncio.wait_for(verify(), timeout=30))
