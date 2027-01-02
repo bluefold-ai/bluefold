@@ -355,6 +355,13 @@ try {
   assert.equal(await saved(),null)
   await page.waitForURL("**/#/agents")
   await settings.waitFor({ state: "detached" })
+  await button("Connect agent").click()
+  const connectionMenu = page.getByRole("menu")
+  await connectionMenu.getByRole("menuitem", { name: /Claude Code/ }).waitFor()
+  assert.equal(await connectionMenu.getByRole("menuitem", { name: /Ollama/ }).count(), 0, "A removed server must not stay in the menu")
+  await connectionMenu.getByRole("menuitem", { name: /Add model server/ }).waitFor()
+  await connectionMenu.getByRole("menuitem", { name: "ChatGPT" }).click()
+  await button("Continue with ChatGPT").waitFor()
   // Start browser authorization on a collapsed row. Focus must not kick off parallel checks.
   const checks = [], before = [asked.length, sent.length, writes.length]
   const claude = { ...agents.find(a => a.id === "claude"), signedIn: false, signIn: "claude auth login" }

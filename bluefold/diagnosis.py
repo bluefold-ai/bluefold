@@ -38,7 +38,7 @@ REVIEW_SCHEMA = _object(finding=TEXT, hypothesis=TEXT, proposal=TEXT, target=TEX
 TRIAL_SCHEMA = _object(answers=dict(type="array", items=_object(row=dict(type="integer"), response=TEXT)))
 
 
-def _request(project, packet, stamp, preview, agent, model, effort, schema, use, *, part="message", check=None, stream=None, images=None, activity=None):
+def _request(project, packet, stamp, preview, agent, model, effort, schema, use, *, part="message", check=None, stream=None, images=None, activity=None, account=None):
     platforms.require_training()
     if packet["message"] != preview or packet["stamp"] != stamp:
         raise Problem("The inputs changed. Preview the request again before sending.", "not_ready")
@@ -51,6 +51,7 @@ def _request(project, packet, stamp, preview, agent, model, effort, schema, use,
         check()
     answer = agents.ask(agent, packet[part], schema, model=model, effort=effort, role=ROLE, use=use,
                         keep_out=[home(), projects.place(), *projects.known(), project],
+                        **({"account": account} if account is not None else {}),
                         **({"check": check} if check is not None else {}),
                         **({"images": images} if images else {}),
                         **({"stream": stream} if stream is not None else {}),

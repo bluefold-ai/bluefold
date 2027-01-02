@@ -1,5 +1,6 @@
 import { useState } from "react"
-import { RotateCw } from "lucide-react"
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
+import { Plus, RotateCw } from "lucide-react"
 import { useCall, type Agent, type Questions } from "@/api"
 import { Button } from "@/components/ui/button"
 import { CodeBlock } from "@/components/ui/code-block"
@@ -30,6 +31,22 @@ export default function AgentsPage() {
   const row = (a: Agent) => <AgentRow key={a.id} a={a} onAsked={reload} open={!!expanded[a.id]}
     setOpen={open => expand(previous => ({ ...previous, [a.id]: open }))} />
   const all = agents?.filter(a => a.kind !== "plan") ?? []
+  const [connecting, connect] = useState(false)
+  const [addServer, setAddServer] = useState(false)
+  function reveal(item: Agent | "chatgpt" | "server") {
+    search("")
+    filter("All")
+    if (item === "chatgpt") connect(true)
+    if (item === "server") setAddServer(true)
+    else if (item !== "chatgpt") expand(previous => ({ ...previous, [item.id]: true }))
+    requestAnimationFrame(() => {
+      const panel = document.getElementById(item === "server" ? "server-name" : item === "chatgpt" ? "connect-chatgpt" : "provider-" + item.id)
+      panel?.scrollIntoView({ block: "nearest" })
+      panel?.focus({ preventScroll: true })
+    })
+  }
+  const programs = all.filter(a => a.kind === "program")
+  const serversToStart = all.filter(a => a.kind === "server" && !a.managed && !a.chatgpt)
   const ready = all.filter(readyAgent).length
   const fields = (a: Agent) => [a.name, a.name.toLowerCase().includes(a.id.toLowerCase()) ? null : a.id, a.maker, a.account, a.address, a.offline ? "local" : "",
     ...(a.models ?? []), ...(readings[a.id]?.data?.models.flatMap(m => [m.name, m.id]) ?? [])]
@@ -39,7 +56,7 @@ export default function AgentsPage() {
   const saved = providers.find(a => a.id === preference?.agent)
   const servers = matches.filter(a => a.managed)
   const remoteDefault = servers.some(a => a.id === preference?.agent)
-  const remote = <RemoteGPU key="servers" servers={servers} onAsked={reload} onAdded={() => { filter("All"); search("") }} />
+  const remote = <RemoteGPU key="servers" adding={addServer} setAdding={setAddServer} servers={servers} onAsked={reload} onAdded={() => { filter("All"); search("") }} />
   const missing = agents && preference && !agents.some(a => a.id === preference.agent && a.kind !== "plan")
   const others = providers.filter(a => a !== saved)
   const available = others.filter(readyAgent)
@@ -47,10 +64,30 @@ export default function AgentsPage() {
   return (
     <div className="mx-auto grid min-w-0 max-w-workspace gap-6">
       <PageHeader title="Agents" description="Choose a default for new requests. Running jobs keep their agent." actions={
-        <Button size="sm" variant="ghost" disabled={busy} onClick={() => discover(true)}><RotateCw aria-hidden="true" className={looking ? "motion-safe:animate-spin" : undefined} />Refresh agents</Button>
+        <>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button size="sm" variant="outline" disabled={!agents}><Plus aria-hidden="true" />Connect agent</Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-64 max-h-[70vh] overflow-y-auto">
+              <DropdownMenuLabel>Browser sign-in</DropdownMenuLabel>
+              <DropdownMenuItem onSelect={() => reveal("chatgpt")}>ChatGPT</DropdownMenuItem>
+              {programs.length > 0 && <DropdownMenuLabel>Command line</DropdownMenuLabel>}
+              {programs.map(a => <DropdownMenuItem key={a.id} onSelect={() => reveal(a)}>
+                {a.name}<span className="ml-auto text-xs text-muted-foreground">{readyAgent(a) ? "Available" : a.installed ? "Sign in" : "Install"}</span>
+              </DropdownMenuItem>)}
+              <DropdownMenuLabel>Model servers</DropdownMenuLabel>
+              {serversToStart.map(a => <DropdownMenuItem key={a.id} onSelect={() => reveal(a)}>{a.name}</DropdownMenuItem>)}
+              <DropdownMenuItem onSelect={() => reveal("server")}>Add model server…</DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+          <Button size="sm" variant="ghost" disabled={busy} onClick={() => discover(true)}><RotateCw aria-hidden="true" className={looking ? "motion-safe:animate-spin" : undefined} />Refresh agents</Button>
+        </>
       } />
       <ProblemNote problem={problem} />
-      {agents && <ChatGPTConnection agents={agents} discover={discover} />}
+      {agents && (connecting || agents.some(a => a.chatgpt)) && <div id="connect-chatgpt" tabIndex={-1} className="outline-none">
+        <ChatGPTConnection agents={agents} discover={discover} />
+      </div>}
       {!agents && !problem && <p className="flex items-center gap-2 text-sm text-muted-foreground"><Spinner />Checking agents and models…</p>}
       {all.length > 0 && <ResourceSearch label="Find agents, servers or models" query={query} suggestions={() => matches.flatMap(fields)} search={search}>
         <StatusFilter label="Agent availability" value={status} change={filter}

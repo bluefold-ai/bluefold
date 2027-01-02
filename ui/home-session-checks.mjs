@@ -7,6 +7,7 @@ import { join } from "node:path"
 export async function checkHomeSessions({ browser, root, address, env }) {
   const page = await browser.newPage({ viewport: { width: 1216, height: 830 }, reducedMotion: "reduce" })
   const calls = [], errors = [], accepts = []
+  let defaultModel = null
   const program = join(env.HOME, "session-agent.py")
   const gate = join(env.HOME, "finish-chat")
   mkdirSync(env.BLUEFOLD_HOME, { recursive: true })
@@ -43,7 +44,7 @@ print(response[split:])
     if (method === "agents") return route.fulfill({ json: [
       { name: "Local agent", id: "session_test", installed: true, signedIn: true, kind: "program", models: null },
     ] })
-    if (method === "agent_preference") return route.fulfill({ json: { agent: "session_test", model: null, effort: null } })
+    if (method === "agent_preference") return route.fulfill({ json: { agent: "session_test", model: defaultModel, effort: null } })
     if (method === "agent_choices") return route.fulfill({ json: null })
     if (method === "ask_home_agent") {
       calls.push(request.postDataJSON())
@@ -132,6 +133,7 @@ print(response[split:])
     await navigate("home")
     assert.equal(await input.inputValue(), "Can I use 60 steps?")
     assert.equal(await consent.count(), 0)
+    defaultModel = "changed-after-chat"
     await page.reload()
     await button("Chat history").click()
     await dialog.getByRole("button", { name: "Rename " + title }).click()
@@ -151,6 +153,8 @@ print(response[split:])
     await preview("What changed in this example?")
     await send()
     await button("Copy response").nth(1).waitFor()
+    assert.equal(calls[1].model, null, "Reopening restores the chat recipient even after a default change")
+    defaultModel = null
     assert.equal(calls[1].chat.id, calls[0].chat.id)
     assert.equal(calls[1].chat.previous, calls[0].request_id)
     assert.equal(calls[1].history.length, 1)

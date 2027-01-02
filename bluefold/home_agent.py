@@ -7,7 +7,14 @@ import threading
 import time
 from contextlib import contextmanager
 
-from . import benchmark_optimization, diagnosis, flow_advisor, home_stream, traces
+from . import (
+    agents,
+    benchmark_optimization,
+    diagnosis,
+    flow_advisor,
+    home_stream,
+    traces,
+)
 from .engine import Problem
 from .engine.api import call
 from .engine.files import digest, home
@@ -348,7 +355,7 @@ def _target(chat, request_id, source, run, project):
 
 @call
 def ask_home_agent(question, stamp, preview, agent, source=None, run=None, project=None, history=None,
-                   model=None, effort=None, approved=False, request_id=None, chat=None, attachments=None):
+                   model=None, effort=None, approved=False, request_id=None, chat=None, attachments=None, account=None):
     """Run a structured agent turn. Only Yoomi dispatches validated, read-only tools."""
     if approved is not True:
         raise Problem("Review and approve the request before sending it.")
@@ -362,12 +369,16 @@ def ask_home_agent(question, stamp, preview, agent, source=None, run=None, proje
         actions = _actions(packet["tools"], models, packet["data"])
         schema = diagnosis._object(**dict.fromkeys(fields, diagnosis.TEXT),
                                    action=dict(anyOf=actions) if len(actions) > 1 else actions[0])
+        target = agents.session_target(agent, model, effort, account)
         progress("agent")
         home_stream.phase("agent")
         began = time.monotonic()
-        reply = diagnosis._request(home(), packet, stamp, preview, agent, model, effort, schema, "analysis",
-                                   check=progress if request_id is not None else None,
-                                   stream=home_stream.preview(progress, _TURN["answer"]), images=images)
+        with agents.account_scope(agent) as profile:
+            if account is None and profile:
+                target["account"] = profile.id
+            reply = diagnosis._request(home(), packet, stamp, preview, agent, model, effort, schema, "analysis",
+                                       check=progress if request_id is not None else None,
+                                       stream=home_stream.preview(progress, _TURN["answer"]), images=images, account=account)
         action = reply["action"]
         if not isinstance(action, dict) or action.get("name") not in packet["tools"]:
             raise Problem("The agent requested a tool outside this preview.", "agent_reply")
@@ -391,7 +402,7 @@ def ask_home_agent(question, stamp, preview, agent, source=None, run=None, proje
     if chat is not None:
         from . import home_chats
 
-        turn = dict(id=_key(request_id), question=question.strip(), agent=label, workspace=chat["workspace"],
+        turn = dict(id=_key(request_id), target=target, question=question.strip(), agent=label, workspace=chat["workspace"],
                     data=packet["data"], stamp=packet.get("contextStamp", packet["stamp"]), **response)
         try:
             response["chat"] = home_chats.append_turn(chat["project"], chat["id"], info, turn, previous=chat["previous"])

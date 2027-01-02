@@ -101,8 +101,9 @@ function ServerRow({ server, onAsked }: { server: Agent; onAsked: () => void }) 
   )
 }
 
-export function RemoteGPU({ servers, onAsked, onAdded }: { servers: Agent[]; onAsked: () => void; onAdded: () => void }) {
-  const [adding, setAdding] = useState(false)
+export function RemoteGPU({ servers, onAsked, onAdded, adding, setAdding }: {
+  servers: Agent[]; onAsked: () => void; onAdded: () => void; adding: boolean; setAdding: (value: boolean) => void
+}) {
   const trigger = useRef<HTMLButtonElement>(null)
   return (
     <section className="grid min-w-0 gap-3" aria-labelledby="remote-gpu">

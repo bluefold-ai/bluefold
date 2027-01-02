@@ -103,7 +103,7 @@ export function AgentRow({ a, onAsked, open, setOpen }: { a: Agent; onAsked: () 
   const facts = [program && "Uses the installed CLI", a.version && `Version ${a.version}`, models.length > 0 && program && count(models.length, "model"), a.kind === "program" && (!ready || !a.account) && a.plans, hint].filter(Boolean)
   const canExpand = accounts || browser || ready || !!facts.length || !!signIn && !isDefault
   const Chevron = open ? ChevronDown : ChevronRight
-  return <li className={cn("min-w-0 text-xm [overflow-wrap:anywhere]", isDefault && "rounded-(--radius-panel) border border-border bg-card px-4 py-1")}>
+  return <li id={"provider-" + a.id} tabIndex={-1} className={cn("min-w-0 text-xm [overflow-wrap:anywhere]", isDefault && "rounded-(--radius-panel) border border-border bg-card px-4 py-1")}>
     <div className="flex min-w-0 items-center gap-2 py-2.5">
       <button type="button" aria-label={`${a.name} details`} aria-description={info} aria-expanded={canExpand ? open : undefined} aria-controls={details}
         disabled={!canExpand} className="group flex min-h-8 min-w-0 flex-1 items-center gap-3 rounded-md text-left focus-ring enabled:cursor-pointer" onClick={() => setOpen(!open)}>

@@ -830,13 +830,32 @@ def wanted(id, model=None, effort=None):
     return a
 
 
-def ask(id, prompt, schema, model=None, keep_out=(), check=lambda: None, seconds=600, *, effort=None, role=ROLE, use=None, request_id=None, stream=None, images=None, activity=None):
+def session_target(agent, model=None, effort=None, account=None):
+    """A portable recipient for one turn. Never persist login commands, paths or secrets."""
+    choice = _preference(agent, model, effort)
+    if account is not None and (agent not in agent_accounts.SUPPORTED or not isinstance(account, str)
+                                or not re.fullmatch(r"default|[a-f0-9]{16}", account)):
+        raise Problem("Choose a saved account for this agent.")
+    return dict(choice, account=account)
+
+
+def ask(id, prompt, schema, model=None, keep_out=(), check=lambda: None, seconds=600, *, effort=None, role=ROLE, use=None, request_id=None,
+        stream=None, images=None, activity=None, account=None):
     """One question, and one line about it in spent.py. `use` is what it was for, see spent.USES."""
-    with account_scope(id) as profile:
+    # Explicit recipients belong to this request. Their failures must not rotate
+    # a different session's default, nor cause a resend to a replacement account.
+    if account is not None:
+        session_target(id, model, effort, account)
+        selected = agent_accounts.get(id, account)
+    else:
+        selected = None
+    with account_scope(id, profile=selected) as profile:
         try:
             return _ask(id, prompt, schema, model, keep_out, check, seconds, effort, role, use, request_id, stream=stream,
                         **({"images": images} if images else {}), **({"activity": activity} if activity else {}))
         except Problem as error:
+            if selected:
+                raise
             if id == "claude" and error.code == "agent_signed_out":
                 from . import choices
 
