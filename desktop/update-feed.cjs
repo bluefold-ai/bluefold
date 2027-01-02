@@ -34,7 +34,9 @@ function releaseRuntime(version) {
   if (version === "0.2.5") return 6
   if (legacy(version)) return 5
   // 0.2.12 is the last release on runtime 7, before hourly update checks.
-  return newer(version, "0.2.12") ? require("./update-runtime.json").runtime : 7
+  if (!newer(version, "0.2.12")) return 7
+  // 0.2.22 adds the Python dependencies for ChatGPT sign-in.
+  return newer(version, "0.2.21") ? require("./update-runtime.json").runtime : 8
 }
 
 function manifestName(version) {
