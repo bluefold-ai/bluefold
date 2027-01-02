@@ -6,6 +6,7 @@ import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { fileURLToPath } from "node:url"
 import { chromium } from "playwright"
+import { checkRouting } from "./home-routing-checks.mjs"
 import { checkHomeChat } from "./home-chat-checks.mjs"
 import { checkHomeSessions } from "./home-session-checks.mjs"
 import { checkHomeConversation } from "./home-conversation-checks.mjs"
@@ -343,6 +344,7 @@ try {
   await link("Verify change").waitFor()
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
   assert.deepEqual(errors, [])
+  await checkRouting({ browser, root, address, env })
   console.log("Home sample, private plan, saved shortcut and paired verification passed.")
 } catch (e) {
   if (page) console.error((await page.locator("body").innerText()).slice(-1100))

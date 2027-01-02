@@ -7,15 +7,36 @@ question is not in here.
 import contextlib
 import datetime
 import json
+from contextvars import ContextVar
 
 from .engine.files import home, lines, locked, now
 
 USES = ("improve", "analysis", "review", "draft", "trial", "research", "test", "code")
 
 
-def note(agent, name, model, effort, tokens_in, tokens_out, seconds, use, answered=True):
+_TASK = ContextVar("routing_task", default=None)
+_UNSET = object()
+
+
+@contextlib.contextmanager
+def routing_task(task):
+    """Keep the question category separate from the underlying operation in Usage."""
+    token = _TASK.set(task)
+    try:
+        yield
+    finally:
+        _TASK.reset(token)
+
+
+def note(agent, name, model, effort, tokens_in, tokens_out, seconds, use, answered=True, *, profile=None, requested_model=_UNSET):
     """Never in the way: a full disk does not lose an answer."""
     row = dict(at=now(), agent=agent, name=name, model=model, effort=effort, use=use, inputTokens=tokens_in, outputTokens=tokens_out, seconds=seconds, answered=answered)
+    if profile is not None:
+        row["profile"] = profile
+    if requested_model is not _UNSET and requested_model != model:
+        row["requestedModel"] = requested_model
+    if task := _TASK.get():
+        row["routingTask"] = task
     with contextlib.suppress(OSError), locked(home() / "agent-questions.lock", 5) as mine:
         if mine:
             with (home() / "agent-questions.jsonl").open("a", encoding="utf-8") as f:

@@ -23,6 +23,7 @@ import { useHomeThread } from "./home-thread"
 import { planHomeSweep } from "@/lib/diagnosis-sweep"
 import { at } from "@/route"
 import { Approval } from "./agent-approval"
+import { homePurpose } from "@/lib/agent-routing"
 import type { AgentTarget } from "@/api"
 import { AgentFields, profileName, useTaskAgent } from "./agent-switcher"
 import type { ResearchAction } from "./assistance"
@@ -51,7 +52,7 @@ type Prior = Advice & { question: string; result: string }
 type Packet = { contextStamp?: string; tools: Tool[]; message: string; stamp: string; data: Evidence | null }
 type Execution = { agentMs: number; toolMs: number; arguments: Record<string, unknown>; files: string[] }
 type Reply = Advice & { execution?: Execution; tool: Tool; result: Result | null }
-type Turn = Reply & { target?: AgentTarget; id: string; agent: string; workspace: Workspace; args: Request; stamp: string; data: Evidence | null }
+type Turn = Reply & { helpful?: boolean; target?: AgentTarget; id: string; agent: string; workspace: Workspace; args: Request; stamp: string; data: Evidence | null }
 type Request = { attachments?: Attachment[]; question: string; source?: Source["source"]; run?: string; project?: string; history: Prior[] }
 
 const link = "inline-flex items-center gap-1 rounded-sm text-xs text-action-ink underline-offset-4 hover:underline focus-ring"
@@ -113,7 +114,8 @@ function Question({ text, reuse }: { text: string; reuse?: () => void }) {
 }
 
 type TurnAction = "branch" | "edit" | "regenerate"
-const Response = memo(function Response({ turn, source, project, follow, compose, branch }: {
+const Response = memo(function Response({ turn, source, project, follow, compose, branch, rate }: {
+  rate?: (value: boolean | null) => void
   branch?: (action: TurnAction) => void
   turn: Turn; source?: Source; project: string | null; follow: boolean; compose?: (message: string) => void
 }) {
@@ -189,6 +191,10 @@ const Response = memo(function Response({ turn, source, project, follow, compose
         {branch && <DropdownMenu>
           <DropdownMenuTrigger asChild><Button size="icon-sm" variant="ghost" aria-label="Message actions" title="Message actions" className="ml-auto text-muted-foreground"><Ellipsis /></Button></DropdownMenuTrigger>
           <DropdownMenuContent align="end">
+            {rate && <>
+              <DropdownMenuItem onSelect={() => rate(turn.helpful === true ? null : true)}>{turn.helpful === true ? "Clear helpful rating" : "Mark helpful"}</DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => rate(turn.helpful === false ? null : false)}>{turn.helpful === false ? "Clear unhelpful rating" : "Mark unhelpful"}</DropdownMenuItem>
+            </>}
             <DropdownMenuItem onSelect={() => branch("edit")}>Edit in new chat</DropdownMenuItem>
             <DropdownMenuItem onSelect={() => branch("regenerate")}>Regenerate in new chat</DropdownMenuItem>
             <DropdownMenuItem onSelect={() => branch("branch")}>Branch from here</DropdownMenuItem>
@@ -256,7 +262,6 @@ function ChatPane({ workspace, research, visitedResearch, project, projectAction
   const [streaming, setStreaming] = useState(true)
   const [restored, setRestored] = useState(0)
   const [saveError, setSaveError] = useState<string>()
-  const task = useTaskAgent(undefined, true)
   const action = useAction()
   const [question, edit] = useState("")
   const [source, attach] = useState<Source>()
@@ -289,6 +294,10 @@ function ChatPane({ workspace, research, visitedResearch, project, projectAction
   const { measure } = useContext(TeamMeasurement)
   const windows = useNativeWindows()
   const goal = review?.args.question ?? text
+  const task = useTaskAgent(undefined, {
+    project, task: homePurpose(goal),
+    images: !!(review ? review.args.attachments : files)?.some(file => file.kind !== "text"),
+  })
   const area = !windows && !temporary && !conversation && !source && !files.length && goal.length <= 2400 &&
     /slow|throughput|latency|ttft|p95|gpu|cuda|utilization|bottleneck|profil|memory|loss|logs?|\u6162|\u5ef6\u8fdf|\u541e\u5410|\u74f6\u9888|\u663e\u5b58|\u663e\u5361|\u5229\u7528\u7387|\u65e5\u5fd7|\u635f\u5931/i.test(goal)
     ? suggestGoalArea(goal) : undefined
@@ -391,6 +400,14 @@ function ChatPane({ workspace, research, visitedResearch, project, projectAction
   function draftResearch() {
     research({ question: text.replace(/[\r\n]+/g, " "), keywords: "", guided: true, back: at("home", workspace) })
   }
+  function rate(turn: Turn, helpful: boolean | null) {
+    if (!chatId || locked) return
+    void action.run(async () => {
+      await call("rate_home_turn", { project, chat_id: chatId, turn_id: turn.id, helpful })
+      setHistory(old => old.map(item => item === turn ? { ...item, helpful: helpful ?? undefined } : item))
+      task.route.refresh()
+    })
+  }
   function branch(turn: Turn, index: number, mode: TurnAction) {
     if (!chatId || locked) return
     const through = history[mode === "branch" ? index : index - 1]?.id
@@ -412,7 +429,7 @@ function ChatPane({ workspace, research, visitedResearch, project, projectAction
   const destination = JSON.stringify([project, workspace, task.active, task.selected?.profile?.id, source, temporary, streaming])
   const launch = !!project && !windows && !pending && !source && !files.length && !queueEdit && wantsProjectRun(text)
   const questionOnly = !last && !chatId && !source && !files.length && !queue.length
-  const direct = !launch && !!task.active && !pending && !failure && !queueEdit &&
+  const direct = !task.route.automatic && !launch && !!task.active && !pending && !failure && !queueEdit &&
     (questionOnly || (!!last && !files.length && lastScope.current?.destination === destination))
   const saveControl = <label className="flex cursor-pointer items-center gap-2 text-xs">
     <Switch size="sm" checked={!temporary} disabled={action.going} aria-label="Save chat on this device" onCheckedChange={value => setTemporary(!value)} />
@@ -485,7 +502,7 @@ function ChatPane({ workspace, research, visitedResearch, project, projectAction
   }
   async function transmit({ packet, args, from }: Review) {
     const at = generation.current
-    task.pin()
+    if (!task.route.automatic) task.pin()
     const agent = [task.title, profileName(task.selected), task.names.model, task.names.effort].filter(Boolean).join(" · ")
     const id = crypto.randomUUID()
     setNotice("")
@@ -499,7 +516,7 @@ function ChatPane({ workspace, research, visitedResearch, project, projectAction
       const chat = temporary ? undefined : { id: chatId ?? crypto.randomUUID(), project, previous: last?.id ?? null,
         agentLabel: agent, workspace, sourceLabel: source?.label ?? null }
       const { chat: saved, saveError, ...reply } = await task.ask<Completed>("ask_home_agent", {
-        ...args, stamp: packet.stamp, preview: packet.message, approved: true, request_id: id, chat,
+        ...args, stamp: packet.stamp, preview: packet.message, approved: true, request_id: id, chat, routing_task: homePurpose(args.question),
       }, streaming ? frame => {
         setPending(p => {
           if (!p || p.id !== id || p.stopping) return p
@@ -507,6 +524,7 @@ function ChatPane({ workspace, research, visitedResearch, project, projectAction
           return { ...p, text: frame.type === "reset" ? "" : p.text + frame.text }
         })
       } : undefined)
+      if (task.route.automatic) task.pin()
       controls.update({ title: temporary ? "Temporary chat" : args.question.slice(0, 90), chatId: saved?.id, running: false, failed: false, dirty: true })
       setHistory(old => [...old.slice(-99), { ...reply, id, target: task.target, args: { ...args, attachments: undefined }, stamp: packet.contextStamp ?? packet.stamp, agent, workspace, data: packet.data }])
       if (generation.current === at) {
@@ -582,6 +600,7 @@ function ChatPane({ workspace, research, visitedResearch, project, projectAction
         className="relative h-full min-w-0 overflow-y-auto overscroll-contain rounded-md focus-ring [container-type:size]">
         <div className="flex min-w-0 flex-col gap-10 px-1 pt-2 pb-4 [&>*]:shrink-0 [&>:last-child]:min-h-[calc(100cqh-1.5rem)]">
           {history.map((turn, index) => <Response key={turn.id} turn={turn} project={project} source={source}
+            rate={turn.target && !temporary && !saveError ? value => rate(turn, value) : undefined}
             branch={chatId && !locked ? mode => branch(turn, index, mode) : undefined}
             follow={turn === last && !extra} compose={!locked && !question ? compose : undefined} />)}
           {pending && <article className="grid min-w-0 grid-cols-1 content-start gap-5">

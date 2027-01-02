@@ -22,7 +22,17 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
-from . import agent_login, agents, api, chatgpt, endpoint, home_stream, papers, reading
+from . import (
+    agent_login,
+    agent_routing,
+    agents,
+    api,
+    chatgpt,
+    endpoint,
+    home_stream,
+    papers,
+    reading,
+)
 from .engine import Problem
 from .engine.files import home, read_json
 
@@ -174,6 +184,8 @@ class Handler(BaseHTTPRequestHandler):
             # Two 8 MiB JSONL inputs may double in size when JSON-escaped.
             limit = 34 * 1024**2 if name == "compare_versions" else 20_000_000
             given = json.loads(self.rfile.read(self.length(limit)) or b"{}")
+            if isinstance(given, dict) and "_route" in given:
+                agent_routing.verify_selection(given, given.pop("_route"))
             if isinstance(given, dict) and "_account" in given:
                 # A stale window must never send an approved prompt to a different login.
                 with agents.account_scope(given.get("agent"), expected=given.pop("_account")):

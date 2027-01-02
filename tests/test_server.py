@@ -196,3 +196,24 @@ def test_desktop_review_allows_two_json_escaped_files_within_individual_limits(w
     assert len(body) > 20_000_000
     code, review = call(window, "compare_versions", body=body)
     assert code == 200 and review["report"]["exitCode"] == 0
+
+
+def test_auto_route_rechecks_the_only_approved_recipient(window, monkeypatch):
+    from bluefold import choices
+
+    from .test_agent_routing import A, B, cache, rule
+
+    sent = []
+    monkeypatch.setattr(api, "test_agent", lambda **kw: sent.append(kw) or {"ok": True})
+    request = json.dumps(dict(agent="claude", model="a", effort=None, _route="analysis", _account="default"))
+    rules = [rule(A, 0.02), rule(B, 0.001)]
+    api.set_agent_routing(rules, True)
+    assert call(window, "test_agent", body=request) == (200, {"ok": True})
+    api.set_agent_routing(rules, False)
+    assert call(window, "test_agent", body=request)[0] == 400
+    api.set_agent_routing(rules, True, max_cost_usd=0.01)
+    assert call(window, "test_agent", body=request)[0] == 400
+    api.set_agent_routing(rules, True)
+    cache(A, [choices.window("Daily", 100)])
+    assert call(window, "test_agent", body=request)[0] == 400
+    assert sent == [dict(agent="claude", model="a", effort=None)]

@@ -1,0 +1,28 @@
+import test from "node:test"
+import assert from "node:assert/strict"
+import { candidates, homePurpose, taskForPicker } from "./src/lib/agent-routing.ts"
+
+test("Home uses local task signals including Chinese requests, with review before implementation", () => {
+  assert.equal(homePurpose("Review this code change"), "review")
+  assert.equal(homePurpose("调研一下推理优化的论文"), "research")
+  assert.equal(homePurpose("帮我修复这段代码"), "code")
+  assert.equal(homePurpose("重新微调模型"), "improve")
+  assert.equal(homePurpose("Run an experiment"), "trial")
+  assert.equal(homePurpose("What's the difference?"), "analysis")
+  assert.equal(taskForPicker("Draft"), "draft")
+  assert.equal(taskForPicker("Training"), "improve")
+  assert.equal(taskForPicker("Code"), "code")
+  assert.equal(taskForPicker("Reading"), "research")
+})
+
+test("Automatic choices match the active profile and model, and never expand to an unlisted destination", () => {
+  const profile = { id: "claude", profile: { id: "work" } }
+  const server = { id: "ollama", models: ["small", "medium"] }
+  const target = { agent: "ollama", model: "small", account: null, effort: null }
+  const policy = { routes: [{ target }, { target: { ...target, model: "deleted" } },
+    { target: { ...target, agent: "claude", account: "other" } }] }
+  const fallback = a => ({ ...target, agent: a.id, account: a.profile?.id ?? null })
+  assert.deepEqual(candidates([profile, server], policy, true, fallback), [target])
+  assert.deepEqual(candidates([profile, server], policy, false, fallback), [target, fallback(profile)])
+  assert.deepEqual(candidates([profile], policy, true, fallback), [])
+})

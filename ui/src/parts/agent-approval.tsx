@@ -30,7 +30,7 @@ export function Approval({ label, action, description, ready, busy, send, back, 
       {back && <Button variant="ghost" disabled={busy} onClick={back}>Back to editing</Button>}
       {!selection && <AgentFields task={task} label={label} disabled={busy} />}
       <Button ref={sendRef} aria-keyshortcuts={sendRef ? "Control+Enter Meta+Enter" : undefined} disabled={!approved || !ready || !active || busy} loading={busy}
-        onClick={() => { if (active && approved && ready && !busy) { setApproved(false); send({ agent: active.agent, model: active.model, effort: active.effort }, name) } }}>
+        onClick={() => { if (active && approved && ready && !busy) { setApproved(false); send({ agent: active.agent, model: active.model, effort: active.effort, ...(active.routingTask && { routingTask: active.routingTask }) }, name) } }}>
         {action}
         {sendRef && <kbd aria-hidden className="ml-1 hidden font-sans text-xs @md:inline">{navigator.userAgent.includes("Macintosh") ? "⌘" : "Ctrl"} Enter</kbd>}
       </Button>

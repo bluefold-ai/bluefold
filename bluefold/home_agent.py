@@ -13,6 +13,7 @@ from . import (
     diagnosis,
     flow_advisor,
     home_stream,
+    spent,
     traces,
 )
 from .engine import Problem
@@ -355,10 +356,12 @@ def _target(chat, request_id, source, run, project):
 
 @call
 def ask_home_agent(question, stamp, preview, agent, source=None, run=None, project=None, history=None,
-                   model=None, effort=None, approved=False, request_id=None, chat=None, attachments=None, account=None):
+                   model=None, effort=None, approved=False, request_id=None, chat=None, attachments=None, account=None, routing_task="analysis"):
     """Run a structured agent turn. Only Yoomi dispatches validated, read-only tools."""
     if approved is not True:
         raise Problem("Review and approve the request before sending it.")
+    if routing_task not in spent.USES or routing_task == "test":
+        raise Problem("Choose a supported routing task.")
     with _track(request_id) as progress:
         packet = home_agent_preview(question, source, run, project, history, attachments)
         images = [item for item in attachments or [] if item["kind"] != "text"]
@@ -373,7 +376,7 @@ def ask_home_agent(question, stamp, preview, agent, source=None, run=None, proje
         progress("agent")
         home_stream.phase("agent")
         began = time.monotonic()
-        with agents.account_scope(agent) as profile:
+        with agents.account_scope(agent) as profile, spent.routing_task(routing_task):
             if account is None and profile:
                 target["account"] = profile.id
             reply = diagnosis._request(home(), packet, stamp, preview, agent, model, effort, schema, "analysis",
@@ -404,6 +407,7 @@ def ask_home_agent(question, stamp, preview, agent, source=None, run=None, proje
 
         turn = dict(id=_key(request_id), target=target, question=question.strip(), agent=label, workspace=chat["workspace"],
                     data=packet["data"], stamp=packet.get("contextStamp", packet["stamp"]), **response)
+        turn["execution"] = dict(turn["execution"], routingTask=routing_task)
         try:
             response["chat"] = home_chats.append_turn(chat["project"], chat["id"], info, turn, previous=chat["previous"])
         except (Problem, OSError):

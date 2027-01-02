@@ -105,7 +105,7 @@ function NewSession({ project, runs, onStart, initial }: Setup) {
       e.preventDefault()
       if (act.going || guided && !active) return
       const options = guided && active
-        ? { agent: active.agent, _account: agent?.profile?.id, model: active.model, effort: active.effort, goal, examples: examples ?? 0 }
+        ? { agent: active.agent, _account: agent?.profile?.id, _route: active.routingTask, model: active.model, effort: active.effort, goal, examples: examples ?? 0 }
         : { agent: "fixed" }
       void act.run(async () => onStart((await call<Task>("improve", { project, run: start.run, on: start.computer ?? null, runs: many ?? 3, minutes: minutes ?? 60, ...options })).id))
     }}>

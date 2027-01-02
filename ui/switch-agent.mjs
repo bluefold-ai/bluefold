@@ -80,7 +80,7 @@ try {
       if (refresh) { asked.push(agent + " " + refresh); kept.add(agent) }
       return route.fulfill({ json: said[agent] && kept.has(agent) ? { agent, takesModel: true, modelsNote: null, modelsAt: hours(0), usageNote: null, usageLink: null, usageAt: hours(0), ...said[agent] } : null })
     }
-    if (run && url.pathname === "/api/runs") return route.fulfill({ json: [{ run: "run-001", state: "finished", origin: "made here", practiceLossAfter: 1 }] })
+    if (run && url.pathname === "/api/runs") return route.fulfill({ json: [{ run: "run-001", state: "finished", origin: "made here", model: "sample", practiceLossAfter: 1 }] })
     return route.continue()
   })
   const button = name => page.getByRole("button", { name, exact: true })
@@ -262,6 +262,30 @@ try {
   await button("Plan and train").click()
   await page.getByText("This agent is a stand-in").waitFor()
   assert.deepEqual((({ agent, model, effort, examples }) => [agent, model, effort, examples])(sent.pop()), ["claude", "claude-opus-5-6", "low", 0])
+  // Both training paths submit directly. Preserve the selected model and routing guard on each path.
+  const routing = async enabled => {
+    const response = await page.evaluate(async automatic => {
+      const target = { agent: "ollama", account: null, model: "small", effort: null }
+      return (await fetch("/api/set_agent_routing", { method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ automatic, routes: automatic ? [{ target, tasks: ["improve"] }] : [] }) })).status
+    }, enabled)
+    assert.equal(response, 200)
+    await page.reload()
+  }
+  await routing(true)
+  await button("Use agent").click()
+  await control("Training").filter({ hasText: "Auto · Ollama" }).waitFor()
+  await button("Plan and train").click()
+  await page.getByText("This agent is a stand-in").waitFor()
+  const training = body => [body.agent, body.model, body._route]
+  assert.deepEqual(training(sent.pop()), ["ollama", "small", "improve"])
+  await button("Auto training").click()
+  await button("Use agent").click()
+  await control("Auto training").filter({ hasText: "Auto · Ollama" }).waitFor()
+  const preview = page.waitForRequest(r => r.url().endsWith("/api/training_loop_preview"))
+  await button("Preview training loop").click()
+  assert.deepEqual(training((await preview).postDataJSON()), ["ollama", "small", "improve"])
+  await routing(false)
   // The analysis of many traces on Home goes out with the same choice.
   await button("Switch workspace").click()
   await page.getByRole("menuitemradio", { name: "Agent", exact: true }).click()

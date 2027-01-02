@@ -10,6 +10,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { ago, uses } from "@/lib/words"
 import { named } from "@/parts/agent-choice"
 import { ChatGPTConnection } from "@/parts/chatgpt"
+import { RoutingSettings } from "@/parts/agent-routing"
 import { AgentRow } from "@/parts/agent-row"
 import { readyAgent, useAgentChoice } from "@/parts/agent-switcher"
 import { matchesQuery, NoResources, ResourceSearch, StatusFilter } from "@/parts/resource-controls"
@@ -22,7 +23,8 @@ const example = `{
 }`
 
 export default function AgentsPage() {
-  const { agents, discover, error: problem, busy, looking, readings, preference, title, choose } = useAgentChoice(true)
+  const selection = useAgentChoice(true)
+  const { agents, discover, error: problem, busy, looking, readings, preference, title, choose } = selection
   const { data: questions, reload } = useCall<Questions>("agent_questions")
   const [query, search] = useState("")
   const [status, filter] = useState("All")
@@ -85,6 +87,7 @@ export default function AgentsPage() {
         </>
       } />
       <ProblemNote problem={problem} />
+      {agents && <RoutingSettings selection={selection} />}
       {agents && (connecting || agents.some(a => a.chatgpt)) && <div id="connect-chatgpt" tabIndex={-1} className="outline-none">
         <ChatGPTConnection agents={agents} discover={discover} />
       </div>}

@@ -953,7 +953,7 @@ For each visible GPU, `host.devices[].architecture` includes the provider, statu
 ### Ask Yoomi on Home
 
 - `home_agent_preview(question, source=None, run=None, project=None, history=None, attachments=None)` prepares a local `message`, `stamp`, list of available `tools` and optional measurements in `data`. Ask a standalone question or choose `source="training"` or `"inference"`. Supply a known project folder and a stored run or benchmark ID, or use `run="example"` without a project. The automatic summary excludes the folder, ID, raw logs, prompts, answers and test scores. The question and prior text you supply remain visible in the preview.
-- `ask_home_agent(question, stamp, preview, agent, source=None, run=None, project=None, history=None, model=None, effort=None, approved=False, request_id=None, chat=None, attachments=None, account=None)` takes the same inputs with the chosen agent. Pass the reviewed `message` as `preview` and set `approved=True` after confirmation. Yoomi rechecks the snapshot, calls the selected agent once, and validates the selected tool and its arguments. Depending on the source, a local tool can inspect an example regression, rank a sweep, prepare a training recipe, suggest one editable trial setting or plan a benchmark. No job is started and no draft is written by this call.
+- `ask_home_agent(question, stamp, preview, agent, source=None, run=None, project=None, history=None, model=None, effort=None, approved=False, request_id=None, chat=None, attachments=None, account=None, routing_task="analysis")` takes the same inputs with the chosen agent. Pass the reviewed `message` as `preview` and set `approved=True` after confirmation. Yoomi rechecks the snapshot, calls the selected agent once, and validates the selected tool and its arguments. Depending on the source, a local tool can inspect an example regression, rank a sweep, prepare a training recipe, suggest one editable trial setting or plan a benchmark. No job is started and no draft is written by this call.
 - Pass a fresh UUID as `request_id` to track or interrupt an approved request. `home_agent_status(request_id)` returns `state` as `waiting`, `agent`, `tool` or `closed`. Unknown IDs also report `closed`. The local service keeps only the phase while a request is active.
 - `stop_home_agent(request_id)` returns `cancelled`. If true, the pending call ends with error code `cancelled`. Yoomi stops the local command or stops waiting for a model server. A remote provider may still process the request and charge for it. A retry needs a fresh preview, approval and UUID.
 - Each reply includes `answer`, `experiment`, `verification`, `tool` and an optional local `result`. For a follow-up, supply up to three prior turns in chronological order as `history`. Each entry contains `question`, `answer`, `experiment`, `verification` and `result` (the summary string or an empty string). Review the new preview before sending. Keep local results out of unrelated conversations.
@@ -975,6 +975,7 @@ These local fields stay out of the provider request. A successful save adds a `c
 
 - `list_home_chats(project=None)` returns `id`, `title`, `updatedAt` (UTC) and `count` for each saved chat, most recently updated first. Supply the same project folder for all calls on a chat. Chats started without an open project have a separate history.
 - `home_chat(chat_id, project=None)` returns the summary, its attached `source` or null and up to 100 completed `turns`, oldest first. Each turn includes its question, answer, experiment, verification, local result and measurements. Opening a chat does not send a prompt, rerun a tool or restore approval.
+- `rate_home_turn(chat_id, turn_id, helpful, project=None)` saves a local usefulness rating on a turn with a saved recipient. Pass `true`, `false` or `null` to clear it. A turn shared with a branch contributes at most one rating. Deleting the rated turn deletes the rating.
 - `rename_home_chat(chat_id, title, project=None)` accepts a single line of 1–100 printable characters and returns the updated summary.
 - `delete_home_chat(chat_id, project=None)` removes the chat and its saved turns and returns `{"removed": true}`. Runs, benchmark results and provider usage records are separate.
 
@@ -1100,6 +1101,9 @@ Settings → Agents stores the default for new tasks. The picker beside a reques
 | `set_agent_preference(agent, model=None, effort=None)` | Save a known program or server ID with an optional model and effort locally and return the saved choice. To clear the choice, call `set_agent_preference(None)`. The fixed plan is a training mode and cannot be saved as an agent. The preference contains no credentials. |
 | `agents()` | Who can plan: `{id, name, maker, kind, program, installed, version, signedIn, account, plans, signIn, offline, tested, models, link, note}`. `kind` is `plan` (the fixed plan), `program` or `server`. `account` says who pays, never a name or an address. `offline` means that nothing leaves this computer |
 | `agent_accounts(agent, refresh=False)` | Claude Code (`claude`) and Codex (`codex`) return `{agent, active, autoSwitch, accounts}`. Each account has an ID, display name, sign-in command, managed flag and optional cooldown. Only `refresh=True` probes each login. A Claude Code refresh or `agents()` discovery that switches profiles includes the previous display name in `switchedFrom`. |
+| `agent_routing()` | Read the local routing list and estimated cost ceiling. Automatic selection starts off. |
+| `set_agent_routing(routes, automatic=False, max_cost_usd=None)` | Replace the list with up to 64 entries. Each has a `target` plus optional `tasks`, `costUsd` (estimated per request) and `vision`. Pass through the returned `binding` when retaining an entry. Clearing the list turns off Auto. |
+| `recommend_agent(task, available, images=False, preferred=None, automatic=False, home_chat=False, project=None)` | [Rank ready targets](#routing-an-agent-request) locally. Returns `{task, ranked, skipped}` and never sends a question. |
 | `agent_session(agent, account=None, refresh="old")` | Inspect an agent and its model choices without sending a prompt or switching the global login. For Codex and Claude Code, use a saved profile ID as `account` in `ask_home_agent` to pin a turn. |
 | `chatgpt_login(action="status", account=None)` | Use `start` to open the system browser for a new connection or pass a saved ChatGPT agent ID to reconnect. Poll `status` for `{state, message, account}`. Use `cancel` to stop waiting. |
 | `chatgpt_sign_out(account)` | Sign out a saved ChatGPT agent ID. Returns `{revoked}`. Local tokens are removed even if remote revocation fails. |
@@ -1137,6 +1141,20 @@ More agents go into `~/.bluefold/agents.json`:
 ```
 
 A `command` gets the message on standard input and prints one JSON object. It chooses its model itself, so `model` has no effect on it. An `address` is any server that speaks OpenAI's chat completions. The key itself is never written down here, only the name of the variable that holds it.
+
+### Routing an agent request
+
+Supply a list of ready targets from your latest discovery. Each target contains exactly `agent`, `account`, `model` and `effort`. Use the active profile ID for Claude Code and Codex, otherwise use `null` for the account. Servers require a model ID. A CLI can use its default model. Set `task` to `analysis`, `code`, `draft`, `improve`, `research`, `review` or `trial`. For Home, use the same category as `routing_task` on the approved call.
+
+```python
+from bluefold import api
+
+local = {"agent": "ollama", "account": None, "model": "your-installed-model", "effort": None}
+result = api.recommend_agent("analysis", [local])
+print(result["ranked"], result["skipped"])
+```
+
+With `automatic=True`, the policy must be enabled and candidates must match a saved recipient, model and effort. No match returns an empty ranking. A changed connection, confirmed exhausted quota, unconfirmed image capability or missing price under a cost ceiling disqualifies a candidate. Ranking uses cached limits, task specialties, advertised reasoning options, estimated cost and up to 50 matching attempts from the last 30 days. Connection tests and older CLI history without a profile are excluded. `answered` counts replies, not correctness. With `home_chat=True`, the ranking also uses helpful ratings for that task and recipient in the selected project. Both rates use two positive and two negative prior observations to reduce the influence of small samples. Ties favor `preferred`, then list order.
 
 ### Models and usage
 
