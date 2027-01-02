@@ -1,4 +1,4 @@
-import { Activity, useEffect, useState } from "react"
+import { Activity, useEffect, useRef, useState } from "react"
 import { FileJson, Play } from "lucide-react"
 import { call, Problem, useAction, useCall } from "@/api"
 import { Button } from "@/components/ui/button"
@@ -8,8 +8,10 @@ import { Switch } from "@/components/ui/switch"
 import { count } from "@/lib/words"
 import { CaseEditor, GoalFields, HistorySettings, type Preview, type Request, type Setup } from "@/parts/goal-controls"
 import { attribute, GoalResults, measurement, Priorities, type Report } from "@/parts/goal-results"
-import { GoalRouting } from "@/parts/goal-routing"
-import { GoalTraining } from "@/parts/goal-training"
+import { GoalRouting, RoutingResults, type RoutingReport } from "@/parts/goal-routing"
+import { SaveReport } from "@/parts/report-evidence"
+import { at } from "@/route"
+import { GoalTraining, TrainingModelButton } from "@/parts/goal-training"
 import { ProblemNote } from "@/parts/state"
 
 function Editor({ example, project }: { example: Setup; project: string | null }) {
@@ -19,6 +21,7 @@ function Editor({ example, project }: { example: Setup; project: string | null }
   const [preview, setPreview] = useState<Preview>()
   const [problem, setProblem] = useState<Problem | null>(null)
   const [report, setReport] = useState<Report>()
+  const [save, setSave] = useState(true)
   const [editing, setEditing] = useState(false)
   const action = useAction()
   const { goal, budget, history } = request
@@ -63,7 +66,8 @@ function Editor({ example, project }: { example: Setup; project: string | null }
       <form onSubmit={event => {
         event.preventDefault()
         if (preview && !action.going) void action.run(async () => {
-          const result = await call<Report>("run_goal_experiment", request)
+          const result = await call<Report>("run_goal_experiment",
+            project && save && !source.example ? { ...request, project, save } : request)
           setReport(result)
           window.scrollTo(0, 0)
         })
@@ -104,6 +108,7 @@ function Editor({ example, project }: { example: Setup; project: string | null }
                 preview ? <p>Yoomi will try methods in the original order.</p> :
                 problem ? <ProblemNote problem={problem} /> : <p className="text-muted-foreground">Updating preview…</p>}
             </div>
+            {project && !source.example && <SaveReport checked={save} onChange={setSave} />}
             <ProblemNote problem={action.problem} />
             <Button type="submit" loading={action.going} disabled={!preview}><Play />Run experiment</Button>
           </section>
@@ -112,7 +117,45 @@ function Editor({ example, project }: { example: Setup; project: string | null }
   </>
 }
 
-export default function GoalExperimentPage({ project }: { project: string | null }) {
+function SavedReport({ project, id }: { project: string | null; id: string }) {
+  const original = useCall<Report | RoutingReport>(project ? "project_report" : null, { project, id })
+  const [comparison, setComparison] = useState<Report | RoutingReport>()
+  const action = useAction()
+  const file = useRef<HTMLInputElement>(null)
+  const data = comparison ?? original.data
+
+  function compare(source?: File) {
+    if (!source || action.going) return
+    void action.run(async () => {
+      if (source.size > 4 * 1024 * 1024) throw new Error("Choose a JSON file up to 4 MiB.")
+      setComparison(await call<Report | RoutingReport>("project_report", { project, id, data: await source.text() }))
+    })
+  }
+  return <div className="@container mx-auto grid w-full min-w-0 max-w-5xl grid-cols-1 gap-5 text-xm [overflow-wrap:anywhere]">
+    <div className="flex flex-wrap items-center justify-between gap-2">
+      <a className="rounded-sm text-action-ink hover:underline focus-ring" href={at("experiments")}>All experiments</a>
+      {original.data && <div className="flex flex-wrap items-center gap-2 text-xs">
+        {comparison?.sourceMatches && !action.problem && <span role="status">Source JSON matches this report</span>}
+        <input hidden ref={file} type="file" accept=".json,application/json" aria-label="Source JSON"
+          onChange={e => { compare(e.target.files?.[0]); e.target.value = "" }} />
+        <Button size="sm" variant="secondary" loading={action.going} onClick={() => file.current?.click()}><FileJson />Check source JSON</Button>
+      </div>}
+    </div>
+    <ProblemNote problem={action.problem} />
+    {!project ? <p>Open the original project to view this report.</p> :
+      original.problem ? <ProblemNote problem={original.problem}><Button size="sm" onClick={original.reload}>Retry</Button></ProblemNote> :
+      !data ? <p role="status">Loading report…</p> :
+      "maxCallPct" in data ? <RoutingResults report={data} /> :
+        <GoalResults report={data} example={false} modelButton={data.training?.hasModel && data.record?.taskId &&
+          <TrainingModelButton id={data.record.taskId} project={project} />} />}
+  </div>
+}
+
+export default function GoalExperimentPage({ project, reportId }: { project: string | null; reportId?: string }) {
+  return reportId ? <SavedReport project={project} id={reportId} /> : <Experiment project={project} />
+}
+
+function Experiment({ project }: { project: string | null }) {
   const [mode, setMode] = useState("replay")
   const { data, problem, reload } = useCall<Setup>("goal_experiment_example")
   return <div className="@container mx-auto grid w-full min-w-0 max-w-5xl grid-cols-1 gap-5 text-xm [overflow-wrap:anywhere]">
@@ -131,7 +174,7 @@ export default function GoalExperimentPage({ project }: { project: string | null
       <GoalTraining project={project} />
     </Activity>
     <Activity mode={mode === "route" ? "visible" : "hidden"}>
-      <GoalRouting />
+      <GoalRouting project={project} />
     </Activity>
   </div>
 }

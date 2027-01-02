@@ -4,8 +4,10 @@ import json
 
 from yoomi import routing
 
+from . import project_reports
 from .engine import Problem
 from .engine.api import call
+from .engine.files import digest
 from .goal_experiments import _load
 
 
@@ -41,7 +43,7 @@ def route_example():
 
 @call
 def run_routing(data, maxCallPct=50, strategy="rules", lossWeight=2, costWeight=0, verify=False,
-                reliability=False, recall=False, maxExtraCostPct=25, maxP95Ms=None):
+                reliability=False, recall=False, maxExtraCostPct=25, maxP95Ms=None, project=None, save=False):
     """Replay routing, candidate expansion and answer verification locally."""
     payload = _load(data)
     if not isinstance(payload, dict) or payload.keys() - {"development", "regression", "validation", "evidence", "example"}:
@@ -49,6 +51,7 @@ def run_routing(data, maxCallPct=50, strategy="rules", lossWeight=2, costWeight=
     example = payload.get("example", False)
     if type(example) is not bool:
         raise Problem("Use a boolean example flag.")
+    project_reports.check_save(project, save, example)
     if "evidence" in payload and strategy not in ("gain", "joint"):
         raise Problem("Use the gain strategy to supply separate evidence.")
     development = payload.get("development")
@@ -58,9 +61,17 @@ def run_routing(data, maxCallPct=50, strategy="rules", lossWeight=2, costWeight=
     groups = (development, regression, validation, evidence)
     if not development or not all(isinstance(rows, list) for rows in groups) or sum(map(len, groups)) > 5000:
         raise Problem("Provide development cases and up to 5,000 cases in total across all arrays.")
+    # Joint search consults known cases even when it cannot select a winner.
+    # Other strategies can stop before opening them.
+    used = dict(development=development, evidence=evidence, validation=validation)
+
+    def known():
+        used["regression"] = regression
+        return regression
+
     report = routing.run(
         development,
-        regression=(lambda: regression) if regression else None,
+        regression=known if regression else None,
         validation=(lambda: validation) if validation else None,
         max_call_pct=maxCallPct,
         strategy=strategy,
@@ -73,4 +84,12 @@ def run_routing(data, maxCallPct=50, strategy="rules", lossWeight=2, costWeight=
         max_extra_cost_pct=maxExtraCostPct,
         max_p95_ms=maxP95Ms,
     )
-    return {**report, "example": example}
+    report["example"] = example
+    if save:
+        item = project_reports.record(
+            project, "routing", report, budget=maxCallPct, source_digest=digest(payload),
+            splits=used,
+        )
+        if item:
+            report["record"] = item
+    return report

@@ -8,6 +8,7 @@ import { Switch } from "@/components/ui/switch"
 import { Textarea } from "@/components/ui/textarea"
 import { count, number } from "@/lib/words"
 import { download } from "@/parts/goal-results"
+import { decisionTitle, ReportEvidence, SaveReport, type Decision, type Evidence as ReportInfo } from "@/parts/report-evidence"
 import { ProblemNote } from "@/parts/state"
 
 type Setup = { data: string; maxCallPct: number }
@@ -34,9 +35,8 @@ type Stage = Point & {
   }
   verification?: { beforeCorrect: number; accepted: string[]; rejected: string[]; protected: string[]; missed: string[]; missing: string[] }
 }
-const titles = { review: "Ready for review", blocked: "Change blocked", needs_validation: "Needs validation", keep_baseline: "Keep the baseline" }
-type Report = {
-  example: boolean; decision: keyof typeof titles; reasons: string[]; maxCallPct: number
+export type RoutingReport = ReportInfo & {
+  example: boolean; decision: Decision; reasons: string[]; maxCallPct: number
   policy: object | null; development: Stage; validation: Stage | null; regression?: Stage | null
   vetoed?: { rules: string[]; reasons: string[]; regression: Stage; reliability?: { cutoff: number | null } }
   frontier: Point[]; patterns: number; rules: string[]
@@ -149,19 +149,20 @@ function Comparison({ title, stage, maxP95Ms }: { title: string; stage: Stage; m
   </section>
 }
 
-function Results({ report, edit }: { report: Report; edit: () => void }) {
+export function RoutingResults({ report, edit }: { report: RoutingReport; edit?: () => void }) {
   const { decision, example, reasons, validation, development, regression, rules, frontier, gain, reliability, verification, recall, joint } = report
   const policy = decision === "review" ? report.policy : null
   const prefix = example ? "yoomi-example-routing-" : "yoomi-routing-"
   return <>
-    <PageHeader title={titles[decision]} description={<>{example && "Example · "}Rerank limit {report.maxCallPct}% per split. No changes applied.</>}
+    <PageHeader title={decisionTitle(report)} description={<>{example && "Example · "}Rerank limit {report.maxCallPct}% per split. No changes applied.</>}
       actions={<>
-        <Button variant="ghost" onClick={edit}><Undo2 />Edit routing</Button>
+        {edit && <Button variant="ghost" onClick={edit}><Undo2 />Edit routing</Button>}
         {policy && <Button variant="secondary" onClick={() => download(prefix + "policy.json", JSON.stringify(policy, null, 2))}>
           <Download />{example ? "Export example policy" : "Export policy"}
         </Button>}
         <Button onClick={() => download(prefix + "report.json", JSON.stringify({ ...report, policy }, null, 2))}><Download />Export report</Button>
       </>} />
+    <ReportEvidence report={report} mode="routing" example={example} />
     {reasons.length > 0 && <p className="text-warning">{reasons.join(" · ")}</p>}
     {joint && <JointTrials search={joint} total={development.total} />}
     {gain && gain.threshold != null && <section className="space-y-1">
@@ -225,7 +226,7 @@ function Results({ report, edit }: { report: Report; edit: () => void }) {
         </ol>
       </section>}
     </div>
-    <p className="text-xs text-muted-foreground">Export before leaving. The report includes case IDs and measurements.</p>
+    <p className="text-xs text-muted-foreground">{!report.record && "Export before leaving. "}The report includes case IDs and measurements.</p>
   </>
 }
 
@@ -239,7 +240,8 @@ function splitSizes(data: string) {
   } catch { /* Allow incomplete JSON while editing. */ }
 }
 
-function Editor({ example }: { example: Setup }) {
+function Editor({ example, project }: { example: Setup; project: string | null }) {
+  const [save, setSave] = useState(true)
   const [data, setData] = useState(example.data)
   const [limit, setLimit] = useState(String(example.maxCallPct))
   const [gain, setGain] = useState(false)
@@ -251,7 +253,7 @@ function Editor({ example }: { example: Setup }) {
   const [verify, setVerify] = useState(false)
   const [lossWeight, setLossWeight] = useState("2")
   const [costWeight, setCostWeight] = useState("0")
-  const [report, setReport] = useState<Report>()
+  const [report, setReport] = useState<RoutingReport>()
   const upload = useRef<HTMLInputElement>(null)
   const action = useAction()
   const sizes = useMemo(() => splitSizes(data), [data])
@@ -265,7 +267,7 @@ function Editor({ example }: { example: Setup }) {
       setData(await file.text())
     })
   }
-  if (report) return <Results report={report} edit={() => { setReport(undefined); window.scrollTo(0, 0) }} />
+  if (report) return <RoutingResults report={report} edit={() => { setReport(undefined); window.scrollTo(0, 0) }} />
   return <>
     <PageHeader title="Route requests" description="Learn when to rerank a fast answer. Yoomi replays saved responses locally without calling either model." />
     <form onSubmit={event => {
@@ -277,7 +279,8 @@ function Editor({ example }: { example: Setup }) {
           ...(reliability && { reliability: true }),
           ...(recall && { recall: true, maxExtraCostPct: Number(extraLimit) }),
         } : {}
-        setReport(await call<Report>("run_routing", { data, maxCallPct, verify, ...options }))
+        setReport(await call<RoutingReport>("run_routing", { data, maxCallPct, verify, ...options,
+          ...(project && save && sizes && !sizes.example && { project, save }) }))
         window.scrollTo(0, 0)
       })
     }}>
@@ -383,6 +386,7 @@ function Editor({ example }: { example: Setup }) {
             {!!sizes?.regression && <p>Yoomi rules out policies that fail known cases before checking one policy on validation.</p>}
             <p>Every correct fast answer must stay correct. Mark a case <code>"required": true</code> if it must pass even when the fast answer is wrong.</p>
           </div>
+          {project && sizes && !sizes.example && <SaveReport checked={save} onChange={setSave} />}
           <ProblemNote problem={action.problem} />
           <Button type="submit" loading={action.going} disabled={!data.trim() || invalidP95}><Play />Run routing</Button>
         </section>
@@ -391,9 +395,9 @@ function Editor({ example }: { example: Setup }) {
   </>
 }
 
-export function GoalRouting() {
+export function GoalRouting({ project }: { project: string | null }) {
   const { data, problem, reload } = useCall<Setup>("route_example")
-  return data ? <Editor example={data} /> : problem ?
+  return data ? <Editor example={data} project={project} /> : problem ?
     <ProblemNote problem={problem}><Button size="sm" onClick={reload}>Retry</Button></ProblemNote> :
     <p role="status">Loading routing example…</p>
 }

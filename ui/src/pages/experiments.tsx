@@ -20,6 +20,7 @@ import { at, go } from "@/route"
 
 const scopes = { all: "All", training: "Post-training", inference: "Inference", agent: "Agent" }
 const kinds = {
+  goal: "Goal-based experiment",
   plan: "Change plan", prompt: "Prompt experiment", trial: "Prompt trial", workflow: "Workflow", retest: "Retest",
   decision: "Decision", run: "Training run", training_review: "Training review", comparison: "Inference comparison", benchmark: "Inference benchmark", optimization: "Inference optimization"
 }
@@ -33,7 +34,7 @@ type Experiment = {
   title: string; subtitle: string; detail: string; metric?: string; updatedAt: string
   pinned: boolean; archived: boolean; stamp: string
   ref: {
-    traceId?: string; candidateId?: string; experimentId?: string; version?: string
+    reportId?: string; traceId?: string; candidateId?: string; experimentId?: string; version?: string
     reproductionId?: string; decisionId?: string; run?: string; comparisonId?: string; benchmarkId?: string; reviewId?: string
   }
 }
@@ -59,6 +60,7 @@ function NewExperiment({ project }: { project: string | null }) {
 
 function destinations({ kind, ref, status }: Experiment): [string, string][] {
   const { traceId, candidateId, version } = ref
+  if (kind === "goal" && ref.reportId) return [["Open report", at("experiments", "goal", ref.reportId)]]
   if (kind === "training_review" && ref.reviewId) return [["View review", at("training-review", ref.reviewId)]]
   if (kind === "run" && ref.run) return [["Open run", at("runs", ref.run)]]
   if (kind === "optimization" && ref.benchmarkId) return [["View optimization", at("benchmark", ref.benchmarkId)]]
@@ -89,7 +91,7 @@ function Details({ row, busy, organize }: { row: Experiment; busy: boolean; orga
       {destinations(row).map(([text, href], i) => <Button key={href} size="sm" variant="ghost" className={i ? undefined : "-ml-2.5 text-action-ink"} asChild>
         <a href={href}>{text}{!i && <ArrowUpRight />}</a>
       </Button>)}
-      {!row.archived && (["review", "decided", "attention"].includes(row.status) || row.status === "planned" && row.kind === "plan") &&
+      {!row.archived && row.kind !== "goal" && (["review", "decided", "attention"].includes(row.status) || row.status === "planned" && row.kind === "plan") &&
         <PlanWithTeam intent={experimentIntent(row.workspace, row.id, kinds[row.kind].toLowerCase(), row.status === "attention")} />}
       <div className="flex flex-wrap gap-1 @md:ml-auto [&>button]:text-muted-foreground">
         {!row.archived && <Button size="sm" variant="ghost" disabled={busy} onClick={() => organize(row.pinned ? "unpin" : "pin")}>

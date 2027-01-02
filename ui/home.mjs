@@ -60,12 +60,25 @@ try {
   }
   const main = page.locator("main")
   const training = main.getByRole("heading", { name: "Post-training", level: 2 })
+  const actions = main.getByRole("group", { name: "Experiment actions" })
+  const compare = actions.getByRole("button", { name: "Compare versions" })
+  const checkComparisons = async project => {
+    for (const [kind, title] of [["agent", "Regression"], ["inference", "Inference"]]) {
+      const name = (project ? "Compare " : "Import ") + kind + " results"
+      await compare.press("Enter")
+      await page.getByRole("menuitem", { name, exact: true }).press("Enter")
+      await main.getByRole("heading", { name: project ? title : name, exact: true }).waitFor()
+      await button("Go back").click()
+      await actions.waitFor()
+    }
+  }
   const home = async () => {
     await main.getByRole("heading", { name: "Ask Yoomi", level: 1 }).waitFor()
     const shortcuts = main.getByRole("group", { name: "Shortcuts" })
     assert.deepEqual(await shortcuts.getByRole("button").allTextContents(), ["Post-training", "Inference", "Agent", "Research"])
     assert.equal(await shortcuts.locator('[aria-expanded="true"]').count(), 0)
-    assert.deepEqual(await main.getByRole("link").allTextContents(), ["Import project"])
+    assert.deepEqual(await main.getByRole("link").allTextContents(), ["Set a goal", "Continue experiments", "Import project"])
+    assert.ok(await compare.isVisible())
     assert.equal(await main.getByRole("region", { name: "Quick actions" }).count(), 0)
     assert.ok(await page.evaluate(() => document.documentElement.scrollHeight <= innerHeight + 1))
   }
@@ -79,6 +92,12 @@ try {
   await checkHomeChat({ browser, root, address, env })
   await checkHomeConversation({ browser, root, address, env })
   await checkHomeSessions({ browser, root, address, env })
+  await page.setViewportSize({ width: 320, height: 640 })
+  await compare.click()
+  await page.getByRole("menuitem", { name: "Import agent results" }).waitFor()
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+  await page.keyboard.press("Escape")
+  await page.getByRole("menu").waitFor({ state: "hidden" })
   await narrow("workbench-narrow")
   await page.emulateMedia({ colorScheme: "dark" })
   await page.waitForSelector("html.dark")
@@ -90,6 +109,11 @@ try {
   await palette.getByRole("button", { name: "Pages", exact: true }).click()
   assert.deepEqual(await palette.locator('[role="option"] [title]').evaluateAll(items => items.slice(0, 3).map(item => item.title)),
     ["Post-training home", "Inference", "Experiments"])
+  await field.fill("goal experiment")
+  await palette.getByRole("option", { name: /^Set a goal/ }).waitFor()
+  await field.fill("compare versions")
+  await palette.getByRole("option", { name: /^Import agent results/ }).waitFor()
+  await palette.getByRole("option", { name: /^Import inference results/ }).waitFor()
   await field.fill("offline")
   await palette.getByRole("option", { name: /^Explore an SFT example/ }).waitFor()
   await palette.getByRole("option", { name: /^Explore an inference example/ }).waitFor()
@@ -104,6 +128,13 @@ try {
   await main.locator("#home-panel").waitFor({ state: "detached" })
   await home()
   assert.ok(await button("Go back").isDisabled(), "Toggling a shortcut should not add extra pages to Back")
+  await link("Set a goal").click()
+  await main.getByRole("heading", { name: "Goal-based experiment", exact: true }).waitFor()
+  await button("Go back").click()
+  await link("Continue experiments").click()
+  await main.getByRole("heading", { name: "Open a project to see its experiments" }).waitFor()
+  await button("Go back").click()
+  await checkComparisons(false)
   await button("Post-training").click()
   // Direct links must open offline without persisting another launch workspace or creating a project.
   for (const [shortcut, title] of [
@@ -177,6 +208,17 @@ try {
   await page.getByRole("menuitemradio", { name: "Post-training", exact: true }).click()
   await link("Home").click()
   await link("Runs").waitFor()
+  await link("Continue experiments").click()
+  await main.getByRole("heading", { name: "Experiments", exact: true }).waitFor()
+  await button("Go back").click()
+  await checkComparisons(true)
+  await button("Quick open").click()
+  await palette.getByRole("button", { name: "Pages", exact: true }).click()
+  await field.fill("compare versions")
+  await palette.getByRole("option", { name: /^Regression/ }).waitFor()
+  await palette.getByRole("option", { name: /^Inference/ }).waitFor()
+  await field.press("Escape")
+  await palette.waitFor({ state: "hidden" })
   await button("Switch workspace").click()
   await page.getByRole("menuitemradio", { name: "Agent", exact: true }).click()
   await button("Agent").click()

@@ -12,6 +12,7 @@ import { count, moment } from "@/lib/words"
 import { CaseEditor, GoalFields, HistorySettings, type Preview, type Request, type Setup } from "@/parts/goal-controls"
 import { attribute, download, GoalResults, Priorities, type Report } from "@/parts/goal-results"
 import { TrainingCoverage, type EvaluationAudit } from "@/parts/goal-study"
+import { SaveReport } from "@/parts/report-evidence"
 import { ProblemNote, TaskLine } from "@/parts/state"
 import { useNativeWindows } from "@/platform"
 
@@ -92,19 +93,23 @@ function TrainerReview({ trainer, approved, approve }: {
   </div>
 }
 
+export function TrainingModelButton({ id, project }: { id: string; project: string | null }) {
+  const action = useAction()
+  return <>
+    <Button variant="secondary" loading={action.going} onClick={() => action.run(async () => {
+      const model = await call("goal_training_model", { id, project })
+      download("yoomi-trained-model.json", JSON.stringify(model, null, 2))
+    })}><Download />Export model</Button>
+    <ProblemNote className="order-last" problem={action.problem} />
+  </>
+}
+
 function TrainingResult({ id, project, back }: { id: string; project: string | null; back: () => void }) {
   const task = useTask(id)
   const state = task.data?.state
   const result = useCall<Report & { example: boolean }>(state === "done" ? "goal_training_result" : null, { id, project })
-  const action = useAction()
-  if (result.data) return <>
-    <GoalResults report={result.data} example={result.data.example} edit={back} modelButton={result.data.training?.hasModel &&
-      <Button variant="secondary" loading={action.going} onClick={() => action.run(async () => {
-        const model = await call("goal_training_model", { id, project })
-        download("yoomi-trained-model.json", JSON.stringify(model, null, 2))
-      })}><Download />Export model</Button>} />
-    <ProblemNote problem={action.problem} />
-  </>
+  if (result.data) return <GoalResults report={result.data} example={result.data.example} edit={back}
+    modelButton={result.data.training?.hasModel && <TrainingModelButton id={id} project={project} />} />
   return <>
     <PageHeader title={state === "cancelled" ? "Training stopped" : state === "failed" ? "Training failed" : state === "done" ? "Loading report" : "Training models"}
       description={state && !ended(state) ? "Training continues if you leave this page. Reopen this task under Recent training runs." : undefined}
@@ -144,6 +149,7 @@ function TrainingEditor({ project, example }: { project: string | null; example:
   const [custom, setCustom] = useState(false)
   const [editing, setEditing] = useState(false)
   const [approved, setApproved] = useState(false)
+  const [save, setSave] = useState(true)
   const [source, setSource] = useState<TrainingPreview>()
   const [preview, setPreview] = useState<TrainingPreview>()
   const [problem, setProblem] = useState<Problem | null>(null)
@@ -189,6 +195,7 @@ function TrainingEditor({ project, example }: { project: string | null; example:
 
   if (id) return <TrainingResult key={id} id={id} project={project} back={() => open(undefined)} />
   const canStart = preview && (custom ? !!preview.trainer && approved : !preview.trainer)
+  const canSave = !!project && source?.example === false
   return <>
     <PageHeader title="Train models" description="Fit a baseline and compare fresh models on development cases. Only the selected model gets a separate validation check."
       actions={<Button variant="secondary" disabled={action.going} onClick={() => setEditing(true)}><FileJson />Edit or import JSON</Button>} />
@@ -205,7 +212,9 @@ function TrainingEditor({ project, example }: { project: string | null; example:
       if (canStart && preview && !action.going) void action.run(async () => {
         setApproved(false)
         try {
-          const task = await call<TrainingTask>("start_goal_training", { ...request, stamp: preview.stamp, approved: custom && approved })
+          const task = await call<TrainingTask>("start_goal_training", {
+            ...request, stamp: preview.stamp, approved: custom && approved, ...(canSave && save ? { save: true } : {}),
+          })
           open(task.id)
         } catch (err) {
           update({})
@@ -297,6 +306,7 @@ function TrainingEditor({ project, example }: { project: string | null; example:
               <HistorySettings policy={policy} change={policy => update({ policy })} />
             </>}
           </div>
+          {canSave && <SaveReport checked={save} onChange={setSave} />}
           <div className="grid min-w-0 gap-1" aria-live="polite">
             {preview ? <>
               <p>{count(preview.methods.length, "initial candidate")} · {count(budget, "trial")} available</p>

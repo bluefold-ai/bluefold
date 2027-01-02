@@ -167,6 +167,7 @@ from .project_overview import (
     project_review_preview,
     review_project,
 )
+from .project_reports import project_report
 from .prompt_draft import draft_preview, draft_prompt
 from .reading_analysis import reading_analysis
 from .reading_annotations import (
@@ -332,7 +333,7 @@ __all__ = [
     "archive_team", "save_team_file", "start_team", "team_check_history", "team_context", "team_control", "team_diff", "team_file",
     "team_files", "team_list", "team_patch", "team_status", "team_terminal", "team_plan", "team_preview", "team_refine",
     "import_project", "project_import_preview", "project_overview", "project_file", "project_review_preview", "review_project",
-    "project_experiments", "organize_experiment", "inference_versions", "inference_preview", "inference_comparison", "save_inference_comparison",
+    "project_experiments", "project_report", "organize_experiment", "inference_versions", "inference_preview", "inference_comparison", "save_inference_comparison",
     "flow_agent_preview", "review_flow", "home_agent_preview", "ask_home_agent", "home_agent_status", "stop_home_agent",
     "copy_home_chat", "favorite_home_chat", "save_home_draft", "list_home_drafts", "delete_home_draft",
     "list_home_chats", "home_chat", "rename_home_chat", "delete_home_chat",

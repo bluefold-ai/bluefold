@@ -5,10 +5,11 @@ import { SegmentedControl, SegmentedControlItem } from "@/components/ui/segmente
 import { Assistant, type ResearchAction } from "@/parts/assistance"
 import {
   Activity, ArrowRight, BookOpen, Bot, ChartNoAxesCombined, ChevronDown, ChevronRight, CodeXml, Cpu, Database, FileChartColumn, FolderInput, History,
-  Gauge, Layers, ListChecks, Network, Plug, Radio, Route, Search, ShieldCheck, SlidersHorizontal, Timer, Upload, Workflow, type LucideIcon,
+  FlaskConical, Gauge, GitCompareArrows, Layers, ListChecks, Network, Plug, Radio, Route, Search, ShieldCheck, SlidersHorizontal, Target, Timer, Upload, Workflow, type LucideIcon,
 } from "lucide-react"
 import { call, useAction, useCall, type Project, type Run } from "@/api"
 import { Button } from "@/components/ui/button"
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import type { Workspace } from "@/parts/workspaces"
 import { cn } from "@/lib/utils"
 import { HomeChat } from "@/parts/home-chat"
@@ -63,7 +64,7 @@ function nextStep(traces: TraceSummary[]) {
     detail: current.name + " · " + current.version, action: "Review evidence"
   }
   if (traces.some(t => t.use === "regression")) return {
-    href: at("regression"), title: "Check for regressions", detail: "Compare answers on the same cases.", action: "Compare versions"
+    href: at("regression"), title: "Check for regressions", detail: "Compare answers on the same cases.", action: "Compare agent versions"
   }
   if (traces.some(t => t.use === "train")) return {
     href: at("examples"), title: "Review corrections", detail: "Choose examples for SFT or DPO.", action: "View examples"
@@ -169,6 +170,27 @@ const modules = [
 
 const columns = "grid min-w-0 grid-cols-1 gap-y-5 @2xl:grid-cols-2 @2xl:gap-x-10"
 
+function ExperimentActions({ project }: { project: string | null }) {
+  return <div role="group" aria-label="Experiment actions" data-home-extras
+    className="grid grid-cols-1 justify-center gap-2 [&>*]:min-h-9 [&>*]:px-2 @[22rem]:grid-cols-2 @xl:flex @xl:[&>*]:px-3.5">
+    <Button asChild className="col-span-full"><a href={at("experiments", "goal")}><Target />Set a goal</a></Button>
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button variant="secondary"><GitCompareArrows />Compare versions<ChevronDown className="size-3.5" /></Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="center">
+        <DropdownMenuItem asChild>
+          <a href={project ? at("regression") : at("baseline")}><Bot />{project ? "Compare agent results" : "Import agent results"}</a>
+        </DropdownMenuItem>
+        <DropdownMenuItem asChild>
+          <a href={project ? at("inference") : at("baseline", "inference")}><Gauge />{project ? "Compare inference results" : "Import inference results"}</a>
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+    <Button asChild variant="secondary"><a href={at("experiments")}><FlaskConical />Continue experiments</a></Button>
+  </div>
+}
+
 function Modules({ workspace, panel }: { workspace: Workspace; panel?: string }) {
   return <div role="group" aria-label="Shortcuts" data-home-extras className="grid grid-cols-2 gap-x-2 gap-y-1 @xl:grid-cols-4">
     {modules.map(({ id, title, icon: Icon }) => {
@@ -177,7 +199,7 @@ function Modules({ workspace, panel }: { workspace: Workspace; panel?: string })
       return <h2 key={id} className="min-w-0">
         <button type="button" aria-expanded={active} aria-controls={active ? "home-panel" : undefined}
           onClick={() => active ? go("home", workspace) : go("home", target, id === "research" ? "research" : "shortcuts")}
-          className="group flex min-h-11 w-full items-center gap-2 rounded-lg px-2 @xl:justify-center py-2 text-xm font-medium focus-ring hover:bg-control-hover aria-expanded:bg-control-pressed">
+          className="group flex min-h-11 w-full items-center gap-1 rounded-lg px-1 py-2 text-xm font-medium focus-ring hover:bg-control-hover aria-expanded:bg-control-pressed @[22rem]:gap-2 @[22rem]:px-2 @xl:justify-center">
           <Icon aria-hidden className="size-4 shrink-0 text-muted-foreground group-hover:text-foreground group-aria-expanded:text-action-ink" />
           {title}
           <ChevronDown aria-hidden className="ml-auto size-3.5 shrink-0 text-muted-foreground group-aria-expanded:rotate-180 @xl:ml-0" />
@@ -263,13 +285,14 @@ export function HomePage({ project, workspace, runs, research, visitedResearch, 
   const expanded = panel === "shortcuts" || panel === "research" || historyOpen
   return <div className={cn("@container mx-auto grid w-full max-w-workspace grid-cols-1 gap-5",
     "has-[[data-conversation]]:[&_[data-home-extras]]:hidden",
-    !expanded && "pt-[clamp(0rem,calc(42dvh-10rem),22rem)] has-[[data-conversation]]:pt-0 [&:has([data-review]):not(:has([role=log]))]:pt-[clamp(0rem,calc(42dvh-12rem),20rem)]")}>
+    !expanded && "pt-[clamp(0rem,calc(42dvh-12rem),22rem)] sm:pt-[clamp(0rem,calc(42dvh-10rem),22rem)] has-[[data-conversation]]:pt-0 [&:has([data-review]):not(:has([role=log]))]:pt-[clamp(0rem,calc(42dvh-12rem),20rem)]")}>
     <div className="mx-auto grid w-full max-w-[44rem] min-w-0 grid-cols-1 gap-3">
       {windows ? <header className="grid justify-items-center gap-2 text-center">
         <h1 className="text-2xl font-semibold">Yoomi for Windows</h1>
         <p className="text-xm text-muted-foreground">For chat, training and live benchmarks, choose Yoomi → Restart with WSL 2.</p>
       </header> : <HomeChat workspace={workspace} project={project} runs={runs} research={research}
         panel={panel} visitedResearch={visitedResearch} />}
+      <ExperimentActions project={project} />
       <Modules workspace={workspace} panel={panel} />
       <div data-home-extras className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1">
         <Button asChild variant="outline" size="sm"><a href={at("overview", "import")}><FolderInput />Import project</a></Button>

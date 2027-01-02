@@ -4,6 +4,8 @@ Yoomi uses local evidence to decide what to try next. Post-training and inferenc
 
 ## Goal-based experiments
 
+**Save report in project** keeps [completed reports](desktop.md#save-and-check-a-report) and checks for reused inputs across saved runs in that project. **Use local project history** shares development summaries across projects on this computer. You can save a report with history off, or use history without saving the full report. Examples never enter either store.
+
 In [a goal-based experiment](desktop.md#goal-based-experiments), turn on **Use local project history** to compare your workload with other projects on this computer. The example uses a temporary history of its own. The desktop and [Python runner](../examples/improvement/#when-to-reuse-experience) apply the same rules.
 
 | Question | Default rule |

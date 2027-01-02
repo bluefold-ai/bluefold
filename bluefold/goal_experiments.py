@@ -11,7 +11,7 @@ from yoomi import auto_research, experiment
 from yoomi.improvement import Goal
 from yoomi.study import Estimate, Study
 
-from . import projects
+from . import project_reports, projects
 from .engine import Problem
 from .engine.api import call
 from .engine.files import digest, home
@@ -274,10 +274,12 @@ def _project(project):
     return os.path.normcase(str(Path(project).resolve()))
 
 
-def _experiment(data, goal, budget, project, history, policy, *, preview):
+def _experiment(data, goal, budget, project, history, policy, *, preview, save=False):
     thresholds = _policy(policy)
     goal = _options(goal, budget, history)
-    replay = _Replay(_load(data))
+    payload = _load(data)
+    replay = _Replay(payload)
+    project_reports.check_save(project, save, replay.example)
     with TemporaryDirectory() if replay.example and history else nullcontext() as temporary:
         if temporary:
             # Synthetic history lives only for this call, even if a project is open.
@@ -290,7 +292,21 @@ def _experiment(data, goal, budget, project, history, policy, *, preview):
             local = replay.history(_project(project), home() / "goal-experiments.json", **thresholds)
         else:
             local = None
-        return replay.preview(goal, local) if preview else replay.run(goal, local, budget)
+        if preview:
+            return replay.preview(goal, local)
+        report = replay.run(goal, local, budget)
+    report["research"] = auto_research.plan(report, enabled=False)
+    if not replay.example:
+        project_reports.imported_study(report)
+    if save:
+        item = project_reports.record(
+            project, "replay", report, budget=budget, source_digest=digest(payload),
+            splits=dict(development=payload["development"], validation=replay.validation,
+                        regression=replay.regression if "regression" in report["splits"] else []),
+        )
+        if item:
+            report["record"] = item
+    return report
 
 
 @call
@@ -300,8 +316,6 @@ def preview_goal_experiment(data, goal, budget, project=None, history=False, pol
 
 
 @call
-def run_goal_experiment(data, goal, budget, project=None, history=False, policy=None):
-    """Replay predictions locally. Only the selected method receives an independent check."""
-    report = _experiment(data, goal, budget, project, history, policy, preview=False)
-    report["research"] = auto_research.plan(report, enabled=False)
-    return report
+def run_goal_experiment(data, goal, budget, project=None, history=False, policy=None, save=False):
+    """Replay predictions locally. Only the selected method receives a validation check."""
+    return _experiment(data, goal, budget, project, history, policy, preview=False, save=save)
