@@ -2,7 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState, ty
 import { Bot, ChevronDown, RefreshCw } from "lucide-react"
 import { Popover } from "radix-ui"
 import type { AgentFrame } from "@/lib/agent-stream"
-import { call, Problem, useAction, useCall, type Agent, type AgentAccountsState, type Choices } from "@/api"
+import { call, Problem, useAction, useCall, type Agent, type AgentAccountsState, type AgentTarget, type Choices } from "@/api"
 import { Button } from "@/components/ui/button"
 import { menuPanel } from "@/components/ui/menu-styles"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
@@ -338,18 +338,43 @@ export function unavailable(a?: Agent) {
  * A task shares discovery and subscription data, never its draft choice. The key
  * identifies a new task when its host stays mounted (e.g. another paper).
  */
-export function useTaskAgent(key?: string) {
+export function useTaskAgent(key?: string, chat = false) {
   const defaults = useAgentChoice()
-  const [draft, setDraft] = useState<{ key?: string; preference: NonNullable<Preference> }>()
+  const [draft, setDraft] = useState<{ key?: string; preference: NonNullable<Preference>; account?: string | null }>()
   if (draft && draft.key !== key) setDraft(undefined)
   const preference = draft && draft.key === key ? draft.preference : defaults.preference
-  const { agents, readings, busy, unavailable } = defaults
+  const { busy, unavailable } = defaults
+  const id = preference?.agent
+  const account = draft?.key === key ? draft?.account : null
+  const globalAgent = defaults.agents?.find(a => a.id === id)
+  // Never substitute another profile's models, quota or recipient during discovery.
+  const separate = !!(chat && account && account !== globalAgent?.profile?.id)
+  const session = useCall<{ agent: Agent; choices: Choices | null }>(
+    separate && globalAgent ? "agent_session" : null, { agent: id, account })
+  const agents = separate ? defaults.agents?.map(a => a.id !== id ? a : session.data?.agent ?? { ...a, installed: false }) : defaults.agents
+  const readings = separate && id ? { ...defaults.readings, [id]: {
+    data: session.data?.choices ?? null, asking: !session.data && !session.problem, problem: session.problem,
+  } } : defaults.readings
+  const read = useCallback(async (agent: string, refresh: "old" | "usage" | "all") => {
+    if (separate && agent === id) {
+      if (refresh !== "old") session.reload()
+    } else await defaults.read(agent, refresh)
+  }, [separate, id, session.reload, defaults.read])
   // A failed attempt to save a default must not block a valid one-off choice or its retry.
   const task = resolve(preference, agents, readings, busy, unavailable)
   const isDefault = preference?.agent === defaults.preference?.agent && preference?.model === defaults.preference?.model && preference?.effort === defaults.preference?.effort
   function choose(agent: Agent, choice?: Choice) {
     if (busy || !readyAgent(agent)) return
-    setDraft({ key, preference: nextPreference(preference, agent, readings[agent.id]?.data ?? null, choice) })
+    setDraft({ key, account: chat ? agent.profile?.id : undefined,
+      preference: nextPreference(preference, agent, readings[agent.id]?.data ?? null, choice) })
+  }
+  function restoreTarget(target?: AgentTarget) {
+    if (!target) return setDraft(undefined)
+    const { account, agent, model, effort } = target
+    setDraft({ key, account, preference: { agent, model, effort, earlier: { [agent]: { model, effort } } } })
+  }
+  function selectAccount(account: string) {
+    if (id) restoreTarget({ agent: id, account, model: null, effort: null })
   }
   function setDefault() {
     if (task.selected && task.active && !isDefault) defaults.choose(task.selected, task.choice)
@@ -357,27 +382,41 @@ export function useTaskAgent(key?: string) {
   function ask<T>(name: string, args: object, update?: (frame: AgentFrame) => void) {
     // Passing undefined to defaults.ask would silently send to the default.
     if (!task.active) throw new Problem("Choose an agent first", "bad_input", null, null)
-    return defaults.ask<T>(name, args, task.active, update)
+    if (separate) {
+      if (name !== "ask_home_agent") throw new Problem("Choose a chat first", "bad_input", null, null)
+      const { agent, model, effort } = task.active
+      return call<T>(name, { ...args, agent, account, model, effort }, update).finally(session.reload)
+    }
+    return defaults.ask<T>(name, chat && account ? { ...args, account } : args, task.active, update)
   }
   const reset = useCallback(() => setDraft(undefined), [])
-  return { ...defaults, ...task, choose, ask, isDefault, setDefault, reset }
+  function pin() {
+    if (!draft && target) restoreTarget(target)
+  }
+  const target = task.active ? { agent: task.active.agent, model: task.active.model, effort: task.active.effort,
+    account: task.selected?.profile?.id ?? null } : undefined
+  return { ...defaults, ...task, agents, readings, read, choose, ask, isDefault, setDefault, reset, pin, chat,
+    target, restoreTarget, separate, selectAccount, pinnedAccount: account }
 }
 
 type TaskAgent = ReturnType<typeof useTaskAgent>
 
-/** Like the default model, changing the active login applies to new requests across the app. */
-export function AccountPicker({ agent, disabled }: { agent: Agent; disabled: boolean }) {
+/** Settings changes the default login. Chats select an isolated profile. */
+export function AccountPicker({ agent, disabled, select, value }: {
+  agent: Agent; disabled: boolean; select?: (account: string) => void; value?: string
+}) {
   const { accountsChanged } = useAgentChoice()
   const action = useAction()
   const { data, problem } = useCall<AgentAccountsState>("agent_accounts", { agent: agent.id })
   return <>
-    <Select value={agent.profile?.id} disabled={disabled || action.going || !data} onValueChange={account => {
+    <Select value={value ?? agent.profile?.id} disabled={disabled || action.going || !data} onValueChange={account => {
+      if (select) return select(account)
       void action.run(async () => {
         await call("switch_agent_account", { agent: agent.id, account })
         accountsChanged(agent.id)
       })
     }}>
-      <SelectTrigger aria-label={agent.name + " account for new requests"} className="min-w-0"><SelectValue placeholder={agent.profile?.name} /></SelectTrigger>
+      <SelectTrigger aria-label={agent.name + (select ? " account for this chat" : " account for new requests")} className="min-w-0"><SelectValue placeholder={agent.profile?.name} /></SelectTrigger>
       <SelectContent>{data?.accounts.map(row => <SelectItem key={row.id} value={row.id}>{row.name}</SelectItem>)}</SelectContent>
     </Select>
     {(problem || action.problem) && <div className="col-span-2"><ProblemNote problem={problem ?? action.problem} /></div>}
@@ -399,6 +438,7 @@ export function AgentFields({ task, label, disabled, defer = false, triggerRef }
   useEffect(() => { if (program) void read(program, "old") }, [program, read])
   const model = modelOf(choice, reading.data?.models ?? [])
   const limit = closest(reading.data, preference?.model ?? null, useNow())
+  const accountAgent = agents?.find(a => a.id === preference?.agent && a.profile)
   const pendingLogin = agents?.some(a => a.id === preference?.agent && unconfirmed(a))
   const signedOut = preference?.agent === "claude" && agents?.find(a => a.id === "claude" && a.installed && a.signedIn === false)
   const account = signedOut && (signedOut.profile?.id ?? "default")
@@ -424,9 +464,9 @@ export function AgentFields({ task, label, disabled, defer = false, triggerRef }
         className={cn(menuPanel, "grid max-h-(--radix-popover-content-available-height) w-80 max-w-[calc(100vw-1rem)] gap-3 overscroll-contain p-3.5 text-xm")}>
         <div className="flex items-center justify-between gap-2">
           <span className="font-medium">{label === "Review" ? "Reviewer" : label + " agent"}</span>
-          <span className={hint}>This task only</span>
+          <span className={hint}>{task.chat ? "This chat only" : "This task only"}</span>
         </div>
-        {agents && ready.length > 0 && <div className={fieldRow}>
+        {agents && (ready.length > 0 || accountAgent) && <div className={fieldRow}>
           <span>Agent</span>
           <Select disabled={disabled || busy} value={selected?.id ?? ""} onValueChange={id => {
             const next = ready.find(a => a.id === id)
@@ -435,10 +475,11 @@ export function AgentFields({ task, label, disabled, defer = false, triggerRef }
             <SelectTrigger aria-label={label + " agent"} className="min-w-0"><SelectValue placeholder={signedOut ? title : "Choose an agent"} /></SelectTrigger>
             <SelectContent>{ready.map(a => <SelectItem key={a.id} value={a.id}>{a.name}{a.offline ? " · local" : ""}</SelectItem>)}</SelectContent>
           </Select>
-          {selected && profileName(selected) && <>
+          {accountAgent && (profileName(accountAgent) || task.separate) && <>
             <span>Account</span>
-            <AccountPicker agent={selected} disabled={disabled || busy} />
-            <p className={cn(hint, "col-span-2")}>Account changes apply to new requests across Yoomi.</p>
+            <AccountPicker agent={accountAgent} disabled={disabled || busy} select={task.chat ? task.selectAccount : undefined}
+              value={task.pinnedAccount ?? undefined} />
+            {!task.chat && <p className={cn(hint, "col-span-2")}>Account changes apply to new requests across Yoomi.</p>}
           </>}
           {selected && reading.data?.takesModel !== false && <>
             <span>Model</span>
@@ -468,10 +509,10 @@ export function AgentFields({ task, label, disabled, defer = false, triggerRef }
         <div className="flex flex-wrap items-center justify-between gap-1 border-t border-border pt-2">
           <div className="flex items-center gap-1.5">
             <Button size="icon-sm" type="button" variant="ghost" aria-label="Refresh agents" title="Refresh agents" disabled={disabled || busy || reading.asking}
-              onClick={() => { discover(true); if (program) void read(program, "all") }}><RefreshCw aria-hidden="true" /></Button>
+              onClick={() => { discover(true); if (program) void read(program, "all"); else if (task.separate && preference) void read(preference.agent, "all") }}><RefreshCw aria-hidden="true" /></Button>
             <a className="rounded-sm text-xs text-muted-foreground focus-ring hover:underline" href={at("agents")}>Manage agents</a>
           </div>
-          {task.active && (task.isDefault ? <span className={hint} role="status">{task.saving ? "Saving…" : "Current default"}</span> :
+          {task.active && !task.separate && (task.isDefault ? <span className={hint} role="status">{task.saving ? "Saving…" : "Current default"}</span> :
             <Button type="button" variant="outline" size="xs" disabled={disabled || task.saving} onClick={task.setDefault}>Set as default</Button>)}
         </div>
       </Popover.Content>

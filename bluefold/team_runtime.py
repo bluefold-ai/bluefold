@@ -179,11 +179,8 @@ def invoke(profile, prompt, schema, role, model=None, effort=None, check=lambda:
 
     live.status(f"Starting {agents.known(agent)['name']}")
     try:
-        with agents.account_scope(agent, profile=selected):
-            # Use the normal sandbox, accounting and provider protocols, but
-            # bypass ask's global account rotation for this explicit recipient.
-            result = agents._ask(agent, prompt, schema, model, keep_out, poll, seconds, effort, role, "code", live.request,
-                                 stream=live.stream, activity=live.activity)
+        result = agents.ask(agent, prompt, schema, model, keep_out, poll, seconds, effort=effort, role=role,
+                            use="code", request_id=live.request, account=selected.id, stream=live.stream, activity=live.activity)
         if not isinstance(result["answer"], dict):
             raise Problem("The agent did not return the requested JSON.", "agent_reply")
         live.confirm()

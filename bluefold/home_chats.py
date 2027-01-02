@@ -139,15 +139,26 @@ def _rows(values):
         value is None or type(value) in (str, int, float, bool) for value in item.values()) for item in values)
 
 
+def _target(value):
+    from . import agents
+
+    if not isinstance(value, dict) or value.keys() != {"agent", "account", "model", "effort"}:
+        raise Problem("Invalid saved agent selection.")
+    return agents.session_target(**value)
+
+
 def _read_turn(row):
     if len(row["body"].encode()) > 65536:
         raise ValueError("Oversized saved turn")
     turn = json.loads(row["body"])
+    target = _target(turn.pop("target")) if "target" in turn else None
     execution = turn.pop("execution", None)
     if turn.keys() != set(_FIELDS) or _id(turn["id"]) != row["id"] or turn["workspace"] not in ("training", "inference", "agent"):
         raise ValueError("Invalid saved turn")
     for key, limit in (("question", 1200), ("answer", 2400), ("experiment", 900), ("verification", 900), ("agent", 512), ("stamp", 128)):
         traces.field(turn[key], limit, key, multiline=True, optional=key in ("verification", "experiment"))
+    if target:
+        turn["target"] = target
     _result(turn["tool"], turn["result"])
     if execution is not None:
         if not isinstance(execution, dict) or not isinstance(execution.get("arguments"), dict) or any(
@@ -195,6 +206,8 @@ def append_turn(project, chat_id, source, turn, *, previous):
     """Write only a final, validated reply. Never recreate a chat deleted during generation."""
     chat_id = _id(chat_id)
     saved = {key: turn[key] for key in _FIELDS}
+    if "target" in turn:
+        saved["target"] = _target(turn["target"])
     if "execution" in turn:
         saved["execution"] = turn["execution"]
     saved["id"] = _id(saved["id"])

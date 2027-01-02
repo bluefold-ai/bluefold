@@ -369,7 +369,7 @@ __all__ = [
     "notification_inbox", "check_announcements", "send_notification", "mark_notifications_read", "dismiss_notification",
     "agent_preference", "set_agent_preference", "usage_overview", "add_model_server", "forget_model_server", "model_servers",
     "agent_accounts", "add_agent_account", "forget_agent_account", "switch_agent_account", "set_agent_auto_switch",
-    "chatgpt_login", "chatgpt_sign_out",
+    "chatgpt_login", "chatgpt_sign_out", "agent_session",
     "start_agent_login", "agent_login_status", "cancel_agent_login",
     "steer_agent", "steering_status", "stop_agent_turn",
     "search_research", "research_answer_preview", "research_answer", "research_answers", "research_answer_detail", "remove_research_answer",
@@ -739,6 +739,26 @@ def agent_accounts(agent, refresh=False):
     if refresh is True:
         _platforms.require_training()
     return _agents.accounts(_accounts.listing(agent), refresh is True)
+
+
+@call
+def agent_session(agent, account=None, refresh="old"):
+    """Check a chat recipient without changing the active account or sending a prompt."""
+    _platforms.require_training()
+    _agents.session_target(agent, account=account)
+    if refresh not in (None, "old", "usage", "all"):
+        raise Problem("Choose what to refresh.")
+    profile = _accounts.get(agent, account) if account is not None else None
+    with _agents.account_scope(agent, profile=profile) as selected:
+        row = _agents.look(agent)
+        ready = row["installed"] and (row["signedIn"] is True if selected else row["signedIn"] is not False)
+        # Server discovery already returned the catalog. Reuse it for this session.
+        if row.get("kind") == "server" and not row.get("chatgpt"):
+            models = [_choices.model(name) for name in row["models"] or []]
+            catalog = dict(_choices.NOTHING, agent=agent, models=models)
+        else:
+            catalog = _choices.look(agent, refresh) if ready else None
+        return dict(agent=row, choices=catalog)
 
 
 @call

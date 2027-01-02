@@ -23,6 +23,7 @@ import { useHomeThread } from "./home-thread"
 import { planHomeSweep } from "@/lib/diagnosis-sweep"
 import { at } from "@/route"
 import { Approval } from "./agent-approval"
+import type { AgentTarget } from "@/api"
 import { AgentFields, profileName, useTaskAgent } from "./agent-switcher"
 import type { ResearchAction } from "./assistance"
 import { cycleLink } from "./cycle"
@@ -50,7 +51,7 @@ type Prior = Advice & { question: string; result: string }
 type Packet = { contextStamp?: string; tools: Tool[]; message: string; stamp: string; data: Evidence | null }
 type Execution = { agentMs: number; toolMs: number; arguments: Record<string, unknown>; files: string[] }
 type Reply = Advice & { execution?: Execution; tool: Tool; result: Result | null }
-type Turn = Reply & { id: string; agent: string; workspace: Workspace; args: Request; stamp: string; data: Evidence | null }
+type Turn = Reply & { target?: AgentTarget; id: string; agent: string; workspace: Workspace; args: Request; stamp: string; data: Evidence | null }
 type Request = { attachments?: Attachment[]; question: string; source?: Source["source"]; run?: string; project?: string; history: Prior[] }
 
 const link = "inline-flex items-center gap-1 rounded-sm text-xs text-action-ink underline-offset-4 hover:underline focus-ring"
@@ -255,7 +256,7 @@ function ChatPane({ workspace, research, visitedResearch, project, projectAction
   const [streaming, setStreaming] = useState(true)
   const [restored, setRestored] = useState(0)
   const [saveError, setSaveError] = useState<string>()
-  const task = useTaskAgent()
+  const task = useTaskAgent(undefined, true)
   const action = useAction()
   const [question, edit] = useState("")
   const [source, attach] = useState<Source>()
@@ -339,7 +340,7 @@ function ChatPane({ workspace, research, visitedResearch, project, projectAction
     setStreaming(previous?.streaming ?? true)
     setNotice("")
     setSaveError(undefined)
-    task.reset()
+    task.restoreTarget(saved?.turns.at(-1)?.target)
     setFiles(previous?.files ?? [])
     setQueue(snapshot?.queue ?? previous?.queue ?? [])
     setQueueEdit(previous?.editing)
@@ -398,6 +399,7 @@ function ChatPane({ workspace, research, visitedResearch, project, projectAction
       const saved = through ? await call<StoredChat>("copy_home_chat", { project, chat_id: chatId, through }) : undefined
       if (at !== generation.current) return
       start({ saved, next: source, draft: mode === "branch" ? "" : turn.args.question })
+      if (mode !== "branch") task.restoreTarget(turn.target)
       if (mode !== "branch" && turn.execution?.files.length) {
         setNotice("Reattach the original files before reviewing this question. Only file names were saved.")
       } else if (mode === "regenerate") {
@@ -483,6 +485,7 @@ function ChatPane({ workspace, research, visitedResearch, project, projectAction
   }
   async function transmit({ packet, args, from }: Review) {
     const at = generation.current
+    task.pin()
     const agent = [task.title, profileName(task.selected), task.names.model, task.names.effort].filter(Boolean).join(" · ")
     const id = crypto.randomUUID()
     setNotice("")
@@ -505,7 +508,7 @@ function ChatPane({ workspace, research, visitedResearch, project, projectAction
         })
       } : undefined)
       controls.update({ title: temporary ? "Temporary chat" : args.question.slice(0, 90), chatId: saved?.id, running: false, failed: false, dirty: true })
-      setHistory(old => [...old.slice(-99), { ...reply, id, args: { ...args, attachments: undefined }, stamp: packet.contextStamp ?? packet.stamp, agent, workspace, data: packet.data }])
+      setHistory(old => [...old.slice(-99), { ...reply, id, target: task.target, args: { ...args, attachments: undefined }, stamp: packet.contextStamp ?? packet.stamp, agent, workspace, data: packet.data }])
       if (generation.current === at) {
         lastScope.current = args.attachments?.length ? undefined : { destination, context: contextOf(packet) }
       }
