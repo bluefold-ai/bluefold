@@ -1,14 +1,14 @@
 import { Activity, useEffect, useState, type ReactNode } from "react"
-import { ListTree, BookOpen, Clock3, FlaskConical, FileCode2, GitCompareArrows, History, ListChecks, MessageSquare, Plus, TerminalSquare, Trash2, Users } from "lucide-react"
+import { ListTree, BookOpen, FlaskConical, FileCode2, GitCompareArrows, History, ListChecks, MessageSquare, Plus, TerminalSquare, Trash2, Users } from "lucide-react"
 import { call, useCall } from "@/api"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
-import type { Area, SourceMatch, Team, TeamSummary, Worker } from "@/lib/team"
+import type { Area, SourceMatch, Team, TeamSummary } from "@/lib/team"
 import { cn } from "@/lib/utils"
-import { phase } from "@/lib/team-activity"
+import { TeamSwitcher } from "@/parts/team-switcher"
 import { ProblemNote } from "@/parts/state"
-import { areas, provider, Review, working } from "@/parts/team-common"
+import { areas, provider, Review } from "@/parts/team-common"
 import { Conversation } from "@/parts/team-conversation"
 import type { TaskFocus } from "@/parts/task-center"
 import type { TeamIntent } from "@/parts/team-launch"
@@ -23,30 +23,11 @@ import { useNativeWindows } from "@/platform"
 const panes = { Conversation: MessageSquare, Timeline: ListTree, Files: FileCode2, Changes: GitCompareArrows, Terminal: TerminalSquare, Optimize: FlaskConical, Memory: BookOpen }
 type Pane = keyof typeof panes
 
-function TaskButton({ worker, selected, choose }: { worker: Worker; selected: boolean; choose: () => void }) {
-  const busy = working(worker) || worker.terminal?.running
-  const last = worker.events.at(-1)
-  const reviewing = last?.type === "tool" && last.state === "pending" && worker.state === "running"
-  const status = worker.terminal?.running ? worker.terminal.loop ? "Optimizing" : "Testing" : worker.applied ? "Applied"
-    : worker.state[0].toUpperCase() + worker.state.slice(1)
-  const activity = worker.state === "running" || worker.state === "waiting" ? phase(worker) : ""
-  const line = [activity || status, worker.queueHold && "Queue paused", provider[worker.agent], worker.account !== "default" && worker.accountName].filter(Boolean).join(" · ")
-  const description = worker.pending.length ? line + " · Steer pending" : line
-  return <button className={cn("@container flex min-w-48 flex-1 flex-col gap-1 border-b-2 border-transparent px-4 py-2.5 text-left focus-ring-inset hover:bg-ghost-hover",
-    selected && "border-action bg-muted/40")} aria-label={worker.role} aria-pressed={selected} aria-description={description} title={worker.role + " · " + description} onClick={choose}>
-    <span className="flex w-full items-center gap-2">
-      <span className="truncate font-medium">{worker.role}</span>
-      {worker.pending.length > 0 && <span className="ml-auto shrink-0 text-xs text-action-ink">
-        <Clock3 aria-hidden className="size-3.5 @3xs:hidden"/><span className="@max-3xs:sr-only">Steer pending</span>
-      </span>}
-    </span>
-    <span className="flex w-full items-center gap-1.5 text-xs text-muted-foreground">
-      <span aria-hidden className={cn("size-1.5 shrink-0 rounded-full bg-gray-alpha-450",
-        reviewing ? "bg-warning" : busy ? "bg-action motion-safe:animate-pulse" : worker.state === "failed" ? "bg-destructive"
-          : worker.state === "paused" ? "bg-warning" : worker.state === "done" && "bg-success")} />
-      <span className={cn("truncate", reviewing && "font-medium text-warning")}>{line}</span>
-    </span>
-  </button>
+function revealApproval() {
+  requestAnimationFrame(() => {
+    const action = Array.from(document.querySelectorAll<HTMLElement>("[data-command-actions]")).find(el => el.offsetWidth)
+    action?.scrollIntoView({block: "center"})
+  })
 }
 
 function GoalMenu({ teams, selected, select }: { teams: TeamSummary[]; selected?: string; select: (id: string) => void }) {
@@ -92,10 +73,7 @@ function Board({ project, id, close, changed, menu, focus, clearFocus }: Focus &
     setView(focus.pane)
     reload()
     clearFocus()
-    if (focus.pane === "Conversation") requestAnimationFrame(() => {
-      const action = Array.from(document.querySelectorAll<HTMLElement>("[data-command-actions]")).find(el => el.offsetWidth)
-      action?.scrollIntoView({block: "center"})
-    })
+    if (focus.pane === "Conversation") revealApproval()
   }, [team, id, focus, reload, clearFocus])
   if (!team) return problem ? <>
     <div className="flex justify-end gap-2 p-2">{menu}</div>
@@ -118,13 +96,11 @@ function Board({ project, id, close, changed, menu, focus, clearFocus }: Focus &
       <span>Reconnecting to Yoomi. Showing the last update. You can keep typing.</span>
       <Button variant="outline" size="xs" onClick={reload}>Retry now</Button>
     </div>}
-    <nav aria-label="Parallel tasks" className="flex shrink-0 divide-x overflow-x-auto border-b">
-      {team.workers.map(w => <TaskButton key={w.id} worker={w} selected={worker.id === w.id} choose={() => {
-        setSelected(w.id)
-        const last = w.events.at(-1)
-        if (last?.type === "tool" && last.state === "pending") setView("Conversation")
-      }} />)}
-    </nav>
+    <TeamSwitcher workers={team.workers} selected={worker} choose={(next, approval) => {
+      setSelected(next.id)
+      if (approval || next.state === "failed") setView("Conversation")
+      if (approval) revealApproval()
+    }}/>
     <div className="flex shrink-0 gap-1 overflow-auto border-b px-3 py-1.5">
       {(Object.keys(panes) as Pane[]).map(pane => {
         const Icon = panes[pane]

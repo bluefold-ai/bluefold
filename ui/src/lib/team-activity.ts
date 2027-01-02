@@ -1,5 +1,14 @@
 import type { TurnActivity, Worker } from "./team"
 
+// Completion describes the worker. A comparison describes one specific patch.
+export function patchWarning(worker: Worker) {
+  const check = worker.comparisons?.[0]
+  if (!worker.changed.length || worker.applied || !check || check.stamp !== worker.patchStamp) return
+  if (check.evidence?.verdict === "regression") return "Regression"
+  if (check.evidence?.verdict === "inconclusive") return "Inconclusive"
+  if (check.candidate.code !== 0 || check.baseline.code !== 0) return "Check failed"
+}
+
 export function secondsSince(start?: string | null, end: number | string = Date.now()) {
   if (!start) return undefined
   const seconds = ((typeof end === "number" ? end : Date.parse(end)) - Date.parse(start)) / 1000
