@@ -9,6 +9,7 @@ import type { Trace } from "@/parts/trace"
 
 // Measurements are local to this task. Only the editable instruction reaches code_preview.
 export type CodeExperiment = { name: string; instruction: string } & (
+  | { workspace: "agent" }
   | { workspace: "inference"; kernel?: Kernel; serving?: ServingRun }
   | { workspace: "training"; baseline?: TrainingBaseline; rollouts?: boolean }
 )

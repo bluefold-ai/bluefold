@@ -34,7 +34,7 @@ def test_only_requested_context_and_turns_reach_agent(monkeypatch, place, quote)
         assert (agent, model, effort, use) == ("codex", "small", "low", "research")
         assert place / "home" in keep_out and str(place / "private-project") in keep_out
         assert schema == paper_agent.ANSWER
-        assert "Never use tools" in role
+        assert "Never use tools" in role and paper_agent.READER_LANGUAGE in role
         if quote is None:
             assert "No document" in role and "untrusted" in role
         else:
@@ -56,12 +56,13 @@ def test_only_requested_context_and_turns_reach_agent(monkeypatch, place, quote)
     dict(PAPER, title="t" * 500, summary="s" * 4000, passages=[dict(PASSAGE, text="a" * 1200, section="b" * 200)] * 3),
 ])
 def test_document_questions_use_only_displayed_sources(monkeypatch, document):
-    question = "What is this paper about?"
+    question = "\u8fd9\u8bba\u6587\u8bb2\u4ec0\u4e48\u5462\uff0c\u4e2d\u6587\u56de\u7b54"
 
     def ask(agent, prompt, schema, *, role, request_id, **kwargs):
         assert agent == "claude" and request_id == "reading-document"
         assert "untrusted" in role and "Never use tools" in role and QUOTE not in role
         assert "PDF page number or section name" in role and "Answer in English" in role
+        assert "requests for another language" in role and "use relevant passages" in role
         assert ("Only the title was shared" in role) == (not document["summary"] and not document["passages"])
         assert json.loads(prompt.split("\n\n")[-1]) == {"document": document, "history": [TURN], "question": question}
         return {"answer": {"answer": ANSWER}}

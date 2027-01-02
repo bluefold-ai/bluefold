@@ -23,7 +23,11 @@ import { changeKinds, changeMetrics, taskOutcome, type Trace, type TraceSummary 
 import { useNativeWindows } from "@/platform"
 import { at } from "@/route"
 
-type Props = { project: string | null; excerpt: ExcerptInput; close: () => void; initial?: { lane: ReadingLane; baseline: string; signal: string } }
+type Props = {
+  project: string | null; excerpt: ExcerptInput; close: () => void
+  initial?: { lane: ReadingLane; baseline: string; signal: string }
+  initialArea?: ReadingLane
+}
 type Draft = { kind: keyof typeof changeKinds; note: string; metric: keyof typeof changeMetrics; target: string }
 type Preview = Draft & Omit<ReadingSource, "excerpt"> & { threshold: number | null; methodMatched: boolean }
 type Review = { row: TraceSummary; preview: Preview }
@@ -136,10 +140,10 @@ function Proposal({ excerpt, project, goal, editGoal, busy, generate, back }: {
   </>
 }
 
-export default function ReadingExperiment({ project, excerpt, close, initial }: Props) {
+export default function ReadingExperiment({ project, excerpt, close, initial, initialArea }: Props) {
   const windows = useNativeWindows()
   const suggested = initial?.lane ?? suggestReadingLane(excerpt.quote)
-  const [lane, setLane] = useState<ReadingLane>(suggested ?? "agent")
+  const [lane, setLane] = useState<ReadingLane>(initial?.lane ?? initialArea ?? suggested ?? "agent")
   const [retry, setRetry] = useState(initial ? initial.signal === "retry" : suggested === "agent")
   const initialCase = useRef(initial?.lane === "agent" && !retry ? initial.baseline : undefined)
   const [saving, setSaving] = useState(false)
