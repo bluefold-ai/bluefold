@@ -2,7 +2,7 @@
 
 Yoomi's own code is under the Apache License 2.0, see LICENSE. The window in `bluefold/web` also contains the work below, each under its own licence. This page is written by `npm run notices` in `ui/`.
 
-The training, evaluation and other tools that Yoomi connects are not part of it. It installs them from their makers when you ask for them, under their own licences. The same goes for the Python packages named in `pyproject.toml`, and for models.
+The training, evaluation and other tools that Yoomi connects are not part of it. It installs them from their makers when you ask for them, under their own licences. Models also have their own licences. Desktop builds include the Python dependencies in `pyproject.toml`, including PyJWT and cryptography for ChatGPT sign-in. Their licence files ship with the Python runtime and are listed in `bluefold-runtime.json`.
 
 ## 58 packages, MIT
 

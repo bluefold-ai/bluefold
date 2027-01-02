@@ -92,15 +92,15 @@ export function AgentRow({ a, onAsked, open, setOpen }: { a: Agent; onAsked: () 
   // Just read the cache here. Opening a row never starts a program or sends a test.
   useEffect(() => { if (program) void peek(program) }, [program, peek])
 
-  const subtitle = a.kind === "server" ? [a.offline ? "Local" : "Server", ready && a.models && count(a.models.length, "model")]
+  const subtitle = a.chatgpt ? [a.account, ready && "Using ChatGPT plan"] : a.kind === "server" ? [a.offline ? "Local" : "Server", ready && a.models && count(a.models.length, "model")]
     : [ready && (a.account || (a.signedIn === null ? "Installed" : "Ready")), !isDefault && ready && (names.model ?? data?.usual), !isDefault && ready && names.effort]
   const info = [profileName(a), activeLogin && pending ? "Signing in…" : issue, ...subtitle].filter(Boolean).join(" · ")
   const showModel = isDefault && ready && data?.takesModel !== false
   const load = program && !data && !reading.problem && <Button size="sm" variant="outline" loading={asking} className="justify-self-start" onClick={() => void read(program, "all")}>Load models and usage</Button>
-  const setup = !ready && !browser && !signIn && !uncertain && !accounts && a.link
+  const setup = !a.chatgpt && !ready && !browser && !signIn && !uncertain && !accounts && a.link
   const hint = uncertain ? a.id === "claude" ? "Yoomi couldn’t confirm your sign-in. It will check again automatically." : a.name + " didn’t return a clear sign-in status. Check again in Agents."
     : a.kind === "server" && !ready && !a.note ? "Start the server with a model, then refresh agents." : a.note
-  const facts = [a.version && `Version ${a.version}`, models.length > 0 && program && count(models.length, "model"), a.kind === "program" && (!ready || !a.account) && a.plans, hint].filter(Boolean)
+  const facts = [program && "Uses the installed CLI", a.version && `Version ${a.version}`, models.length > 0 && program && count(models.length, "model"), a.kind === "program" && (!ready || !a.account) && a.plans, hint].filter(Boolean)
   const canExpand = accounts || browser || ready || !!facts.length || !!signIn && !isDefault
   const Chevron = open ? ChevronDown : ChevronRight
   return <li className={cn("min-w-0 text-xm [overflow-wrap:anywhere]", isDefault && "rounded-(--radius-panel) border border-border bg-card px-4 py-1")}>
@@ -153,7 +153,7 @@ export function AgentRow({ a, onAsked, open, setOpen }: { a: Agent; onAsked: () 
       </div>}
       {open && accounts && <AgentAccounts agent={a} />}
       {!!facts.length && <p className="text-xs leading-5 text-muted-foreground">{facts.join(" · ")}</p>}
-      {a.models && !!a.models.length && <p className="text-xs text-muted-foreground">{a.models.join(", ")}</p>}
+      {a.models && !!a.models.length && <p className="text-xs text-muted-foreground">{a.models.map(id => a.modelNames?.[id] ?? id).join(", ")}</p>}
       {!isDefault && load}
       {program && !load && open && <PlanUsage agent={a.name} reading={reading} model={request.model} onAgain={() => void read(program, "all")} columns account={a.account} />}
       {ready && !issue && <TestAgent key={JSON.stringify([request.model, request.effort])} agent={a} choice={request} onAsked={onAsked} />}

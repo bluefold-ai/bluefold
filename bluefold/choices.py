@@ -360,6 +360,13 @@ def _look(id, refresh):
         raise Problem("The fixed plan has no model", "not_supported")
     if refresh not in (None, "old", "usage", "all"):
         raise Problem("What to refresh must be one of: old, usage, all")
+    if a.get("chatgpt"):
+        from . import chatgpt
+
+        catalog = chatgpt.access(id, True)[1] if refresh else a["models"]
+        items = [model(slug, label, default=i == 0) for i, (slug, label) in enumerate(catalog.items())]
+        return dict(NOTHING, agent=id, models=items, usual=items[0]["id"] if items else None,
+                    usageLink=chatgpt.USAGE, usageNote="Using ChatGPT plan")
     if "address" not in a and id not in ASK:
         own = bool(a.get("own"))
         found = dict(NOTHING, agent=id, takesModel=not own, usageNote=f"{a['name']} does not report how much of your plan is used",

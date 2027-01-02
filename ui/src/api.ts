@@ -162,6 +162,8 @@ export type AgentAccountsState = {
 }
 
 export type Agent = {
+  chatgpt?: boolean
+  modelNames?: Record<string, string>
   switchedFrom?: string
   profile?: { id: string; name: string; count: number; autoSwitch: boolean; signIn: string }
   managed?: boolean; address?: string; keyEnv?: string | null; customConfig?: boolean
