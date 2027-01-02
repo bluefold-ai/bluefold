@@ -37,6 +37,10 @@ def test_changes_to_auth_include_routing_and_the_affected_ui_once():
 def test_docs_and_generated_paths_do_not_invoke_browser_or_full_suite():
     assert select(["docs/reference.md", "CONTRIBUTING.md", "bluefold/web/assets/app.js"]) == ([], [])
     assert select(["README.md", "site/index.html"]) == (["tests/test_site.py"], [])
+    assert select(["checks/site_layout.mjs"]) == (["tests/test_site.py"], [])
+    assert select(["examples/inference/kv-profile/retest.json.gz"]) == (
+        ["tests/test_kv_profile.py", "tests/test_site.py"], [],
+    )
     tests, suites = select(["docs/api.md", ".github/workflows/checks.yml", "checks/merge_scope.py"])
     assert {"tests/test_catalog.py", "tests/test_release_workflow.py", "tests/test_merge_scope.py"} <= set(tests)
     assert "tests" not in tests and not suites

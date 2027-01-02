@@ -2,12 +2,13 @@
 
 ## 0.2.22
 
-**Investigate a claim, test one change and see which answers got worse.**
+**Trace a result back to the evidence. Test the next change on your own workload.**
 
 - **[Follow the evidence](docs/research.md#investigate-selected-passages).** Select passages from papers or posts. Check each citation, then choose **Apply** or **Reproduce** to draft a test for your project.
 - **[Investigate a saved run](docs/desktop.md#review-training-and-evaluation-results).** Review inference benchmarks, training signals or regression results. Approve what the agent can read, inspect each check and resume an interrupted investigation within its original budget. Starting a new run requires a separate decision.
 - **[Check your team](docs/connect.md#run-a-team-in-yoomi).** Review each role, its project evidence and its request limit. Each assigned model must pass a public practice case before it works on your project.
 - **[Choose who handles a task](docs/desktop.md#evaluate-routing).** Home remembers the agent, model and account for each chat. Sign in with ChatGPT or use an existing connection. Compare automatic routing with fixed models and shuffled assignments on 48 recorded tasks or your own cases.
+- **[Follow a request down to CUDA](https://yoomi-labs.github.io/yoomi/#cuda-profile).** Replay a T4 investigation from throughput and first-token latency to the tensor copies in attention. Check the results of a second experiment with grouped queries.
 - **Import training logs** with mixed-case extensions or JSON Lines in a `.json` file.
 
 **[Install the full desktop update](docs/desktop.md#updating-yoomi)** for the new sign-in dependencies. Save your work, stop local training and quit Yoomi first.

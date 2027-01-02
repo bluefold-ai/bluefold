@@ -4,6 +4,14 @@ Yoomi is an open-source desktop app for testing AI agents and models on your own
 
 **[Explore Yoomi](https://github.com/yoomi-labs/yoomi)** · [Download](https://yoomi-labs.github.io/yoomi/#download) · [Set up an agent team](https://github.com/yoomi-labs/yoomi/blob/main/docs/connect.md#run-a-team-in-yoomi) · [Python quickstart](https://github.com/yoomi-labs/yoomi/tree/main/examples/improvement#start-with-a-predictor)
 
+## Why did the gap between tokens nearly double?
+
+We gave Qwen2.5 1.5B longer prompts on a T4. With the KV cache on, the delay between tokens grew by **2.32 ms** at batch 1 and **25 ms** at batch 4.
+
+Yoomi traced **1,288 copies** to attention during decode. The copies took **359.73 ms** of GPU time. The attention kernel took **269.78 ms**. We tested a different query layout across three input lengths and two batch sizes.
+
+[Inspect the CUDA trace](https://yoomi-labs.github.io/yoomi/#cuda-profile) · [Replay all 60 paired comparisons](https://github.com/yoomi-labs/yoomi/tree/main/examples/inference/kv-profile)
+
 ## Would you ship it?
 
 - **[Replay a vLLM benchmark](https://yoomi-labs.github.io/yoomi/#batch-check)**. On one NVIDIA T4, Qwen2.5 3B processed 49% more articles per second. Batch p95 rose from 58.0 to 131.3 ms. Change the targets to see when batch 4 wins.

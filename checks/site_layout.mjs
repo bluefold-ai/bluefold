@@ -27,8 +27,61 @@ async function checkCalculator(page, width) {
   assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `Overflow at ${width}px`)
 }
 
+async function checkCudaTrace(page, width) {
+  await page.locator('a.tour-link[href="#cuda-profile"]').click()
+  await page.waitForURL("**/#cuda-profile")
+  const study = page.locator("#cuda-profile")
+  const stages = study.locator(".gpu-path button")
+  const order = ["gpu-stack", "gpu-placement", "gpu-phases", "gpu-ops", "gpu-kernel", "gpu-result"]
+  assert.deepEqual(await stages.evaluateAll(buttons => buttons.map(b => b.getAttribute("aria-controls"))), order)
+  const next = study.locator(".trace-next")
+  async function checkStage(id) {
+    assert.equal(await study.locator('[aria-current="step"]').getAttribute("aria-controls"), id)
+    assert.equal(await study.locator(".gpu-inspector > section:visible").getAttribute("id"), id)
+    assert(await study.evaluate(el => el.scrollWidth <= el.clientWidth + 1 &&
+      document.documentElement.scrollWidth <= innerWidth), `Trace overflow at ${width}px in ${id}`)
+  }
+  for (const [i, id] of order.entries()) {
+    await checkStage(id)
+    if (id === "gpu-ops") {
+      const slowest = study.locator(".slowest")
+      await slowest.locator("summary").click()
+      assert(await slowest.locator("code").isVisible())
+      assert.equal(await slowest.locator("code").textContent(), "[4, 2, 6, 4097, 128]")
+      await slowest.locator("summary").click()
+    }
+    if (id === "gpu-kernel") {
+      const slider = study.getByRole("slider", { name: "Decode token at layer 9" })
+      async function checkToken(token, times) {
+        assert.equal(await slider.inputValue(), String(token))
+        assert.equal(await study.locator("#token-value").innerText(), String(token))
+        assert.equal(await study.locator("#kv-shape").innerText(), `[4, 2, 6, ${4095 + token}, 128]`)
+        assert.deepEqual(await study.locator("#copy-one, #copy-two, #attn-us").allTextContents(), times)
+      }
+      if (width === 320) await checkToken(12, ["274.556 µs", "274.365 µs", "416.058 µs"])
+      await slider.press("Home")
+      await checkToken(2, ["435.643 µs", "435.162 µs", "500.025 µs"])
+      await slider.press("ArrowRight")
+      await checkToken(3, ["291.100 µs", "290.684 µs", "417.786 µs"])
+      await slider.press("End")
+      await checkToken(24, ["275.068 µs", "274.748 µs", "417.178 µs"])
+    }
+    const following = (i + 1) % order.length
+    assert.equal(await next.textContent(), following ? "Next · " + await stages.nth(following).textContent() : "Back to framework")
+    await next.click()
+    assert(await study.locator("#" + order[following] + " h3").evaluate(el => el === document.activeElement))
+  }
+  await checkStage(order[0])
+  // Jump directly to a stage and back, bypassing the sequential control.
+  await stages.nth(1).click()
+  await checkStage(order[1])
+  await stages.first().click()
+  await checkStage(order[0])
+}
+
 async function checkBatchReplay(page, width) {
-  await page.locator('a.tour-link[href="#batch-check"]').click()
+  await page.locator('#vllm a[href="#batch-check"]').click()
+  await page.waitForURL("**/#batch-check")
   const panel = page.locator("#batch-check")
   const decision = panel.locator("#batch-verdict")
   assert.equal(await decision.innerText(), "Keep batch 1")
@@ -154,6 +207,7 @@ try {
   assert(galleries.length)
   for (const width of [320, 390, 700, 701, 960, 1024, 1204, 1440]) {
     await checkCalculator(page, width)
+    await checkCudaTrace(page, width)
     await checkBatchReplay(page, width)
     for (const limit of [3, 9, 6]) {
       await page.locator(`label[for="limit-${limit}"]`).click()
