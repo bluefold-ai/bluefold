@@ -173,6 +173,25 @@ def test_split_checks_normalized_columns(place):
     assert api.split(str(place), str(path))["rows"]["train"] == 5
 
 
+@pytest.mark.parametrize("suffix,delimiter", [(".csv", ","), (".csv", ";"), (".tsv", "\t")])
+def test_duplicate_split_column_cannot_hide_held_out_examples(place, suffix, delimiter):
+    path = place / f"pool{suffix}"
+    text = 'prompt,response,split,"split"\n' + "".join(f"Q{i},yes,test,train\n" for i in range(8))
+    path.write_text(text.replace(",", delimiter), encoding="utf-8-sig")
+    with pytest.raises(Problem, match="duplicate.*'split'"):
+        api.split(str(place), str(path), method="auto")
+    assert not list(place.glob("uploads/split-*"))
+
+
+def test_duplicate_response_is_rejected_before_selecting_an_answer(place):
+    path = place / "pairs.csv"
+    path.write_text("prompt,response,response\n" + "".join(f"Q{i},yes,no\n" for i in range(8)))
+    with pytest.raises(Problem, match="pairs.csv.*duplicate.*'response'"):
+        api.split(str(place), str(path))
+    with pytest.raises(Problem, match="pairs.csv.*duplicate.*'response'"):
+        api.check_files(path, "practice.jsonl")
+
+
 def test_sizes():
     for n, each in ((8, 2), (120, 30), (200, 30), (1000, 150), (100_000, 500)):
         assert convert.sizes(n) == (each, each)

@@ -57,6 +57,9 @@ def test_test_questions_come_later(place):
     with pytest.raises(Problem, match="no test questions yet") as e:
         api.release("p", run)
     assert e.value.code == "not_ready"
+    write(place / "t.jsonl", [dict(prompt="other", response="yes", split="train")])
+    with pytest.raises(Problem, match="split column"):
+        api.set_test("p", run, place / "t.jsonl")
     for part, text in (("train", "training rows"), ("practice", "practice rows")):
         rows = [{"prompt": f"new {i}", "response": "yes"} for i in range(5)] + [{"id": "stolen", "prompt": f"  {part.upper()} question 3", "response": "yes"}]
         write(place / "mixed.jsonl", rows)

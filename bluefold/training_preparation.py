@@ -8,7 +8,7 @@ import shutil
 from collections import Counter, defaultdict
 from pathlib import Path
 
-from . import convert, diagnosis, projects, training_sources
+from . import diagnosis, projects, training_sources
 from .engine import Problem, data
 from .engine.api import call
 from .engine.files import digest, write_json
@@ -77,7 +77,7 @@ def _inventory(paths, reserved):
         total = count = 0
         for i, file in enumerate(files):
             exclude = i >= len(paths)
-            if not exclude and any(convert.split_label(token) in ("practice", "test")
+            if not exclude and any(data.split_label(token) in ("practice", "test")
                                    for token in re.split(r"[-_. ]", file.stem)):
                 raise Problem("Use validation and test files under Exclude questions, outside the training pool.")
             fingerprint.update(digest([str(file), exclude]).encode())
@@ -105,7 +105,7 @@ def _inventory(paths, reserved):
                 if any(not isinstance(k, str) or not k.strip() or len(k) > 128 or not k.isprintable() for k in row):
                     raise Problem("Use readable column names up to 128 characters.")
                 for name in row:
-                    if _key(name) in ("split", "partition", "datasetsplit") and convert.split_label(row[name]) != "train":
+                    if _key(name) in ("split", "partition", "datasetsplit") and data.split_label(row[name]) != "train":
                         raise Problem("A split label is missing, unknown or held out. Choose only the training pool.")
                 columns.update(row)
                 if len(columns) > 64:
