@@ -3,6 +3,7 @@ header{position:static}
 nav a,.routes a,.areas a{display:inline-flex;align-items:center;min-height:44px;gap:6px;font-weight:500}
 .routes{display:flex;flex-wrap:wrap;align-items:center;gap:4px 24px;font-size:15px}
 .lead,#review{display:grid;grid-template-columns:1fr 1fr;gap:7%;align-items:center}
+.lead{grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr)}
 main>section{padding-block:clamp(54px,6vw,86px);border-bottom:1px solid var(--rule)}
 h1{font-size:clamp(46px,5vw,72px)}
 h2{font-size:clamp(32px,3vw,42px)}
@@ -10,17 +11,38 @@ h3{font-size:21px}
 p{line-height:1.56}
 .lead>div p,#review p{max-width:48ch;margin:18px 0;font-size:17px}
 .lead>div p{max-width:41ch;font-size:18px;margin:22px 0}
-article{padding:clamp(22px,2.6vw,34px);background:var(--tint);border-radius:12px}
+article{min-width:0;--pass:#08644f;--fail:#ac392f;padding:clamp(22px,2.6vw,34px);background:var(--tint);border-radius:12px}
 article h2{font-size:clamp(23px,2vw,29px);margin-bottom:12px}
 article .routes{margin:12px 0 -8px}
-article table{width:100%;margin:14px 0 10px;border-collapse:collapse;table-layout:auto}
-article th,article td{font-size:15px;line-height:1.3;padding:7px 0;border:0;white-space:nowrap;height:auto;color:var(--ink);text-align:left;font-weight:500}
-article th[scope=row]{width:1%;padding:7px 0}
-article td:first-of-type{width:auto;padding-inline:16px}
-article td:last-child{font:15px var(--mono);width:1%;text-align:right}
-article td span{display:block;height:9px;border-radius:2px;background:#315f89}
-article tr+tr td span{background:#687789}
+article fieldset{min-width:0;display:flex;margin:20px 0;padding:3px;background:#dde6ed;border:0;border-radius:8px}
+article label{flex:1;cursor:pointer;display:grid;place-items:center;min-height:44px;font:16px var(--mono);border-radius:6px}
+article label:hover{background:#eaf0f5}
+article input:checked+label{background:var(--paper);box-shadow:0 1px 4px #12294122}
+article input:focus-visible+label{outline:3px solid var(--link);outline-offset:1px}
+.result{display:flex;justify-content:space-between;align-items:baseline;gap:6px;flex-wrap:wrap}
+.result strong{font-size:23px;letter-spacing:-.035em}
+.fixed{color:var(--pass)}
+.regressed{color:var(--fail)}
+#marks{display:grid;grid-template-columns:repeat(16,minmax(0,1fr));gap:3px;margin:10px 0}
+#marks span{display:grid;place-items:center;height:37px;border-radius:3px;font:12px var(--mono);color:white;background:#395e82}
+#marks .fixed,#changes .fixed::before{background:var(--pass)}
+#marks .regressed,#changes .regressed::before{background:var(--fail)}
+#marks .missed,#changes .missed::before{background:#dce4eb;color:#44576a}
 .footnote{font-size:14px}
+#changes{display:flex;flex-wrap:wrap;gap:5px 14px;font-size:14px}
+#changes span{display:inline-flex;align-items:center;gap:5px;color:var(--muted)}
+#changes span::before{content:"";width:9px;height:9px;background:#395e82;border-radius:2px}
+.tie{border-top:1px solid #cedae4;padding-top:16px;margin:17px 0}
+.tie h3{font-size:17px;letter-spacing:-.01em;margin:0 0 4px}
+#tie-detail{margin-top:7px}
+@media(min-width:861px){.lead{min-height:min(calc(100svh - 83px),860px)}}
+@media(prefers-reduced-motion:no-preference){
+  .lead[data-enter]{animation:enter .32s ease-out}
+  @keyframes enter{from{opacity:0;transform:translateY(5px)}}
+  article label,.routes a span{transition:background .15s,transform .15s}
+  article label:active{transform:scale(.98)}
+  .routes a:hover span{transform:translateX(2px)}
+}
 .areas{list-style:none;padding:0;margin:0}
 .areas li{padding:22px 0;display:grid;align-items:baseline;grid-template-columns:minmax(160px,1fr) 1.9fr minmax(148px,.7fr);gap:6%;scroll-margin-top:24px;border-top:1px solid var(--rule)}
 .areas li:last-child{padding-bottom:0}
@@ -49,12 +71,19 @@ footer{padding-block:28px}
   .areas li{display:block;padding:18px 0 12px}
   .areas p{margin:7px 0}
   article{padding:18px}
-  article th[scope=row],article td:last-child{font-size:14px}
-  article td:first-of-type{padding-inline:10px}
   .routes,nav{column-gap:14px}
   footer{padding-block:16px}
 }
 @media(max-width:370px){
   nav{gap:10px;font-size:13px}
   nav a:last-child span{display:none}
+}
+@media(max-width:510px){
+  #marks{grid-template-columns:repeat(8,minmax(0,1fr))}
+  #marks span{height:28px}
+  #changes{display:grid;grid-template-columns:1fr 1fr}
+  .result strong{font-size:20px}
+  .result b{font-size:15px}
+  .lead .routes{gap:4px 15px}
+  .lead .outline{padding-inline:12px}
 }

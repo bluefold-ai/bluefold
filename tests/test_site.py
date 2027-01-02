@@ -666,9 +666,14 @@ def test_community_links():
     assert hero in page.star_links and result in page.star_links
     assert paper.star_links.count(result) == 2  # Sample vote and reversed order.
     assert {repo + "blob/main/ROADMAP.md", repo + "issues/1", repo + "issues/4"} <= page.links
-    assert any('label:"good first issue"' in query
-               for link in page.links if link.startswith(repo + "issues?")
-               for query in parse_qs(urlsplit(link).query).get("q", []))
+    assert result in projects.star_links
+    assert "../community/" in paper.links
+    readme = (root / "README.md").read_text(encoding="utf-8")
+    assert "https://yoomi-labs.github.io/yoomi/community/" in readme
+    first_issues = {link for link in page.links & projects.links if link.startswith(repo + "issues?")
+                    and any('label:"good first issue"' in query
+                            for query in parse_qs(urlsplit(link).query).get("q", []))}
+    assert any(url in readme for url in first_issues)
     assert repo + "issues/7" in paper.links
     assert {repo + "issues/" + n for n in ("7", "8", "9")} <= projects.links
     assert repo + "blob/main/MAINTAINERS.md" in projects.links
