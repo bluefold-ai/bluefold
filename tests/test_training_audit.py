@@ -79,6 +79,18 @@ def test_canonical_prompt_keys_and_held_out_privacy(place):
     assert SECRET not in json.dumps(report)
 
 
+@pytest.mark.parametrize("split", ["train", "practice", "test"])
+def test_duplicate_csv_header_blocks_audit_without_exposing_names(place, split):
+    files = {part: f"{part}.jsonl" for part in ("train", "practice", "test")}
+    path = place / f"{SECRET}.csv"
+    files[split] = path
+    path.write_text(f"prompt,response,{SECRET},{SECRET}\nq,yes,a,b\n")
+    report = training_data_audit(**files)
+    assert not report["ready"] and report["stamp"] is None and "dataReview" not in report
+    assert issues(report, split)["header"]["severity"] == "error"
+    assert SECRET not in json.dumps(report)
+
+
 def test_duplicate_prompt_id_and_conflict_are_distinct(place):
     path = place / "train.jsonl"
     same = dict(prompt="same", response="a")
@@ -202,6 +214,15 @@ def test_auto_does_not_infer_from_other_splits(place):
     (place / "train.jsonl").write_text("")
     report = training_data_audit("train.jsonl", "practice.jsonl", method="auto")
     assert not report["ready"] and report["method"] is None and "empty" in issues(report)
+
+
+def test_split_label_cannot_be_hidden_by_another_spelling(place):
+    path = place / "train.csv"
+    path.write_text("prompt,response, Split ,split\nq,yes,test,train\n")
+    report = training_data_audit(path, "practice.jsonl")
+    assert not report["ready"] and issues(report)["split"]["rows"] == [1]
+    with pytest.raises(Problem, match="row 1.*split"):
+        api.check_files(path, "practice.jsonl")
 
 
 @pytest.mark.parametrize("method", ["auto", "sft", "dpo"])

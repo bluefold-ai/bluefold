@@ -1,5 +1,18 @@
 # Changes
 
+## 0.2.16
+
+**Keep held-out examples out of training.**
+
+- **Check the source columns.** Yoomi stops if a CSV or TSV header repeats a column name. Previously the last column could silently replace an answer or a split label.
+- **Check split labels before a run.** When you supply separate files, Yoomi rejects recognized labels that disagree with the file's role. This also applies when you add test questions later. See the [data checks](docs/post-training.md).
+- **Read more training data.** Import math datasets with `problem` and `solution` while keeping an explicit `answer` first. CSV fields now accept up to 4,194,304 characters. For JSON Lines syntax errors, `split` and `check` report the line in the file.
+- **Read logs and questions.** Find verl experiment logs inside folders. Use UTF-8 question files with a byte order mark in `yoomi ask --file` and `yoomi tokens --file`.
+
+If an earlier import had duplicate headers or conflicting split labels, check the original files. Correct them and import again before relying on the evaluation. This update leaves existing runs unchanged.
+
+Two fixes shipped in 0.2.15 but were missing from its notes. Ollama instructions now account for a missing system prompt in the Modelfile ([#25](https://github.com/yoomi-labs/yoomi/pull/25)), and `yoomi log` keeps the first step of JSON Lines logs with a UTF-8 byte order mark ([#29](https://github.com/yoomi-labs/yoomi/pull/29)).
+
 ## 0.2.15
 
 **Ask why a model is slow, then check whether the fix holds up.**

@@ -7,7 +7,6 @@ that comes twice is kept once, so nothing the model has trained on is asked agai
 import csv
 import json
 import random
-import re
 import uuid
 from pathlib import Path
 
@@ -21,14 +20,6 @@ QUESTION = ("prompt", "instruction", "question", "query", "input", "text", "prob
 ANSWER = ("response", "completion", "output", "answer", "generation", "target", "label", "solution")
 PREFERENCES = ("chosen", "rejected", "preferred_output", "non_preferred_output")
 MOST = data.LIMIT
-SPLIT_NAME = re.compile(r"(train|practice|validation|valid|val|dev|test)(?:-(\d{1,6})-of-(\d{1,6}))?")
-
-
-def split_label(name):
-    """Recognize split columns and numbered files from the same pipelines."""
-    if isinstance(name, str) and (match := SPLIT_NAME.fullmatch(name.strip().lower())):
-        label = match[1]
-        return label if label in ("train", "test") else "practice"
 
 
 def turns(value):
@@ -185,7 +176,7 @@ def records(path):
                     header = f.readline()
                     f.seek(0)
                     delimiter = max(",;", key=header.count)
-                return list(csv.DictReader(f, delimiter=delimiter))
+                return list(data.csv_reader(f, delimiter))
         text = path.read_text(encoding="utf-8-sig")
         if text.lstrip().startswith("["):
             return json.loads(text)
@@ -198,6 +189,8 @@ def records(path):
             except json.JSONDecodeError as e:
                 raise ValueError(f"{e.msg}: line {n} column {e.colno}") from None
         return result
+    except data.DuplicateColumn as e:
+        raise e.problem(path) from None
     except (ValueError, csv.Error, OSError) as e:
         raise Problem(f"{path.name} is not JSON, JSON Lines, CSV or TSV: {e}") from None
 
@@ -230,7 +223,7 @@ def split(project, file, method="sft"):
         try:
             if not isinstance(r, dict):
                 raise ValueError("not an object with columns")
-            if split_label(r.get("split")) in ("practice", "test"):
+            if data.split_label(r.get("split")) in ("practice", "test"):
                 raise Problem(f"Row {n} is labeled as held out. Use separate files to keep it out of training.")
             name, made = row_of(r)
             if method == "dpo" and "chosen" not in made:
