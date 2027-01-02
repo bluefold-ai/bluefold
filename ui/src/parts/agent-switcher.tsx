@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode, type Ref } from "react"
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode, type Ref } from "react"
 import { Bot, ChevronDown, RefreshCw } from "lucide-react"
 import { Popover } from "radix-ui"
 import type { AgentFrame } from "@/lib/agent-stream"
@@ -9,6 +9,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Spinner } from "@/components/ui/spinner"
 import { toast } from "@/components/ui/toast"
 import { cn } from "@/lib/utils"
+import { candidates, taskForPicker, type HomeRouting, type Policy, type Purpose, type Recommendation } from "@/lib/agent-routing"
+import { RoutingResult } from "./agent-routing"
 import { chosen, closest, EffortPicker, modelOf, ModelPicker, named, Percent, sent, unread, UsageLine, useNow, usual, type Choice, type Reading } from "@/parts/agent-choice"
 import { ProblemNote } from "@/parts/state"
 import { signingIn, useClaudeLogin } from "@/parts/claude-login"
@@ -142,6 +144,7 @@ function resolve(preference: Preference | undefined, agents: Agent[] | undefined
 
 function useSelection() {
   const windows = useNativeWindows()
+  const routing = useCall<Policy>(windows ? null : "agent_routing")
   const initial = useCall<Preference>(windows ? null : "agent_preference")
   const [changed, setChanged] = useState<Preference>()
   const saved = changed === undefined ? initial.data : changed
@@ -267,14 +270,14 @@ function useSelection() {
     if (agent.kind === "program" && agent.id !== id) void read(agent.id, "old")
   }
   /** One request to an agent, with its model. Afterwards its program is asked how much of the plan is used now, also when the request failed. */
-  async function ask<T>(name: string, args: object, who: { agent: string; model: string | null; effort: string | null } | undefined = resolved.active, update?: (frame: AgentFrame) => void) {
+  async function ask<T>(name: string, args: object, who: { agent: string; model: string | null; effort: string | null; routingTask?: Purpose } | undefined = resolved.active, update?: (frame: AgentFrame) => void) {
     if (!who) throw new Problem("Choose an agent first", "bad_input", null, null)
     const { agent, model, effort } = who
     const target = agents?.find(a => a.id === agent)
     const account = target?.profile?.id
     let refresh = target?.kind === "program"
     try {
-      return await call<T>(name, { ...args, agent, model, effort, _account: account }, update)
+      return await call<T>(name, { ...args, agent, model, effort, _account: account, _route: who.routingTask }, update)
     } catch (problem) {
       if (account && account !== profiles.current.get(agent)) refresh = false
       else if (account && problem instanceof Problem && ["account_changed", "agent_limit", "agent_auth_unknown"].includes(problem.code)) {
@@ -289,7 +292,7 @@ function useSelection() {
       if (refresh && account === profiles.current.get(agent)) void read(agent, "usage")
     }
   }
-  return { agents, discover, accountsChanged, choose, ask, busy, looking, checkingSignIn, error, unavailable, readings, peek, read, saving: write.going, ...login, ...resolved }
+  return { agents, routing, discover, accountsChanged, choose, ask, busy, looking, checkingSignIn, error, unavailable, readings, peek, read, saving: write.going, ...login, ...resolved }
 }
 
 const Context = createContext<ReturnType<typeof useSelection> | null>(null)
@@ -334,18 +337,62 @@ export function unavailable(a?: Agent) {
   return "Unavailable"
 }
 
+// Only discovered recipients and task metadata enter the ranking call. Key every response
+// by the exact selection so an older result cannot replace a manual choice or a new scope.
+function useRouting(defaults: ReturnType<typeof useAgentChoice>, pinned: boolean, home?: HomeRouting) {
+  const [label, register] = useState("")
+  const [inspecting, inspect] = useState(false)
+  const [revision, refresh] = useState(0)
+  const { ready, preference, routing, readings } = defaults
+  const policy = routing.data
+  const automatic = !!label && !!policy?.automatic && !pinned
+  const compare = automatic || inspecting
+  const available = policy && compare ? candidates(ready, policy, automatic, a => ({
+    agent: a.id, account: a.profile?.id ?? null, ...choiceFor(a, preference),
+  })) : []
+  const args = {
+    task: home?.task ?? taskForPicker(label), available, automatic, images: home?.images ?? false,
+    home_chat: !!home, project: home?.project, preferred: available.find(t => t.agent === preference?.agent && t.model === preference.model),
+  }
+  const query = compare && policy && defaults.agents ? JSON.stringify(args) : ""
+  const stamp = query && JSON.stringify([query, policy, revision, ready.map(a => readings[a.id]?.data?.usageAt)])
+  const [result, setResult] = useState<{ stamp: string; data?: Recommendation; error?: Problem }>()
+  useEffect(() => {
+    if (!query) {
+      setResult(undefined)
+      return
+    }
+    let ignore = false
+    void call<Recommendation>("recommend_agent", JSON.parse(query)).then(data => {
+      if (!ignore) setResult({ stamp, data })
+    }, error => {
+      if (!ignore) setResult({ stamp, error })
+    })
+    return () => { ignore = true }
+  }, [query, stamp])
+  const current = result?.stamp === stamp ? result : undefined
+  return { automatic, register, inspect, inspecting, data: current?.data, error: current?.error,
+    refresh: () => refresh(n => n + 1), waiting: !!label && !pinned && !policy }
+}
+
 /**
  * A task shares discovery and subscription data, never its draft choice. The key
  * identifies a new task when its host stays mounted (e.g. another paper).
  */
-export function useTaskAgent(key?: string, chat = false) {
+export function useTaskAgent(key?: string, home?: HomeRouting) {
+  const chat = !!home
   const defaults = useAgentChoice()
   const [draft, setDraft] = useState<{ key?: string; preference: NonNullable<Preference>; account?: string | null }>()
   if (draft && draft.key !== key) setDraft(undefined)
-  const preference = draft && draft.key === key ? draft.preference : defaults.preference
+  const pinned = draft?.key === key ? draft : undefined
+  const route = useRouting(defaults, !!pinned, home)
+  const suggested = route.data?.ranked[0]?.target
+  const preference = pinned ? pinned.preference : route.automatic
+    ? suggested && { ...suggested, earlier: defaults.preference?.earlier ?? {} }
+    : route.waiting ? undefined : defaults.preference
   const { busy, unavailable } = defaults
   const id = preference?.agent
-  const account = draft?.key === key ? draft?.account : null
+  const account = pinned?.account ?? (route.automatic ? suggested?.account : null)
   const globalAgent = defaults.agents?.find(a => a.id === id)
   // Never substitute another profile's models, quota or recipient during discovery.
   const separate = !!(chat && account && account !== globalAgent?.profile?.id)
@@ -361,7 +408,8 @@ export function useTaskAgent(key?: string, chat = false) {
     } else await defaults.read(agent, refresh)
   }, [separate, id, session.reload, defaults.read])
   // A failed attempt to save a default must not block a valid one-off choice or its retry.
-  const task = resolve(preference, agents, readings, busy, unavailable)
+  const resolved = resolve(preference, agents, readings, busy, unavailable)
+  const task = { ...resolved, active: resolved.active && { ...resolved.active, routingTask: route.automatic ? route.data?.task : undefined } }
   const isDefault = preference?.agent === defaults.preference?.agent && preference?.model === defaults.preference?.model && preference?.effort === defaults.preference?.effort
   function choose(agent: Agent, choice?: Choice) {
     if (busy || !readyAgent(agent)) return
@@ -395,7 +443,7 @@ export function useTaskAgent(key?: string, chat = false) {
   }
   const target = task.active ? { agent: task.active.agent, model: task.active.model, effort: task.active.effort,
     account: task.selected?.profile?.id ?? null } : undefined
-  return { ...defaults, ...task, agents, readings, read, choose, ask, isDefault, setDefault, reset, pin, chat,
+  return { ...defaults, ...task, route, agents, readings, read, choose, ask, isDefault, setDefault, reset, pin, chat,
     target, restoreTarget, separate, selectAccount, pinnedAccount: account }
 }
 
@@ -433,6 +481,9 @@ export function AgentFields({ task, label, disabled, defer = false, triggerRef }
   // Opening a selection automatically must not start a CLI or probe model servers.
   const [opened, setOpened] = useState(false)
   const enabled = !defer || opened
+  const { route } = task
+  const { register } = route
+  useLayoutEffect(() => { register(label) }, [register, label])
   const program = enabled && selected?.kind === "program" ? selected.id : null
   useEffect(() => { if (enabled) discover() }, [discover, enabled])
   useEffect(() => { if (program) void read(program, "old") }, [program, read])
@@ -445,10 +496,10 @@ export function AgentFields({ task, label, disabled, defer = false, triggerRef }
   const waiting = signingIn(task.claudeLogin)
   const displayTitle = !agents && /^gpu-[a-f0-9]{12}$/.test(title) ? "Model server" : title
   const display = pendingLogin ? "Sign-in unconfirmed" : signedOut ? (waiting ? "Signing in…" : "Sign in to Claude Code")
-    : stale ? "Unavailable" : preference ? displayTitle : looking ? "Checking agents…" : "Choose agent"
+    : stale ? "Unavailable" : preference ? (route.automatic ? "Auto · " + displayTitle : displayTitle) : looking ? "Checking agents…" : "Choose agent"
   const detail = [profileName(selected), names.model ?? reading.data?.usual, names.effort].filter(Boolean).join(" · ")
   const description = [title, detail, stale ? "Unavailable" : limit && `${limit.name} · ${Math.round(limit.used)}% used`].filter(Boolean).join(" · ")
-  return <Popover.Root onOpenChange={open => { if (open) setOpened(true) }}>
+  return <Popover.Root onOpenChange={open => { if (open) setOpened(true); else route.inspect(false) }}>
     <Popover.Trigger asChild>
       <Button ref={triggerRef} type="button" size="sm" variant="ghost" disabled={disabled} aria-label={label + " agent"} aria-description={description}
         title={description} className="group w-fit max-w-full min-w-0 gap-1.5 px-1.5 font-normal data-[state=open]:bg-control-hover">
@@ -505,11 +556,20 @@ export function AgentFields({ task, label, disabled, defer = false, triggerRef }
           : selected?.chatgpt ? <p className={hint}>Using ChatGPT plan · <a className="underline" href="https://chatgpt.com/settings/usage" target="_blank" rel="noreferrer">Manage usage</a></p>
           : selected?.offline ? <p className={hint}>Local model</p>
           : selected && <UsageLine agent={title} choices={reading.data} model={preference?.model ?? null} />}
+        {!!ready.length && !task.separate && <div className="grid min-w-0 gap-1">
+          {task.routing.problem ? <ProblemNote problem={task.routing.problem} /> : route.automatic || route.inspecting ? <>
+            {route.data ? <RoutingResult data={route.data} ready={ready} disabled={disabled || busy}
+              apply={target => { task.restoreTarget(target); route.inspect(false) }} />
+              : !route.error && <p role="status" className={hint}>Comparing available models…</p>}
+            <ProblemNote problem={route.error ?? null} />
+          </> : <Button type="button" variant="ghost" size="xs" className="justify-self-start" disabled={busy}
+            onClick={() => route.inspect(true)}>Suggest an agent</Button>}
+        </div>}
         <ProblemNote problem={error ?? (signedOut ? null : reading.problem)} />
         <div className="flex flex-wrap items-center justify-between gap-1 border-t border-border pt-2">
           <div className="flex items-center gap-1.5">
             <Button size="icon-sm" type="button" variant="ghost" aria-label="Refresh agents" title="Refresh agents" disabled={disabled || busy || reading.asking}
-              onClick={() => { discover(true); if (program) void read(program, "all"); else if (task.separate && preference) void read(preference.agent, "all") }}><RefreshCw aria-hidden="true" /></Button>
+              onClick={() => { discover(true); route.refresh(); task.routing.reload(); if (program) void read(program, "all"); else if (task.separate && preference) void read(preference.agent, "all") }}><RefreshCw aria-hidden="true" /></Button>
             <a className="rounded-sm text-xs text-muted-foreground focus-ring hover:underline" href={at("agents")}>Manage agents</a>
           </div>
           {task.active && !task.separate && (task.isDefault ? <span className={hint} role="status">{task.saving ? "Saving…" : "Current default"}</span> :

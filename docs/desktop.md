@@ -367,6 +367,20 @@ If an agent is missing, choose **Manage agents** to check setup. If Claude Code 
 
 For example, ask Codex to review a trace, then switch to Claude Code to study a paper. **Post-training → Plan runs** starts with **Fixed plan**. Choose **Use agent** if you want the selected agent to propose settings. See [agent setup](reference.md#your-agent-your-own-sign-in).
 
+### Smart routing
+
+Open the agent picker in a task and choose **Suggest an agent**. **Compare options** shows available evidence and reasons for skipping models. **Use this selection** applies to the current task. Ranking uses local records and cached plan usage. It sends no test prompts.
+
+To let Yoomi choose for new tasks, open **Agents → Smart routing**.
+
+1. Select an agent and model, mark the tasks it handles well, and optionally enter an estimated cost in USD per request. For a vision model, confirm it accepts images. Choose **Add to routing list** for each approved recipient.
+2. Optionally set a maximum estimated cost. Models without an estimate are excluded when a limit is set. This guides selection and cannot enforce a provider billing cap.
+3. Enable **Automatically select from this list for new tasks** and choose **Save routing**. The picker shows **Auto** and the selected agent. You can still make a manual choice. If no listed model qualifies, choose manually or adjust the list.
+
+Yoomi uses the current tool to identify the task and simple English and Chinese keywords in Home. A new automatically routed chat requires review before sending. Saved chats keep their recipients. A failed request is never automatically sent to a second agent.
+
+In a saved Home chat, open **Message actions → Mark helpful** or **Mark unhelpful** to guide later recommendations in this project. The same menu lets you clear a rating. These ratings are separate from the fraction of requests that received a reply.
+
 ### Usage
 
 Click the **Usage** icon beside **Settings** at the bottom of the sidebar. The popover shows saved plan limits and reset times, including activity outside Yoomi. Switching accounts here leaves your task and default agent unchanged.

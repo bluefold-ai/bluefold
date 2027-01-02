@@ -255,7 +255,13 @@ def home_chat(chat_id, project=None):
             if not 1 <= summary["count"] <= _LIMIT:
                 raise ValueError("Invalid saved turn count")
             turns = db.execute("SELECT id,body FROM turns WHERE chat=? ORDER BY seq", (chat_id,))
-            return dict(**summary, source=source, turns=[_read_turn(row) for row in turns])
+            items = [_read_turn(row) for row in turns]
+            if _table(db, "turn_ratings"):
+                votes = dict(db.execute("SELECT id, helpful FROM turn_ratings WHERE chat=?", (chat_id,)))
+                for item in items:
+                    if item["id"] in votes:
+                        item["helpful"] = bool(votes[item["id"]])
+            return dict(**summary, source=source, turns=items)
         except (Problem, AttributeError, TypeError, KeyError, ValueError, OverflowError, RecursionError) as exc:
             raise Problem("Cannot open this saved chat. Check the Yoomi data folder.", "not_ready") from exc
 
@@ -286,6 +292,41 @@ def _table(db, name):
 
 
 @call
+def rate_home_turn(chat_id, turn_id, helpful, project=None):
+    """Record one local judgment per original answer. Copies cannot multiply its weight."""
+    chat_id, turn_id = _id(chat_id), _id(turn_id)
+    if helpful is not None and type(helpful) is not bool:
+        raise Problem("Choose helpful, unhelpful or clear the rating.")
+    with _store(project, writing=True) as db:
+        _summary(db, chat_id)
+        row = db.execute("SELECT id,body FROM turns WHERE chat=? AND id=?", (chat_id, turn_id)).fetchone()
+        turn = _read_turn(row) if row else {}
+        target = turn.get("target")
+        task = turn.get("execution", {}).get("routingTask", "analysis")
+        if not target:
+            raise Problem("This answer has no saved agent selection.", "not_found")
+        db.execute("""CREATE TABLE IF NOT EXISTS turn_ratings (
+            id TEXT PRIMARY KEY, chat TEXT NOT NULL, agent TEXT NOT NULL, account TEXT, model TEXT, task TEXT NOT NULL, helpful INTEGER NOT NULL,
+            FOREIGN KEY(chat,id) REFERENCES turns(chat,id) ON DELETE CASCADE)""")
+        if helpful is None:
+            db.execute("DELETE FROM turn_ratings WHERE chat=? AND id=?", (chat_id, turn_id))
+        else:
+            db.execute("INSERT OR REPLACE INTO turn_ratings VALUES(?,?,?,?,?,?,?)",
+                       (turn_id, chat_id, target["agent"], target["account"], target["model"], task, helpful))
+        return dict(helpful=helpful)
+
+
+def routing_feedback(project, task="analysis"):
+    """Only totals from this project's ratings. No prompts, labels or answers."""
+    with _store(project) as db:
+        if not _table(db, "turn_ratings"):
+            return {}
+        rows = db.execute("""SELECT agent, account, model, sum(helpful), count(*) FROM turn_ratings
+                             WHERE task=? GROUP BY agent, account, model""", (task,))
+        return {(a, p, m): (yes, n) for a, p, m, yes, n in rows}
+
+
+@call
 def favorite_home_chat(chat_id, favorite, project=None):
     chat_id = _id(chat_id)
     if type(favorite) is not bool:
@@ -301,6 +342,8 @@ def copy_home_chat(chat_id, project=None, through=None):
     """Snapshot an exact prefix. A copy shares neither mutable turns nor private drafts."""
     original = home_chat(chat_id, project)
     turns = original["turns"]
+    for turn in turns:
+        turn.pop("helpful", None)
     if through is not None:
         end = _id(through)
         index = next((i for i, item in enumerate(turns) if item["id"] == end), None)

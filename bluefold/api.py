@@ -43,6 +43,7 @@ from .agent_checks import (
     stop_agent_check,
 )
 from .agent_discovery import inspect_agent_project, setup_preview, suggest_setup
+from .agent_routing import agent_routing, recommend_agent, set_agent_routing
 from .automatic_diagnosis import automatic_diagnosis, diagnosis_groups
 from .benchmark_advisor import benchmark_advisor_preview, review_benchmark
 from .benchmark_example import benchmark_example
@@ -115,6 +116,7 @@ from .home_chats import (
     home_chat,
     list_home_chats,
     list_home_drafts,
+    rate_home_turn,
     rename_home_chat,
     save_home_draft,
 )
@@ -367,6 +369,7 @@ __all__ = [
     "try_refund_fix", "workflows", "workflow_preview", "run_workflow", "workflow_stability",
     "client_preferences", "set_client_preferences", "reading_view", "keep_reading_view", "dismiss_reading_item",
     "notification_inbox", "check_announcements", "send_notification", "mark_notifications_read", "dismiss_notification",
+    "agent_routing", "set_agent_routing", "recommend_agent", "rate_home_turn",
     "agent_preference", "set_agent_preference", "usage_overview", "add_model_server", "forget_model_server", "model_servers",
     "agent_accounts", "add_agent_account", "forget_agent_account", "switch_agent_account", "set_agent_auto_switch",
     "chatgpt_login", "chatgpt_sign_out", "agent_session",

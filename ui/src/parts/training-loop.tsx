@@ -26,7 +26,7 @@ const destination = (t: LoopTarget | null) => t ? t.name + " (" + t.host + ") ·
 type Config = {
   reading_draft?: string
   project: string; run: string; goal: string; setting: string; values: number[] | null; on: string | null
-  runs: number; minutes: number; agent: string; model?: string | null; effort?: string | null; _account?: string
+  runs: number; minutes: number; agent: string; model?: string | null; effort?: string | null; _account?: string; _route?: string
 }
 type Preview = {
   stamp: string; target: LoopTarget | null; needsReference: boolean; diagnosis: string; message: string
@@ -170,7 +170,7 @@ export function AutoTraining({ project, runs, initial, onStart }: {
   const recipient = [task.title, profileName(task.selected), task.names.model, task.names.effort].filter(Boolean).join(" · ")
   const config: Config = {
     project, run: base.run, goal, setting, values, on: where === local ? null : where, runs: trials ?? 0, minutes: minutes ?? 0,
-    ...(guided && task.active ? { agent: task.active.agent, model: task.active.model, effort: task.active.effort, _account: task.selected?.profile?.id } : { agent: "fixed" }),
+    ...(guided && task.active ? { agent: task.active.agent, model: task.active.model, effort: task.active.effort, _account: task.selected?.profile?.id, _route: task.active.routingTask } : { agent: "fixed" }),
   }
   return <section aria-label="Auto training setup" className="grid min-w-0 gap-4">
     <p className="max-w-[76ch] text-sm text-muted-foreground">Train one change at a time and compare the same practice questions. Stop on a clear gain without regressions, insufficient evidence or the budget limit. Fewer than five fixes can be luck and only make a candidate.</p>

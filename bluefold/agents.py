@@ -877,6 +877,8 @@ def ask(id, prompt, schema, model=None, keep_out=(), check=lambda: None, seconds
 
 def _ask(id, prompt, schema, model, keep_out, check, seconds, effort, role, use, request_id, *, stream=None, images=None, activity=None):
     a, began = wanted(id, model, effort), time.monotonic()
+    profile = active_profile(id)
+    tracking = dict(profile=profile.cache_key if profile else None, requested_model=model)
     if images and "address" not in a:
         raise Problem("Choose a vision model on an OpenAI-compatible or Ollama server to send images.", "not_supported")
     if a.get("own") and "address" not in a:
@@ -890,9 +892,9 @@ def _ask(id, prompt, schema, model, keep_out, check, seconds, effort, role, use,
 
             choices.forget(id)
         if getattr(e, "code", "agent_failed") in ("agent_reply", "agent_failed", "agent_network"):  # it may have cost something, also when it was stopped, and nobody said how much
-            spent.note(id, a["name"], model, effort, None, None, round(time.monotonic() - began, 1), use, answered=False)
+            spent.note(id, a["name"], model, effort, None, None, round(time.monotonic() - began, 1), use, answered=False, **tracking)
         raise
-    spent.note(id, a["name"], said["model"], effort, said["inputTokens"], said["outputTokens"], said["seconds"], use)
+    spent.note(id, a["name"], said["model"], effort, said["inputTokens"], said["outputTokens"], said["seconds"], use, **tracking)
     return said
 
 
