@@ -199,6 +199,14 @@ try {
   page = await browser.newPage({ viewport: { width: 1250, height: 820 }, colorScheme: "light" })
   const calls = [], errors = [], questions = [], chats = [], documents = []
   const expectedFailures = new Set()
+  let missingPicture
+  async function checkMissingPicture() {
+    await page.getByText("[Picture not loaded: Costs]").waitFor()
+    // The post fixture includes one deliberately missing picture. Each open retries it once.
+    missingPicture ??= errors[0]
+    assert.match(missingPicture, /^\/posts\//)
+    assert.deepEqual(errors.splice(0), [missingPicture, missingPicture])
+  }
   page.setDefaultTimeout(live ? 38000 : 8000)
   page.on("pageerror", e => errors.push(e.message))
   page.on("response", response => {
@@ -450,8 +458,7 @@ try {
     await button("Open reader").click()
     const post = page.locator(".post"), sideways = () => page.getByRole("region", { name: "How we measure agents" }).evaluate(box => box.scrollWidth - box.clientWidth)
     await post.getByRole("heading", { name: "Results" }).waitFor()
-    await page.getByText("[Picture not loaded: Costs]").waitFor()
-    assert.deepEqual(errors.splice(0).map(path => path.slice(0, 7)), ["/posts/", "/posts/"]) // tried twice
+    await checkMissingPicture()
     assert.equal(await post.locator("script, style, form, input, iframe, svg, [style], [class], [onclick], [onload], [srcset]").count(), 0)
     assert.equal(await page.evaluate(() => window.active), undefined)
     assert.equal(await page.evaluate(() => document.getElementById("root").contains(document.querySelector("aside"))), true)
@@ -1072,23 +1079,51 @@ try {
     // The first question needs no selection. A follow-up can cite a different page.
     await button("Ask agent").click()
     await chooseReviewer("Reading")
-    await chat.fill("What does this paper say?")
+    const overview = "\u8fd9\u8bba\u6587\u8bb2\u4ec0\u4e48\u5462\uff0c\u4e2d\u6587\u56de\u7b54"
+    await chat.fill(overview)
+    const scope = assistant.getByRole("combobox", { name: "Reading scope" })
+    await assistant.locator("summary").filter({ hasText: "Pages 1, 2" }).waitFor()
+    await scope.selectOption("summary")
+    await assistant.locator("summary").filter({ hasText: /^Title & abstract$/ }).waitFor()
+    await scope.selectOption("page")
+    await assistant.locator("summary").filter({ hasText: "Page 1" }).waitFor()
+    await scope.selectOption("auto")
+    await assistant.locator("summary").filter({ hasText: "Pages 1, 2" }).waitFor()
+    await button("Apply to project").click()
+    await assistant.getByText("Example reliability, see [1].", { exact: true }).waitFor()
+    await assistant.getByRole("combobox", { name: "Evidence passage" }).selectOption("1")
+    await assistant.locator("blockquote").filter({ hasText: "Reliability results." }).waitFor()
+    await button("Reproduce").click()
+    await assistant.getByLabel("Result to reproduce").waitFor()
+    if (screens) await page.screenshot({ path: join(screens, "pdf-reproduction.png"), animations: "disabled" })
+    await button("Understand").click()
+    assert.equal(await chat.inputValue(), overview)
+    assert.equal(documents.length, 1, "Preparing a study does not send the draft")
     await chat.press("Enter")
     const abstract = "A paper about evaluation and reliability in agent systems."
-    const intro = "DeepSeekMath — " + abstract
+    const intro = "DeepSeekMath — Example reliability, see [1]."
     await assistant.getByText(intro).waitFor()
     assert.deepEqual(documents[1], { agent: "reviewer", model: null, effort: null,
-      quote: null, question: "What does this paper say?", history: [],
-      document: { kind: "paper", title: "DeepSeekMath", summary: abstract, passages: [] } })
+      quote: null, question: overview, history: [],
+      document: { kind: "paper", title: "DeepSeekMath", summary: abstract, passages: [
+        { page: 1, section: "", text: "Example reliability, see [1]." },
+        { page: 2, section: "", text: "Reliability results." },
+      ] } })
     await chat.fill("What does page 2 say?")
     await assistant.locator("summary").filter({ hasText: "Page 2" }).click()
     await assistant.locator('[aria-label="Document preview"]').getByText("Reliability results.").waitFor()
     await readerShot("pdf-document-context")
     await send.click()
     await assistant.getByText("DeepSeekMath — Reliability results.").waitFor()
-    assert.deepEqual(documents[2].history, [{ question: "What does this paper say?", answer: intro }])
+    assert.deepEqual(documents[2].history, [{ question: overview, answer: intro }])
     assert.deepEqual(documents[2].document.passages, [{ page: 2, section: "", text: "Reliability results." }])
-    await assistant.getByRole("button", { name: "Page 2", exact: true }).click()
+    await button("Apply to project").click()
+    await assistant.getByText("Evidence from last answer").waitFor()
+    assert.equal(await assistant.locator("blockquote").innerText(), "Reliability results.")
+    await button("Use this page").click()
+    await assistant.locator("blockquote").filter({ hasText: "Example reliability" }).waitFor()
+    await button("Understand").click()
+    await assistant.getByRole("button", { name: "Page 2", exact: true }).last().click()
     await at(2)
     await chat.fill("What is this page about?")
     await assistant.locator("summary").filter({ hasText: "Page 2" }).waitFor()
@@ -1463,6 +1498,28 @@ try {
     await button("Create report").waitFor()
     assert.doesNotMatch(await page.locator("main").innerText(), /PRIVATE/)
     assert.equal(calls.filter(p => /research_(plan|sources|brief)|agents/.test(p)).length, before)
+
+    // Investigate a saved post alongside a library paper, preserving the draft until confirmation.
+    const comparisonCalls = calls.length
+    const sourceLookups = []
+    page.on("request", request => {
+      if (new URL(request.url()).pathname === "/api/research_sources") sourceLookups.push(request.postDataJSON())
+    })
+    await tab("Library · 3")
+    await page.getByRole("button", { name: /^How we measure agents/ }).click()
+    await button("Open reader").click()
+    await checkMissingPicture()
+    await button("Ask agent").click()
+    await assistant.getByRole("button", { name: "Investigate" }).click()
+    await assistant.getByRole("checkbox", { name: older, exact: true }).check()
+    if (screens) await page.screenshot({ path: join(screens, "investigate-library.png"), animations: "disabled" })
+    await button("Open Deep research").click()
+    await button("Start new study").click()
+    await field("Select How we measure agents").waitFor()
+    assert.ok(await field("Select How we measure agents").isChecked())
+    assert.ok(await field("Select " + older).isChecked())
+    assert.deepEqual(sourceLookups, [{ scope: "library", query: "" }])
+    assert.deepEqual(calls.slice(comparisonCalls).filter(p => /research_(plan|brief)|ask_reading_passage/.test(p)), [])
   }
   if (live) {
     await tab("Inbox")

@@ -1,5 +1,16 @@
 # Changes
 
+## 0.2.22
+
+**Take a result from a paper to a test in your project.**
+
+- **[Read the evidence](docs/research.md#ask-about-a-paper-or-post).** In a paper or blog post, open **Ask agent**. Check the passages Yoomi found before sending your question. Follow page links back to the PDF or compare public summaries from your library in **Investigate**.
+- **[Try one change](docs/research.md#test-a-method-you-read-about).** Choose **Apply** to bring a passage into Code, plan with your team or compare against a saved baseline. **Reproduce** lets you specify the result and time target. Review the draft before any work starts.
+- **Choose the agent for each chat.** Home remembers the agent, model and account when you reopen a chat. You can connect a ChatGPT plan in your browser. **Smart routing** can suggest an agent from local records or choose from a list you approve for new tasks.
+- **Import training logs.** Yoomi recognizes file extensions regardless of case and can read JSON Lines records in a `.json` file.
+
+**[Install the full desktop update](docs/desktop.md#updating-yoomi)** for the new sign-in dependencies. Save your work and stop local training before installation.
+
 ## 0.2.21
 
 **Import training logs without renaming the step column.**

@@ -1,6 +1,7 @@
 /* Measure the available reader, excluding the workspace sidebar. */
 .reading-surface { container: reader / inline-size; }
 .reading-assistant {
+  container: assistant / inline-size;
   position: relative;
   display: flex;
   flex: none;
@@ -109,4 +110,41 @@ body[data-reading-assistant] [data-sonner-toaster][data-x-position="right"][data
   .reading-assistant { overflow-y: auto; }
   .assistant-log { min-height: 110px; }
   .assistant-compose textarea { min-height: 40px; max-height: 68px; }
+}
+
+.assistant-actions {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  flex: none;
+  border-bottom: 1px solid var(--border);
+}
+.assistant-actions button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 9px 2px;
+  font-size: var(--text-caption);
+  color: var(--muted-foreground);
+}
+.assistant-actions button:hover:not(:disabled) { background: var(--ghost-hover); color: var(--foreground); }
+.assistant-actions button:disabled { opacity: .65; }
+.assistant-actions button[aria-pressed="true"] {
+  color: var(--action-ink);
+  font-weight: 500;
+  box-shadow: inset 0 -2px var(--action);
+}
+.assistant-long { display: none; }
+@container assistant (width >= 434px) {
+  .assistant-long { display: inline; }
+}
+@container assistant (width >= 534px) {
+  .assistant-actions button { flex-direction: row; gap: 6px; padding-block: 10px; }
+}
+@container reader (width < 820px) {
+  .assistant-actions button { padding-block: 5px; }
+  .assistant-actions svg { display: none; }
+  .assistant-log { min-height: 90px; }
+  .reading-assistant { overflow-y: auto; }
 }

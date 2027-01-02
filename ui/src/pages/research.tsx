@@ -26,6 +26,7 @@ import type { ResearchLaunch } from "@/parts/assistance"
 import { ChangePlan } from "@/parts/change-plan"
 import type { Trace } from "@/parts/trace"
 import { at, go, useRoute } from "@/route"
+import { InvestigateReading } from "@/lib/reader-study"
 import type { StudyRequest } from "@/parts/deep-research"
 import type { SearchLog, StudySource } from "@/parts/research-report"
 import { ProblemNote } from "@/parts/state"
@@ -420,7 +421,13 @@ export default function ResearchPage({ project, intent, passage, consumed }: {
       </ul>
     </section>
   </div>
-  return <>
+  return <InvestigateReading.Provider value={next => {
+    if (opened) {
+      height.current = 0
+      desk.browse()
+    }
+    study(next)
+  }}>
   {!!desk.tabs.length && <ReadingDesk desk={desk} render={({ id, source, anchor }, tabClose) => {
     const common = { project, anchor, tabClose, refresh: changed, back: () => desk.close(id), onClip: setClip }
     return "ref" in source ? <Reader {...common} paper={source} saved={byId.get(source.id)} save={save} />
@@ -595,5 +602,5 @@ export default function ResearchPage({ project, intent, passage, consumed }: {
     </TabsContent>}
   </Tabs>
   </Activity>
-  </>
+  </InvestigateReading.Provider>
 }
