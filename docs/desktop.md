@@ -176,6 +176,14 @@ Select text in an answer, a local result or an expanded measurements table and c
 
 Expand **Experiment & verification** under a reply to see the proposed change and copy the experiment brief. After a second question, open **Ask Yoomi** above the conversation to jump to any question in this chat. If you scroll back while waiting, **New reply** takes you to the start of the new turn. **Latest** takes you to the end of a long answer.
 
+#### Investigate an inference benchmark
+
+On **Home → Ask Yoomi**, keep **Save locally** on. Use **Add context** to select the inference example or a completed inference benchmark. Choose **Investigate** to check whether a candidate preserves correct answers and meets the recorded goal. Leave the question blank to use the suggested one. The example uses simulated measurements, but starting an investigation still contacts your selected agent.
+
+Review the recipient, shareable measurements and limits before choosing **Start investigation**. The agent can check quality, performance and, for a sweep with a goal, the ranking. Yoomi shares your question and the selected checks with the agent across up to six model requests and five local checks in five minutes. Charges depend on the provider. Chat history, attachments, raw benchmark prompts and answers stay out of this request. Yoomi checks the decision against the evidence. It never runs a suggested experiment automatically.
+
+Choose **View evidence** to inspect a check. Closing the dialog leaves the worker running. Select the same benchmark and choose **View investigation** or **Latest investigation** to return. **Stop investigation** prevents further steps. A request already sent may still incur charges. The local question, evidence and result are stored unencrypted under `agent-runs` in the Yoomi data folder. Use **Delete investigation** to remove them. A new attempt needs a fresh approval.
+
 #### Work on two questions at once
 
 While a reply is running, choose **Open chats → Open new chat**. Each view has its own agent selection, attachments, approvals and Stop button. Switch back from **Open chats** to read the reply. An unread dot marks new results. **Close this view** is available for an idle view without unsent work. Keep the same project open. A provider may limit simultaneous requests and charge for each.

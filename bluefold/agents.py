@@ -32,7 +32,7 @@ from urllib.parse import urlsplit
 
 from . import agent_accounts, model_servers, programs, spent
 from .engine import Problem, models
-from .engine.files import home, locked, read_json, write_json
+from .engine.files import digest, home, locked, read_json, write_json
 
 # These mark a session that Yoomi itself may have been started from. With them, some agents refuse to start.
 # Settings such as CLAUDE_CONFIG_DIR, CODEX_HOME or an API key are the user's own and stay.
@@ -544,7 +544,8 @@ def own():
         def ask(path, folder, prompt, schema, model, effort=None, *, role=ROLE, rest=tuple(a["command"][1:])):
             return [path, *rest], with_schema(prompt, schema, role=role), lambda out: (found_json(out), None, None, None)
 
-        result[id] = dict(name=a.get("name") or id, maker=a.get("maker") or "its maker", program=a["command"][0], account=unknown_account, ask=ask, tested=None,
+        result[id] = dict(name=a.get("name") or id, maker=a.get("maker") or "its maker", program=a["command"][0], commandStamp=digest(a["command"]),
+                          account=unknown_account, ask=ask, tested=None,
                           plans="set up by you", sign_in=None, link=None, own=True)
     return result
 
@@ -818,11 +819,15 @@ def wanted(id, model=None, effort=None):
     return a
 
 
-def ask(id, prompt, schema, model=None, keep_out=(), check=lambda: None, seconds=600, *, effort=None, role=ROLE, use=None, request_id=None, stream=None, images=None, activity=None):
-    """One question, and one line about it in spent.py. `use` is what it was for, see spent.USES."""
+def ask(id, prompt, schema, model=None, keep_out=(), check=lambda: None, seconds=600, *, effort=None, role=ROLE,
+        use=None, request_id=None, stream=None, images=None, activity=None, before_send=None):
+    """One question, and one line about it in spent.py. See spent.USES for `use`.
+    Optional before_send receives the resolved target inside the pinned account before dispatch.
+    """
     with account_scope(id) as profile:
         try:
-            return _ask(id, prompt, schema, model, keep_out, check, seconds, effort, role, use, request_id, stream=stream,
+            return _ask(id, prompt, schema, model, keep_out, check, seconds, effort, role, use, request_id,
+                        stream=stream, before_send=before_send,
                         **({"images": images} if images else {}), **({"activity": activity} if activity else {}))
         except Problem as error:
             if id == "claude" and error.code == "agent_signed_out":
@@ -844,8 +849,13 @@ def ask(id, prompt, schema, model=None, keep_out=(), check=lambda: None, seconds
             raise
 
 
-def _ask(id, prompt, schema, model, keep_out, check, seconds, effort, role, use, request_id, *, stream=None, images=None, activity=None):
-    a, began = wanted(id, model, effort), time.monotonic()
+def _ask(id, prompt, schema, model, keep_out, check, seconds, effort, role, use, request_id, *,
+         stream=None, images=None, activity=None, before_send=None):
+    a = wanted(id, model, effort)
+    if before_send:
+        # Authorize this exact resolved target. A later settings change cannot redirect the call.
+        before_send(a)
+    began = time.monotonic()
     if images and "address" not in a:
         raise Problem("Choose a vision model on an OpenAI-compatible or Ollama server to send images.", "not_supported")
     if a.get("own") and "address" not in a:
@@ -965,6 +975,8 @@ def question(id, a, prompt, schema, model, keep_out, check, seconds, effort, rol
             if isinstance(e, Problem) and e.code == "agent_reply":
                 raise
             raise Problem(f"{a['name']} could not answer" + (f" (exit code {child.returncode})" if child.returncode else ""), "agent_failed", detail=scrub(str(e)) + "\n" + detail) from None
+        if a.get("own") and child.returncode:
+            raise Problem("The command stopped before completing the answer.", "agent_failed")
     return dict(answer=answer, inputTokens=tokens_in, outputTokens=tokens_out, seconds=round(time.monotonic() - began, 1), fenced=complete, model=by or model)
 
 

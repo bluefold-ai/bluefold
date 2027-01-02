@@ -43,6 +43,14 @@ from .agent_checks import (
     stop_agent_check,
 )
 from .agent_discovery import inspect_agent_project, setup_preview, suggest_setup
+from .agent_runs import (
+    agent_run_status,
+    delete_agent_run,
+    latest_agent_run,
+    preview_agent_run,
+    start_agent_run,
+    stop_agent_run,
+)
 from .automatic_diagnosis import automatic_diagnosis, diagnosis_groups
 from .benchmark_advisor import benchmark_advisor_preview, review_benchmark
 from .benchmark_example import benchmark_example
@@ -336,6 +344,7 @@ from .workflows import run_workflow, workflow_preview, workflow_stability, workf
 from .zotero import zotero_library
 
 __all__ = [
+    "agent_run_status", "delete_agent_run", "latest_agent_run", "preview_agent_run", "start_agent_run", "stop_agent_run",
     "project_run_preview", "project_run_status", "start_project_run", "stop_project_run",
     "ask_project", "project_question_preview", "team_activity",
     "team_evidence", "team_memory", "team_memory_action", "team_settings", "team_loop_preview", "start_team_loop", "keep_team_trial",

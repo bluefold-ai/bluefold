@@ -5,7 +5,7 @@ from pathlib import Path
 # Only reviewed offline entry points. In particular, clicks.mjs trains a real
 # model. A test compares this list with the complete smoke matrix in CI.
 OFFLINE = frozenset("""
-    research deep-research switch-agent agent-accounts assistant resources usage research-search
+    research deep-research switch-agent agent-accounts agent-investigation assistant resources usage research-search
     eval cycle efficiency harness optimization agent-run verification version-review reproduction automatic-diagnosis
     connect connect-app project-overview understand improve settings workspaces project-reports training-start training-workspace
     training-inputs post-training training-agent code team windows home remote-gpu inference-benchmark research-workflow reading-project
@@ -20,6 +20,7 @@ UI = {
     "reading-project": ("reading-experiment", "reading-method", "reading-retry", "reading-training", "reading-inference",
                         "reading-source", "reading-analysis", "reading-advisor", "reading-loop", "reading-reuse", "project-research"),
     "agent-accounts": ("claude-login",),
+    "agent-investigation": ("home-investigation",),
     "switch-agent": ("agent-", "agents", "turn-input"),
     "research-search": ("research-browser", "research-questions"),
     "research": ("research", "reading", "paper", "reader", "pdf", "excerpt", "picture", "post", "citation", "bilingual"),
@@ -80,6 +81,7 @@ RELATED = {
     "team_trials": "test_team_loop", "team_terminal": "test_team_terminal test_team_loop",
     "cli": "test_catalog test_regression_cli",
     "agent_login": "test_agent_login test_account_routing test_choices",
+    "agent_loop": "test_agent_runs", "agent_store": "test_agent_runs",
     "agents": "test_agents test_account_routing test_choices",
     "agent_accounts": "test_agent_accounts test_account_routing",
     "choices": "test_choices test_account_routing",

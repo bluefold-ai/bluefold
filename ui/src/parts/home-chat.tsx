@@ -14,6 +14,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel,
 import { cn } from "@/lib/utils"
 import { HomeReplyText } from "./home-reply-text"
 import { HomeComposer, starters } from "./home-composer"
+import { BenchmarkInvestigation } from "./home-investigation"
 import { HomeProgress, StopResponse, type Pending } from "./home-progress"
 import { ChatHistory, type ChatSummary } from "./home-chats"
 import { Switch } from "@/components/ui/switch"
@@ -662,6 +663,9 @@ function ChatPane({ workspace, research, visitedResearch, project, projectAction
         key={restored} input={input} question={question} source={source} workspace={workspace} panel={activePanel}
         project={project} runs={runs} task={task} prompts={prompts}
         pending={!!pending} editingQueue={!!queueEdit} full={!!pending && queue.length >= 5} disabled={action.going} submit={submit} edit={edit} choose={choose} />
+      {source?.source === "inference" && !pending && !queueEdit && !windows && !temporary && controls.visible &&
+        <BenchmarkInvestigation key={JSON.stringify([project, source.run, restored])} project={project} source={source}
+          task={task} question={text} disabled={action.going} />}
       {!conversation && !source && !/^\/[a-z]*$/i.test(text) && (text || activePanel === "shortcuts") && <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
         {text ? <>
           {measurement}

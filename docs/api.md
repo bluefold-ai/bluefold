@@ -962,6 +962,19 @@ For one-turn context, pass the same `attachments` list to preview and send. Each
 
 For a live reply, send the same authenticated `POST /api/ask_home_agent` with `Accept: application/x-ndjson`. Read one UTF-8 JSON object per line. A `phase` frame has `state` set to `agent` or `tool`. Append the `text` of each `delta` frame and clear the preview on `reset`. A reply can have no deltas. Only a terminal `result` frame contains the validated response in `value`. A terminal `error` carries a problem in `value`. Discard any preview on failure or interruption. Check for a saved turn before retrying an interrupted connection. Closing the connection does not stop the request. The default JSON response and Python API still return a single result.
 
+### Read-only benchmark investigations
+
+Use one completed inference benchmark with its known project folder, or `run="example"` with the current project or no project. Keep the same scope throughout. This protocol has its own approval and history, separate from chat.
+
+- `preview_agent_run(question, run, agent, project=None, model=None, effort=None, account=None)` returns a fresh `id`, `stamp`, redacted `snapshot`, available `tools` and `limits` without asking the provider. Review the recipient, question, measurements and limits with the user. Specify a model if the selected model server has no configured default.
+- `start_agent_run(question, run, agent, id, stamp, project=None, model=None, effort=None, account=None, approved=False)` requires the matching preview and explicit `approved=True`. A repeated start with the same approval returns the existing record. Only one investigation may run for a benchmark at a time. A change to the source measurements or selected recipient invalidates approval.
+- `agent_run_status(id, run, project=None)` returns `state`, `reason`, reserved `requests`, `toolCalls`, evidence in `steps`, rejected decisions in `corrections` and an optional `result`. States are `running`, `done`, `failed`, `cancelled` and `interrupted`. Each step has an ID scoped to the investigation and a request number. A verified decision lists the reviewed step IDs in `result.evidence`.
+- `latest_agent_run(run, project=None)` returns the latest retained record in this scope or null. Reading a record never restarts a worker.
+- `stop_agent_run(id, run, project=None)` stops further steps and returns the record. The provider may still process and bill an in-flight request.
+- `delete_agent_run(id, run, project=None)` removes the question, checks and result of a stopped or finished investigation. The record ID stays reserved to prevent a replay. Benchmark data and usage records remain separate.
+
+The worker allows up to six model requests and five local checks in five minutes. Each available check can run once. Follow-up requests can include results of earlier checks and feedback from the verifier. The host checks the decision against recorded measurements and returns `keep_baseline`, `consider_candidate` or `insufficient`. Any model-proposed `nextStep` is advice only.
+
 ### Saved Home chats
 
 For a temporary conversation, omit `chat` from `ask_home_agent`. To save a completed turn locally, supply a fresh `request_id` and a `chat` object with these fields.

@@ -79,6 +79,7 @@ Run these checks in `ui/` with the same Playwright setup. They use isolated proj
 
 | Command | Coverage |
 | --- | --- |
+| `node agent-investigation.mjs` | Benchmark investigation approval, evidence, reopening, cancellation and local deletion with a test provider |
 | `node home.mjs` | Sample project, Quick open, back and forward navigation, saved plan, paired verification and narrow Home layout |
 | `node automatic-diagnosis.mjs` | Local diagnosis, counterexamples, linked steps, proposal review and updated retest evidence |
 | `node reproduction.mjs` | Paired step playback, workflow approval, a real SQLite read-back, history and deletion |
