@@ -41,7 +41,7 @@ Open **Search & compare** to search the material on this computer. Try a metric 
 
 ## Test a method you read about
 
-Select up to 4,000 characters in a paper or post and choose **Try in project** in the reading assistant. In a PDF, select text on one page at a time. You can also start from a highlight or a question’s saved evidence. Yoomi checks for a single matching method locally. You can switch areas before saving. The project supplies the baseline and you choose the new value.
+Open **Ask agent → Apply** and choose a passage. With a project open, choose the comparison under **Test against a saved baseline**. This path takes only the passage into the experiment. Choose the baseline and settings there. To supply your own passage, select up to 4,000 characters in a paper or post and choose **Try in project** in the reading assistant. In a PDF, select text on one page at a time. You can also start from a highlight or a question’s saved evidence. Yoomi checks for a single matching method locally. You can switch areas before saving. The project supplies the baseline and you choose the new value.
 
 | Area | Baseline | What to review |
 | --- | --- | --- |
@@ -232,11 +232,26 @@ Use the arrows to move between paragraphs. The panel keeps up to 100 translation
 
 ## Ask about a paper or post
 
-Open **Ask agent** in a preview or the full reader and ask your question. **Summarize paper** or **Summarize post** fills in a draft. By default, the assistant includes the title and the available abstract or post summary. In a full blog post, a summary question also draws on excerpts from the beginning, middle and end when available. Expand the row above the question to review exactly which parts of the document will be shared. Choose **Remove document** to chat without it. **Include paper** or **Include post** restores it.
+Choose **Ask agent** in a preview or reader. You can start any of the four actions without selecting text or sending a question first. Switching actions keeps your question and task drafts separate.
 
-For more specific questions, Yoomi searches the open text, PDF or post on this computer. Ask about a term, a numbered page or *this page*. In a PDF the preview follows the current page until you send. It can include up to three matching passages of 1,200 characters each, along with the title and up to 4,000 characters of summary. Without a summary, it can use the opening passage. The page buttons under a reply jump to the PDF pages shared with the agent.
+| Action | What you can do |
+| --- | --- |
+| **Understand** | Draft a summary, check a claim or ask about the current PDF page. Inspect the passages above the composer, choose an agent and send. Use the page buttons under the reply to return to the evidence. |
+| **Investigate** | Edit the study question and search terms, optionally pick more sources from your library, then choose **Open Deep research**. Review the selected public summaries before searching or generating a report. An existing study asks for confirmation before replacement. |
+| **Apply to project** | Pick a passage and a project area. Adapt the goal to your own baseline. **Plan with team** prepares a project review. **Open in Code** drafts a request for a minimal diff and regression test. Review the folder and files before sending. |
+| **Reproduce** | Name one result and set a target time for planning. The draft asks the team to match the baseline, data, hardware and metrics, flag missing details, and identify any proxy experiment. The time estimate reserves no compute and does not enforce a runtime limit. |
 
-Search uses keywords and a small set of Chinese and English research terms. It can miss matches, especially in scans or long documents. A general search covers up to 300 PDF pages and about two million characters. A specific page request goes directly to that page. If only the title or abstract is available, select a passage to ask about details.
+**Investigate** uses the paper’s abstract or a saved post’s public summary of at least 12 characters. For an unsaved post or a short summary, the title seeds the question and search terms. The study excludes private notes, selections and chat history. For full-text comparisons, use **Search & compare**.
+
+**Apply** and **Reproduce** offer the original passages shared with the last answer, along with suggestions from the document. You can also choose **Use this page** in a PDF or select your own text. Check the quote in the draft, especially for long passages that may be shortened. Opening a draft does not call an agent, edit files or start an experiment. To compare a setting on a saved project baseline, see [Test a method you read about](#test-a-method-you-read-about).
+
+### Control what the assistant reads
+
+With **Auto**, a broad question about an open paper looks for the method, measured results and limitations. A post overview samples the beginning, middle and end when available. More specific questions search for relevant text, including numbered figures and tables. You can ask for an answer in another language. In a preview, only the title and available abstract or post summary are attached.
+
+Switch to **Overview** to use representative passages, **This page** to follow the visible PDF page, or **Abstract only** or **Summary only** to exclude body passages. Expand the row above the question to review what will be shared. Choose **Remove document** to chat without it. **Include paper** or **Include post** restores it.
+
+Search runs on this computer using keywords and Chinese and English research terms. It checks up to 300 PDF pages and about two million characters. A numbered page request goes directly to that page. The assistant can receive the title, up to 4,000 characters of summary and up to three passages of 1,200 characters each. It receives extracted text, including matching captions, without image pixels. Scans and long documents can have gaps. If no passage matches, check the fallback above the question or select text yourself.
 
 Selecting text opens **Reading assistant** beside the source or below it in a narrow window. Your Notes draft stays intact. In **Bilingual reading**, selections stay in the translation panel until you choose **Ask agent**. You can quote text across PDF pages for chat. For a highlight, saved evidence or an experiment, select text on a single page.
 

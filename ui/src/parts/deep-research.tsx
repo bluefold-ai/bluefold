@@ -7,6 +7,7 @@ import { SectionHeader } from "@/components/ui/page-header"
 import { SegmentedControl, SegmentedControlItem } from "@/components/ui/segmented-control"
 import { toast } from "@/components/ui/toast"
 import { Textarea } from "@/components/ui/textarea"
+import type { ReaderStudy } from "@/lib/reader-study"
 import { ago, count } from "@/lib/words"
 import { AgentFields, useTaskAgent } from "@/parts/agent-switcher"
 import { ReadingOptions } from "@/parts/reading-tools"
@@ -24,7 +25,8 @@ import { at, go } from "@/route"
 type Step = { question: string; query: string }
 type History = Pick<ResearchReport, "id" | "topic" | "createdAt" | "agent">
 type QuestionRequest = { topic: string; id: string; refs: string[]; missing: number }
-export type StudyRequest = { reportId: string } | QuestionRequest | { source: StudySource; from: "Inbox" | "Library" }
+type StudySeed = QuestionRequest | ReaderStudy
+export type StudyRequest = { reportId: string } | StudySeed | { source: StudySource; from: "Inbox" | "Library" }
 type Props = {
   request?: StudyRequest; consumed: () => void; questionsChanged: () => void; showQuestion: (id: string) => void
   project: string | null; caseId?: string; question: string; keywords: string
@@ -156,7 +158,7 @@ export default function DeepResearch(props: Props) {
   const [filter, setFilter] = useState("")
   const reports = history.data?.filter(item => [item.topic, item.agent].join(" ").toLowerCase().includes(filter.trim().toLowerCase()))
   const [linked, setLinked] = useState<QuestionRequest>()
-  const [replace, setReplace] = useState<QuestionRequest>()
+  const [replace, setReplace] = useState<StudySeed>()
   const [attach, setAttach] = useState(true)
   const [topic, setTopic] = useState(props.question)
   const [steps, setSteps] = useState<Step[]>([{ question: "", query: props.keywords }])
@@ -184,6 +186,7 @@ export default function DeepResearch(props: Props) {
   const queries = [...new Set(steps.map(step => step.query.trim()).filter(Boolean))]
   const local = scope === "library"
   const question = topic.trim()
+  const hasDraft = linked || previousId || topic || sources.length || trail.length || steps.length > 1 || steps.some(step => step.query || step.question)
   const available = limit - trail.length
   const suggestions = (scope: SearchLog["scope"]) => [
     ...trail.filter(entry => entry.scope === scope).map(entry => entry.query),
@@ -225,17 +228,21 @@ export default function DeepResearch(props: Props) {
       window.scrollTo(0, 0)
     })
   }
-  function prepare(next: QuestionRequest) {
+  function prepare(next: StudySeed) {
     reset()
     setTopic(next.topic)
-    setLinked(next)
-    setAttach(true)
-    setScope("library")
+    if ("terms" in next) {
+      setSteps([{ question: "", query: next.terms }])
+    } else {
+      setLinked(next)
+      setAttach(true)
+      setScope("library")
+    }
     if (!next.refs.length) return
     start("Opening public summaries…", async () => {
       const records = await Promise.allSettled(next.refs.map(ref => call<StudySource>("research_source", { ref })))
       const available = records.flatMap(r => r.status === "fulfilled" ? [r.value] : [])
-      const rows = merge([], available, "Question sources").slice(0, 8)
+      const rows = merge([], available, "terms" in next ? "From reader" : "Question sources").slice(0, 8)
       setSources(rows)
       select(rows.map(row => row.ref))
       if (available.length < next.refs.length) toast.error("Some summaries are no longer available. Review the selected sources.")
@@ -249,7 +256,7 @@ export default function DeepResearch(props: Props) {
     props.consumed()
     setReplace(undefined)
     if ("topic" in request) {
-      if (topic || sources.length || trail.length || steps.some(step => step.query)) {
+      if (report || hasDraft) {
         setReplace(request)
       } else prepare(request)
       return
@@ -302,14 +309,14 @@ export default function DeepResearch(props: Props) {
   }
   const follow = action.problem?.code === "agent_reply" && action.problem.message.startsWith("Insufficient evidence")
     ? action.problem.detail?.match(/\n\nSuggested search · ([A-Za-z0-9-]+(?: [A-Za-z0-9-]+){0,7})$/)?.[1] : undefined
+  const replacement = replace && <div className="grid gap-2 border-y border-border py-3 text-xm" role="status">
+    <p>Start a study for “{replace.topic}”? This replaces the current question, search plan and selection. Saved reports and drafts will stay.</p>
+    <div className="flex flex-wrap gap-2">
+      <Button size="sm" variant="outline" disabled={busy} onClick={() => prepare(replace)}>Start new study</Button>
+      <Button size="sm" variant="ghost" onClick={() => setReplace(undefined)}>Keep current study</Button>
+    </div>
+  </div>
   const progress = <>
-    {replace && <div className="grid gap-2 border-y border-border py-3 text-xm" role="status">
-      <p>Start a study for “{replace.topic}”? This replaces the current search and selection. Saved reports and drafts will stay.</p>
-      <div className="flex flex-wrap gap-2">
-        <Button size="sm" variant="outline" disabled={busy} onClick={() => prepare(replace)}>Start new study</Button>
-        <Button size="sm" variant="ghost" onClick={() => setReplace(undefined)}>Keep current study</Button>
-      </div>
-    </div>}
     {busy && <div className="flex flex-wrap items-center gap-2 text-muted-foreground">
       <span role="status">{status}</span>
       {(searching.current || stopping) && <Button size="xs" variant="outline" disabled={stopping} onClick={() => {
@@ -334,6 +341,7 @@ export default function DeepResearch(props: Props) {
         <Button size="icon-sm" variant="ghost" aria-label="Delete report" title="Delete report" disabled={busy} onClick={() => setConfirm(true)}><Trash2 /></Button>
       </div>
     </div>
+    {replacement}
     {confirm && <div className="flex flex-wrap items-center gap-2 border-y border-border py-3">
       <p className="min-w-40 flex-1">Delete this local report and its excerpts? Your library and saved changes will stay.</p>
       <Button size="sm" variant="ghost" disabled={busy} onClick={() => setConfirm(false)}>Cancel</Button>
@@ -378,6 +386,7 @@ export default function DeepResearch(props: Props) {
 
   if (review) return <div className="grid min-w-0 gap-4 text-xm [overflow-wrap:anywhere]">
     <Button variant="ghost" size="sm" className="justify-self-start" disabled={busy} onClick={() => { setReview(false); action.clear() }}><ArrowLeft />Back to sources</Button>
+    {replacement}
     <SectionHeader title="Review sources" description={question} />
     <p>Creating a report sends the question and these {chosen.length} public records to your agent. Expand each to check the fields. The request excludes notes, project files and full articles. Use a program you trust.</p>
     <ul className="divide-y divide-border">
@@ -414,10 +423,11 @@ export default function DeepResearch(props: Props) {
   </div>
 
   return <div className="grid min-w-0 gap-5 text-xm [overflow-wrap:anywhere]">
+    {replacement}
     <section className="grid min-w-0 gap-2">
       <div className="flex items-center justify-between gap-2">
         <label className="font-medium" htmlFor="study-question">Study question</label>
-        {(!!trail.length || !!sources.length || steps.length > 1) && <Button size="xs" variant="ghost" disabled={busy} onClick={reset}>New study</Button>}
+        {hasDraft && <Button size="xs" variant="ghost" disabled={busy} onClick={reset}>New study</Button>}
       </div>
       {linked && <div className="grid gap-1 text-xs leading-5 text-muted-foreground">
         <p>Only available public summaries are included, up to eight sources. Saved passages and notes stay on this device.</p>

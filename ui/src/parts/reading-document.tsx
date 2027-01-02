@@ -12,6 +12,7 @@ export type ReaderSource = {
   container: RefObject<HTMLElement | null>
   pdf?: ReaderPdf
 }
+export type ReadingScope = "auto" | "overview" | "page" | "summary"
 export type SharedDocument = { kind: "paper" | "post"; title: string; summary: string; passages: ReadingPassage[] }
 
 const clip = (text: string, limit: number) =>
@@ -47,7 +48,7 @@ const noSubscription = () => noPage
 
 // Never fetch a different rendition on behalf of chat.
 // The Assistant is keyed by project, document and view.
-export function useReaderDocument({ source, mode, container, pdf }: ReaderSource, enabled: boolean, question: string, previous?: string) {
+export function useReaderDocument({ source, mode, container, pdf }: ReaderSource, enabled: boolean, question: string, previous?: string, scope: ReadingScope = "auto") {
   const paper = "ref" in source
   const title = clip(source.title, 500)
   const summary = clip(paper ? source.abstract : source.summary, 4000)
@@ -55,15 +56,18 @@ export function useReaderDocument({ source, mode, container, pdf }: ReaderSource
   const [timedOut, setTimedOut] = useState(false)
   const full = mode === "pdf" || mode === "text" || mode === "post"
   const fullPost = mode === "post"
-  const active = enabled && question ? pdf : undefined
+  const active = enabled && (scope === "page" || (scope === "auto" && question)) ? pdf : undefined
   const current = useSyncExternalStore(active?.subscribe ?? noSubscription, active?.currentPage ?? noPage)
-  const lookup = pageQuestion(question, current)
+  const lookup = scope === "summary" || (question && !needsPassages(question)) ? ""
+    : scope === "overview" ? "Summarize"
+    : scope === "page" ? "page " + (current ?? 1) + " " + question
+    : pageQuestion(question, current)
   const page = active ? query(lookup, previous).page ?? undefined : undefined
-  const needed = enabled && full && needsPassages(lookup, summary, previous, fullPost)
+  const needed = enabled && full && !!lookup
   const parts = index && index.pdf === pdf && (index.page === page ||
     (index.page === undefined && index.parts.some(p => p.page === page))) ? index.parts : undefined
   useEffect(() => {
-    if (!enabled || !full || parts || (mode === "pdf" && !needed)) return
+    if (!needed || parts) return
     setTimedOut(false)
     const controller = new AbortController()
     let closed = false
@@ -99,19 +103,19 @@ export function useReaderDocument({ source, mode, container, pdf }: ReaderSource
       observer?.disconnect()
       controller.abort()
     }
-  }, [enabled, full, needed, parts, mode, container, pdf, page])
+  }, [needed, parts, mode, container, pdf, page])
 
-  const passages = useMemo(() => enabled && parts ? rankPassages(parts, lookup, summary, previous, fullPost) : [],
-    [enabled, parts, lookup, summary, previous, fullPost])
+  const passages = useMemo(() => needed && parts ? rankPassages(parts, lookup, summary, previous, fullPost) : [],
+    [needed, parts, lookup, summary, previous, fullPost])
   const context: SharedDocument | undefined = enabled && title
     ? { kind: paper ? "paper" : "post", title, summary, passages } : undefined
   const searching = !!context && needed && !parts && !timedOut
   let notice = ""
-  if (context && needed && !searching && !parts?.length) {
-    const missing = page !== undefined ? `No readable text on page ${page}.` : fullPost ? "Post text unavailable." : "Paper text unavailable."
+  if (context && needed && !searching && !passages.length) {
+    const missing = parts?.length ? "No matching passage found." : page !== undefined ? `No readable text on page ${page}.` : fullPost ? "Post text unavailable." : "Paper text unavailable."
     notice = missing + " " + (!summary ? "Using the title only." : fullPost ? "Using the title and feed summary." : "Using the title and abstract.")
   }
-  return { context, searching, notice }
+  return { context, searching, notice, full }
 }
 
 function summaryLabel(doc: SharedDocument) {
@@ -128,7 +132,8 @@ function label(doc: SharedDocument) {
     : count === 1 ? "1 passage" : count + " passages")
 }
 
-export function DocumentControl({ context, paper, searching, toggle }: {
+export function DocumentControl({ context, paper, searching, toggle, scope, changeScope, pdf, idle }: {
+  scope?: ReadingScope; changeScope?: (scope: ReadingScope) => void; pdf?: boolean; idle?: boolean
   context?: SharedDocument; paper: boolean; searching: boolean; toggle: () => void
 }) {
   if (!context) return <div className="mb-1.5 flex items-center justify-between text-xs text-muted-foreground">
@@ -136,14 +141,23 @@ export function DocumentControl({ context, paper, searching, toggle }: {
     <Button variant="ghost" size="xs" onClick={toggle}><FileText />{paper ? "Include paper" : "Include post"}</Button>
   </div>
   return <div className="mb-1.5 flex items-start gap-1 text-xs">
+    {scope && changeScope && <select className="focus-ring h-6 max-w-[36%] cursor-pointer rounded bg-muted px-1 text-xs field-sizing-content"
+      aria-label="Reading scope" value={scope} onChange={e => changeScope(e.target.value as ReadingScope)}>
+      <option value="auto">Auto</option>
+      <option value="overview">Overview</option>
+      {pdf && <option value="page">This page</option>}
+      <option value="summary">{!context.summary ? "Title only" : paper ? "Abstract only" : "Summary only"}</option>
+    </select>}
     <details className="group min-w-0 flex-1">
       <summary className="focus-ring flex min-h-6 cursor-pointer list-none items-center gap-1.5 rounded px-1 text-muted-foreground hover:bg-muted hover:text-foreground"
         title="Preview what the agent will receive">
         <FileText className="size-3.5 shrink-0" />
-        <span>{label(context)}</span>
+        <span aria-live="polite">{searching ? "Finding passages…" : idle && scope === "auto"
+          ? (paper ? "Search paper text" : "Search post text") : label(context)}</span>
         <ChevronDown className="size-3.5 shrink-0 group-open:rotate-180" />
       </summary>
       <div className="mt-1 grid max-h-[18dvh] gap-2 overflow-y-auto overscroll-contain rounded-md border p-2 leading-relaxed" aria-label="Document preview">
+        {idle && scope === "auto" && <p className="text-muted-foreground">Type a question to preview matching passages alongside the title and summary.</p>}
         <strong dir="auto">{context.title}</strong>
         {context.summary && <p dir="auto">{context.summary}</p>}
         {context.passages.map(({ section, page, text }, i) => <div key={i} className="border-t pt-2">
@@ -152,7 +166,6 @@ export function DocumentControl({ context, paper, searching, toggle }: {
         </div>)}
       </div>
     </details>
-    {searching && <span role="status" className="py-1 text-muted-foreground">{paper ? "Searching…" : "Reading post…"}</span>}
     <Button variant="ghost" size="icon-xs" aria-label="Remove document" title="Ask without sharing this document" onClick={toggle}><X /></Button>
   </div>
 }

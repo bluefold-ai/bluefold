@@ -9,6 +9,9 @@ import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMe
 import { Textarea } from "@/components/ui/textarea"
 import { toast } from "@/components/ui/toast"
 import { AgentFields, profileName, useTaskAgent } from "@/parts/agent-switcher"
+import { needsPassages } from "@/lib/reading-context"
+import type { ReadingLane } from "@/lib/reading-method"
+import { Investigate, ReaderActions, ResearchTrial, type ActionDraft, type ReaderAction } from "@/parts/reading-actions"
 import { ReadingAgent } from "@/parts/reading-advisor"
 import { LiveTurn, TurnInput } from "@/parts/turn-input"
 import { activePane } from "@/parts/reading-desk"
@@ -16,7 +19,7 @@ import { BilingualButton, BilingualPanel } from "@/parts/bilingual"
 import { useReadingAnnotations } from "@/parts/reading-annotations"
 import { captureExcerpt, locateExcerpt, readerMarks, readerScroller, revealPassage, sourceRoot, type EvidenceProps, type ExcerptInput } from "@/parts/excerpt"
 import { usePreferences } from "@/parts/preferences"
-import { DocumentControl, SharedSources, useReaderDocument, type ReaderSource, type SharedDocument } from "@/parts/reading-document"
+import { DocumentControl, SharedSources, useReaderDocument, type ReaderSource, type ReadingScope, type SharedDocument } from "@/parts/reading-document"
 import { ReadingProblem } from "@/parts/reading-problem"
 import { useWorkspaceField } from "@/parts/workspace-memory"
 import { useNativeWindows } from "@/platform"
@@ -54,15 +57,15 @@ export function useReadingAssistant(options: Source, initialNotes = false) {
       return { ...current, threads: { ...current.threads, [mode]: { ...previous, ...changes } } }
     })
   }
-  const [method, setMethod] = useState<{ project: string | null; excerpt: ExcerptInput }>()
+  const [method, setMethod] = useState<{ project: string | null; excerpt: ExcerptInput; area?: ReadingLane }>()
   if (method && method.project !== project) setMethod(undefined)
-  const plan = (excerpt: ExcerptInput) => setMethod({ project, excerpt: { ...excerpt, context: "" } })
+  const plan = (excerpt: ExcerptInput, area?: ReadingLane) => setMethod({ project, area, excerpt: { ...excerpt, context: "" } })
   const annotations = useReadingAnnotations(options, plan)
   const visible = tab === "agent"
   const [selected, setSelected] = useState(false)
   const input = useRef<HTMLTextAreaElement>(null)
   const askTrigger = <Button size="sm" variant={selected && !visible ? "outline" : "ghost"}
-    aria-label="Ask agent" title={selected ? "Ask about selection" : "Chat with an agent"}
+    aria-label="Ask agent" title={selected ? "Ask about selection" : "Understand, investigate, apply or reproduce"}
     aria-pressed={visible} onMouseDown={e => e.preventDefault()} onClick={() => {
       select(visible ? null : "agent")
       // A deliberate click can focus the composer. Auto-open must leave Copy working.
@@ -86,7 +89,7 @@ export function useReadingAssistant(options: Source, initialNotes = false) {
     setDetails: (value: boolean) => select(value ? "notes" : null),
     trigger: <>{annotations.trigger}
       {method && method.project === project && <ReadingAgent.Provider value={task}>
-        <Suspense><ReadingExperiment project={project} excerpt={method.excerpt} close={() => setMethod(undefined)} /></Suspense>
+        <Suspense><ReadingExperiment project={project} excerpt={method.excerpt} initialArea={method.area} close={() => setMethod(undefined)} /></Suspense>
       </ReadingAgent.Provider>}
       {!windows && <>
         <BilingualButton open={tab === "bilingual"} toggle={() => select(tab === "bilingual" ? null : "bilingual")} />
@@ -284,7 +287,7 @@ function usePassage(container: Source["container"], excerpt: Passage | undefined
 
 function Assistant(props: Source & {
   detached: boolean; toggleDocument: () => void
-  plan: (excerpt: ExcerptInput) => void
+  plan: (excerpt: ExcerptInput, area?: ReadingLane) => void
   tab: Tab; select: (tab: Tab) => void; task: ReturnType<typeof useTaskAgent>
   thread: Thread; update: (changes: Partial<Thread>) => void
   input: RefObject<HTMLTextAreaElement | null>; onSelection: (selected: boolean) => void
@@ -293,6 +296,10 @@ function Assistant(props: Source & {
   const { tab, select, container, onClip, onNote, task, thread, update, input } = props
   const { prefs: { openReadingAssistant }, update: setPreferences } = usePreferences()
   const { excerpt, draft, turns, asking, live, problem, other } = thread
+  const [action, setAction] = useState<ReaderAction>("understand")
+  const [scope, setScope] = useState<ReadingScope>("auto")
+  const [work, setWork] = useState<ActionDraft>({})
+  const edit = (changes: ActionDraft) => setWork(previous => ({ ...previous, ...changes }))
   const [pending, setPending] = useState<Passage>()
   const [engaged, setEngaged] = useState(false)
   const [expanded, setExpanded] = useState(false)
@@ -319,8 +326,12 @@ function Assistant(props: Source & {
     if (!next || tab === "bilingual" || (!open && !openReadingAssistant)) return
     if (!open) setEngaged(false)
     select("agent")
+    if (!open) setAction("understand")
     if (excerpt && same(excerpt, next)) setPending(undefined)
-    else if (busy || draft.trim() || turns.length) setPending(next)
+    else if (busy || draft.trim() || turns.length) {
+      setAction("understand")
+      setPending(next)
+    }
     else replace(next)
   })
 
@@ -332,36 +343,41 @@ function Assistant(props: Source & {
     const resize = new ResizeObserver(check)
     resize.observe(block)
     return () => resize.disconnect()
-  }, [open, excerpt, expanded])
+  }, [open, excerpt, expanded, action])
   const showInSource = usePassage(container, open && excerpt?.mode === props.mode ? excerpt : undefined, fresh, !!pending)
   useLayoutEffect(() => {
     const box = log.current
     if (!box) return
     const latest = box.querySelector<HTMLElement>("[data-exchange]:last-child")
     box.scrollTop = problem ? box.scrollHeight : latest ? latest.offsetTop - 12 : 0
-  }, [turns, busy, open, problem, excerpt])
+  }, [turns, busy, open, problem, excerpt, action])
   useEffect(() => {
     if (!open) return
     function escape(event: KeyboardEvent) {
       if (event.key !== "Escape" || !activePane(container.current) || event.defaultPrevented || event.isComposing ||
         document.querySelector('[role="dialog"],[role="alertdialog"],[role="menu"],[role="listbox"]') ||
-        event.target instanceof HTMLInputElement) return
+        event.target instanceof HTMLInputElement || event.target instanceof HTMLSelectElement) return
       event.preventDefault()
       select(null)
     }
     window.addEventListener("keydown", escape)
     return () => window.removeEventListener("keydown", escape)
   }, [open, select, container])
+  const question = draft.trim()
+  const summaryOnly = scope === "summary" || (!!question && !needsPassages(question))
   const share = !excerpt && !props.detached
   const recipient = task.active && JSON.stringify([task.active.agent, task.active.model, task.selected?.profile?.id])
   // Never carry answers across agents, accounts or the document sharing boundary.
   const history: Pick<Turn, "question" | "answer">[] = []
   for (const turn of turns.slice(-3).reverse()) {
     if (turn.recipient !== recipient || !!turn.context !== share) break
+    if (summaryOnly && turn.context?.passages.length) break
     history.unshift({ question: turn.question, answer: turn.answer })
   }
-  const question = draft.trim()
-  const { context, searching, notice } = useReaderDocument(props, open && share, question, history.at(-1)?.question)
+  const trial = action === "apply" || action === "reproduce"
+  const lookup = trial ? (work.page ? "Page " + work.page : "Summarize") : question
+  const { context, searching, notice, full } = useReaderDocument(props, open && share && action !== "investigate",
+    lookup, trial ? undefined : history.at(-1)?.question, trial ? "auto" : scope)
   if (!open) return null
 
   const tooLong = !!excerpt && excerpt.quote.length > limit
@@ -400,6 +416,7 @@ function Assistant(props: Source & {
       const result = await task.ask<{ answer: string; steers?: string[] }>("ask_reading_passage", {
         quote: excerpt?.quote ?? null, document: context, question, history, request_id: turn.id,
       })
+      edit({ index: 0, page: undefined })
       const asked = [question, ...result.steers ?? []].join("\n\n")
       update({ asking: undefined, live: undefined, turns: [...turns, { question: asked, answer: result.answer, by, recipient, context }], draft: turn.remaining(result.steers) })
     } catch (error) {
@@ -449,6 +466,7 @@ function Assistant(props: Source & {
       </DropdownMenu>
       <Button variant="ghost" size="icon-sm" aria-label="Close assistant" title="Close assistant (Esc)" onClick={() => select(null)}><X /></Button>
     </header>
+    <ReaderActions value={action} change={setAction} disabled={busy || !!pending} />
     {pending && <div role="status" className="flex flex-wrap items-center gap-1 border-b bg-muted/60 px-3 py-1 text-xs">
       <span className="mr-auto min-w-0 basis-32 truncate">“{pending.quote}”</span>
       <Button variant="outline" size="xs" disabled={busy} onClick={() => replace(pending)}>Use new selection</Button>
@@ -458,16 +476,31 @@ function Assistant(props: Source & {
         setPending(undefined)
       }}>Keep current</Button>
     </div>}
+    {action !== "understand" && props.detached && !excerpt
+      ? <div className="assistant-log"><DocumentControl paper={paper} searching={false} toggle={toggleDocument} /></div>
+      : action === "investigate" ? <Investigate {...props} draft={work} edit={edit} />
+      : trial ? <ResearchTrial {...props} key={action} task={action} draft={work} edit={edit} context={context}
+        searching={searching} notice={notice} excerpt={excerpt} plan={props.plan} last={turns.at(-1)?.context} />
+      : <>
     <div className="assistant-log" ref={log} aria-live="polite">
       {!excerpt && !busy && !pending && <div className="grid justify-items-start gap-3">
         {!turns.length && <p className="text-sm text-muted-foreground">{context
-          ? `Ask about this ${context.kind}, or select a passage to focus on it.`
+          ? full ? "Ask about the text or select a passage. Review the sources below before sending."
+            : "This preview includes the title and available summary. Open the full text to explore the evidence."
           : "Ask a general question, or select text to include it."}</p>}
         {other?.excerpt && other.excerpt.quote.length <= limit
           ? <Button size="sm" variant="outline" onClick={() => replace(other.excerpt)}><TextQuote />Return to passage</Button>
-          : context && !turns.length && !draft && <Button size="sm" variant="outline" onClick={() => suggest(`What is this ${context.kind} about?`)}>
-            <AlignLeft />{paper ? "Summarize paper" : "Summarize post"}
-          </Button>}
+          : context && !turns.length && !draft && <div className="flex flex-wrap gap-1">
+            <Button size="sm" variant="outline" onClick={() => suggest(`What is this ${context.kind} about?`)}>
+              <AlignLeft />{paper ? "Summarize paper" : "Summarize post"}
+            </Button>
+            {props.pdf && scope === "auto" && <Button size="sm" variant="outline" onClick={() => suggest("Explain this page in plain language. Cite the evidence.")}>
+              <LocateFixed />Explain this page
+            </Button>}
+            {full && <Button size="sm" variant="outline" onClick={() => suggest("What results support the main claim? Identify the baseline, experimental setup and limitations.")}>
+              <FlaskConical />Check the evidence
+            </Button>}
+          </div>}
       </div>}
       {excerpt && <>
         <div className="mb-2 flex items-center gap-1 text-xs text-muted-foreground">
@@ -521,7 +554,7 @@ function Assistant(props: Source & {
     {live ? <div className="assistant-footer max-h-[65%] overflow-y-auto">
       <TurnInput turn={live} limit={1500} steerLimit={1500 - question.length} />
     </div> : <div className="assistant-footer">
-      {!excerpt && <DocumentControl context={context} paper={paper} searching={searching} toggle={toggleDocument} />}
+      {!excerpt && <DocumentControl context={context} idle={!question} scope={full ? scope : undefined} changeScope={setScope} pdf={!!props.pdf} paper={paper} searching={searching} toggle={toggleDocument} />}
       {notice && <p role="status" className="mb-2 text-xs text-muted-foreground">{notice}</p>}
       {question.length > 1500 && <p role="alert" className="mb-1 text-xs text-destructive">Shorten your question to 1,500 characters.</p>}
       <div className="assistant-compose">
@@ -551,5 +584,6 @@ function Assistant(props: Source & {
         </>}
       </p>
     </div>}
+    </>}
   </aside>
 }
