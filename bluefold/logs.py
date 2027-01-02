@@ -277,10 +277,21 @@ def one(path, *, console_only=False):
     if suffix in (".db", ".sqlite", ".sqlite3"):
         return database(path)
     if suffix == ".json":
-        state = json.loads(path.read_text(encoding="utf-8"))
-        if not isinstance(state, dict) or not isinstance(state.get("log_history"), list):
-            raise Problem(f"{name} is not a trainer_state.json")
-        return "Hugging Face trainer", {path.parent.name: rows(state["log_history"])}
+        with path.open(encoding="utf-8-sig") as f:
+            first = next((line for line in f if line.strip()), "")
+        try:
+            head = json.loads(first) if first else None
+        except ValueError:
+            head = None
+        if isinstance(head, dict) and isinstance(head.get("log_history"), list):
+            return "Hugging Face trainer", {path.parent.name: rows(head["log_history"])}
+        if head is None:
+            try:
+                state = json.loads(path.read_text(encoding="utf-8-sig"))
+            except ValueError:
+                state = None
+            if isinstance(state, dict) and isinstance(state.get("log_history"), list):
+                return "Hugging Face trainer", {path.parent.name: rows(state["log_history"])}
     if suffix in (".csv", ".tsv"):
         with path.open(encoding="utf-8-sig", newline="") as f:
             return "Table", {path.stem: rows(csv.DictReader(f, delimiter="\t" if suffix == ".tsv" else ","))}
@@ -291,8 +302,11 @@ def one(path, *, console_only=False):
                 path.stem if len(reports) == 1 else f"{path.stem} ({kind})": tags for kind, tags in reports.items()
             }
     given = json_lines(path)
+    parsed = rows(given)
+    if suffix == ".json" and not parsed:
+        raise Problem(f"{name} is not a trainer_state.json")
     kind = "verl" if any(isinstance(r.get("data"), dict) for r in given) else "LlamaFactory" if name == "trainer_log.jsonl" else "ms-swift" if any("global_step/max_steps" in r for r in given) else "Lines of JSON"
-    return kind, {path.parent.name if name in FILES else path.stem: rows(given)}
+    return kind, {path.parent.name if name in FILES else path.stem: parsed}
 
 
 def kept(path, *, console_only=False):
