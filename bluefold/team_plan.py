@@ -7,6 +7,7 @@ from pathlib import Path
 from . import (
     agent_accounts,
     agents,
+    choices,
     platforms,
     projects,
     team_explore,
@@ -139,6 +140,21 @@ def team_plan(project, root, goal, area):
         workers = [_spec("codex", implementation, change, edit), _spec("claude", review, verify, False)]
         checks = _checks(goal, area)
     return dict(**repo, workers=workers, selected=selected, index=index, objective=objective, checks=checks)
+
+
+@call
+def team_models(agent, account, refresh=False):
+    """Read one worker's model list without selecting or rotating the desktop account."""
+    if agent not in ("codex", "claude") or type(refresh) is not bool:
+        raise Problem("Choose Codex or Claude Code and a boolean refresh option.")
+    if refresh:
+        platforms.require_training()
+    profile = agent_accounts.get(agent, account)
+    with agents.account_scope(agent, profile=profile):
+        found = choices.look(agent, "old" if refresh else None)
+    if not found:
+        return None
+    return {key: found[key] for key in ("agent", "models", "usual", "modelsNote", "takesModel")}
 
 
 def profile_for(spec):

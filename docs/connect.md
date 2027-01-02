@@ -45,7 +45,11 @@ Use trusted projects only. Scripts have your local permissions and can read sett
 
 Open **Agent team**, describe a goal and choose a trusted Git checkout. For example, ask to lower P95 latency on a fixed workload while preserving every passing response. Select Agent, Inference or Model. Yoomi proposes a plan locally. Review the proposed files, choose up to four Codex or Claude Code workers and set each account, model and editing permission. You can use the same provider more than once. Use the first worker to refine the plan if useful.
 
-Choose **Add engineer** or **Add reviewer** to add another worker to the plan. Edit each role and assignment before starting. Each worker gets a separate Git worktree. Added reviewers start with editing turned off.
+Choose **Add member**, then **Add engineer** or **Add reviewer**. Each member works in a separate Git worktree. Added reviewers start with editing turned off.
+
+Click the model beside a member's name. Pick **Codex** or **Claude Code**, then choose a model. **Default** follows that agent's settings. You can also search by name or enter a model ID. Press Escape to leave the current selection unchanged.
+
+Expand a member to edit their assignment, account, reasoning effort and permissions. Changing accounts resets the model and effort to that account's defaults. Expand **Shared files** to change which files the team receives.
 
 For a quick explanation, choose **Ask project** in the project menu or on the project overview. During a task, choose **Ask** beside the conversation. Review the proposed files and select a provider. Click a citation to read that line in the reviewed snapshot. Your question runs separately from the current assignment.
 

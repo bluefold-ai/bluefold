@@ -1,7 +1,8 @@
-import { useContext, useRef, useState } from "react"
-import { ArrowLeft, ArrowRight, FolderOpen, GitBranch, LockKeyhole, Plus, Sparkles, Trash2 } from "lucide-react"
+import { useContext, useLayoutEffect, useRef, useState } from "react"
+import { ArrowLeft, ArrowRight, ChevronRight, FolderOpen, GitBranch, LockKeyhole, Plus, Sparkles } from "lucide-react"
 import { call, useAction, useCall, type AgentAccountsState } from "@/api"
 import { Button } from "@/components/ui/button"
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { Input } from "@/components/ui/input"
 import { SegmentedControl, SegmentedControlItem } from "@/components/ui/segmented-control"
 import { Textarea } from "@/components/ui/textarea"
@@ -15,9 +16,8 @@ import { newAssignment } from "@/lib/team-roster"
 import { suggestGoalArea } from "@/lib/team-inference"
 import { TeamMeasurement, type TeamIntent } from "@/parts/team-launch"
 import { ProblemNote } from "@/parts/state"
-import { areas, identity, matches, provider, Review, selectStyle, Sources, ToolChoice, ToolScope } from "@/parts/team-common"
-import { at } from "@/route"
-import { cn } from "@/lib/utils"
+import { areas, identity, matches, provider, Review, Sources, ToolScope } from "@/parts/team-common"
+import { Assignment, useTeamModels } from "./team-assignment"
 
 const examples = {
   agent: "Fix the most common tool routing failure and add a regression test.",
@@ -103,73 +103,32 @@ export function NewTeam(props: NewTeamProps) {
   </div>
 }
 
-function Assignment({ worker, index, accounts, update, remove }: {
-  worker: WorkerSpec; index: number; accounts?: AgentAccountsState
-  update: (patch: Partial<WorkerSpec>) => void; remove?: () => void
-}) {
-  const profiles = accounts?.accounts ?? []
-  const levels = worker.agent === "codex" ? ["minimal", "low", "medium", "high", "xhigh"] : ["low", "medium", "high", "max"]
-  return <section aria-label={"Task " + index} className="grid min-w-0 gap-2 border-t py-4">
-    <div className="flex min-w-0 items-center gap-2">
-      <span className="text-xs text-muted-foreground tabular-nums">{index}.</span>
-      <Input aria-label={"Role " + index} placeholder="Role" size="sm" value={worker.role} maxLength={60} className="min-w-0 flex-1 font-medium"
-        onChange={e => update({ role: e.target.value })} />
-      <label className="flex items-center gap-1.5"><input type="checkbox" aria-label={"Allow edits " + index} checked={worker.edit}
-        onChange={e => update({ edit: e.target.checked })} />Allow edits</label>
-      {remove && <Button size="icon-sm" variant="ghost" aria-label={"Remove task " + index} onClick={remove}><Trash2 /></Button>}
-    </div>
-    <Textarea aria-label={"Instructions " + index} placeholder="What should this agent do?" maxLength={2000} value={worker.instruction}
-      className="max-h-40 min-h-18 resize-y md:text-xm" onChange={e => update({ instruction: e.target.value })} />
-    <div className="grid min-w-0 grid-cols-2 gap-2 @2xl:grid-cols-[1fr_1fr_1.2fr_1fr]">
-      <select className={selectStyle} aria-label={"Agent " + index} value={worker.agent} onChange={e => {
-        update({ agent: e.target.value as WorkerSpec["agent"], account: "default", model: null, effort: null })
-      }}>
-        <option value="codex">Codex</option>
-        <option value="claude">Claude Code</option>
-      </select>
-      <select className={selectStyle} aria-label={"Account " + index} value={worker.account} onChange={e => update({ account: e.target.value })}>
-        {!profiles.some(p => p.id === worker.account) && <option value={worker.account}>{worker.account === "default" ? "Default account" : worker.account}</option>}
-        {profiles.map(p => <option key={p.id} value={p.id}>{p.id === "default" ? "Default account" : p.name}{p.signedIn === false ? " · Signed out" : ""}</option>)}
-      </select>
-      <Input size="sm" className="min-w-0 md:text-xm" aria-label={"Model " + index} placeholder="Default model" maxLength={256}
-        value={worker.model ?? ""} spellCheck={false} onChange={e => update({ model: e.target.value || null })} />
-      <select className={selectStyle} aria-label={"Effort " + index} value={worker.effort ?? ""} onChange={e => update({ effort: e.target.value || null })}>
-        <option value="">Default effort</option>
-        {levels.map(level => <option value={level} key={level}>{level === "xhigh" ? "Extra high" : level[0].toUpperCase() + level.slice(1)} effort</option>)}
-      </select>
-    </div>
-    <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-      <ToolChoice enabled={!!worker.tools} edit={worker.edit} change={tools => update({ tools })} label={"Use tools " + index}/>
-      {worker.tools && <label className="flex items-center gap-1.5 text-xs text-muted-foreground">Tool calls per turn
-        <select className={cn(selectStyle, "w-auto")} aria-label={"Tool budget " + index} value={worker.budget ?? 4}
-          onChange={e => update({ budget: Number(e.target.value) })}>
-          {[1, 2, 4, 8, 12].map(n => <option key={n} value={n}>{n}</option>)}
-        </select></label>}
-      <span className="text-xs text-muted-foreground">Trace imports, find symbols{worker.edit && " and review commands"}</span>
-    </div>
-  </section>
-}
-
 function FilePicker({ plan, files, change }: { plan: TeamPlan; files: string[]; change: (paths: string[]) => void }) {
   const [query, setQuery] = useState("")
   const filtered = [...plan.selected, ...plan.files.filter(path => !plan.selected.includes(path))].filter(path => matches(path, query))
-  return <section className="grid min-w-0 gap-2">
-    <div className="flex items-center justify-between gap-2">
-      <h2 className="font-medium">Shared files</h2>
-      <span className="text-xs text-muted-foreground">{files.length} / 8 · 128 KB total limit</span>
+  const summary = files.map(file => file.split("/").at(-1)).join(", ")
+  return <details className="group min-w-0 border-t pt-3">
+    <summary className="flex cursor-pointer items-start gap-1 rounded-sm font-medium focus-ring">
+      <ChevronRight className="mt-0.5 size-4 shrink-0 group-open:rotate-90"/>
+      <span className="grid min-w-0 gap-1">Shared files
+        <span className="truncate text-xs font-normal text-muted-foreground group-open:hidden" title={files.join("\n")}>{summary || "No files selected"}</span>
+      </span>
+      <span className="ml-auto shrink-0 text-xs text-muted-foreground">{files.length} / 8</span>
+    </summary>
+    <div className="mt-2 grid min-w-0 gap-2">
+      <p className="text-xs text-muted-foreground">Up to 128 KB across all files.</p>
+      <Input aria-label="Find files" placeholder="Find files" value={query} onChange={e => setQuery(e.target.value)} size="sm" suggestions={plan.files} />
+      <div className="max-h-[35dvh] overflow-auto rounded-lg border p-1">
+        {filtered.map(path => <label key={path} className="flex cursor-pointer items-start gap-2 rounded-md px-2 py-1.5 hover:bg-ghost-hover">
+          <input type="checkbox" className="mt-0.5 shrink-0" aria-label={"Select " + path} checked={files.includes(path)} disabled={files.length >= 8 && !files.includes(path)}
+            onChange={e => change(e.target.checked ? [...files, path] : files.filter(p => p !== path))} />
+          <code className="text-xs break-all">{path}</code>
+        </label>)}
+        {!filtered.length && <p className="p-2 text-muted-foreground">No matching files</p>}
+      </div>
+      {plan.truncated && <p className="text-xs text-warning">Only part of this repository is listed.</p>}
     </div>
-    <Input aria-label="Find files" placeholder="Find files" value={query} onChange={e => setQuery(e.target.value)} size="sm" suggestions={plan.files} />
-    <div className="max-h-[35dvh] overflow-auto rounded-lg border p-1">
-      {filtered.map(path => <label key={path} className="flex cursor-pointer items-start gap-2 rounded-md px-2 py-1.5 hover:bg-ghost-hover">
-        <input type="checkbox" className="mt-0.5 shrink-0" aria-label={"Select " + path} checked={files.includes(path)} disabled={files.length >= 8 && !files.includes(path)}
-          onChange={e => change(e.target.checked ? [...files, path] : files.filter(p => p !== path))} />
-        <code className="text-xs break-all">{path}</code>
-      </label>)}
-      {!filtered.length && <p className="p-2 text-muted-foreground">No matching files</p>}
-    </div>
-    {plan.truncated && <p className="text-xs text-warning">Only part of this repository is listed.</p>}
-    {plan.dirty && <p className="text-xs text-warning">You have local changes. Each task starts from the last commit.</p>}
-  </section>
+  </details>
 }
 
 function ReferencePicker({ plan, files, value, set }: {
@@ -202,6 +161,9 @@ function Plan({ project, area, goal, plan, back, onStart, intent }: NewTeamProps
   const [memory, setMemory] = useState<MemoryRef[]>([])
   const [workers, setWorkers] = useState(plan.workers)
   const roster = useRef<HTMLDivElement>(null)
+  const adding = useRef(false)
+  const [editing, setEditing] = useState<number>()
+  const models = useTeamModels()
   const [files, setFiles] = useState(plan.selected)
   const [references, setReferences] = useState<string[]>([])
   const toolsOn = workers.some(w => w.tools)
@@ -217,22 +179,27 @@ function Plan({ project, area, goal, plan, back, onStart, intent }: NewTeamProps
     setReview({ preview: await call<TeamPreview>("team_preview", request), refine })
   })
   function add(kind: "engineer" | "reviewer") {
+    adding.current = true
     setWorkers([...workers, newAssignment(workers, kind, !!files.length)])
-    requestAnimationFrame(() => {
-      const role = roster.current?.querySelector<HTMLInputElement>("section:last-of-type input")
-      role?.focus({ preventScroll: true })
-      role?.select()
-      role?.scrollIntoView({ block: "center" })
-    })
+    setEditing(workers.length)
   }
+  // Focus before the first keystroke. A delayed focus can redirect edits from the instructions.
+  useLayoutEffect(() => {
+    if (!adding.current) return
+    const role = roster.current?.querySelector<HTMLInputElement>("section:last-of-type input")
+    role?.focus({ preventScroll: true })
+    role?.select()
+    role?.scrollIntoView({ block: "nearest" })
+  }, [workers.length])
   const first = provider[workers[0].agent]
+  const checks = plan.checks.filter(check => check !== plan.objective)
   return <div className="@container flex min-h-0 flex-1 flex-col">
     <div className="min-h-0 flex-1 overflow-auto">
-      <fieldset disabled={action.going} className="mx-auto grid w-full max-w-5xl min-w-0 gap-5 px-6 py-4">
+      <fieldset disabled={action.going} className="mx-auto grid w-full max-w-5xl min-w-0 gap-7 px-4 py-5 @xl:px-7">
         <header className="grid gap-2">
           <div className="flex min-w-0 items-center gap-2 text-xs text-muted-foreground">
             <Button variant="ghost" size="xs" className="-ml-1.5" onClick={back}><ArrowLeft />Edit goal</Button>
-            <GitBranch className="size-3.5 shrink-0" /><span className="truncate" title={plan.root}>{plan.branch || "Detached"} · {plan.head.slice(0, 8)} · {plan.root}</span>
+            <GitBranch className="size-3.5 shrink-0" /><span className="truncate" title={plan.root + " · " + plan.head}>{plan.root.split(/[\\/]/).at(-1)} · {plan.branch || plan.head.slice(0, 8)}</span>
           </div>
           <h1 className="text-lg font-semibold tracking-tight [overflow-wrap:anywhere]">{goal.split("\n")[0]}</h1>
           {goal.includes("\n") && <details className="text-xs">
@@ -240,43 +207,60 @@ function Plan({ project, area, goal, plan, back, onStart, intent }: NewTeamProps
             <p className="mt-2 whitespace-pre-wrap [overflow-wrap:anywhere]">{goal}</p>
           </details>}
           <p className="text-muted-foreground">{plan.objective}</p>
+          {plan.dirty && <p className="text-xs text-warning">Local changes are excluded. Each task starts from the last commit.</p>}
         </header>
-        <div className="grid min-w-0 items-start gap-6 @3xl:grid-cols-[minmax(0,1fr)_minmax(16rem,32%)]">
-          <div ref={roster} className="min-w-0">
-            <div className="mb-2 flex flex-wrap items-center gap-2">
-              <h2 className="mr-auto font-medium">Parallel tasks <span className="ml-1 text-xs font-normal text-muted-foreground tabular-nums">{workers.length} / 4</span></h2>
-              <Button size="sm" variant="outline" disabled={workers.length >= 4} onClick={() => add("engineer")}><Plus />Add engineer</Button>
-              <Button size="sm" variant="outline" disabled={workers.length >= 4} onClick={() => add("reviewer")}><Plus />Add reviewer</Button>
+        <div className="grid min-w-0 items-start gap-7 @3xl:grid-cols-[minmax(0,1fr)_minmax(14rem,28%)] @3xl:gap-10">
+          <div ref={roster} className="@container min-w-0">
+            <div className="mb-3 flex flex-wrap items-center gap-3">
+              <h2 className="font-medium">Team <span className="ml-1 text-xs font-normal text-muted-foreground tabular-nums">{workers.length} / 4</span></h2>
+              <DropdownMenu modal={false}>
+                <DropdownMenuTrigger asChild>
+                  <Button size="sm" variant="outline" disabled={workers.length >= 4}><Plus/>Add member</Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="data-[state=closed]:animate-none!" onCloseAutoFocus={event => {
+                  if (adding.current) event.preventDefault()
+                  adding.current = false
+                }}>
+                  <DropdownMenuItem onSelect={() => add("engineer")}>Add engineer</DropdownMenuItem>
+                  <DropdownMenuItem onSelect={() => add("reviewer")}>Add reviewer</DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+              <span className="ml-auto hidden w-60 text-xs text-muted-foreground @lg:block">Agent and model</span>
             </div>
-            {workers.map((w, i) => <Assignment key={i} index={i + 1} worker={w} accounts={accounts[w.agent]}
-              update={patch => {
-                if (patch.agent) patch.account = accounts[patch.agent]?.active ?? "default"
-                setWorkers(workers.map((worker, j) => i === j ? { ...worker, ...patch } : worker))
-              }}
-              remove={workers.length > 1 ? () => setWorkers(workers.filter((_, j) => j !== i)) : undefined} />)}
+            {workers.map((w, i) => <Assignment key={i} index={i + 1} worker={w} accounts={accounts} models={models}
+              open={editing === i} toggle={() => setEditing(editing === i ? undefined : i)}
+              update={patch => setWorkers(workers.map((worker, j) => i === j ? { ...worker, ...patch } : worker))}
+              remove={workers.length > 1 ? () => {
+                setEditing(undefined)
+                setWorkers(workers.filter((_, j) => j !== i))
+              } : undefined} />)}
             <ProblemNote problem={codex.problem || claude.problem} />
-            <a className="text-xs text-action-ink hover:underline focus-ring" href={at("agents")}>Manage accounts</a>
           </div>
-          <aside className="grid min-w-0 gap-5">
-            <EvidencePicker project={project} area={area} intent={intent} value={evidence} change={setEvidence} />
-            <MemoryPicker project={project} area={area} value={memory} onChange={setMemory} />
+          <aside className="grid min-w-0 gap-3">
+            <h2 className="flex h-control-sm items-center font-medium">Shared context</h2>
             <FilePicker plan={plan} files={files} change={next => {
               setFiles(next)
               setReferences(references.filter(p => !next.includes(p)))
             }} />
             {toolsOn && <ReferencePicker plan={plan} files={files} value={context} set={setReferences}/>}
-            <div className="border-t pt-4">
-              <h2 className="font-medium">How to verify</h2>
-              <ul className="mt-2 list-disc space-y-1.5 pl-4 text-muted-foreground">{plan.checks.filter(check => check !== plan.objective).map(check => <li key={check}>{check}</li>)}</ul>
-            </div>
+            <EvidencePicker project={project} area={area} intent={intent} value={evidence} change={setEvidence} />
+            <MemoryPicker project={project} area={area} value={memory} onChange={setMemory} />
+            {!!checks.length && <details className="group min-w-0 border-t pt-3">
+              <summary className="flex cursor-pointer items-center gap-1 rounded-sm font-medium focus-ring">
+                <ChevronRight className="size-4 group-open:rotate-90"/>How to verify
+              </summary>
+              <ul className="mt-2 list-disc space-y-1.5 pl-4 text-muted-foreground">{checks.map(check => <li key={check}>{check}</li>)}</ul>
+            </details>}
           </aside>
         </div>
       </fieldset>
     </div>
     <ProblemNote problem={action.problem} className="max-h-36 overflow-auto" />
-    <div className="flex flex-wrap items-center justify-end gap-2 border-t px-5 py-3">
-      <p className="mr-auto text-xs text-muted-foreground">{valid ? "Each task gets a separate Git worktree." : !files.length ? "Select files or turn off edits." : "Fill in each role and its instructions."}</p>
-      <Button variant="outline" disabled={!valid || action.going} onClick={() => preview(true)}><Sparkles />Refine with {first}</Button>
+    <div className="flex flex-wrap items-center justify-end gap-2 border-t px-3 py-3 @xl:px-5">
+      {valid
+        ? <p className="mr-auto hidden text-xs text-muted-foreground @2xl:block">Each member works in a separate Git worktree.</p>
+        : <p role="status" className="mr-auto text-xs text-warning">{!files.length ? "Select files or turn off edits." : "Fill in each role and its instructions."}</p>}
+      <Button variant="ghost" disabled={!valid || action.going} onClick={() => preview(true)}><Sparkles />Refine with {first}</Button>
       <Button disabled={!valid || action.going} onClick={() => preview(false)}>Review plan<ArrowRight /></Button>
     </div>
     {review && <Review title={review.refine ? "Refine the plan with " + first : "Review your team"}

@@ -59,7 +59,7 @@ def respond(profile, prompt, schema, role, model=None, effort=None, **options):
     home = Path.home()
     data = json.loads(prompt)
     with (home / "requests.jsonl").open("a") as stream:
-        print(json.dumps(dict(provider=profile.agent, account=profile.name, prompt=data)), file=stream)
+        print(json.dumps(dict(provider=profile.agent, account=profile.name, model=model, effort=effort, prompt=data)), file=stream)
     if "question" in data:
         assert list(data["files"]) == ["inference.py"]
         return {"answer": dict(answer="The entry file configures a prefill batch of eight.",
@@ -166,8 +166,17 @@ team_runtime.invoke = respond
 const backend = spawn(join(root, ".venv/bin/python"), ["-c", `
 from pathlib import Path
 import os
-from bluefold import agent_accounts, agents, api, server
+from bluefold import agent_accounts, agents, api, choices, server
 agents.listing = lambda: []
+def catalog(agent, refresh=None):
+    account = agents.active_profile(agent).id
+    if account != "default" and not refresh:
+        return None
+    name = "Sonnet" if agent == "claude" else "GPT" if account == "default" else "Engineering"
+    rows = [choices.model((name + "-" + variant).lower(), name + " " + variant, default=i == 0,
+                          levels=["low", "high"], level="low") for i, variant in enumerate(["Standard", "Fast"])]
+    return dict(choices.NOTHING, agent=agent, models=rows, usual=rows[0]["name"])
+choices.look = catalog
 server.WEB = Path(os.environ["TEST_WEB"])
 agent_accounts.add("codex", "Engineering")
 project = api.make_project("Team tests")["folder"]
@@ -195,7 +204,12 @@ try {
   page.setDefaultTimeout(12000)
   page.on("pageerror", error => errors.push(error.message))
   let disconnect = false
+  const discoveries = []
   await page.route("**/*", route => {
+    if (new URL(route.request().url()).pathname === "/api/team_models") {
+      const { agent, account, refresh } = route.request().postDataJSON()
+      if (refresh) discoveries.push({ agent, account })
+    }
     if (disconnect && new URL(route.request().url()).pathname === "/api/team_status") return route.abort()
     if (new URL(route.request().url()).origin === new URL(address).origin) return route.continue()
     errors.push("Unexpected request outside Yoomi")
@@ -220,24 +234,66 @@ try {
   await field("Source folder").fill(repo)
   await shot("team-goal")
   await click("Plan with Yoomi")
+  const toggle = n => button(new RegExp("^Edit task " + n + " · ")).click()
+  const add = async role => {
+    await click("Add member")
+    await page.getByRole("menuitem", { name: "Add " + role }).click()
+  }
+  const modelPicker = n => button("Agent and model " + n)
+  const sharedFiles = page.locator("summary").filter({ hasText: "Shared files" })
+  const planEvidence = page.locator("summary").filter({ hasText: "Project evidence" }).first()
+  await modelPicker(1).getByText("GPT Standard").waitFor()
+  assert.equal(await field("Role 1").count(), 0)
+  assert.deepEqual(discoveries, [])
+  await shot("team-plan-default")
+  await sharedFiles.click()
   assert.ok(await field("Select inference.py").isChecked())
   assert.ok(!await field("Select notes.md").isChecked())
-  await page.locator("summary").filter({hasText: "Project evidence"}).first().click()
+  await sharedFiles.click()
+  await planEvidence.click()
   await page.getByRole("checkbox", { name: /^Include evidence Inference comparison/ }).first().check()
-  await click("Add reviewer")
+  await planEvidence.click()
+  await modelPicker(1).click()
+  await shot("team-choose-model")
+  await page.getByRole("radio", { name: "Claude Code", exact: true }).click()
+  await page.getByRole("option", { name: "Sonnet Fast" }).waitFor()
+  await page.keyboard.press("Escape")
+  assert.match(await modelPicker(1).innerText(), /Codex/)
+  await modelPicker(1).click()
+  await field("Find a model of Codex").fill("fast")
+  await page.keyboard.press("Enter")
+  await modelPicker(1).getByText("GPT Fast").waitFor()
+  await toggle(1)
+  assert.deepEqual(await field("Effort 1").locator("option").evaluateAll(options => options.map(o => o.value)), ["", "low", "high"])
+  await field("Effort 1").selectOption("high")
+  await add("engineer")
+  await click("Remove task 3")
+  await add("reviewer")
   assert.equal(await field("Allow edits 3").isChecked(), false)
   assert.equal(await field("Role 3").inputValue(), "Correctness reviewer")
   await field("Role 3").fill("Output reviewer")
   await field("Instructions 3").fill("Check that output quality stays the same.")
-  await field("Agent 3").selectOption("codex")
+  assert.equal(await field("Role 3").inputValue(), "Output reviewer")
+  assert.equal(await field("Instructions 3").inputValue(), "Check that output quality stays the same.")
+  await modelPicker(3).click()
+  await page.getByRole("radio", { name: "Codex", exact: true }).click()
+  await page.getByRole("option", { name: /^Default/ }).click()
   await field("Account 3").selectOption({ label: "Engineering" })
-  await click("Add engineer")
+  await modelPicker(3).getByText("Default", { exact: true }).waitFor()
+  await modelPicker(3).click()
+  await page.getByRole("option", { name: "Engineering Fast" }).waitFor()
+  assert.equal(await page.getByRole("option", { name: "GPT Fast" }).count(), 0)
+  await field("Find a model of Codex").fill("test-private-id")
+  await page.keyboard.press("Enter")
+  await modelPicker(3).getByText("test-private-id").waitFor()
+  await add("engineer")
   assert.equal(await field("Role 4").inputValue(), "Test engineer")
+  assert.ok(await field("Role 4").evaluate(el => document.activeElement === el))
   assert.ok(await field("Allow edits 4").isChecked())
-  assert.ok(await button("Add engineer").isDisabled())
-  assert.ok(await button("Add reviewer").isDisabled())
+  assert.ok(await button("Add member").isDisabled())
   await shot("team-assignments")
   assert.equal(requests().length, 0)
+  await toggle(1)
   await field("Use tools 1").check()
   await click("Refine with Codex")
   await click("Refine plan")
@@ -245,7 +301,19 @@ try {
   assert.match(await field("Instructions 1").inputValue(), /Tune prefill/)
   assert.ok(await field("Use tools 1").isChecked())
   await field("Use tools 1").uncheck()
+  await toggle(1)
   await shot("team-plan")
+  await page.emulateMedia({ colorScheme: "light" })
+  await page.waitForSelector("html:not(.dark)")
+  await shot("team-plan-light")
+  await page.emulateMedia({ colorScheme: "dark" })
+  await page.waitForSelector("html.dark")
+  await page.setViewportSize({ width: 420, height: 850 })
+  await shot("team-plan-narrow")
+  await modelPicker(2).click()
+  await shot("team-model-narrow")
+  await page.keyboard.press("Escape")
+  await page.setViewportSize({ width: 1320, height: 840 })
   await click("Review plan")
   assert.ok(await button("Start team").isEnabled())
   assert.equal(requests().length, 1)
@@ -838,6 +906,7 @@ echo "{\"p95_ms\":$n,\"cases\":{\"first\":true,\"second\":true}}"`)
   assert.match(goalText, /GPU busy \(%\) 86/)
   await workspace.getByLabel("Source folder", {exact:true}).fill(repo)
   await click("Plan with Yoomi")
+  await toggle(2)
   await click("Remove task 2")
   await click("Review plan")
   assert.equal(requests().length, beforeMeasure)
@@ -861,7 +930,9 @@ echo "{\"p95_ms\":$n,\"cases\":{\"first\":true,\"second\":true}}"`)
   await workspace.waitFor({ state: "hidden" })
   await page.getByRole("heading", {name:"Device activity"}).waitFor()
   const sent = requests()
-  assert.ok(sent.some(r => r.account === "Engineering" && r.provider === "codex"))
+  assert.ok(sent.some(r => r.account === "Engineering" && r.provider === "codex" && r.model === "test-private-id"))
+  assert.ok(sent.some(r => r.provider === "codex" && r.model === "gpt-fast" && r.effort === "high"))
+  assert.ok(discoveries.some(d => d.agent === "codex" && d.account !== "default"))
   assert.ok(sent.some(r => r.provider === "claude" && r.prompt.handoff))
   assert.doesNotMatch(JSON.stringify(sent), /private notes|local-only|Receiving structured reply|Checked 1 selected file/)
   assert.deepEqual(errors, [])
