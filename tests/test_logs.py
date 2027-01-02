@@ -104,6 +104,25 @@ def test_a_table_and_every_checkpoint_of_a_trainer(place):
     assert [len(t["loss"]) for t in logs.read(place / "out")[1].values()] == [20]
 
 
+@pytest.mark.parametrize(
+    "name, content, kind",
+    [
+        ("EXPORT.CSV", "step,loss\n1,2.5\n2,1.5\n", "Table"),
+        ("EXPORT.TSV", "step\tloss\n1\t2.5\n2\t1.5\n", "Table"),
+        ("STATE.JSON", '{"log_history": [{"step": 1, "loss": 2.5}, {"step": 2, "loss": 1.5}]}', "Hugging Face trainer"),
+    ],
+    ids=["csv", "tsv", "trainer-json"],
+)
+def test_log_extensions_ignore_case(place, name, content, kind):
+    export = place / name
+    control = place / ("control" + export.suffix.lower())
+    for path in (control, export):
+        path.write_text(content, encoding="utf-8")
+        found, runs = logs.read(path)
+        assert found == kind
+        assert list(runs.values()) == [{"loss": [(1, 2.5, None), (2, 1.5, None)]}]
+
+
 def test_a_table_finds_its_step_in_any_case(place):
     for name, step_column in (("control.csv", "Step"), ("metrics.csv", "STEP"), ("mixed.csv", "Global_Step")):
         (place / name).write_text(f"{step_column},loss,MyLoss\n1,2.5,4\n2,1.5,2\n")

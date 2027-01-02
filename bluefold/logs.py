@@ -273,17 +273,18 @@ def one(path, *, console_only=False):
     name = path.name
     if "tfevents" in name:
         return "TensorBoard", {path.parent.name: events(path)}
-    if path.suffix in (".db", ".sqlite", ".sqlite3"):
+    suffix = path.suffix.lower()
+    if suffix in (".db", ".sqlite", ".sqlite3"):
         return database(path)
-    if path.suffix == ".json":
+    if suffix == ".json":
         state = json.loads(path.read_text(encoding="utf-8"))
         if not isinstance(state, dict) or not isinstance(state.get("log_history"), list):
             raise Problem(f"{name} is not a trainer_state.json")
         return "Hugging Face trainer", {path.parent.name: rows(state["log_history"])}
-    if path.suffix in (".csv", ".tsv"):
+    if suffix in (".csv", ".tsv"):
         with path.open(encoding="utf-8-sig", newline="") as f:
-            return "Table", {path.stem: rows(csv.DictReader(f, delimiter="\t" if path.suffix == ".tsv" else ","))}
-    if path.suffix.lower() in (".log", ".txt"):
+            return "Table", {path.stem: rows(csv.DictReader(f, delimiter="\t" if suffix == ".tsv" else ","))}
+    if suffix in (".log", ".txt"):
         reports = trainer_console.read(path)
         if reports or console_only:
             return ", ".join(sorted(reports)), {
