@@ -1,21 +1,43 @@
 import type { Worker, WorkerSpec } from "./team"
 
 type Assignment = "engineer" | "reviewer"
-type PlanMember = { worker: WorkerSpec; reviewer: boolean }
+type PlanMember = { worker: WorkerSpec; reviewer: boolean; dependsOn?: number[] }
+type ReviewOptions = { blind: boolean; repair: boolean }
+type Routing = { reviewers: number[]; dependencies?: number[][]; blind?: boolean; repair?: boolean }
 
 // Infer the initial stage once. Renaming a role or changing access must never move a member.
 export function planMembers(workers: WorkerSpec[]): PlanMember[] {
   return workers.map(worker => ({ worker, reviewer: /\breviewer$/i.test(worker.role.trim()) }))
 }
 
-export function planRouting(members: PlanMember[], managed: boolean): {
-  workers: WorkerSpec[]; manager?: { reviewers: number[] }
+export function removeMember(members: PlanMember[], index: number) {
+  return members.filter((_, i) => i !== index).map(member => ({
+    ...member, dependsOn: member.dependsOn?.filter(i => i !== index).map(i => i > index ? i - 1 : i),
+  }))
+}
+
+export function planRouting(members: PlanMember[], managed: boolean, options?: ReviewOptions): {
+  workers: WorkerSpec[]; manager?: Routing; canBlind?: boolean
 } {
   const workers = members.map(member => member.worker)
   if (!managed) return { workers }
-  const reviewers = members.flatMap((member, index) => member.reviewer ? [index] : [])
   // Without a first group there is nothing to wait for.
-  return { workers, manager: { reviewers: reviewers.length === workers.length ? [] : reviewers } }
+  const reviewers = members.every(m => m.reviewer) ? [] : members.flatMap((m, i) => m.reviewer ? [i] : [])
+  if (!options) return { workers, manager: { reviewers } }
+
+  const first = members.flatMap((_, i) => reviewers.includes(i) ? [] : [i])
+  const dependencies = members.map((member, i) => {
+    const slot = reviewers.indexOf(i)
+    if (slot < 0) return []
+    const chosen = first.filter(j => member.dependsOn?.includes(j))
+    if (chosen.length) return chosen
+    // A single reviewer sees everyone. Multiple reviewers can start independently.
+    const assigned = first.filter((_, j) => j % reviewers.length === slot)
+    return assigned.length ? assigned : [first[slot % first.length]]
+  })
+  const canBlind = reviewers.length > 0 && reviewers.every(i => !workers[i].edit && dependencies[i].some(j => workers[j].edit))
+  const blind = options.blind && canBlind
+  return { workers, canBlind, manager: { reviewers, dependencies, blind, repair: blind && options.repair } }
 }
 
 // These are editable starting points. A name never grants tool or edit access.
@@ -40,7 +62,7 @@ export function newAssignment(workers: WorkerSpec[], kind: Assignment, hasFiles:
       : ["Reviewer", "Check for overlooked assumptions and explain the most important risk."])
   return {
     agent: source.agent, account: source.account, model: source.model, effort: source.effort,
-    role, instruction, edit: kind === "engineer" && hasFiles && source.edit, tools: false,
+    role, instruction, edit: kind === "engineer" && hasFiles && source.edit, tools: false, budget: source.budget,
   }
 }
 

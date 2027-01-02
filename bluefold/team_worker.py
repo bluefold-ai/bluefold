@@ -10,6 +10,7 @@ from . import (
     team_explore,
     team_git,
     team_manager,
+    team_review,
     team_runtime,
     team_tools,
 )
@@ -50,6 +51,7 @@ Distinguish suggestions from executed checks. Never ask for credentials or use o
 install packages or contact external systems."""
 _ROLE = _BASE + "\nYou cannot use tools, read other files or run commands. Do not claim you ran any tests."
 _SCHEMA = _object(message=TEXT, edits=dict(type="array", items=_object(path=TEXT, old=TEXT, new=TEXT)))
+_REVIEW_SCHEMA = _object(**_SCHEMA["properties"], findings=team_review.FINDINGS)
 
 
 _EDIT_SCHEMA = _object(**_SCHEMA["properties"], compareCommand=TEXT)
@@ -61,8 +63,8 @@ Never fabricate a measurement or a command. No secrets, downloads, installs or b
 Use an empty string when unsure, when requesting a tool, or without edits. Yoomi requires user approval before running it."""
 
 
-def _review_brief(session, row):
-    brief = """Follow your assignment and review the proposed changes independently. Do not assume edits were applied.
+def _review_brief(session, row, blind):
+    brief = team_review.BLIND if blind else """Follow your assignment and review the proposed changes independently. Do not assume edits were applied.
 samePatchAs refers to the original one-based member number. Assess that patch once. Preserve each member's claims
 and disagreements. Identical patches provide no independent validation.
 Separate observed failures from hypotheses. For each blocker, cite the violated requirement and a reproducible case.
@@ -90,6 +92,8 @@ def _usage(previous, usage):
 
 def _turn(task, project, id, worker):
     def turn_history(row):
+        if blind or repair:
+            return []
         entries = history(row)
         # Experiment results have a separate preview. A managed rerun cannot approve them.
         if managed:
@@ -122,27 +126,40 @@ def _turn(task, project, id, worker):
 
     with transaction(project, id, recover=False) as session:
         row = current(session)
-        managed = session.get("manager", {}).get("phase") in team_manager.STAGES
+        manager = session.get("manager", {})
+        review_pass = row.get("reviewPass")
+        managed = manager.get("phase") in team_manager.STAGES or bool(review_pass)
+        reviewer = managed and session["workers"].index(row) in manager["reviewers"]
+        blind = reviewer and manager.get("blind")
+        repair = review_pass == "repair"
+        if (blind and row["edit"] or review_pass in ("blind", "recheck") and not blind
+                or repair and (reviewer or not row["edit"] or not manager.get("repair"))):
+            raise Problem("The review assignment changed. Check the team plan.", "changed")
         sources = team_git.read(row["tree"], session["files"])
         if row["approvedFiles"] != digest(sources):
             raise Problem("The approved files changed. Review before resuming.", "changed")
         row.update(state="running", reason="Preparing request", canSteer=False, stream="")
         count = len(sources)
         progress(row, f"Checked {count} selected file{'s' if count != 1 else ''}" if count else "Prepared task context")
-        data = dict(goal=session["goal"], checks=session["checks"], area=session["area"],
-                    briefing=session.get("briefing", []), role=row["role"], assignment=row["instruction"], allowEdits=row["edit"],
-                    history=turn_history(row), request=row["lastRequest"], handoff=row["handoff"], files=sources)
-
-        if startup := row.pop("startup", None):
+        data = dict(goal=session["goal"], checks=session["checks"], briefing=session.get("briefing", []),
+                    assignment=row["instruction"], allowEdits=row["edit"], history=turn_history(row), files=sources)
+        if blind:
+            paths = team_manager.candidate_paths(session, row)
+            data.update(handoff=team_review.anonymous(row["handoff"], paths), request=manager.get("roundRequest", session["goal"]))
+        else:
+            data.update(area=session["area"], role=row["role"], request=row["lastRequest"], handoff=row["handoff"])
+        if (startup := row.pop("startup", None)) and not (blind or repair):
             extra = team_git.read_head(row["tree"], session["head"], startup["paths"])
             if digest(extra) != startup["stamp"]:
                 raise Problem("Startup files changed. Review the message again.", "changed")
             data["startupFiles"] = extra
             progress(row, f"Checked {len(extra)} read-only startup file{'s' if len(extra) != 1 else ''}")
 
-    startup_request = team_explore.startup_goal(data["request"]) or (
-        data["request"] == row["instruction"] and team_explore.startup_goal(data["goal"]))
-    tools = team_tools.ToolTurn(task, session, row, sources, check, current) if row.get("tools") else None
+    startup_request = not (blind or repair) and (team_explore.startup_goal(data["request"]) or (
+        data["request"] == row["instruction"] and team_explore.startup_goal(data["goal"])))
+    tools = None
+    if row.get("tools") and review_pass not in ("repair", "recheck"):
+        tools = team_tools.ToolTurn(task, session, row, sources, check, current)
     previous = []
     draft, written, dirty = "", 0.0, False
 
@@ -188,18 +205,26 @@ def _turn(task, project, id, worker):
                                   unconfirmed=True)
                         break
 
+    findings = None
     while True:
-        schema, role = _EDIT_SCHEMA if row["edit"] else _SCHEMA, _ROLE
+        schema = _REVIEW_SCHEMA if blind else _EDIT_SCHEMA if row["edit"] else _SCHEMA
+        role = _ROLE
         if tools:
             schema, instruction = tools.prepare(data, schema)
             role = _BASE + "\n" + instruction
-        if data["handoff"] and session.get("manager", {}).get("phase") == "reviewing":
-            role += "\n" + _review_brief(session, row)
+        if reviewer and data["handoff"]:
+            role += "\n" + _review_brief(session, row, blind)
+        if repair:
+            role += "\n" + team_review.REPAIR
         if startup_request:
             role += "\n" + _STARTUP
         if row["edit"]:
             role += "\n" + _CHECK
-        result = team_runtime.invoke(profile_for(row), json.dumps(data, ensure_ascii=False), schema, role, row["model"], row["effort"],
+        profile = profile_for(row)
+        if managed:
+            with transaction(project, id, recover=False) as active:
+                team_manager.charge(active, current(active))
+        result = team_runtime.invoke(profile, json.dumps(data, ensure_ascii=False), schema, role, row["model"], row["effort"],
                                      check=check, emit=emit, pending=pending,
                                      keep_out=[home(), projects.place(), *projects.known(), project, session["root"]])
         totals = steering.token_counts(result)
@@ -211,6 +236,8 @@ def _turn(task, project, id, worker):
                 or proposal and (not proposal.isprintable() or CREDENTIAL.search(proposal) or not answer.get("edits"))):
             raise Problem("Invalid suggested check. No edits were made.", "agent_reply")
         reviewing = tools and isinstance(answer, dict) and isinstance(answer.get("tool"), dict) and answer["tool"].get("name") != "finish"
+        if blind:
+            findings = team_review.extract(answer, paths, requesting_tool=reviewing)
         emit(dict(type="status", text="Checking tool request" if reviewing else "Checking reply and proposed changes", canSteer=False))
         if not tools or not tools.remaining or not tools.request(answer):
             break
@@ -250,8 +277,9 @@ def _turn(task, project, id, worker):
         row.update(steers=[], canSteer=False, stream="", handoff=None)
         if not row["queue"] or row.get("queueHold"):
             settle(row, "done", "Review changes" if row["changed"] else "Review findings")
-            team_manager.finished(active, row, after, message)
+            team_manager.finished(active, row, after, message, findings=findings)
             return False
+        row.pop("reviewPass", None)
         text = row["queue"].pop(0)
         row.update(lastRequest=text, approvedFiles=digest(after), reason="Starting queued message")
         event(row, "user", text)

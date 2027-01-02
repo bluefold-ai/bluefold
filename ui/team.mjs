@@ -62,23 +62,40 @@ def respond(profile, prompt, schema, role, model=None, effort=None, **options):
         print(json.dumps(dict(provider=profile.agent, account=profile.name, model=model, effort=effort, prompt=data)), file=stream)
     if data.get("goal") == "Reduce inference latency with managed review.":
         if "reports" in data:
-            assert len(data["reports"]) == 2 and "Keep the same workload" in data["reports"][1]["message"]
+            assert len(data["reports"]) == 2
             assert "files" not in data
             if data["request"] == "Which case should we check?":
                 options["emit"](dict(type="delta", text="Checking the review evidence"))
                 time.sleep(1.6)
                 return {"answer": dict(message="Check the long prompt first.")}
             if data["request"] == "Revisit the trade-off.":
-                return {"answer": dict(message="The team revisited the trade-off.")}
+                assert "+PREFILL_BATCH = 6" in data["reports"][0]["diff"]
+                assert "fits six prompts" in data["reports"][1]["message"]
+                return {"answer": dict(message="The revised batch fits six prompts. Verify it under the same load.")}
+            assert "Keep the same workload" in data["reports"][1]["message"]
             return {"answer": dict(message="Test the smaller prefill batch before applying it. Compare P95 and correctness on the same prompts.")}
         if data["allowEdits"]:
             if data["request"] == "Revisit the trade-off.":
                 assert "PREFILL_BATCH = 4" in data["files"]["inference.py"]
+                if data.get("handoff"):
+                    assert "Submit six concurrent prompts." in data["handoff"]
+                    return {"answer": dict(message="Raised the batch to six.",
+                        edits=[dict(path="inference.py", old="PREFILL_BATCH = 4", new="PREFILL_BATCH = 6")])}
                 return {"answer": dict(message="The smaller batch is still a candidate.", edits=[])}
             return {"answer": dict(message="Proposed a smaller batch.", compareCommand="sh replay",
                 edits=[dict(path="inference.py", old="PREFILL_BATCH = 8", new="PREFILL_BATCH = 4")])}
-        assert "+PREFILL_BATCH = 4" in data["handoff"] and "PREFILL_BATCH = 8" in data["files"]["inference.py"]
-        return {"answer": dict(message="Keep the same workload and check long prompts.", edits=[])}
+        candidate, = json.loads(data["handoff"])
+        assert set(candidate) == {"candidate", "diff"} and data["history"] == []
+        assert "PREFILL_BATCH = 8" in data["files"]["inference.py"]
+        if "+PREFILL_BATCH = 6" in candidate["diff"]:
+            assert "Submit six concurrent prompts." not in prompt
+            return {"answer": dict(message="The revised batch fits six prompts.", edits=[], findings=[])}
+        assert "+PREFILL_BATCH = 4" in candidate["diff"]
+        if data["request"] == "Revisit the trade-off.":
+            finding = dict(candidate=candidate["candidate"], path="inference.py", case="Submit six concurrent prompts.",
+                           expected="Six prompts fit in a single batch.", observed="Only four prompts fit in the current batch.")
+            return {"answer": dict(message="The batch cannot hold six prompts.", edits=[], findings=[finding])}
+        return {"answer": dict(message="Keep the same workload and check long prompts.", edits=[], findings=[])}
     if "question" in data:
         assert list(data["files"]) == ["inference.py"]
         return {"answer": dict(answer="The entry file configures a prefill batch of eight.",
@@ -932,6 +949,7 @@ echo "{\"p95_ms\":$n,\"cases\":{\"first\":true,\"second\":true}}"`)
   await click("Start team")
   await shown("Test the smaller prefill batch before applying it. Compare P95 and correctness on the same prompts.")
   assert.equal(requests().length, beforeManaged + 3)
+  await shown("3 / 5 requests")
   assert.equal(await button("Manager").getAttribute("aria-pressed"), "true")
   await click("Benchmark reviewer")
   await shown("Keep the same workload and check long prompts.")
@@ -961,8 +979,13 @@ echo "{\"p95_ms\":$n,\"cases\":{\"first\":true,\"second\":true}}"`)
   assert.equal(requests().length, beforeManaged + 4)
   await managerInput.fill("Revisit the trade-off.")
   await click("Run team")
-  await shown("The team revisited the trade-off.")
-  assert.equal(requests().length, beforeManaged + 7)
+  await shown("The revised batch fits six prompts. Verify it under the same load.")
+  await shown("5 / 5 requests")
+  await shown("1 revision")
+  assert.equal(requests().length, beforeManaged + 9)
+  await click("Benchmark reviewer")
+  await shown("The revised batch fits six prompts.")
+  await click("Manager")
   await page.setViewportSize({ width: 780, height: 650 })
   await shot("team-manager-compact")
   await checkTranscriptBounds()

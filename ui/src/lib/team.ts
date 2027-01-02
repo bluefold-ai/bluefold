@@ -30,6 +30,7 @@ export type TeamPlan = {
 }
 export type Brief = { kind: Area | "research" | "memory"; title: string; context: string }
 export type TeamPreview = {
+  requestLimit?: number
   directSend?: boolean
   filesChanged?: boolean
   inboxStamp?: string
@@ -139,12 +140,20 @@ export type TeamSummary = {
   summary: string
 }
 export type Manager = {
-  phase: "working" | "reviewing" | "summarizing" | "answering" | "blocked" | "stopped" | "complete"
+  phase: "working" | "reviewing" | "repairing" | "rechecking" | "summarizing" | "answering" | "blocked" | "stopped" | "complete"
   reason: string
   round: number
   stream: string
   events: { type: "user" | "agent"; at: string; text: string }[]
   reviewers: number[]
+  dependencies?: number[][]
+  blind?: boolean
+  repair?: boolean
+  revisions?: number
+  openFindings?: number
+  findings?: { member: number; path: string; case: string; expected: string; observed: string }[]
+  requestLimit?: number
+  requestsUsed?: number
   canRun: boolean
   canRetry: boolean
   stamp: string

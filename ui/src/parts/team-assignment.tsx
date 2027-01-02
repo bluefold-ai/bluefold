@@ -96,8 +96,9 @@ function AgentModel({ worker, index, accounts, models, update }: Props) {
   </Popover.Root>
 }
 
-export function Assignment({ open, toggle, remove, reviewer, onReviewerChange, ...props }: Props & {
+export function Assignment({ open, toggle, remove, reviewer, onReviewerChange, review, ...props }: Props & {
   reviewer: boolean; onReviewerChange?: (reviewer: boolean) => void
+  review?: { blind: boolean; first: number[]; workers: WorkerSpec[]; selected: number[]; change: (next: number[]) => void }
   open: boolean; toggle: () => void; remove?: () => void
 }) {
   const { worker, index, accounts, models, update } = props
@@ -117,8 +118,11 @@ export function Assignment({ open, toggle, remove, reviewer, onReviewerChange, .
         <ChevronRight className={cn("mt-0.5 size-4 shrink-0 text-muted-foreground group-hover:text-foreground", open && "rotate-90")}/>
         <span className="grid min-w-0 gap-1">
           <span className="flex min-w-0 flex-wrap items-baseline gap-x-2">
-            <span className="font-medium [overflow-wrap:anywhere] group-hover:text-action-ink">{worker.role.trim() || "Name this role"}</span>
-            <span className="text-xs text-muted-foreground">{worker.edit ? "Can edit" : "Read only"}{worker.tools && " · Tools on"}</span>
+            <span className="font-medium [overflow-wrap:anywhere] group-hover:text-action-ink">
+              {onReviewerChange && <span className="text-muted-foreground">#{index} </span>}{worker.role.trim() || "Name this role"}
+            </span>
+            <span className="text-xs text-muted-foreground">{worker.edit ? "Can edit" : "Read only"}{worker.tools && " · Tools on"}
+              {review && " · Reviews " + review.selected.map(i => "#" + (i + 1)).join(", ")}</span>
           </span>
           {!open && <span className="line-clamp-2 text-xm text-muted-foreground [overflow-wrap:anywhere]">{summary || "Add instructions"}</span>}
         </span>
@@ -158,7 +162,8 @@ export function Assignment({ open, toggle, remove, reviewer, onReviewerChange, .
         </label>}
       </div>
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs">
-        <label className="flex items-center gap-1.5"><input type="checkbox" aria-label={"Allow edits " + index} checked={worker.edit}
+        <label className="flex items-center gap-1.5 has-disabled:text-muted-foreground" title={review?.blind ? "Blind reviewers are read-only." : undefined}>
+          <input type="checkbox" aria-label={"Allow edits " + index} checked={worker.edit} disabled={review?.blind}
           onChange={e => update({ edit: e.target.checked })}/>Allow edits</label>
         <ToolChoice enabled={!!worker.tools} edit={worker.edit} change={tools => update({ tools })} label={"Use tools " + index}/>
         {worker.tools && <label className="flex items-center gap-1.5 text-muted-foreground">Calls per turn
@@ -170,6 +175,17 @@ export function Assignment({ open, toggle, remove, reviewer, onReviewerChange, .
           checked={reviewer} onChange={e => onReviewerChange(e.target.checked)}/>Review after teammates</label>}
         {remove && <Button size="xs" variant="ghost" className="ml-auto text-muted-foreground hover:text-destructive" aria-label={"Remove task " + index} onClick={remove}><Trash2/>Remove</Button>}
       </div>
+      {review && review.first.length > 1 && <fieldset className="flex flex-wrap gap-x-4 gap-y-2 text-xs">
+        <legend className="mb-1.5 text-muted-foreground">Review work from</legend>
+        {review.first.map(i => {
+          const checked = review.selected.includes(i)
+          return <label key={i} className="flex min-w-0 items-center gap-1.5">
+            <input type="checkbox" checked={checked} disabled={checked && review.selected.length === 1}
+              onChange={e => review.change(e.target.checked ? [...review.selected, i] : review.selected.filter(j => j !== i))}/>
+            <span className="truncate">#{i + 1} {review.workers[i].role}</span>
+          </label>
+        })}
+      </fieldset>}
     </div>}
   </section>
 }

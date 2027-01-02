@@ -1,6 +1,6 @@
 import assert from "node:assert/strict"
 import test from "node:test"
-import { newAssignment, planMembers, planRouting, teammateName } from "./src/lib/team-roster.ts"
+import { newAssignment, planMembers, planRouting, removeMember, teammateName } from "./src/lib/team-roster.ts"
 
 const engineer = { role: "Inference engineer", agent: "codex", account: "dev", model: "a", effort: "high", edit: true, tools: true }
 const reviewer = { role: "Benchmark reviewer", agent: "claude", account: "review", model: "b", effort: "medium", edit: true, tools: true }
@@ -53,4 +53,50 @@ test("a manager never puts every member on hold", () => {
   for (const team of [[engineer], [reviewer], [reviewer, reviewer], [engineer, engineer]]) {
     assert.deepEqual(planRouting(planMembers(team), true), { workers: team, manager: { reviewers: [] } })
   }
+})
+
+const review = { ...reviewer, edit: false }
+const defaults = { blind: true, repair: true }
+
+test("blind reviewers start after their own assignments and the user can disable each automatic step", () => {
+  const members = planMembers([engineer, review, engineer, review])
+  const expected = { ...defaults, reviewers: [1, 3], dependencies: [[], [0], [], [2]] }
+  assert.deepEqual(planRouting(members, true, defaults).manager, expected)
+  assert.deepEqual(planRouting(members, true, { blind: true, repair: false }).manager, { ...expected, repair: false })
+  assert.deepEqual(planRouting(members, true, { blind: false, repair: true }).manager, { ...expected, blind: false, repair: false })
+  assert.deepEqual(planRouting(members, false, defaults), { workers: members.map(m => m.worker) })
+  assert.deepEqual(planRouting(members.slice(0, 3), true, defaults).manager.dependencies, [[], [0, 2], []])
+  assert.deepEqual(planRouting(members.slice(1), true, defaults).manager.dependencies, [[1], [], [1]])
+})
+
+test("custom assignments follow the chosen workers after removals and skip other reviewers", () => {
+  const members = planMembers([engineer, review, engineer, engineer])
+  members[1].dependsOn = [2, 3]
+  const dependencies = roster => planRouting(roster, true, defaults).manager.dependencies
+  assert.deepEqual(dependencies(members), [[], [2, 3], [], []])
+  assert.deepEqual(dependencies(removeMember(members, 0)), [[1, 2], [], []])
+  assert.deepEqual(dependencies(removeMember(members, 2)), [[], [2], []])
+  members[2].reviewer = true
+  assert.deepEqual(dependencies(members), [[], [3], [3], []])
+  assert.deepEqual(dependencies(removeMember(members, 3)), [[], [0], [0]])
+})
+
+test("read-only results stay visible, editable reviewers retain access, and no repair is scheduled", () => {
+  const reader = { ...engineer, edit: false }
+  for (const team of [[reader, review], [engineer, reviewer], [reader, engineer, review, review], [engineer], [review, review]]) {
+    const { manager, canBlind, workers } = planRouting(planMembers(team), true, defaults)
+    assert.equal(canBlind, false)
+    assert.equal(manager.blind, false)
+    assert.equal(manager.repair, false)
+    assert.deepEqual(workers, team)
+    assert.ok(manager.reviewers.length < workers.length)
+  }
+})
+
+test("custom budgets survive routing and adding a member never enables tools", () => {
+  const member = { ...engineer, budget: 8 }
+  const extra = newAssignment([member], "engineer", true)
+  assert.equal(extra.budget, 8)
+  assert.equal(extra.tools, false)
+  assert.equal(planRouting(planMembers([member, review]), true, defaults).workers[0].budget, 8)
 })
