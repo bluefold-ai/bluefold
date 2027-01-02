@@ -1,6 +1,6 @@
 import { Activity as RetainedView, lazy, Suspense, useEffect, useState } from "react"
 import { Check, MessageCircleQuestion, ChevronDown, ChevronRight, Gauge, Settings, FolderInput, FolderOpen, FolderPlus } from "lucide-react"
-import { over, going, useAction, useCall, call, type Project, type Run, type Task, ended } from "@/api"
+import { over, going, useAction, useCall, call, type Project, type Run, type Task } from "@/api"
 import { Popover } from "radix-ui"
 import { Button } from "@/components/ui/button"
 import { menuPanel } from "@/components/ui/menu-styles"
@@ -9,12 +9,10 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
-import { Progress } from "@/components/ui/progress"
 import { Sidebar, SidebarFooter, SidebarItem, SidebarProvider, SidebarTrigger, useSidebar } from "@/components/ui/sidebar"
 import { toast, Toaster } from "@/components/ui/toast"
 import { TooltipProvider } from "@/components/ui/tooltip"
 import { cn } from "@/lib/utils"
-import { count } from "@/lib/words"
 import { reports } from "@/lib/tool-reports"
 import { stageFor } from "@/parts/cycle"
 import { WorkspaceMemory } from "@/parts/workspace-memory"
@@ -37,7 +35,7 @@ import { NativeWindows, type Platform, useNativeWindows } from "@/platform"
 import { AgentProvider } from "@/parts/agent-switcher"
 import type { ExcerptInput } from "@/parts/excerpt"
 import { OpenReadingSource } from "@/parts/reading-source"
-import { amount, ProblemNote } from "@/parts/state"
+import { ProblemNote } from "@/parts/state"
 import { usePreferences } from "@/parts/preferences"
 import { UpdatePill, UpdateProvider } from "@/parts/updates"
 import { SettingsDialog } from "@/parts/settings"
@@ -120,12 +118,16 @@ function ProjectDialog({ kind, onDone, next }: { kind: "new" | "open" | null; on
         <form className="grid gap-5" onSubmit={event => { event.preventDefault(); void run(async () => { await call(fresh ? "make_project" : "open_project", fresh ? { name: text } : { folder: text }); onDone(); go(...next) }) }}>
           <DialogHeader>
             <DialogTitle>{fresh ? "New project" : "Open a folder"}</DialogTitle>
-            <DialogDescription>{fresh ? "Yoomi saves traces, labels and runs in a local project under your home folder." : "Choose an existing project or an empty folder."}</DialogDescription>
+            <DialogDescription>{fresh ? "Start with an empty folder for your code, evaluations and experiments." : "Choose an existing project or an empty folder."}</DialogDescription>
           </DialogHeader>
           <Field>
             <FieldLabel htmlFor="project">{fresh ? "Name" : "Folder"}</FieldLabel>
-            <Input id="project" autoFocus autoComplete="off" spellCheck={false} value={text} onChange={e => setText(e.target.value)} placeholder={fresh ? "Support mail" : windows ? "C:\\Projects\\Support" : "~/work/support-mail"} />
-            {!fresh && <FieldDescription>The full path, or one that starts with ~</FieldDescription>}
+            <Input id="project" autoFocus autoComplete="off" spellCheck={false} value={text}
+              onChange={e => { setText(e.target.value); clear() }}
+              placeholder={fresh ? "Support mail" : windows ? "C:\\Projects\\Support" : "~/work/support-mail"} />
+            {fresh ? <FieldDescription className="[overflow-wrap:anywhere]">
+              Location · {windows ? `~\\Yoomi\\${text.trim()}` : `~/Yoomi/${text.trim()}`}
+            </FieldDescription> : <FieldDescription>The full path, or one that starts with ~</FieldDescription>}
           </Field>
           <ProblemNote problem={problem} />
           <DialogFooter><Button type="button" variant="outline" onClick={onDone}>Cancel</Button><Button type="submit" loading={going} disabled={!text.trim()}>{fresh ? "Create" : "Open"}</Button></DialogFooter>
@@ -165,25 +167,6 @@ function ProjectMenu({ projects, onChange, onProject, next }: { projects: Projec
       {ask && ask === current?.folder && <Suspense><ProjectQuestion project={ask} dismiss={() => setAsk(undefined)}/></Suspense>}
     </>
   )
-}
-
-/** What the computer is busy with, always in the same corner. */
-function Activity({ runs, tasks }: { runs: Run[]; tasks: Task[] }) {
-  const training = runs.find(r => going(r.state))
-  const task = tasks?.find(t => !ended(t.state) && t.kind !== "ask" && t.kind !== "count")
-  if (!training && !task) return null
-  const what = training ? `${training.state === "waiting" ? "Waiting" : "Training"} ${training.run}` : task!.reason
-  const done = training ? training.step : task!.done, total = training ? training.totalSteps : task!.total
-  const far = training ? training.step !== null && training.totalSteps ? `${training.step} of ${count(training.totalSteps, "step")}` : "Loading the model" : amount(task!)
-  const inner = (
-    <>
-      <span className="flex min-w-0 items-baseline justify-between gap-2 text-xm font-medium"><span title={what} className="truncate">{what}</span></span>
-      <Progress aria-label={what} value={done !== null && total ? done : undefined} max={total ?? undefined} />
-      {far && <span className="truncate text-xs text-muted-foreground tabular-nums">{far}</span>}
-    </>
-  )
-  const look = "grid min-w-0 grid-cols-1 gap-1.5 border-t border-border px-2 pt-3 group-data-collapsed/sidebar:hidden"
-  return training ? <a href={at("runs", training.run)} className={look + " focus-ring hover:text-foreground"}>{inner}</a> : <div className={look}>{inner}</div>
 }
 
 function UsageButton({ project }: { project: string | null }) {
@@ -368,7 +351,6 @@ export function App() {
           <Sidebar label="Yoomi" className="sticky top-(--bar-height) h-[calc(100dvh-var(--bar-height))] w-(--sidebar-size) p-2 data-collapsed:w-[49px]">
             <WorkspaceNav workspace={workspace} page={page} detail={detail} focus={cycleFocus} runs={runs?.length ?? 0} />
             <SidebarFooter>
-              {!windows && <Activity runs={runs ?? []} tasks={background.data ?? []} />}
               <UpdatePill />
               <ul className="flex items-center justify-between gap-0.5 border-t border-sidebar-border pt-1.5 group-data-collapsed/sidebar:flex-col">
                 <SidebarItem id="settings-trigger" label="Settings" icon={<Settings aria-hidden="true" />} aria-haspopup="dialog"
@@ -400,11 +382,11 @@ export function App() {
                     intent={launch?.project === project ? launch.intent : undefined} />
                 </RetainedView>}
                 {(visitedHome || page === "home") && <RetainedView mode={page === "home" ? "visible" : "hidden"}>
-                  <HomePage key={project} workspace={workspace} project={project} runs={runs}
+                  <HomePage key={project} workspace={workspace} current={projects?.[0]} onNew={() => setDialog("new")} runs={runs}
                     research={research} visitedResearch={visitedResearch} panel={homePanel} onSample={openTraces} />
                 </RetainedView>}
                 {page === "research" || page === "code" || page === "team" || page === "home" ? null
-                  : page === "overview" ? <ProjectOverviewPage key={JSON.stringify([project, detail])} project={project} importing={detail === "import"}
+                  : page === "overview" ? <ProjectOverviewPage key={JSON.stringify([project, detail])} current={projects?.[0]} importing={detail === "import"}
                     onImported={folder => { setImported(folder); reload() }} onInspect={value => {
                       setDiscovery({ project, visit: value })
                       if (value.page === "inference") go("inference", "live")

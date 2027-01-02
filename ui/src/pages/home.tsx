@@ -4,7 +4,7 @@ import { useState } from "react"
 import { SegmentedControl, SegmentedControlItem } from "@/components/ui/segmented-control"
 import { Assistant, type ResearchAction } from "@/parts/assistance"
 import {
-  Activity, ArrowRight, BookOpen, Bot, ChartNoAxesCombined, ChevronDown, ChevronRight, CodeXml, Cpu, Database, FileChartColumn, FolderInput, History,
+  Activity, ArrowRight, BookOpen, Bot, ChartNoAxesCombined, ChevronDown, ChevronRight, CodeXml, Cpu, Database, FileChartColumn, Folder, FolderInput, Plus, History,
   FlaskConical, Gauge, GitCompareArrows, Layers, ListChecks, Network, Plug, Radio, Route, Search, ShieldCheck, SlidersHorizontal, Target, Timer, Upload, Workflow, type LucideIcon,
 } from "lucide-react"
 import { call, useAction, useCall, type Project, type Run } from "@/api"
@@ -170,10 +170,28 @@ const modules = [
 
 const columns = "grid min-w-0 grid-cols-1 gap-y-5 @2xl:grid-cols-2 @2xl:gap-x-10"
 
+function ProjectActions({ current, onNew }: { current?: Project; onNew: () => void }) {
+  return <div role="group" aria-label="Project actions" data-home-extras
+    className="order-last grid w-full min-w-0 grid-cols-2 items-center gap-2 @md:flex @md:justify-center @2xl:order-none @2xl:w-auto @2xl:flex-1 @2xl:justify-end">
+    {current && <a href={at("overview")} title={current.folder}
+      className="col-span-full mr-auto flex min-w-0 max-w-full items-center gap-1.5 rounded-sm py-1 text-xm font-medium text-muted-foreground focus-ring hover:text-action-ink">
+      <Folder aria-hidden className="size-4 shrink-0" />
+      <span className="truncate">{current.name}</span>
+    </a>}
+    <Button asChild variant="outline" className="h-9 bg-action-ink/10 px-2 hover:bg-action-ink/15 active:bg-action-ink/20 @sm:px-3 @sm:text-section">
+      <a href={at("overview", "import")}><FolderInput /><span className="font-medium">Import project</span></a>
+    </Button>
+    <Button type="button" variant="outline" onClick={onNew} aria-haspopup="dialog"
+      className="h-9 border-input px-2 text-foreground @sm:px-3 @sm:text-section">
+      <Plus /><span className="font-medium">New project</span>
+    </Button>
+  </div>
+}
+
 function ExperimentActions({ project }: { project: string | null }) {
   return <div role="group" aria-label="Experiment actions" data-home-extras
-    className="grid grid-cols-1 justify-center gap-2 [&>*]:min-h-9 [&>*]:px-2 @[22rem]:grid-cols-2 @xl:flex @xl:[&>*]:px-3.5">
-    <Button asChild className="col-span-full"><a href={at("experiments", "goal")}><Target />Set a goal</a></Button>
+    className="flex flex-wrap justify-center gap-2 [&>*]:min-h-9 [&>*]:px-2 @xl:[&>*]:px-3.5">
+    <Button asChild variant="secondary"><a href={at("experiments", "goal")}><Target />Set a goal</a></Button>
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <Button variant="secondary"><GitCompareArrows />Compare versions<ChevronDown className="size-3.5" /></Button>
@@ -188,7 +206,7 @@ function ExperimentActions({ project }: { project: string | null }) {
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
-    <Button asChild variant="secondary"><a href={at("experiments")}><FlaskConical />Continue experiments</a></Button>
+    {project && <Button asChild variant="secondary"><a href={at("experiments")}><FlaskConical />Continue experiments</a></Button>}
   </div>
 }
 
@@ -276,33 +294,34 @@ function ViewExperiments() {
   return <a href={at("experiments")} className="rounded-sm text-xm text-action-ink focus-ring hover:underline @2xl:ml-auto">View experiments</a>
 }
 
-export function HomePage({ project, workspace, runs, research, visitedResearch, onSample, panel }: AgentProps & {
+export function HomePage({ current, onNew, workspace, runs, research, visitedResearch, onSample, panel }: Omit<AgentProps, "project"> & {
+  current?: Project; onNew: () => void
   workspace: Workspace; runs?: Run[]; visitedResearch: boolean; panel?: string
 }) {
   const windows = useNativeWindows()
   const { prefs } = usePreferences()
+  const project = current?.folder ?? null
+  const projectActions = <ProjectActions current={current} onNew={onNew} />
   const recent = !!project && prefs.showRecent
   const historyOpen = recent && panel === "recent"
   const expanded = panel === "shortcuts" || panel === "research" || historyOpen
   return <div className={cn("@container mx-auto grid w-full max-w-workspace grid-cols-1 gap-5",
     "has-[[data-conversation]]:[&_[data-home-extras]]:hidden",
-    !expanded && "pt-[clamp(0rem,calc(42dvh-12rem),22rem)] sm:pt-[clamp(0rem,calc(42dvh-10rem),22rem)] has-[[data-conversation]]:pt-0 [&:has([data-review]):not(:has([role=log]))]:pt-[clamp(0rem,calc(42dvh-12rem),20rem)]")}>
+    !expanded && "pt-[clamp(0rem,calc(42dvh-16rem),22rem)] sm:pt-[clamp(0rem,calc(42dvh-12rem),22rem)] has-[[data-conversation]]:pt-0 [&:has([data-review]):not(:has([role=log]))]:pt-[clamp(0rem,calc(42dvh-12rem),20rem)]")}>
     <div className="mx-auto grid w-full max-w-[44rem] min-w-0 grid-cols-1 gap-3">
       {windows ? <header className="grid justify-items-center gap-2 text-center">
         <h1 className="text-2xl font-semibold">Yoomi for Windows</h1>
         <p className="text-xm text-muted-foreground">For chat, training and live benchmarks, choose Yoomi → Restart with WSL 2.</p>
+        {projectActions}
       </header> : <HomeChat workspace={workspace} project={project} runs={runs} research={research}
-        panel={panel} visitedResearch={visitedResearch} />}
+        panel={panel} visitedResearch={visitedResearch} projectActions={projectActions} />}
       <ExperimentActions project={project} />
       <Modules workspace={workspace} panel={panel} />
-      <div data-home-extras className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1">
-        <Button asChild variant="outline" size="sm"><a href={at("overview", "import")}><FolderInput />Import project</a></Button>
-        {recent && <button type="button" aria-expanded={historyOpen} aria-controls={historyOpen ? "home-panel" : undefined}
-          className="inline-flex min-h-8 items-center gap-2 justify-self-center rounded-md px-2 text-xm text-muted-foreground focus-ring hover:text-foreground aria-expanded:text-action-ink"
-          onClick={() => historyOpen ? go("home", workspace) : go("home", workspace, "recent")}>
-          <History className="size-4" aria-hidden />Recent experiments
-        </button>}
-      </div>
+      {recent && <button data-home-extras type="button" aria-expanded={historyOpen} aria-controls={historyOpen ? "home-panel" : undefined}
+        className="inline-flex min-h-8 items-center gap-2 justify-self-center rounded-md px-2 text-xm text-muted-foreground focus-ring hover:text-foreground aria-expanded:text-action-ink"
+        onClick={() => historyOpen ? go("home", workspace) : go("home", workspace, "recent")}>
+        <History className="size-4" aria-hidden />Recent experiments
+      </button>}
     </div>
     {expanded && <div data-home-extras id="home-panel" className={cn("mx-auto grid w-full min-w-0 grid-cols-1 gap-5 border-t pt-5",
       workspace !== "agent" && !historyOpen && "max-w-[44rem]")}>

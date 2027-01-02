@@ -1,7 +1,7 @@
 import { ChatWindows, WindowMenu, type WindowControls } from "./home-windows"
 import { FileList, type Attachment } from "./home-files"
 import { Drafts, type SavedDraft } from "./home-drafts"
-import { memo, useCallback, useContext, useLayoutEffect, useRef, useState, type ComponentProps } from "react"
+import { memo, useCallback, useContext, useLayoutEffect, useRef, useState, type ComponentProps, type ReactNode } from "react"
 import { Ellipsis, ArrowDown, ArrowUpRight, BookOpen, Check, ChevronDown, ChevronRight, CornerUpLeft, EyeOff, FileText, FlaskConical, ListRestart, RotateCcw, Table2, TextQuote, X } from "lucide-react"
 import { call, Problem, useAction, type Run } from "@/api"
 import {
@@ -235,6 +235,7 @@ function DraftResearch({ visited, disabled, open }: { visited: boolean; disabled
 }
 
 type HomeProps = {
+  projectActions: ReactNode
   workspace: Workspace; research: ResearchAction; visitedResearch: boolean; project: string | null; runs?: Run[]; panel?: string
 }
 
@@ -243,7 +244,7 @@ export function HomeChat(props: HomeProps) {
   return <ChatWindows>{controls => <ChatPane {...props} controls={controls} drafts={drafts} />}</ChatWindows>
 }
 
-function ChatPane({ workspace, research, visitedResearch, project, runs, panel: activePanel, controls, drafts }: HomeProps & {
+function ChatPane({ workspace, research, visitedResearch, project, projectActions, runs, panel: activePanel, controls, drafts }: HomeProps & {
   controls: WindowControls; drafts: { current: Map<string, ChatDraft> }
 }) {
   const [localRun, showRun] = useState<{ root: string; project: string; runId?: string }>()
@@ -527,14 +528,15 @@ function ChatPane({ workspace, research, visitedResearch, project, runs, panel: 
         <RunProject key={localRun.runId} project={project} root={localRun.root} diagnose={!question ? compose : undefined}/>
       </div> :
       <ProjectRunDialog {...localRun} close={() => showRun(undefined)} started={runStarted} diagnose={!question ? compose : undefined}/>)}
-    <div className={cn("flex items-center", focused ? "gap-2" : "mb-1.5 gap-2.5")}>
+    <div className={cn("flex items-center", focused ? "gap-2" : "mb-1 flex-wrap gap-2.5 @2xl:flex-nowrap")}>
       {temporary ? <span title="Temporary chat · History off" role="img" aria-label="Temporary chat">
         <EyeOff className="size-5 text-muted-foreground" />
       </span> : <img alt="" src="/icon.svg" className={focused ? "size-5" : "size-7"} />}
       <h1 aria-label="Ask Yoomi" className={cn("font-semibold tracking-tight whitespace-nowrap", focused ? "text-base" : "text-2xl")}>
         {questions.length > 1 ? <ConversationMenu questions={questions} go={goToTurn} /> : "Ask Yoomi"}
       </h1>
-      <div className="ml-auto flex items-center gap-1">
+      {!focused && projectActions}
+      <div className={cn("ml-auto flex items-center gap-1", !focused && "@2xl:border-l @2xl:pl-1.5")}>
         {away && <Button size="sm" variant="ghost" aria-label="Jump to latest" title="Jump to latest"
           className="px-1.5 text-action-ink" onClick={jump}><ArrowDown /><span className="hidden @xs:inline">{unread ? "New reply" : "Latest"}</span></Button>}
         {!review && !action.going && <WindowMenu controls={controls} busy={!!pending} />}

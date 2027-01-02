@@ -93,7 +93,30 @@ try {
   const scope = name => page.getByRole("navigation", { name: "Experiment workspace" }).getByRole("link", { name }).click()
   const reads = []
   page.on("request", req => { if (req.url().endsWith("/api/project_experiments")) reads.push(req.url()) })
+  // Training and background tasks share one place for progress, even away from the run page.
+  await page.route("**/api/runs", route => route.fulfill({ json: [
+    { run: "run-0001", state: "running", step: 36, totalSteps: 120 },
+  ] }))
+  await page.route("**/api/tasks", route => route.fulfill({ json: [
+    { id: "bench", kind: "benchmark", state: "running", reason: "Running benchmark", about: {}, done: 7, total: 10, unit: "requests" },
+  ] }))
   await page.goto(address)
+  const center = button("Task center")
+  await center.and(page.locator('[aria-description="2 active"]')).waitFor()
+  await center.getByText("2", { exact: true }).waitFor()
+  assert.equal(await center.getAttribute("title"), "Task center · 2 active")
+  const footer = page.locator('[data-slot="sidebar-footer"]')
+  await footer.waitFor()
+  assert.equal(await footer.getByRole("progressbar").count(), 0)
+  await center.click()
+  const panel = page.getByRole("dialog", { name: "Background tasks" })
+  await panel.getByText("Task center · 2 active", { exact: true }).waitFor()
+  await panel.getByRole("link", { name: /run-0001.*36 of 120 steps/ }).waitFor()
+  await panel.getByText(/7 of 10 requests/).waitFor()
+  await page.keyboard.press("Escape")
+  await page.unroute("**/api/tasks")
+  await page.unroute("**/api/runs")
+  await page.reload()
   const shortcut = name => page.locator("main").getByRole("button", { name, exact: true }).click()
   await heading("Ask Yoomi").waitFor()
   assert.equal(await page.getByRole("table", { name: "Recent runs" }).count(), 0)
