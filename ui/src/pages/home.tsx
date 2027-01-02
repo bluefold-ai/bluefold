@@ -179,6 +179,7 @@ function ExperimentActions({ project }: { project: string | null }) {
         <Button variant="secondary"><GitCompareArrows />Compare versions<ChevronDown className="size-3.5" /></Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="center">
+        <DropdownMenuItem asChild><a href={at("experiments", "versions")}><GitCompareArrows />Compare two files</a></DropdownMenuItem>
         <DropdownMenuItem asChild>
           <a href={project ? at("regression") : at("baseline")}><Bot />{project ? "Compare agent results" : "Import agent results"}</a>
         </DropdownMenuItem>

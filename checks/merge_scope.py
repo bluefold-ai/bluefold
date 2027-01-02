@@ -6,7 +6,7 @@ from pathlib import Path
 # model. A test compares this list with the complete smoke matrix in CI.
 OFFLINE = frozenset("""
     research deep-research switch-agent agent-accounts assistant resources usage research-search
-    eval cycle efficiency harness optimization agent-run verification reproduction automatic-diagnosis
+    eval cycle efficiency harness optimization agent-run verification version-review reproduction automatic-diagnosis
     connect connect-app project-overview understand improve settings workspaces project-reports training-start training-workspace
     training-inputs post-training training-agent code team windows home remote-gpu inference-benchmark research-workflow reading-project
     auto-improve code-experiments tool-integrations extra-tools remote-jobs training-integrations
@@ -37,6 +37,7 @@ UI = {
     "resources": ("tools", "resource-", "model", "computer", "hub-search", "completion", "input"),
     "settings": ("settings-", "preferences", "updates"),
     "project-reports": ("goal-", "report-evidence"),
+    "version-review": ("version-inputs", "version-review"),
     "workspaces": ("workspace", "quick-open", "experiment"),
     "eval": ("trace", "eval", "baseline", "regression", "compare", "case-review"),
 }

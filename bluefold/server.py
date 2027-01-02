@@ -171,7 +171,9 @@ class Handler(BaseHTTPRequestHandler):
             name = at.path.removeprefix("/api/")
             if self.headers.get("Content-Type", "").split(";")[0] != "application/json" or name not in CALLS:
                 return self.json(dict(error=f"No call named {name}", code="not_found", detail=None, link=None), 404)
-            given = json.loads(self.rfile.read(self.length(20_000_000)) or b"{}")
+            # Two 8 MiB JSONL inputs may double in size when JSON-escaped.
+            limit = 34 * 1024**2 if name == "compare_versions" else 20_000_000
+            given = json.loads(self.rfile.read(self.length(limit)) or b"{}")
             if isinstance(given, dict) and "_account" in given:
                 # A stale window must never send an approved prompt to a different login.
                 with agents.account_scope(given.get("agent"), expected=given.pop("_account")):

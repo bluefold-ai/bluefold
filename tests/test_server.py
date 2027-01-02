@@ -187,3 +187,12 @@ def test_the_opened_window_asks_nobody_else(window):
     assert "http://" not in text and "https://" not in text
     with pytest.raises(urllib.error.HTTPError):
         urllib.request.urlopen(f"http://127.0.0.1:{window.server_port}/")
+
+
+def test_desktop_review_allows_two_json_escaped_files_within_individual_limits(window):
+    row = json.dumps(dict(id="1", prompt="q", expected="x", response="x"))
+    data = "\t" * (5 * 1024**2) + row
+    body = json.dumps(dict(baseline=data, candidate=data + "\n"))
+    assert len(body) > 20_000_000
+    code, review = call(window, "compare_versions", body=body)
+    assert code == 200 and review["report"]["exitCode"] == 0

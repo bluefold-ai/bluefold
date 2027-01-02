@@ -1,4 +1,4 @@
-"""Project-local snapshots of completed goal experiments, separate from transfer history."""
+"""Project-local snapshots of goal experiments and version comparisons, separate from transfer history."""
 
 import datetime
 import hashlib
@@ -105,12 +105,29 @@ def _checksum(body):
     return hashlib.sha256(body.encode()).hexdigest()
 
 
+def save_snapshot(db, summary, report):
+    """Use the existing report table for both workflows, with separate IDs and kinds."""
+    db.execute("""CREATE TABLE IF NOT EXISTS goal_reports (
+        id TEXT PRIMARY KEY, summary TEXT NOT NULL, checksum TEXT NOT NULL, report TEXT)""")
+    body = json.dumps(report, allow_nan=False, ensure_ascii=False)
+    db.execute("INSERT INTO goal_reports VALUES (?,?,?,?)",
+               (summary["id"], json.dumps(summary), _checksum(body), body))
+
+
+def snapshot(db, key, kind):
+    row = _exists(db) and db.execute("SELECT summary, checksum, report FROM goal_reports WHERE id=?", (key,)).fetchone()
+    if not row or json.loads(row[0])["kind"] != kind:
+        return None
+    _, checksum, body = row
+    if not isinstance(body, str) or _checksum(body) != checksum:
+        raise Problem("This report changed or is missing. Only the historical summary is available.", "changed")
+    return json.loads(body)
+
+
 def record(project, mode, report, *, splits, budget, source_digest, task_id=None, model_digest=None, trainer_digest=None):
     """Only runner output can create a record. Do not persist the input file or model."""
     try:
         with traces.store(project, writing=True) as db:
-            db.execute("""CREATE TABLE IF NOT EXISTS goal_reports (
-                id TEXT PRIMARY KEY, summary TEXT NOT NULL, checksum TEXT NOT NULL, report TEXT)""")
             evidence = _evidence(db, report, splits)
             if evidence["reused"]:
                 _require_validation(report)
@@ -123,9 +140,7 @@ def record(project, mode, report, *, splits, budget, source_digest, task_id=None
                     item["modelDigest"] = model_digest
                 if trainer_digest:
                     item["trainerDigest"] = trainer_digest
-            body = json.dumps(dict(report, record=item), allow_nan=False, ensure_ascii=False)
-            db.execute("INSERT INTO goal_reports VALUES (?,?,?,?)",
-                       (item["id"], json.dumps(_summary(report, item)), _checksum(body), body))
+            save_snapshot(db, _summary(report, item), dict(report, record=item))
         return item
     except (Problem, OSError):
         # A completed run can still be exported. Do not silently retry or approve a model.
@@ -180,13 +195,9 @@ def project_report(project, id, data=None):
     check_project(project)
     traces.field(id, 256, "a report ID")
     with traces.store(project) as db:
-        row = _exists(db) and db.execute("SELECT checksum, report FROM goal_reports WHERE id=?", (id,)).fetchone()
-        if not row:
+        report = snapshot(db, id, "goal")
+        if report is None:
             raise Problem("This report is unavailable in the selected project.", "not_found")
-        checksum, body = row
-        if not isinstance(body, str) or _checksum(body) != checksum:
-            raise Problem("This report changed or is missing. Only the historical summary is available.", "changed")
-        report = json.loads(body)
     if data is not None:
         from .goal_experiments import _load
 

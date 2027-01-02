@@ -2,7 +2,7 @@ import { experimentIntent, PlanWithTeam } from "@/parts/team-launch"
 import { ReadingReuse } from "@/parts/reading-reuse"
 import { ProjectResearch } from "@/parts/project-research"
 import { useEffect, useRef, useState } from "react"
-import { Archive, ArchiveRestore, ArrowUpRight, ChevronDown, ChevronUp, X, ChevronRight, FlaskConical, Gauge, Layers, Pin, PinOff, Plus, RefreshCw, Search, Target, Upload } from "lucide-react"
+import { Archive, ArchiveRestore, ArrowUpRight, ChevronDown, ChevronUp, X, ChevronRight, FlaskConical, Gauge, GitCompareArrows, Layers, Pin, PinOff, Plus, RefreshCw, Search, Target, Upload } from "lucide-react"
 import { call, useAction, useCall } from "@/api"
 import { Button } from "@/components/ui/button"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
@@ -20,7 +20,7 @@ import { at, go } from "@/route"
 
 const scopes = { all: "All", training: "Post-training", inference: "Inference", agent: "Agent" }
 const kinds = {
-  goal: "Goal-based experiment",
+  goal: "Goal-based experiment", version_review: "Regression check",
   plan: "Change plan", prompt: "Prompt experiment", trial: "Prompt trial", workflow: "Workflow", retest: "Retest",
   decision: "Decision", run: "Training run", training_review: "Training review", comparison: "Inference comparison", benchmark: "Inference benchmark", optimization: "Inference optimization"
 }
@@ -46,6 +46,7 @@ function NewExperiment({ project }: { project: string | null }) {
       <Plus /><span>New<span className="hidden @md:inline"> experiment</span></span>
     </Button></DropdownMenuTrigger>
     <DropdownMenuContent align="end">
+      <DropdownMenuItem asChild><a href={at("experiments", "versions")}><GitCompareArrows />Compare two files</a></DropdownMenuItem>
       <DropdownMenuItem asChild><a href={at("experiments", "goal")}><Target />Goal-based experiment</a></DropdownMenuItem>
       <DropdownMenuItem asChild><a href={project ? at(windows ? "prepare" : "new") : at("home", "training")}>
         <Layers />{windows ? "Prepare training data" : "New training run"}
@@ -60,6 +61,7 @@ function NewExperiment({ project }: { project: string | null }) {
 
 function destinations({ kind, ref, status }: Experiment): [string, string][] {
   const { traceId, candidateId, version } = ref
+  if (kind === "version_review" && ref.reportId) return [["Open report", at("experiments", "versions", ref.reportId)]]
   if (kind === "goal" && ref.reportId) return [["Open report", at("experiments", "goal", ref.reportId)]]
   if (kind === "training_review" && ref.reviewId) return [["View review", at("training-review", ref.reviewId)]]
   if (kind === "run" && ref.run) return [["Open run", at("runs", ref.run)]]
@@ -91,7 +93,7 @@ function Details({ row, busy, organize }: { row: Experiment; busy: boolean; orga
       {destinations(row).map(([text, href], i) => <Button key={href} size="sm" variant="ghost" className={i ? undefined : "-ml-2.5 text-action-ink"} asChild>
         <a href={href}>{text}{!i && <ArrowUpRight />}</a>
       </Button>)}
-      {!row.archived && row.kind !== "goal" && (["review", "decided", "attention"].includes(row.status) || row.status === "planned" && row.kind === "plan") &&
+      {!row.archived && row.kind !== "goal" && row.kind !== "version_review" && (["review", "decided", "attention"].includes(row.status) || row.status === "planned" && row.kind === "plan") &&
         <PlanWithTeam intent={experimentIntent(row.workspace, row.id, kinds[row.kind].toLowerCase(), row.status === "attention")} />}
       <div className="flex flex-wrap gap-1 @md:ml-auto [&>button]:text-muted-foreground">
         {!row.archived && <Button size="sm" variant="ghost" disabled={busy} onClick={() => organize(row.pinned ? "unpin" : "pin")}>

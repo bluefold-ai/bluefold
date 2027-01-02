@@ -44,7 +44,7 @@ By default all candidate tasks must pass. An explicit `min_pass_rate` allows the
 | Flag | What it checks |
 | --- | --- |
 | `--min-pass-rate N` | Minimum candidate pass rate, from 0 to 100 percent |
-| `--require-checks` | Identified, decisive external checks on both versions |
+| `--require-checks` | Identified, decisive external checks on both versions. `--no-require-checks` reproduces an explicit `require_checks = false`. |
 | `--deadline-ms N` | Maximum end-to-end time for each candidate request |
 | `--budget-usd N` | Maximum cost of each candidate request, in USD |
 | `--max-p95-ms N` | Maximum candidate P95 request duration |
@@ -66,6 +66,14 @@ max_cost_per_pass = 0.04
 ```
 
 ## Reproduce a desktop review
+
+### Two recorded files
+
+Choose [**Home → Compare versions → Compare two files**](desktop.md#compare-two-files). Use the same two JSONL files and optional TOML policy as in CI. Expand **Reproduce in CLI**, check the SHA-256 fingerprints and replace `baseline.jsonl` and `candidate.jsonl` in the copied command with your paths. The command includes the applied rules. Add `--markdown review.md --json > report.json` to reproduce the aggregate exports.
+
+The desktop checks file contents and warns when they are identical. Confirm you selected both executions. The CLI also rejects two paths that point to the same file.
+
+### Versions saved in a project
 
 Choose **Agent → Evidence → Regression → Review report → CLI & CI**. The default template compares two files under the applied scoring rules. Supply the files from your own evaluation runner. The template omits project identifiers, plan goals and recorded attempts.
 

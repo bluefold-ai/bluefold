@@ -34,6 +34,7 @@ function pages({ project, workspace, subject }: Context, windows: boolean) {
   add("Inference", Gauge, project ? "Compare versions · Server benchmark results" : "Benchmark servers and compare results", "inference")
   add("Experiments", FlaskConical, "Continue experiments across workspaces", "experiments")
   add("Set a goal", Target, "Goal-based experiment", "experiments", "goal")
+  add("Compare two files", GitCompareArrows, "Compare versions · Agent or inference JSONL", "experiments", "versions")
   add("Import project", Upload, "Local folder, GitHub, SSH or running service", "overview", "import")
   add("Project overview", Workflow, "Architecture and analysis", "overview")
   add("Explore an SFT example", Activity, "Post-training · Offline", "watch", "example", "sft")

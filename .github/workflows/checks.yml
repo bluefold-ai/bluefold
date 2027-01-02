@@ -208,7 +208,7 @@ jobs:
             suites: research deep-research switch-agent agent-accounts assistant resources usage research-search
           - area: evaluation
             suites: >-
-              eval cycle efficiency harness optimization agent-run verification
+              eval cycle efficiency harness optimization agent-run verification version-review
               reproduction automatic-diagnosis connect connect-app project-overview understand
           - area: workspaces
             suites: >-
