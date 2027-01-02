@@ -18,6 +18,8 @@ nav{flex:1;gap:25px;font-size:14px}
 nav a{font-weight:430;color:#b7bac0}
 nav a:hover,.whats-new:hover{color:white;text-decoration:none}
 nav a:has(#star){margin-left:auto;color:var(--ink)}
+nav .short-star{display:none}
+nav a:has(#star):hover svg{fill:var(--link);stroke:var(--link)}
 .primary{background:#f7f7f8;color:#111214;box-shadow:none}
 nav .nav-download{min-height:34px;padding:0 12px;border:1px solid #434850;border-radius:6px;font-weight:500;margin-left:-7px;color:var(--ink)}
 nav .nav-download svg{width:15px}
@@ -427,7 +429,9 @@ nav .nav-download:hover{background:var(--surface);border-color:var(--muted)}
 @media(max-width:700px){
   header .wrap{gap:10px;height:57px}
   nav{gap:16px;justify-content:end}
-  .nav nav a:has(#star){display:none}
+  .nav nav a:has(#star){margin-left:0}
+  .nav nav a:has(#star) span:first-of-type{display:none}
+  nav .short-star{display:inline}
   .nav nav a{min-height:44px;display:inline-flex;align-items:center;justify-content:center}
   nav .nav-download{margin-left:0;border:0;padding:0}
   nav .nav-download:hover{background:none;color:var(--link)}
@@ -472,6 +476,7 @@ nav .nav-download:hover{background:var(--surface);border-color:var(--muted)}
   #tokens{font-size:11px}
 }
 @media(max-width:410px){
+  .nav nav a[href="#runs"]{display:none}
   .release-links a:first-child,.release-links .platforms::before{display:none}
   .actions{gap:8px}
   .pitch>p{font-size:15px}

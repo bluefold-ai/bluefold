@@ -1,13 +1,16 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-type="software">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="page-type" content="software">
+  <meta name="site-kind" content="software">
+  <meta name="theme-color" content="#fdfdfb">
   <title>Contribute to Yoomi | LLM post-training and inference projects</title>
-  <meta name="description" content="Review a Yoomi experiment, share a counterexample, or help maintain an integration.">
+  <meta name="description" content="Replay two votes on the same Qwen answers, suggest a rule for ties or find a first contribution to Yoomi.">
   <link rel="canonical" href="https://yoomi-labs.github.io/yoomi/community/">
-  <meta property="og:title" content="Did the change actually help? · Yoomi">
-  <meta property="og:description" content="The same answers scored 8/16 in one order and 5/16 in another. Replay the votes and help decide which ties to flag.">
+  <meta property="og:title" content="Which vote passed? · Yoomi community">
+  <meta property="og:description" content="Two voting orders scored 7/16. Only one kept every correct answer. Inspect the difference in your browser.">
   <meta property="og:url" content="https://yoomi-labs.github.io/yoomi/community/">
   <meta property="og:type" content="website">
   <meta property="og:image" content="https://yoomi-labs.github.io/yoomi/assets/yoomi.png">
@@ -17,6 +20,9 @@
   <link rel="preload" href="../assets/plex-sans.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="../site.css">
   <link rel="stylesheet" href="community.css">
+  <script src="../paper/recording.js" defer></script>
+  <script src="../paper/experiment.js" defer></script>
+  <script src="votes.js" defer></script>
 </head>
 <body>
   <header>
@@ -31,28 +37,44 @@
     </div>
   </header>
   <main id="main" class="wrap">
-    <section class="lead" aria-labelledby="question">
+    <section class="lead" aria-labelledby="question" data-enter>
       <div>
-        <div class="eyebrow">Yoomi community</div>
-        <h1 id="question">Did the change <em>actually help?</em></h1>
-        <p>Test a fine-tune, profile a serving workload or share the first step that failed on your GPU.</p>
-        <a class="outline" href="#areas">Find a project <span aria-hidden="true">↓</span></a>
-      </div>
-      <article aria-labelledby="case-title">
-        <div class="eyebrow">Open review · Inference</div>
-        <h2 id="case-title">Same answers, different score</h2>
-        <p>Reverse the first three votes on each of 16 questions. The first of the tied answers wins. Should a report flag every tie or only the ones that change a pass into a failure?</p>
-        <table>
-          <caption class="sr">Correct answers on one recording with three samples per question</caption>
-          <tbody>
-            <tr><th scope="row">Recorded order</th><td><span style="width:50%"></span></td><td>8/16</td></tr>
-            <tr><th scope="row">Reversed order</th><td><span style="width:31.25%"></span></td><td>5/16</td></tr>
-          </tbody>
-        </table>
-        <p class="footnote">10,273 tokens in either order. No new model calls.</p>
+        <div class="eyebrow">Yoomi community · Open review</div>
+        <h1 id="question">What did the <em>score miss?</em></h1>
+        <p>We took three recorded answers per math question and counted the votes in two orders. Both scored <strong>7/16</strong>. Only one passed.</p>
+        <p>With one answer per question, the model got three right. To pass, voting had to improve that score and keep all three. Switch orders to see what happened on question 8.</p>
         <div class="routes">
-          <a href="../paper/?k=3&amp;q=Q08#order">Replay the votes <span aria-hidden="true">→</span></a>
-          <a href="https://github.com/yoomi-labs/yoomi/issues/7">Discuss on GitHub <span aria-hidden="true">↗</span></a>
+          <a class="outline" href="https://github.com/yoomi-labs/yoomi/issues/7">Suggest a tie rule <span aria-hidden="true">↗</span></a>
+          <a href="https://github.com/yoomi-labs/yoomi/issues?q=is%3Aissue%20is%3Aopen%20label%3A%22good%20first%20issue%22">Find a first issue <span aria-hidden="true">↗</span></a>
+        </div>
+      </div>
+      <article aria-labelledby="case-title" class="app-frame">
+        <div class="eyebrow">Qwen2.5 1.5B Instruct · Recorded</div>
+        <h2 id="case-title">Which order passed?</h2>
+        <div id="vote-replay" hidden>
+          <fieldset>
+            <legend class="sr">Order of the three samples on each question</legend>
+            <input class="sr" type="radio" name="order" id="first" value="132" checked>
+            <label for="first">1 → 3 → 2</label>
+            <input class="sr" type="radio" name="order" id="second" value="213">
+            <label for="second">2 → 1 → 3</label>
+          </fieldset>
+          <div role="status" aria-atomic="true">
+            <div class="result"><strong id="total"></strong><b id="goal"></b></div>
+            <div id="marks" aria-hidden="true"></div>
+            <div id="changes"></div>
+            <div class="tie">
+              <h3>Question 8 · Expected 70</h3>
+              <p>A jacket costs $50 after a 20% discount and a $6 coupon. What was its original price?</p>
+              <p id="tie-detail"></p>
+            </div>
+          </div>
+          <p class="footnote"><span id="tokens"></span> tokens in either order. No new model calls.</p>
+        </div>
+        <p id="fallback">The first tied answer wins. In order 1, 3, 2 the vote picked 56 on question 8 and lost a correct answer. Order 2, 1, 3 kept the correct answer of 70.</p>
+        <div class="routes">
+          <a href="../paper/?k=3&amp;q=Q08#order">Inspect the samples <span aria-hidden="true">→</span></a>
+          <a href="https://github.com/yoomi-labs/yoomi">Star Yoomi on GitHub <span aria-hidden="true">↗</span></a>
         </div>
       </article>
     </section>
