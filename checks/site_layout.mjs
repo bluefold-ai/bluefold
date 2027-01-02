@@ -69,6 +69,30 @@ async function checkGallery(gallery) {
   await checkSlide(0)
 }
 
+// The captures contain close buttons of their own, so a click on the image must close it too.
+async function checkViewer(page, link) {
+  const viewer = page.locator("#viewer")
+  const img = viewer.locator("img")
+  const url = page.url()
+  for (const close of [
+    () => viewer.getByRole("button", { name: "Close screenshot" }).click(),
+    () => img.click({ position: { x: 200, y: 200 } }),
+    () => page.mouse.click(3, 3),
+    () => page.keyboard.press("Escape"),
+  ]) {
+    await link.click()
+    await img.waitFor()
+    await img.evaluate(el => el.decode())
+    assert.equal(await img.evaluate(el => el.src), await link.evaluate(el => el.href))
+    const shown = await link.locator("img").evaluate(el => el.clientWidth)
+    assert(await img.evaluate(el => el.clientWidth) >= shown, "Enlarged screenshot is smaller than its preview")
+    await close()
+    await viewer.waitFor({ state: "hidden" })
+  }
+  assert.equal(page.url(), url)
+  assert.equal(page.context().pages().length, 1, "A screenshot opened in a new tab")
+}
+
 async function checkAgentTour(page) {
   await page.locator('#inside [data-demo="#stability"]').click()
   const testFix = page.locator('#inside figcaption a[href="#stability"]')
@@ -138,12 +162,23 @@ try {
       assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
     }
     if ([320, 1204].includes(width)) {
-      for (const gallery of galleries) await checkGallery(gallery)
+      for (const gallery of galleries) {
+        await checkGallery(gallery)
+        await checkViewer(page, gallery.locator(".slide"))
+      }
+      await checkViewer(page, page.locator(".path-image:visible").first())
       await checkAgentTour(page)
     }
   }
+  for (const guide of ["ai-agent-evaluation", "llm-fine-tuning", "llm-inference-benchmark"]) {
+    await page.goto(`${origin}/${guide}/index.html`)
+    for (const width of [320, 1204]) {
+      await page.setViewportSize({ width, height: 920 })
+      await checkViewer(page, page.locator("figure a"))
+    }
+  }
   assert.deepEqual(errors, [])
-  console.log(`${engine.name()} homepage layout and interactions passed`)
+  console.log(`${engine.name()} website layout and interactions passed`)
 } finally {
   await browser.close()
 }
