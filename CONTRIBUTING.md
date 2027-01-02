@@ -127,7 +127,7 @@ Run `python -m pytest -q tests/test_regression*.py` and the [two CLI examples](e
 
 ## Desktop builds
 
-The [desktop workflow](.github/workflows/desktop.yml) builds each package on its target operating system. Use Python 3.12, uv, Node 24 and an empty `desktop/runtime` directory. On Windows, first copy the Linux archive described below into `desktop/`.
+The [desktop workflow](.github/workflows/desktop.yml) builds each package on its target operating system. Use Python 3.12, uv, Node 24 and an empty `desktop/runtime` directory. On Windows, first copy the Linux archive described below into `desktop/`. Intel Mac builds also need Xcode command line tools, Rust and Homebrew `openssl@3`. The build verifies the pinned cryptography source, builds a wheel with static OpenSSL and checks the relocated runtime.
 
 ```sh
 python desktop/runtime.py desktop/runtime

@@ -42,3 +42,28 @@ def test_bad_runtime_download_is_never_cached_or_used(tmp_path, monkeypatch, cac
     with pytest.raises(SystemExit, match="checksum"):
         runtime.python_archive(tmp_path, URL, DIGEST)
     assert not cache.exists()
+
+
+def test_intel_build_verifies_crypto_source_and_links_openssl_statically(tmp_path, monkeypatch):
+    monkeypatch.delenv("BLUEFOLD_PYTHON_CACHE", raising=False)
+    monkeypatch.setattr(runtime.urllib.request, "urlopen", lambda *a, **kw: io.BytesIO(ARCHIVE))
+    python = tmp_path / "python/bin/python3"
+    uv = ["uv", "--no-config", "--no-python-downloads"]
+    with pytest.raises(SystemExit, match="checksum"):
+        runtime.intel_crypto_wheel(tmp_path, python, uv)
+    monkeypatch.setattr(runtime, "CRYPTO_SHA256", DIGEST)
+    monkeypatch.setattr(runtime.subprocess, "check_output", lambda *a, **kw: "/usr/local/opt/openssl@3\n")
+    out = tmp_path / "wheels"
+    out.mkdir()
+    wheel = out / f"cryptography-{runtime.CRYPTO_VERSION}-cp312-abi3-macosx_12_0_x86_64.whl"
+
+    def build(command, *, env, cwd, check):
+        assert command == [*uv, "build", "--wheel", "--python", python, "-o", out,
+                           tmp_path / runtime.CRYPTO_SOURCE.rsplit("/", 1)[1]]
+        assert env["OPENSSL_DIR"] == "/usr/local/opt/openssl@3" and env["OPENSSL_STATIC"] == "1"
+        assert check and cwd == tmp_path
+        wheel.touch()
+
+    monkeypatch.setattr(runtime.subprocess, "run", build)
+    assert runtime.intel_crypto_wheel(tmp_path, python, uv) == wheel.relative_to(tmp_path)
+    assert f"cryptography=={runtime.CRYPTO_VERSION}" in runtime.CONSTRAINTS
