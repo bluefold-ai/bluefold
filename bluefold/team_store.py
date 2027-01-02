@@ -11,7 +11,7 @@ from .team_plan import project_path
 
 ACTIVE = ("waiting", "running", "pausing", "stopping")
 _PRIVATE = {"binding", "job", "approvedFiles", "handoff", "appliedStamp", "scratch", "lastRequest", "steers",
-            "terminalJob", "terminalStop", "diffStamp", "inboxVersion", "startup"}
+            "terminalJob", "terminalStop", "diffStamp", "inboxVersion", "startup", "allowedChecks"}
 
 
 def directory(project):
@@ -244,6 +244,8 @@ def view(session):
     for row in session["workers"]:
         fields = {k: v for k, v in row.items() if k not in _PRIVATE}
         fields["inboxStamp"] = inbox_stamp(row)
+        if row.get("allowedChecks"):
+            fields["allowedCheckCount"] = len(row["allowedChecks"])
         fields["patchStamp"] = row.get("diffStamp")
         if row["state"] == "running" and row["job"]:
             # Read the worker clock without making it a conversation update.

@@ -1510,6 +1510,15 @@ Pass the draft as `text` to `team_context` to check the current scope locally. A
 
 For a startup question, `startupFiles` can suggest up to four extra read-only files totaling 32 KiB at the team’s commit. Review the contents, then pass `includeStartup=True` with the matching message and stamp to `send` to share these files for this turn. They never extend the editable set or the next queued request. No command runs during discovery.
 
+### Running a local project
+
+- `project_run_preview(project, root, command=None)` inspects startup files in the original source folder without executing them. Each option has a command, relative directory and single-use stamp. A custom command takes an executable and arguments at the root without implicit shell expansion.
+- `start_project_run(project, root, command, directory, stamp, approved=False)` starts the approved command. Use the canonical root and exact option from the latest preview. The launcher checks folder identity, startup files and previous run again. Only one managed run may be active per folder.
+- `project_run_status(project=None, root=None, id=None)` returns the latest run for a project and root, or a specific run by ID. The result includes local output, state, exit code and detected listening TCP ports. A port does not establish application health. Null ports indicate that detection is unavailable.
+- `stop_project_run(id)` requests cancellation of that run and its foreground process group. Poll until the run is inactive.
+
+Commands run with the user's permissions in the original checkout. They can change files and trigger external actions. The optional `permission` field identifies a detected launcher for reuse within one window after **Run & remember**. Each run still requires a fresh stamp. Other code changes can affect behavior. Output stays local unless the user shares it.
+
 ### Reviewing team tools
 
 The plan stamp binds the tool setting. To change it later, supply the same boolean `tools` to `team_context` and to the approved `send` or `resume` action with its preview stamp. Omit it to keep the current choice. The setting stays fixed while messages are queued.
@@ -1518,7 +1527,7 @@ In tool mode the agent first sees the selected paths. `search` returns up to 12 
 
 Use `context` to approve up to 24 additional read-only files totaling 384 KiB at the pinned commit. The stamp binds both sets of files. Workers using tools can request `list_files`, `find_symbol` and `dependencies` within this scope. Reading a reference never grants edit permission. The regular eight-file edit scope and 128 KiB limit still apply.
 
-Look for a `tool` entry in the worker’s `events`. It includes `id`, `name`, `argument`, a public purpose in `text`, `at` and `state`. A command in `pending` requires a decision within five minutes. Fetch `team_diff`, match its stamp against `diffStamp`, and show the exact command, checkout and patch. The local shell has the user’s OS permissions. Only after explicit approval call `team_control` with `action="approve_tool"`, `approved=True` and the tool event’s `stamp`. To skip it, use `decline_tool` with that stamp. Both actions are single-use. Decline or expiration ends tool use for this turn. An interrupted command is never replayed automatically.
+Look for a `tool` entry in the worker’s `events`. It includes `id`, `name`, `argument`, a public purpose in `text`, `at` and `state`. A command in `pending` requires a decision within five minutes. Fetch `team_diff`, match its stamp against `diffStamp`, and show the exact command, checkout and patch. The local shell has the user’s OS permissions. Only after explicit approval call `team_control` with `action="approve_tool"`, `approved=True` and the tool event’s `stamp`. To skip it, use `decline_tool` with that stamp. Both actions are single-use. An explicit `allow_task_check` decision with the same stamp and approval remembers permission for this worker, tool, exact command, commit and patch. Up to twelve grants are retained per worker. The next matching check can proceed directly with `reused=True`. Use `clear_check_permissions` to revoke this worker’s grants. Decline or expiration ends tool use for this turn. An interrupted command is never replayed automatically.
 
 An approved request moves through `approved` and `running`. Inspect `stage` and the local `output` tail during execution. Each run has a three-minute limit. Finished events carry `endedAt`, `result` and a state of `done`, `failed`, `declined`, `expired` or `stopped`. For paired checks, inspect both entries in `runs`. The candidate determines the tool status. Only command metadata, exit codes and elapsed times enter the next request. Shell output and approval data remain local. The most recent eight rich tool events retain preview data. Older entries can have `pruned=True`.
 

@@ -74,6 +74,8 @@ export type ToolEvent = {
   stamp?: string
   diffStamp?: string
   expiresAtMs?: number
+  reused?: boolean
+  remembered?: boolean
   decidedAt?: string
   startedAt?: string
   endedAt?: string
@@ -112,6 +114,7 @@ export type Worker = WorkerSpec & {
   workerAt?: string
   patchStamp?: string | null
   inboxStamp?: string
+  allowedCheckCount?: number
   recentSubmissions?: string[]
   queueHold?: string
   queue: string[]

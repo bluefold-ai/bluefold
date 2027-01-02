@@ -12,10 +12,10 @@ export function requestText(text: string, feedback: Feedback[]) {
   return [text.trim(), ...feedback.map(item => locationOf(item) + " — " + item.text.trim())].filter(Boolean).join("\n\n")
 }
 
-export function CodeComposer({ files, selected, toggle, view, instruction, change, feedback, edit, remove, revision, busy, prepare, input }: {
+export function CodeComposer({ files, selected, toggle, view, instruction, change, feedback, edit, remove, revision, busy, launch, prepare, input }: {
   files: string[]; selected: string[]; toggle: (path: string) => void; view: (path: string) => void
   instruction: string; change: (value: string) => void; feedback: Feedback[]; edit: (index: number, text: string) => void; remove: (index: number) => void
-  revision: boolean; busy: boolean; prepare: () => void; input: RefObject<HTMLTextAreaElement | null>
+  revision: boolean; busy: boolean; launch: boolean; prepare: () => void; input: RefObject<HTMLTextAreaElement | null>
 }) {
   const { title, names } = useAgentChoice()
   const [mention, setMention] = useState<{ from: number; to: number; query: string }>()
@@ -26,7 +26,7 @@ export function CodeComposer({ files, selected, toggle, view, instruction, chang
   const matches = mention ? available.filter(path => path.toLowerCase().includes(mention.query)).slice(0, 30) : []
   const length = requestText(instruction, feedback).length
   const excess = Math.max(length, instruction.length) - 8000
-  const canPrepare = !busy && feedback.every(item => item.text.trim()) && selected.length > 0 && length > 0 && excess <= 0
+  const canPrepare = !busy && feedback.every(item => item.text.trim()) && (launch || selected.length > 0) && length > 0 && excess <= 0
   useEffect(() => { list.current?.children[index]?.scrollIntoView({ block: "nearest" }) }, [index, mention])
 
   function complete(path: string) {
@@ -110,8 +110,8 @@ export function CodeComposer({ files, selected, toggle, view, instruction, chang
           setIndex(0)
           setMention(mention ? undefined : { from: caret, to: caret, query: "" })
         }}><Paperclip /></Button>}
-      <span className={cn("min-w-0 flex-1 truncate text-xs text-muted-foreground", revision && "pl-1.5")}>{[title, names.model, names.effort].filter(Boolean).join(" · ")}</span>
-      <Button type="submit" size="sm" className="rounded-lg" title="Preview request (⌘/Ctrl + Enter)" disabled={!canPrepare}>Preview request<ArrowUp /></Button>
+      <span className={cn("min-w-0 flex-1 truncate text-xs text-muted-foreground", revision && "pl-1.5")}>{launch ? "Local project" : [title, names.model, names.effort].filter(Boolean).join(" · ")}</span>
+      <Button type="submit" size="sm" className="rounded-lg" title={launch ? "Run" : "Preview request (⌘/Ctrl + Enter)"} disabled={!canPrepare}>{launch ? "Run" : "Preview request"}<ArrowUp /></Button>
     </div>
   </form>
 }

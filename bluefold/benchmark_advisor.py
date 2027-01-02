@@ -17,7 +17,8 @@ _QUESTIONS = {
     "quality": "Which settings lose correct answers and how can I isolate the cause?",
     "cost": "Can I lower cost per correct answer within these limits?",
 }
-_GUIDE = """Use only the supplied sweep. Check whether the question's premise holds.
+_GUIDE = """Write explanations in English. Preserve source text, identifiers and values.
+Use only the supplied sweep. Check whether the question's premise holds.
 Compare the same workloads across loads and endpoints. Cite 1 to 3 distinct row numbers in evidence.
 Use measured values in your observation. Give a tentative hypothesis and a competing explanation.
 Propose one experiment changing one variable, holding the workload fixed. Give measurable verification

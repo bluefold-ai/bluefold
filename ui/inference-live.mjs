@@ -691,6 +691,7 @@ server.serve(None, 0, False)
   await page.route(new URL("/api/agent_choices", address).href, route => route.fulfill({ json: null }))
   allowed.add("code_project")
   allowed.add("code_file")
+  allowed.add("project_run_status")
   // A second experiment on the same file must not silently reopen the first instruction.
   for (const name of ["Scheduling", "Decode"]) {
     if (name === "Decode") {

@@ -1,4 +1,4 @@
-import { useContext, useState } from "react"
+import { useContext, useRef, useState } from "react"
 import { ArrowLeft, ArrowRight, FolderOpen, GitBranch, LockKeyhole, Plus, Sparkles, Trash2 } from "lucide-react"
 import { call, useAction, useCall, type AgentAccountsState } from "@/api"
 import { Button } from "@/components/ui/button"
@@ -6,6 +6,8 @@ import { Input } from "@/components/ui/input"
 import { SegmentedControl, SegmentedControlItem } from "@/components/ui/segmented-control"
 import { Textarea } from "@/components/ui/textarea"
 import type { Area, Team, TeamPlan, TeamPreview, WorkerSpec } from "@/lib/team"
+import { RunProject, type RunHandle } from "@/parts/project-run"
+import { wantsProjectRun } from "@/lib/project-run"
 import { AskProject } from "./ask-project"
 import { EvidencePicker, type Evidence } from "@/parts/team-evidence"
 import { MemoryPicker, type MemoryRef } from "@/parts/team-memory"
@@ -29,6 +31,7 @@ type NewTeamProps = {
 export function NewTeam(props: NewTeamProps) {
   const [root, setRoot] = useState(props.initial)
   const [chosen, setArea] = useState<Area | undefined>(props.intent?.area)
+  const run = useRef<RunHandle>(null)
   const [goal, setGoal] = useState(props.intent?.goal ?? "")
   const area = chosen ?? suggestGoalArea(goal) ?? props.initialArea
   const { measure } = useContext(TeamMeasurement)
@@ -41,6 +44,7 @@ export function NewTeam(props: NewTeamProps) {
   return <div className="flex min-h-0 flex-1 flex-col overflow-auto px-5">
     <form className="mx-auto my-auto grid w-full max-w-2xl gap-4 pt-6 pb-[10vh]" onSubmit={event => {
       event.preventDefault()
+      if (root.trim() && wantsProjectRun(goal)) { run.current?.open(); return }
       if (goal.trim() && root.trim() && !action.going) void action.run(async () => {
         setPlan(await call<TeamPlan>("team_plan", { project: props.project, root: root.trim(), goal: goal.trim(), area }))
       })
@@ -76,8 +80,10 @@ export function NewTeam(props: NewTeamProps) {
             const path = await pick()
             if (path) setRoot(path)
           })}>Choose folder</Button>}
-          <AskProject key={root} project={props.project} root={root} initial={goal}/>
-          <Button type="submit" disabled={!goal.trim() || !root.trim()} loading={action.going}>Plan with Yoomi<ArrowRight /></Button>
+          <RunProject project={props.project} root={root.trim()} watch={false} ref={run}
+            started={() => { if (wantsProjectRun(goal)) setGoal(value => value === goal ? "" : value) }} diagnose={setGoal}/>
+          {!wantsProjectRun(goal) && <><AskProject key={root} project={props.project} root={root} initial={goal}/>
+          <Button type="submit" disabled={!goal.trim() || !root.trim()} loading={action.going}>Plan with Yoomi<ArrowRight /></Button></>}
         </div>
       </div>
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
@@ -266,7 +272,6 @@ function Plan({ project, area, goal, plan, back, onStart, intent }: NewTeamProps
       description={review.refine ? "Send the goal, assignments, selected context and files to " + first + " for revised instructions. You can edit them before starting. Usage charges may apply."
         : "Each agent receives the goal, its task and the selected context and files. Edits stay in separate worktrees until you apply them. Usage charges may apply."}
       confirm={review.refine ? "Refine plan" : "Start team"} cancel={() => setReview(undefined)}
-      consent={review.refine ? undefined : "I approve sending these tasks and files to the selected agents."}
       submit={async () => {
         const approved = { ...request, stamp: review.preview.stamp, approved: true }
         if (review.refine) {

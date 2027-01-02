@@ -30,6 +30,9 @@ import { Measurements, TrainingHighlights, sourceLink, type Evidence, type Sourc
 import { HomeTrainingActions } from "./home-training-actions"
 import { ProblemNote } from "./state"
 import { PlanWithTeam, TeamMeasurement } from "./team-launch"
+import { ProjectRunDialog, startRemembered } from "./project-run"
+import { wantsProjectRun } from "@/lib/project-run"
+import type { ProjectOverview } from "@/lib/project-overview"
 import { suggestGoalArea } from "@/lib/team-inference"
 import { useNativeWindows } from "@/platform"
 import type { Workspace } from "./workspaces"
@@ -243,6 +246,7 @@ export function HomeChat(props: HomeProps) {
 function ChatPane({ workspace, research, visitedResearch, project, runs, panel: activePanel, controls, drafts }: HomeProps & {
   controls: WindowControls; drafts: { current: Map<string, ChatDraft> }
 }) {
+  const [localRun, showRun] = useState<{ root: string; project: string } | { id: string }>()
   const [notice, setNotice] = useState("")
   const [files, setFiles] = useState<Attachment[]>([])
   const [chatId, setChatId] = useState<string>()
@@ -266,12 +270,15 @@ function ChatPane({ workspace, research, visitedResearch, project, runs, panel: 
   const sendButton = useRef<HTMLButtonElement>(null)
   const inFlight = useRef(false)
   const generation = useRef(0)
+  const lastScope = useRef<{ destination: string; context: string } | undefined>(undefined)
   // A hidden Activity keeps the draft and running request. A review never
   // survives navigation and a late preview cannot re-authorize a hidden view.
   useLayoutEffect(() => () => {
     generation.current++
+    lastScope.current = undefined
     setReview(undefined)
     setDiscard(undefined)
+    showRun(undefined)
   }, [])
   const last = history.at(-1)
   const text = question.trim()
@@ -323,6 +330,7 @@ function ChatPane({ workspace, research, visitedResearch, project, runs, panel: 
     if (saved) drafts.current.delete(saved.id)
     setReview(undefined)
     setFailure(undefined)
+    lastScope.current = undefined
     setHistory(saved ? restore(saved, project) : [])
     setChatId(saved?.id)
     setRestored(n => n + 1)
@@ -398,21 +406,48 @@ function ChatPane({ workspace, research, visitedResearch, project, runs, panel: 
       }
     })
   }
-  function preview(value: string, from?: Review["from"]) {
+  const destination = JSON.stringify([project, workspace, task.active, task.selected?.profile?.id, source, temporary, streaming])
+  const launch = !!project && !windows && !pending && !source && !files.length && !queueEdit && wantsProjectRun(text)
+  const direct = !launch && !!last && !!task.active && !files.length && !pending && !failure && !queueEdit &&
+    lastScope.current?.destination === destination
+  function contextOf(packet: Packet) {
+    return JSON.stringify([packet.tools, packet.data])
+  }
+  function preview(value: string, from?: Review["from"], allowDirect = false) {
     if (!value || locked || queueEdit || inFlight.current) return
     const attachments = from === "retry" ? failure?.attachments : from === undefined ? files : undefined
     const args: Request = { question: value, ...(attachments?.length ? { attachments } : {}), history: history.slice(-3).map(prior),
       source: source?.source, run: source?.run, project: source && source.run !== "example" ? project ?? undefined : undefined }
     inFlight.current = true
     const at = generation.current
+    let sending = false
     void action.run(async () => {
       const packet = await call<Packet>("home_agent_preview", args)
-      if (generation.current === at) setReview({ args, packet, from })
-    }).finally(() => { inFlight.current = false })
+      if (generation.current !== at) return
+      if (allowDirect && direct && lastScope.current?.context === contextOf(packet)) {
+        sending = true
+        void transmit({ args, packet })
+      } else setReview({ args, packet, from })
+    }).finally(() => { if (!sending) inFlight.current = false })
   }
   function submit() {
     if (!text || text.length > 2400 || Array.from(text).length > 1200) return
-    if (!pending) return preview(text)
+    if (project && launch) {
+      const at = generation.current
+      void action.run(async () => {
+        const report = await call<ProjectOverview | null>("project_overview", { project })
+        if (at !== generation.current) return
+        if (report?.source.kind === "local") {
+          const origin = { project, root: report.source.path }
+          const job = await startRemembered(origin)
+          if (at !== generation.current) return
+          if (job) compose("")
+          showRun(job ? { id: job.id } : origin)
+        } else setNotice("Import a local folder in Project overview to run it.")
+      })
+      return
+    }
+    if (!pending) return preview(text, undefined, true)
     if (queue.length >= 5) return
     setQueue(items => [...items, text])
     compose("")
@@ -430,7 +465,10 @@ function ChatPane({ workspace, research, visitedResearch, project, runs, panel: 
   async function send() {
     if (!review || !task.active || action.going || inFlight.current) return
     inFlight.current = true
-    const { packet, args, from } = review
+    await transmit(review)
+  }
+  async function transmit({ packet, args, from }: Review) {
+    const at = generation.current
     const agent = [task.title, profileName(task.selected), task.names.model, task.names.effort].filter(Boolean).join(" · ")
     const id = crypto.randomUUID()
     setNotice("")
@@ -454,6 +492,9 @@ function ChatPane({ workspace, research, visitedResearch, project, runs, panel: 
       } : undefined)
       controls.update({ title: temporary ? "Temporary chat" : args.question.slice(0, 90), chatId: saved?.id, running: false, failed: false, dirty: true })
       setHistory(old => [...old.slice(-99), { ...reply, id, args: { ...args, attachments: undefined }, stamp: packet.contextStamp ?? packet.stamp, agent, workspace, data: packet.data }])
+      if (generation.current === at) {
+        lastScope.current = args.attachments?.length ? undefined : { destination, context: contextOf(packet) }
+      }
       if (saved) setChatId(saved.id)
       if (saveError) { setSaveError(saveError); setTemporary(true); setChatId(undefined) }
     } catch (e) {
@@ -468,6 +509,8 @@ function ChatPane({ workspace, research, visitedResearch, project, runs, panel: 
   return <section aria-label="Ask Yoomi" data-conversation={controls.visible && focused || undefined}
     className={cn("flex min-w-0 flex-col gap-3 text-xm leading-5 [overflow-wrap:anywhere]",
       conversation && "h-[calc(100dvh-var(--bar-height)-2.5rem)] min-h-80 sm:h-[calc(100dvh-var(--bar-height)-2.875rem)]")}>
+    {localRun && project && <ProjectRunDialog {...localRun} close={() => showRun(undefined)}
+      started={() => compose("")} diagnose={!question ? compose : undefined}/>}
     <div className={cn("flex items-center", focused ? "gap-2" : "mb-1.5 gap-2.5")}>
       {temporary ? <span title="Temporary chat · History off" role="img" aria-label="Temporary chat">
         <EyeOff className="size-5 text-muted-foreground" />
@@ -597,7 +640,7 @@ function ChatPane({ workspace, research, visitedResearch, project, runs, panel: 
           return next
         })}
         update={(index, value) => setQueue(items => items.map((q, i) => i === index ? value : q))} remove={remove} />}
-      <HomeComposer files={files} setFiles={setFiles}
+      <HomeComposer files={files} setFiles={setFiles} launch={launch} inspect={direct ? () => preview(text) : undefined}
         drafts={!temporary && !queueEdit && <Drafts current={chatId} project={project} payload={{ question, queue, source: source ?? null }}
           canRestore={!dirty && (!source || !!chatId)} restore={restoreDraft} />}
         key={restored} input={input} question={question} source={source} workspace={workspace} panel={activePanel}

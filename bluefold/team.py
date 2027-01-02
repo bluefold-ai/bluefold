@@ -182,11 +182,11 @@ def team_context(project, id, worker, fromWorker=None, tools=None, text=None):
             text = traces.field(text, 4000, "a message", multiline=True)
         preview = _context(session, row, fromWorker, tools, text)
         # Only ordinary continuations may use the Send click as approval. Fail closed for older sessions.
-        if text is not None:
+        if text is not None or row["state"] in ("paused", "stopped", "failed"):
             preview["inboxStamp"] = inbox_stamp(row)
             preview["filesChanged"] = digest(preview["sources"]) != row.get("approvedFiles")
             preview["directSend"] = (
-                row["state"] == "done" and not row["queue"] and not preview["filesChanged"]
+                row["state"] in ("done", "paused", "stopped", "failed") and not row["queue"] and not preview["filesChanged"]
                 and not preview.get("startupFiles") and fromWorker is None and preview["tools"] == row.get("tools", False)
                 and not any(item["type"] == "experiment" for item in preview["history"][-1:])
             )
@@ -260,12 +260,15 @@ def team_control(project, id, worker, action, text="", approved=False, stamp=Non
         if submissionId is not None:
             # Save the local receipt in the same transaction as the message. It doesn't confirm provider delivery.
             row["recentSubmissions"] = [*row.get("recentSubmissions", ()), submissionId][-8:]
-        if action in ("approve_tool", "decline_tool"):
+        if action == "clear_check_permissions":
+            row.pop("allowedChecks", None)
+        elif action in ("approve_tool", "allow_task_check", "decline_tool"):
             from .team_tools import decide
 
-            if action == "approve_tool":
+            allow = action != "decline_tool"
+            if allow:
                 approved_only(approved)
-            decide(session, row, require_stamp(stamp), action == "approve_tool")
+            decide(session, row, require_stamp(stamp), allow, remember=action == "allow_task_check")
         elif action in _QUEUE_ACTIONS:
             _change_queue(row, action, position, text)
         elif action in ("steer", "queue"):

@@ -148,6 +148,51 @@ def test_budget_limits_turn_and_counts_are_never_invented(worker):
     assert team_worker._usage([{}], usage)["scope"] == "request"
 
 
+def test_remembered_command_is_exact_and_revocable(worker):
+    worker.start()
+    key = worker.worker()
+    command = "echo trusted"
+
+    def reply(data, **kw):
+        if not data["toolResults"]:
+            return ask("run_command", command)
+        return ask("finish") if data["toolsRemaining"] else dict(message="Skipped", edits=[])
+
+    worker.reply = reply
+    with waiting(worker) as (request, future):
+        for approved, stamp in ((False, request["stamp"]), (True, "wrong")):
+            with pytest.raises(Problem):
+                team.team_control(*key, "allow_task_check", approved=approved, stamp=stamp)
+        team.team_control(*key, "allow_task_check", approved=True, stamp=request["stamp"])
+        future.result(timeout=12)
+    assert worker.status()["allowedCheckCount"] == 1 and "allowedChecks" not in worker.status()
+
+    def repeat():
+        team.team_control(*key, "send", "Check again", stamp=team.team_context(*key)["stamp"], approved=True)
+
+    repeat()
+    worker.run()
+    assert calls(worker)[-1]["reused"] and calls(worker)[-1]["output"].strip() == "trusted"
+    command = "echo trusted prefix"
+    repeat()
+    with waiting(worker) as (request, future):
+        team.team_control(*key, "decline_tool", stamp=request["stamp"])
+        future.result(timeout=12)
+    command = "echo trusted"
+    team_git.edit(worker.status()["tree"], {"agent.py": AFTER})
+    repeat()
+    with waiting(worker) as (request, future):
+        team.team_control(*key, "decline_tool", stamp=request["stamp"])
+        future.result(timeout=12)
+    team_git.edit(worker.status()["tree"], {"agent.py": BEFORE})
+    team.team_control(*key, "clear_check_permissions")
+    assert not worker.status().get("allowedCheckCount")
+    repeat()
+    with waiting(worker) as (request, future):
+        team.team_control(*key, "decline_tool", stamp=request["stamp"])
+        future.result(timeout=12)
+
+
 def test_approved_command_streams_once_in_fresh_tree_and_keeps_output_local(worker):
     worker.start()
     key = worker.worker()

@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, useState } from "react"
 import { Check, ChevronDown, ChevronRight, CircleAlert, Clock3, FileText, FolderSearch, Network, CodeXml, GitCompareArrows, LoaderCircle, Search, SquareTerminal } from "lucide-react"
-import { call, Problem, useAction } from "@/api"
+import { call, useCall, useAction } from "@/api"
 import { Button } from "@/components/ui/button"
 import { CopyButton } from "@/components/ui/copy-button"
 import type { OpenTeamFile, TeamDiff, ToolEvent } from "@/lib/team"
@@ -9,7 +9,7 @@ import { cn } from "@/lib/utils"
 import { ProblemNote } from "./state"
 import { PairEvidence } from "./team-verification"
 import { useClock } from "./team-activity"
-import { identity, Review, type TaskProps } from "./team-common"
+import { type TaskProps } from "./team-common"
 
 const tools = {
   list_files: { label: "Browse files", icon: FolderSearch },
@@ -50,7 +50,6 @@ type EntryProps = { tool: ToolEvent; task: TaskProps; disconnected: boolean }
 
 function Approval({ tool, task, disconnected }: EntryProps) {
   const { project, team, worker, refresh } = task
-  const [preview, setPreview] = useState<TeamDiff>()
   const action = useAction()
   const compare = tool.name === "compare_versions"
   const params = { project, id: team.id, worker: worker.id }
@@ -58,43 +57,40 @@ function Approval({ tool, task, disconnected }: EntryProps) {
   const remaining = Math.max(0, Math.ceil(((tool.expiresAtMs ?? 0) - now) / 1000))
   const locked = disconnected || !remaining || worker.state !== "running"
 
-  async function decide(approved: boolean) {
-    try {
-      await call("team_control", { ...params, action: approved ? "approve_tool" : "decline_tool", approved, stamp: tool.stamp })
-      setPreview(undefined)
-    } finally {
-      refresh()
-    }
+  const { data: patch, problem, reload } = useCall<TeamDiff>(locked ? null : "team_diff", params)
+  const stale = !!patch && patch.stamp !== tool.diffStamp
+  const blocked = locked || !patch || stale || action.going
+  function decide(choice: "approve_tool" | "allow_task_check" | "decline_tool") {
+    void action.run(async () => {
+      try {
+        await call("team_control", { ...params, action: choice, approved: choice !== "decline_tool", stamp: tool.stamp })
+      } finally {
+        refresh()
+      }
+    })
   }
-  return <>
-    <div data-command-actions className="flex flex-wrap items-center gap-2">
-      <span aria-live="off" className="mr-auto text-xs text-muted-foreground tabular-nums">
-        {disconnected ? "Waiting for reconnection" : remaining ? "Expires in " + elapsed(remaining) : "Approval expired"}
-      </span>
-      <Button size="sm" variant="ghost" disabled={locked || action.going} onClick={() => void action.run(() => decide(false))}>Decline</Button>
-      <Button size="sm" disabled={locked} loading={action.going} onClick={() => void action.run(async () => {
-        const diff = await call<TeamDiff>("team_diff", params)
-        if (diff.stamp !== tool.diffStamp) throw new Problem("The patch changed. Decline this request and review the files.", "changed", null, null)
-        setPreview(diff)
-      })}>Review command</Button>
-    </div>
-    <ProblemNote problem={action.problem}/>
-    {preview && !locked && <Review title={compare ? "Run this command twice?" : "Run this command once?"}
-      description="This shell runs with your local permissions. It can access the network and change files outside the disposable checkout."
-      confirm={compare ? "Run on both versions" : "Run once"} cancel={() => setPreview(undefined)}
-      consent="I trust this command and the code it runs." submit={() => decide(true)}>
-      <p>{worker.role} · {identity(worker, worker.accountName)}</p>
-      <pre dir="ltr" tabIndex={0} className="overflow-auto rounded-md bg-muted p-3 whitespace-break-spaces">{tool.argument}</pre>
-      <p className="text-xs text-muted-foreground">{team.root} · {team.head.slice(0, 8)}</p>
-      <p>{compare ? "Yoomi runs the original commit first, then a fresh checkout with the current patch." :
-        preview.diff ? "Yoomi runs a fresh checkout with the current patch." : "Yoomi runs a fresh checkout of this commit."}
-        {" "}Each run has a three-minute limit. The agent receives exit codes and elapsed time. Output stays on this device.</p>
-      {preview.diff && <details>
-        <summary className="cursor-pointer font-medium focus-ring">Review patch · {preview.files.length} {preview.files.length === 1 ? "file" : "files"}</summary>
-        <pre tabIndex={0} className="mt-2 max-h-52 overflow-auto rounded-md bg-muted p-3 text-xs">{preview.diff}</pre>
+  return <div className="grid min-w-0 grid-cols-1 gap-2">
+    <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-muted-foreground">
+      <span className="min-w-0 max-w-full truncate" title={team.root}>{team.root.split("/").pop()} · {team.head.slice(0, 8)}</span>
+      {patch?.diff && !stale && <details className="min-w-0 max-w-full">
+        <summary className="cursor-pointer focus-ring">Review patch · {patch.files.length} {patch.files.length === 1 ? "file" : "files"}</summary>
+        <pre tabIndex={0} className="mt-2 max-h-52 overflow-auto rounded-md bg-muted p-3 text-xs">{patch.diff}</pre>
       </details>}
-    </Review>}
-  </>
+    </div>
+    <p>{compare ? "Checks both versions." : "Temporary checkout."} File and network access. Output stays local.</p>
+    {stale && <p role="alert">The patch changed. Decline this request and check the files.</p>}
+    <ProblemNote problem={problem ?? action.problem}/>
+    <div data-command-actions={tool.id} className="flex min-w-0 flex-wrap items-center justify-end gap-x-1 gap-y-1.5 sm:gap-2">
+      <span aria-live="off" className="mr-auto text-muted-foreground tabular-nums max-sm:basis-full">
+        {disconnected ? "Reconnecting…" : remaining ? elapsed(remaining) + " left" : "Approval expired"}
+      </span>
+      {problem && <Button size="sm" variant="outline" onClick={reload}>Retry</Button>}
+      <Button size="sm" variant="ghost" disabled={locked || action.going} onClick={() => decide("decline_tool")}>Decline</Button>
+      <Button size="sm" variant="outline" disabled={blocked} onClick={() => decide("allow_task_check")}
+        title="Repeat this exact command on the same patch for this worker. Reset in task details.">Allow for task</Button>
+      <Button size="sm" disabled={blocked} onClick={() => decide("approve_tool")}>{compare ? "Run both once" : "Run once"}</Button>
+    </div>
+  </div>
 }
 
 function status(tool: ToolEvent, now: number, disconnected: boolean) {
@@ -118,7 +114,7 @@ export function ToolCall({ tool, task, disconnected, openFile }: EntryProps & { 
   const stale = command && !!tool.startedAt && !!tool.endedAt && tool.diffStamp !== task.worker.patchStamp
   const uncertain = tool.evidence?.verdict === "inconclusive"
   const duration = tool.endedAt && secondsSince(tool.at, tool.endedAt)
-  const open = pending || (expanded ?? (active || failed))
+  const open = pending || (expanded ?? (active || (failed && !command)))
   const Chevron = open ? ChevronDown : ChevronRight
   const State = pending ? Clock3 : active ? LoaderCircle : tool.state === "done" && !failed && !stale && !uncertain ? Check : CircleAlert
   const run = tool.runs?.candidate
@@ -140,11 +136,14 @@ export function ToolCall({ tool, task, disconnected, openFile }: EntryProps & { 
       </span>
     </button>
     {stale && <p className="mt-1 ml-6 text-warning">Earlier version · This check does not cover the current patch.</p>}
-    {!open && tool.text && <p className="mt-0.5 ml-6 truncate text-muted-foreground" title={tool.text}>{tool.text}</p>}
+    {!open && !command && tool.text && <p className="mt-0.5 ml-6 truncate text-muted-foreground" title={tool.text}>{tool.text}</p>}
     {tool.evidence && !open && !stale && tool.evidence.verdict !== "matched" &&
       <p className="ml-6 text-warning">{tool.evidence.verdict === "regression" ? "Regression detected" : "Inconclusive check"}</p>}
     {open && <div className={cn("mt-1.5 grid min-w-0 grid-cols-1 gap-2", !pending && "ml-2 border-l pl-4")}>
-      <p className="max-h-32 overflow-auto leading-relaxed whitespace-pre-wrap text-muted-foreground">{tool.text}</p>
+      {command && tool.text.length > 180 ? <details>
+        <summary className="cursor-pointer text-muted-foreground focus-ring">Agent explanation</summary>
+        <p className="max-h-32 overflow-auto whitespace-pre-wrap">{tool.text}</p>
+      </details> : <p className="max-h-32 overflow-auto leading-relaxed whitespace-pre-wrap text-muted-foreground">{tool.text}</p>}
       {tool.name === "read_file" && <button type="button" className="w-fit max-w-full text-left font-mono text-action-ink focus-ring hover:underline"
         disabled={disconnected} onClick={() => openFile(tool.argument)}>Open {tool.argument}</button>}
       {!!tool.hits?.length && <ul className="grid gap-1 font-mono">
@@ -173,7 +172,7 @@ export function ToolCall({ tool, task, disconnected, openFile }: EntryProps & { 
       {tool.output != null && <ToolOutput text={tool.output} live={active && !disconnected} truncated={tool.truncated}/>}
       {tool.pruned && <p className="text-muted-foreground">Only recent tool results keep their previews.</p>}
       {command && tool.endedAt && <p className="text-muted-foreground">
-        {tool.startedAt ? "Approved" : tool.state === "declined" ? "Declined" : "Requested"} · {new Date(tool.decidedAt ?? tool.at).toLocaleTimeString("en-US")}
+        {tool.startedAt ? tool.reused ? "Allowed by task" : tool.remembered ? "Allowed for task" : "Approved" : tool.state === "declined" ? "Declined" : "Requested"} · {new Date(tool.decidedAt ?? tool.at).toLocaleTimeString("en-US")}
         {" · "}Ended {new Date(tool.endedAt).toLocaleTimeString("en-US")}
       </p>}
     </div>}

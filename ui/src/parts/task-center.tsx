@@ -10,6 +10,7 @@ import { ago } from "@/lib/words"
 import { at } from "@/route"
 import { usePreferences } from "./preferences"
 import { elapsed } from "@/lib/team-activity"
+import { ProjectRunDialog } from "./project-run"
 import { useClock } from "./team-activity"
 
 export type TaskFocus = {
@@ -29,6 +30,7 @@ const title = "px-2 pt-3 pb-1 text-xs font-medium text-muted-foreground"
 
 export function TaskCenter({ projects, tasks, runs, jump, refresh, unavailable }: Props) {
   const [open, show] = useState(false)
+  const [run, setRun] = useState<string>()
   const { prefs } = usePreferences()
   const notified = useRef(new Set<string>())
   const project = projects[0]?.folder
@@ -46,11 +48,16 @@ export function TaskCenter({ projects, tasks, runs, jump, refresh, unavailable }
   useEffect(() => {
     if (!data) return
     const pending = new Set(data.flatMap(m => m.approval ? [m.approval] : []))
-    const fresh = [...pending].filter(id => !notified.current.has(id))
+    // The conversation already shows the decision. Notify only for background work.
+    const visible = new Set(Array.from(document.querySelectorAll<HTMLElement>("[data-command-actions]"))
+      .filter(node => node.getClientRects().length).map(node => node.dataset.commandActions))
+    const fresh = [...pending].filter(id => !notified.current.has(id) && !visible.has(id))
     notified.current = pending
+    if (open || ![...pending].some(id => !visible.has(id))) toast.dismiss("team-command")
     if (!open && fresh.length && prefs.taskNotifications && prefs.notificationBanners) {
       toast.warning(fresh.length === 1 ? "A command needs approval" : fresh.length + " commands need approval", {
-        description: "Review the command and patch in Agent team.",
+        id: "team-command",
+        description: "Review the command in Agent team.",
         action: { label: "Open tasks", onClick: () => show(true) },
       })
     }
@@ -72,8 +79,10 @@ export function TaskCenter({ projects, tasks, runs, jump, refresh, unavailable }
         </span>
       </span>
       {t.startedAt && <span className="text-xs text-muted-foreground">{ago(t.startedAt)}</span>}
-      {(target || links[t.kind]) && <ChevronRight className="size-3.5 shrink-0"/>}
+      {(target || links[t.kind] || t.kind === "project_run") && <ChevronRight className="size-3.5 shrink-0"/>}
     </>
+    if (t.kind === "project_run") return <button type="button" className={row} key={t.id}
+      onClick={() => { show(false); setRun(t.id) }}>{body}</button>
     return target ? <button type="button" className={row} key={t.id} onClick={() => { show(false); jump(target) }}>{body}</button>
       : links[t.kind] ? <a href={at(links[t.kind])} key={t.id} className={row} onClick={() => show(false)}>{body}</a>
         : <div key={t.id} className={row}>{body}</div>
@@ -81,7 +90,9 @@ export function TaskCenter({ projects, tasks, runs, jump, refresh, unavailable }
   const needsReview = (t: Task) => approvals.some(r => r.id === t.about.team && r.worker === t.about.worker)
   const waiting = active.filter(needsReview)
   const running = active.filter(t => !needsReview(t))
-  return <Popover.Root open={open} onOpenChange={show}>
+  return <>
+  {run && <ProjectRunDialog id={run} close={() => { setRun(undefined); refresh() }}/>}
+  <Popover.Root open={open} onOpenChange={show}>
     <Popover.Trigger asChild>
       <Button size="icon" variant="ghost" className="relative size-8 text-muted-foreground" aria-label="Task center"
         title={waiting.length ? waiting.length + " awaiting approval" : "Task center"}>
@@ -108,4 +119,5 @@ export function TaskCenter({ projects, tasks, runs, jump, refresh, unavailable }
       </Popover.Content>
     </Popover.Portal>
   </Popover.Root>
+  </>
 }

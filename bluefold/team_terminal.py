@@ -17,9 +17,11 @@ from .team_store import changes, event, load, member, record_comparison, transac
 _LIMIT = 32768
 
 
-def _command(command, tree, check, publish, *, limit=_LIMIT):
+def _command(command, tree, check, publish, *, limit=_LIMIT, service_tick=None):
     env = {name: os.environ[name] for name in ("HOME", "PATH", "LANG", "TMPDIR", "USER", "SHELL") if name in os.environ}
     env.update(PYTHONDONTWRITEBYTECODE="1", TERM="dumb", NO_COLOR="1")
+    if service_tick:
+        env.update(BROWSER="none", PYTHONUNBUFFERED="1")
     check()
     start = time.monotonic()
     helper = Path(__file__).resolve().with_name("team_shell.py")
@@ -33,7 +35,7 @@ def _command(command, tree, check, publish, *, limit=_LIMIT):
         os.set_blocking(fd, False)
         while True:
             check()
-            if time.monotonic() - start >= 180:
+            if not service_tick and time.monotonic() - start >= 180:
                 raise Problem("Command exceeded three minutes and was stopped.", "timeout")
             done = proc.poll() is not None
             output = b""
@@ -52,8 +54,15 @@ def _command(command, tree, check, publish, *, limit=_LIMIT):
             if done:
                 return dict(code=proc.returncode, output=buf.decode("utf-8", "replace"),
                             seconds=round(time.monotonic() - start, 3))
+            if service_tick:
+                service_tick(proc.pid)
             time.sleep(.1)
     finally:
+        if service_tick and proc.poll() is None:
+            # Give foreground servers time to release ports before reaping the group.
+            with suppress(ProcessLookupError, subprocess.TimeoutExpired):
+                os.killpg(proc.pid, signal.SIGTERM)
+                proc.wait(timeout=2)
         with suppress(ProcessLookupError):
             os.killpg(proc.pid, signal.SIGKILL)
         proc.wait()

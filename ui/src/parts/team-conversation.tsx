@@ -13,6 +13,8 @@ import { elapsed, secondsSince } from "@/lib/team-activity"
 import { ActivityLog, PendingInstruction, PinnedActivity, TurnStatus } from "./team-activity"
 import { ToolCall, ToolOutput } from "./team-tools"
 import { Verification } from "./team-verification"
+import { ChatRun, RunProject, type RunHandle } from "@/parts/project-run"
+import { wantsProjectRun } from "@/lib/project-run"
 import { AskProject } from "./ask-project"
 import { MessageQueue, type QueueChange } from "./team-queue"
 import { ProblemNote } from "@/parts/state"
@@ -54,6 +56,7 @@ function Event({ event, agent, files, workerAt, disconnected, restore, reply, op
     <summary className="cursor-pointer rounded-sm focus-ring">{text.split("\n")[0]}</summary>
     <p className="mt-1">{text.split("\n")[1]}</p>
   </details>
+  if (type === "system" && text === "Review findings") return null
   if (type === "command") return <code className="block text-xs whitespace-pre-wrap">$ {text}</code>
   return <p className={cn("text-xs whitespace-pre-wrap text-muted-foreground", type === "error" && "text-destructive")}>{text}</p>
 }
@@ -158,6 +161,7 @@ type Turn = { action: "send" | "resume" | "send_next"; preview: TeamPreview; fro
 
 export function Conversation({ project, team, worker, refresh, changes, verify, disconnected, openFile }: TaskProps & Controls) {
   const input = useRef<HTMLTextAreaElement>(null)
+  const run = useRef<RunHandle>(null)
   const [draft, setDraft] = useState("")
   const [quote, setQuote] = useState<Quote>()
   const [from, setFrom] = useState("")
@@ -178,6 +182,7 @@ export function Conversation({ project, team, worker, refresh, changes, verify, 
   const canResume = ["paused", "failed", "stopped"].includes(worker.state)
   const message = followUp(draft, quote?.text)
   const excess = Array.from(message).length - 4000
+  const launch = !quote && !fromWorker && wantsProjectRun(message)
   const canSend = !!message && excess <= 0 && !blocked && !outgoing
   const recorded = outgoing && worker.recentSubmissions?.includes(outgoing.id)
 
@@ -233,13 +238,14 @@ export function Conversation({ project, team, worker, refresh, changes, verify, 
     void action.run(() => transmit(request, done))
   }
   function review(command: Turn["action"], inspect = false) {
+    if (launch && command === "send" && !inspect) { run.current?.open(); return }
     void action.run(async () => {
       const context = command === "send" ? { fromWorker, text: message } : {}
       const preview = await call<TeamPreview>("team_context", { ...params, ...context, tools })
       const text = command === "send" ? message : command === "send_next" ? preview.queue?.[0] : undefined
       if (command === "send_next" && !text) { refresh(); return }
       const next = { action: command, ...context, preview, text }
-      if (command === "send" && !inspect && preview.directSend && preview.inboxStamp === worker.inboxStamp) {
+      if (command !== "send_next" && !inspect && preview.directSend && preview.inboxStamp === worker.inboxStamp) {
         await transmit(next)
       } else setTurn(next)
     })
@@ -248,17 +254,27 @@ export function Conversation({ project, team, worker, refresh, changes, verify, 
     const count = team.files.length + (enabled ? team.context?.length ?? 0 : 0)
     return count + (count === 1 ? " file" : " files")
   }
-  const reviewFirst = !!fromWorker || tools !== !!worker.tools || !!worker.queue.length || canResume
+  const reviewFirst = !!fromWorker || tools !== !!worker.tools || !!worker.queue.length
   return <div className="flex min-h-0 min-w-0 flex-1 flex-col">
     <div className="flex flex-wrap items-center gap-1.5 border-b px-4 py-2">
       <details className="min-w-24 flex-1 text-xs">
         <summary className="cursor-pointer truncate text-muted-foreground focus-ring" title={name}>
-          {provider[worker.agent]} · {scope(!!worker.tools)} · {worker.edit ? "Can edit" : "Read only"} · {worker.tools && worker.edit ? "One-off checks" : "No commands"}
+          {provider[worker.agent]} · {scope(!!worker.tools)} · {worker.edit ? "Can edit" : "Read only"}{worker.tools && worker.edit && " · Local checks"}
         </summary>
         <p className="pt-2">{name} · {worker.tools ? "Tools on" : "Tools off"}</p>
-        <p className="pt-1">Only shared files are visible. Local checks need approval and stop after three minutes. Run persistent servers in a separate terminal.</p>
+        <p className="pt-1">Only shared files are visible. Checks stop after three minutes. Use Run project for a server.</p>
+        {!!worker.allowedCheckCount && <div className="flex flex-wrap items-center gap-1 pt-1">
+          {worker.allowedCheckCount} saved command {worker.allowedCheckCount === 1 ? "permission" : "permissions"} for this task
+          <Button size="xs" variant="outline" disabled={busy} onClick={() => void action.run(async () => {
+            await call("team_control", { ...params, action: "clear_check_permissions" })
+            refresh()
+          })}>Reset permissions</Button>
+        </div>}
         <p className="max-h-32 overflow-auto pt-2 whitespace-pre-wrap [overflow-wrap:anywhere]">{worker.instruction}</p>
       </details>
+      <RunProject project={project} root={team.root} ref={run}
+        started={() => { if (launch) setDraft(value => value === draft ? "" : value) }}
+        diagnose={!draft && !quote && !running && !worker.applied ? setDraft : undefined}/>
       {running && <>
         <Button variant="ghost" size="sm" disabled={busy} title="Interrupt the current request. Resume with a new request."
           onClick={() => control({ action: "pause" })}><Pause />Pause</Button>
@@ -297,10 +313,11 @@ export function Conversation({ project, team, worker, refresh, changes, verify, 
               const command = followUpShortcut(running, worker.canSteer, e.nativeEvent)
               if (!command || !canSend) return
               e.preventDefault()
-              if (command === "send") review(command)
+              if (launch) run.current?.open()
+              else if (command === "send") review(command)
               else control({ action: command })
             }} />
-          {!running && !!message && <div className="flex flex-wrap items-center gap-x-2 px-3 pb-1 text-xs text-muted-foreground">
+          {!running && !launch && !!message && <div className="flex flex-wrap items-center gap-x-2 px-3 pb-1 text-xs text-muted-foreground">
             <button className="rounded-sm focus-ring hover:text-foreground hover:underline" type="button"
               aria-label="Preview message and files" disabled={!canSend} onClick={() => review("send", true)}>
               Recent chat · {scope(tools)}{tools && " on demand"}
@@ -308,8 +325,8 @@ export function Conversation({ project, team, worker, refresh, changes, verify, 
             <span>· {provider[worker.agent]} may charge for requests</span>
           </div>}
           <div className="flex flex-wrap items-center justify-end gap-2 px-2 pb-2">
-            <AskProject project={project} root={team.root} initial={draft} agent={worker.agent} compact/>
-            {running ? <>
+            {!launch && <AskProject project={project} root={team.root} initial={draft} agent={worker.agent} compact/>}
+            {launch ? <ChatRun project={project} root={team.root} controls={run} disabled={!canSend}/> : running ? <>
               <span className="mr-auto min-w-32 flex-1 text-xs text-muted-foreground">
                 {outgoing && !outgoing.uncertain ? "Waiting for Yoomi to accept your message…" :
                   worker.queueHold ? "Queue paused. New messages will wait." : worker.pending.length ? "Steer pending. Queue adds a separate turn." :

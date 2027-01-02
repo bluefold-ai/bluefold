@@ -19,7 +19,12 @@ def main():
     import json
 
     command = json.loads(sys.stdin.buffer.readline())
-    child = subprocess.Popen(["/bin/sh", "-c", command], stdin=subprocess.DEVNULL)
+    if isinstance(command, list):
+        # Keep stdin open for foreground development servers that stop on EOF.
+        signal.signal(signal.SIGTERM, lambda *_: None)
+        child = subprocess.Popen(command, stdin=subprocess.PIPE)
+    else:
+        child = subprocess.Popen(["/bin/sh", "-c", command], stdin=subprocess.DEVNULL)
     while child.poll() is None:
         if select.select([0], [], [], .1)[0]:
             os.killpg(os.getpgrp(), signal.SIGKILL)

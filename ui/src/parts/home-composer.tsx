@@ -31,12 +31,13 @@ type Props = {
   input: RefObject<HTMLTextAreaElement | null>
   workspace: Workspace; project: string | null; runs?: Run[]; panel?: string
   task: ReturnType<typeof useTaskAgent>; disabled: boolean; pending: boolean; full: boolean; editingQueue: boolean
-  question: string; source?: Source; prompts: string[]
+  question: string; source?: Source; prompts: string[]; launch: boolean; inspect?: () => void
   edit: (text: string) => void; choose: (source?: Source, draft?: string) => boolean; submit: () => void
 }
 
 export function HomeComposer({ input, workspace, project, runs, panel, task, disabled, pending, full, editingQueue,
-  question, source, prompts, edit, choose, submit, files, setFiles, drafts }: Props) {
+  question, source, prompts, edit, choose, submit, files, setFiles, drafts, launch, inspect }: Props) {
+  const submitLabel = pending ? "Queue follow-up" : launch ? "Run project" : inspect ? "Send" : "Preview request"
   const { picker, paste } = useAttachments(files, setFiles, disabled || pending)
   const id = useId()
   const [selected, select] = useState(0)
@@ -47,7 +48,7 @@ export function HomeComposer({ input, workspace, project, runs, panel, task, dis
   const [placement, setPlacement] = useState<{ position: number }>()
   const composing = useRef(false)
   const context = !pending && !dismissed && !manual && /(?:^|\s)@([^\s@]*)$/.exec(question.slice(0, caret))
-  const actions = !pending && !dismissed && (manual || /^\/[a-z]*$/i.test(question))
+  const actions = !pending && !launch && !dismissed && (manual || /^\/[a-z]*$/i.test(question))
   const query = (manual ? "" : context ? context[1] : question.slice(1)).toLowerCase()
   const { training, benchmarks, problem } = useHomeSources(project, runs, !!context)
   const saved = workspace === "inference" ? [...(benchmarks ?? []), ...training, inferenceExample, trainingExample]
@@ -186,8 +187,12 @@ export function HomeComposer({ input, workspace, project, runs, panel, task, dis
         {length >= 1050 && <span id={id + "-limit"} role="status"
           className={cn("ml-auto px-1 text-xs tabular-nums", tooLong && "text-destructive")}>{length} / 1200</span>}
       </div>
-      {!pending && value && !tooLong && !blocked && <span aria-hidden className="hidden self-center text-xs text-muted-foreground @md:inline">Enter to preview</span>}
-      <Button aria-label={pending ? "Queue follow-up" : "Preview request"} title={pending ? "Queue follow-up (Enter)" : "Preview request (Enter)"} size="icon"
+      {inspect && value && <Button size="xs" variant="ghost" aria-label="Preview request"
+        disabled={disabled || tooLong} onClick={inspect}>Preview</Button>}
+      {!pending && value && !tooLong && !blocked && <span aria-hidden className="hidden self-center text-xs text-muted-foreground @md:inline">
+        {launch ? "Run locally" : inspect ? "Enter to send" : "Enter to preview"}
+      </span>}
+      <Button aria-label={submitLabel} title={submitLabel + " (Enter)"} size="icon"
         className="rounded-full disabled:bg-field-surface disabled:text-muted-foreground" disabled={!value || tooLong || full || blocked} loading={disabled} onClick={submit}>
         {pending ? <ListPlus /> : <ArrowUp />}
       </Button>

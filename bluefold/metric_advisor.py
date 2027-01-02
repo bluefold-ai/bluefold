@@ -9,7 +9,8 @@ from .engine import Problem
 from .engine.api import call
 from .engine.files import digest, home
 
-_GUIDE = """Investigate the supplied metric findings using only these measurements.
+_GUIDE = """Write explanations in English. Preserve source text, identifiers and values.
+Investigate the supplied metric findings using only these measurements.
 Each row includes the aligned reading count, Pearson r when available and selected
 samples in chronological order. Samples start with an ordinal shared across rows,
 then metric values in the listed order. Focus is the flagged ordinal. Rows may

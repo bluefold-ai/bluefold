@@ -24,7 +24,8 @@ _GOALS = {
     "speed": "Increase training tokens per second at comparable lengths without a quality regression.",
 }
 _AXES = ("learningRate", "batch", "maxSteps")
-_GUIDE = """Choose one controlled post-training experiment by candidate number. Use only the evidence below.
+_GUIDE = """Write explanations in English. Preserve source text, identifiers and values.
+Choose one controlled post-training experiment by candidate number. Use only the evidence below.
 Cite a measurement or concrete missing signal. Distinguish correlation from cause. A shorter schedule
 or different batch changes the training budget. History contains prior attempts on matching settings.
 If evidence is insufficient, an existing trial should be evaluated first or the goal is already met,

@@ -168,6 +168,12 @@ from .project_overview import (
     review_project,
 )
 from .project_reports import project_report
+from .project_runner import (
+    project_run_preview,
+    project_run_status,
+    start_project_run,
+    stop_project_run,
+)
 from .prompt_draft import draft_preview, draft_prompt
 from .reading_analysis import reading_analysis
 from .reading_annotations import (
@@ -329,6 +335,7 @@ from .workflows import run_workflow, workflow_preview, workflow_stability, workf
 from .zotero import zotero_library
 
 __all__ = [
+    "project_run_preview", "project_run_status", "start_project_run", "stop_project_run",
     "ask_project", "project_question_preview", "team_activity",
     "team_evidence", "team_memory", "team_memory_action", "team_settings", "team_loop_preview", "start_team_loop", "keep_team_trial",
     "archive_team", "save_team_file", "start_team", "team_check_history", "team_context", "team_control", "team_diff", "team_file",
