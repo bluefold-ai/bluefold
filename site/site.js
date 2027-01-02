@@ -2,6 +2,31 @@
   const { cases, score } = window.bluefoldSample
   const get = id => document.getElementById(id)
 
+  // Rescore the recorded offline run. Changing a target never starts a benchmark.
+  const rules = get("batch-rules")
+  if (rules) {
+    const reason = get("batch-reason")
+    const verdict = get("batch-verdict")
+    const recorded = reason.dataset
+    function scoreBatch() {
+      const minimum = Number(rules.querySelector('[name="throughput"]:checked').value)
+      const limit = Number(rules.querySelector('[name="latency"]:checked').value)
+      const worst = Math.max(Number(recorded.p95), Number(recorded.worstP95))
+      const fast = Number(recorded.minSpeedup) >= minimum
+      const timely = worst < limit
+      const unchanged = Number(recorded.changed) === 0
+      const passed = fast && timely && unchanged
+      verdict.textContent = passed ? "Batch 4 meets these targets" : "Keep batch 1"
+      verdict.classList.toggle("qualified", passed)
+      const rate = fast ? "All four rounds reached " + minimum + "×." : "The slowest pair fell short of " + minimum + "×."
+      reason.textContent = rate + " Call p95 was " + worst.toFixed(1) + " ms, " +
+        (timely ? "below " : "above ") + "the " + limit + " ms limit."
+    }
+    rules.addEventListener("change", scoreBatch)
+    scoreBatch()
+    rules.hidden = false
+  }
+
   // Offer the right OS, but leave the architecture and package choice to the user.
   // The release script updates only the links and notes in the footer.
   const install = get("install")

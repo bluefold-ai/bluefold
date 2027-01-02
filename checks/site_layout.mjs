@@ -27,6 +27,24 @@ async function checkCalculator(page, width) {
   assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `Overflow at ${width}px`)
 }
 
+async function checkBatchReplay(page, width) {
+  await page.locator('a.tour-link[href="#batch-check"]').click()
+  const panel = page.locator("#batch-check")
+  const decision = panel.locator("#batch-verdict")
+  assert.equal(await decision.innerText(), "Keep batch 1")
+  for (const [id, accepted, reason] of [
+    ["p95-150", false, /fell short of 1.5×.*below the 150 ms limit/],
+    ["rate-14", true, /reached 1.4×.*below the 150 ms limit/],
+    ["p95-100", false, /reached 1.4×.*above the 100 ms limit/],
+    ["rate-15", false, /fell short of 1.5×.*above the 100 ms limit/],
+  ]) {
+    await panel.locator('label[for="' + id + '"]').click()
+    assert.equal(await decision.innerText(), accepted ? "Batch 4 meets these targets" : "Keep batch 1")
+    assert.match(await panel.locator("#batch-reason").innerText(), reason)
+    assert(await panel.evaluate(el => el.scrollWidth <= el.clientWidth), 'Replay overflow at ' + width)
+  }
+}
+
 async function checkGallery(gallery) {
   const links = await gallery.locator(".tour-steps a").all()
   assert(links.length > 1)
@@ -112,6 +130,7 @@ try {
   assert(galleries.length)
   for (const width of [320, 390, 700, 701, 960, 1024, 1204, 1440]) {
     await checkCalculator(page, width)
+    await checkBatchReplay(page, width)
     for (const limit of [3, 9, 6]) {
       await page.locator(`label[for="limit-${limit}"]`).click()
       const visible = page.locator(".router-verdict [data-limit]:visible")

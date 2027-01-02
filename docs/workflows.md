@@ -201,7 +201,7 @@ Our goal is to make model training and optimization accessible to every AI engin
 
 ## Community
 
-[Find a project](https://yoomi-labs.github.io/yoomi/community/) · [Pick a first issue](https://github.com/yoomi-labs/yoomi/issues?q=is%3Aissue%20is%3Aopen%20label%3A%22good%20first%20issue%22) · [Start on GitHub](https://github.com/yoomi-labs/yoomi/issues/4) · [Community roadmap](../ROADMAP.md) · [Contributing](../CONTRIBUTING.md)
+[Find a project](https://yoomi-labs.github.io/yoomi/community/) · [Browse open tasks](https://github.com/yoomi-labs/yoomi/issues?q=is%3Aissue%20is%3Aopen%20label%3A%22help%20wanted%22) · [Start on GitHub](https://github.com/yoomi-labs/yoomi/issues/4) · [Community roadmap](../ROADMAP.md) · [Contributing](../CONTRIBUTING.md)
 
 Help us improve [training comparisons](post-training.md#compare-practice-answers), [GPU diagnostics](remote-gpu.md#diagnose-a-slow-model) and [inference benchmarks](remote-gpu.md#run-an-inference-benchmark). The following open reviews use recorded or synthetic data. You can contribute a counterexample before writing any code.
 

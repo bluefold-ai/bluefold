@@ -359,7 +359,7 @@ def test_workspace_tour():
     assert f'content="{desktop_title} {package_description}"' in (root / "ui/index.html").read_text(encoding="utf-8")
     assert json.loads((root / "desktop/package.json").read_text(encoding="utf-8"))["description"] == package_description
     assert (root / "site/icon.svg").read_bytes() == (root / "ui/public/icon.svg").read_bytes()
-    tagline = "Yoomi is an open-source agent for improving AI agents, fine-tuning models and optimizing inference."
+    tagline = "Yoomi is an open-source desktop app for AI agent evaluation, inference optimization and post-training."
     assert f'<meta name="description" content="{tagline}">' in home
     assert f'<meta property="og:description" content="{tagline}">' in home
     assert f"<p>{tagline}</p>" in home
@@ -368,7 +368,7 @@ def test_workspace_tour():
     assert 'src="docs/brand/readme.png"' in readme
     profile = (root / "docs/brand/organization.md").read_text(encoding="utf-8")
     assert title in profile and tagline in profile
-    promise = "Set a goal and a budget. Compare each trial with your baseline and see what got faster, what improved and what broke."
+    promise = "Work with Codex or Claude Code to propose changes, compare runs and catch regressions before you ship."
     assert f'<p class="promise">{promise}</p>' in home
     assert f'<p align="center">{promise}</p>' in readme
     assert promise in profile
@@ -712,10 +712,18 @@ def test_community_links():
     assert "../community/" in paper.links
     readme = (root / "README.md").read_text(encoding="utf-8")
     assert "https://yoomi-labs.github.io/yoomi/community/" in readme
-    first_issues = {link for link in page.links & projects.links if link.startswith(repo + "issues?")
-                    and any('label:"good first issue"' in query
+    open_tasks = {link for link in page.links & projects.links if link.startswith(repo + "issues?")
+                    and any('label:"help wanted"' in query
                             for query in parse_qs(urlsplit(link).query).get("q", []))}
-    assert any(url in readme for url in first_issues)
+    profile = (root / "docs/brand/organization.md").read_text(encoding="utf-8")
+    assert any(url in readme and url in profile for url in open_tasks)
+    assert {"team", "batch-check"} <= page.ids
+    assert {"#team", "#batch-check"} <= page.links
+    guide = "docs/connect.md#run-a-team-in-yoomi"
+    assert repo + "blob/main/" + guide in page.links
+    for copy in (readme, profile):
+        assert guide in copy
+        assert "https://yoomi-labs.github.io/yoomi/#batch-check" in copy
     assert repo + "issues/7" in paper.links
     assert {repo + "issues/" + n for n in ("7", "8", "9")} <= projects.links
     assert repo + "blob/main/MAINTAINERS.md" in projects.links
@@ -744,6 +752,12 @@ def test_vllm_offline_experiment():
     assert not stats["accepted"] and stats["minSpeedup"] < 1.5
     assert replay["verify"](record, stats) == "failed"
     home = (root / "site/index.html").read_text()
+    candidate = stats["arms"][1]
+    panel = home.split('id="batch-reason"')[1].split(">")[0]
+    assert f'data-min-speedup="{stats["minSpeedup"]}"' in panel
+    assert f'data-p95="{candidate["batchP95Ms"]}"' in panel
+    assert f'data-worst-p95="{candidate["worstRoundP95Ms"]}"' in panel
+    assert f'data-changed="{stats["changed"]}"' in panel
     assert 'id="speed-run" name="recording" checked' in home
     hero = home.split('class="report speed">')[1].split("</a>")[0]
     section = home.split('<article id="vllm">')[1].split("</article>")[0]

@@ -1,8 +1,12 @@
 # Working on Yoomi
 
-Help engineers train and serve models on their own hardware. A useful contribution can be a tiny training log, a reproducible benchmark, a GPU profile with a missing counter or a test that catches a misleading comparison.
+Help us catch a change that looks good on average but fails on a real request. You can start in a browser, replay a recorded experiment on a CPU or test with your own hardware.
 
-[Choose an open question](ROADMAP.md#now) · [Find a first issue](https://github.com/yoomi-labs/yoomi/issues?q=is%3Aissue%20is%3Aopen%20label%3A%22good%20first%20issue%22) · [Set up locally](#set-up) · [Offer a review](MAINTAINERS.md#offer-a-review)
+- **Browser** · [Switch the voting order](https://yoomi-labs.github.io/yoomi/community/) and [suggest a rule for ties](https://github.com/yoomi-labs/yoomi/issues/7). Include an input where it fails.
+- **CPU** · [Replay a vLLM benchmark](examples/inference/vllm-batching/). [Suggest a test](https://github.com/yoomi-labs/yoomi/issues/12) for a score that rises because a hard input disappeared.
+- **GPU** · [Check a vLLM deployment](https://github.com/yoomi-labs/yoomi/issues/16) or [test recovery over SSH](https://github.com/yoomi-labs/yoomi/issues/19). Share the versions, settings and first unexpected result.
+
+[Choose an open question](ROADMAP.md#now) · [Browse open tasks](https://github.com/yoomi-labs/yoomi/issues?q=is%3Aissue%20is%3Aopen%20label%3A%22help%20wanted%22) · [Set up locally](#set-up) · [Offer a review](MAINTAINERS.md#offer-a-review)
 
 ## Pick a first contribution
 

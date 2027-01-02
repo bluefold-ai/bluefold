@@ -2,37 +2,113 @@
   <a href="https://yoomi-labs.github.io/yoomi/"><img src="docs/brand/readme.png" width="100%" alt="Yoomi — Your own AI research team."></a>
 </h1>
 
-<p align="center">Yoomi is an open-source agent for improving AI agents, fine-tuning models and optimizing inference.</p>
-<p align="center">Set a goal and a budget. Compare each trial with your baseline and see what got faster, what improved and what broke.</p>
+<p align="center">Yoomi is an open-source desktop app for AI agent evaluation, inference optimization and post-training.</p>
+<p align="center">Work with Codex or Claude Code to propose changes, compare runs and catch regressions before you ship.</p>
 
 <p align="center">
-  <strong><a href="https://yoomi-labs.github.io/yoomi/community/">Try in your browser</a></strong>
-   ·  <strong><a href="#download-the-desktop-app">Download</a></strong>
-   ·  <strong><a href="examples/improvement/#start-with-a-predictor">Python quickstart</a></strong>
-   ·  <a href="https://yoomi-labs.github.io/yoomi/#inside">Product tour</a>
-   ·  <a href="docs/desktop.md">Docs</a>
-   ·  <a href="https://github.com/yoomi-labs/yoomi/issues?q=is%3Aissue%20is%3Aopen%20label%3A%22good%20first%20issue%22">Good first issues</a>
+  <strong><a href="https://yoomi-labs.github.io/yoomi/#batch-check">Try the browser replay</a></strong>
+  · <strong><a href="#download-the-desktop-app">Download</a></strong>
+  · <a href="examples/improvement/#start-with-a-predictor">Python quickstart</a>
+  · <a href="https://yoomi-labs.github.io/yoomi/#inside">Product tour</a>
+  · <a href="docs/desktop.md">Docs</a>
+  · <a href="#community">Contribute</a>
 </p>
 
-**Two voting orders scored 7/16. Why did only one pass?** [Switch the voting order](https://yoomi-labs.github.io/yoomi/community/) and see which answer changed. Your browser replays recorded Qwen outputs without installing anything or calling a model.
+## Throughput rose 49%. Why keep the baseline?
+
+Codex suggested sending four articles at a time to vLLM. We tested Qwen2.5 3B on one NVIDIA T4 over four paired rounds with the same 256 AG News articles.
+
+| Offline measurement | Batch of 1 | Batch of 4 |
+| --- | ---: | ---: |
+| Median articles per second | 21.85 | **32.46** |
+| p95 batch latency | 58.0 ms | **131.3 ms** |
+| Correct predictions | 215/256 | 215/256 |
+
+**Batch 4 missed both targets.** Its p95 exceeded the 100 ms limit. Only one of four rounds reached the required 1.5× throughput. All 256 predictions matched, including 41 mistakes.
+
+[Change the targets in your browser](https://yoomi-labs.github.io/yoomi/#batch-check) · [See all four rounds](https://yoomi-labs.github.io/yoomi/#vllm) · [Read Claude Code’s review](examples/inference/vllm-batching/claude.json)
+
+[Reproduce the vLLM experiment](examples/inference/vllm-batching/) on a GPU or **replay the checks on CPU** with [uv](https://docs.astral.sh/uv/getting-started/installation/). The replay uses recorded timings and predictions. You don’t need a GPU, model download or agent account.
+
+```sh
+git clone --depth 1 https://github.com/yoomi-labs/yoomi.git
+cd yoomi
+uv run python -m examples.inference.vllm-batching.replay
+```
+
+Expect `"accepted": false` for the batching change. The separate quality check also reports `failed` because the classifier made 41 mistakes.
+
+<a name="download-bluefold-024"></a>
+
+## Download the desktop app
+
+Install Yoomi **0.2.15**, then open **Settings → Updates** to get the **0.2.19** application patch. For an offline example, open [Route requests](docs/desktop.md#route-requests) and choose **Run routing**.
+
+| Platform | Installer |
+| --- | --- |
+| macOS | [Apple silicon](https://github.com/yoomi-labs/yoomi/releases/download/v0.2.15/Yoomi-0.2.15-mac-arm64.dmg) · [Intel](https://github.com/yoomi-labs/yoomi/releases/download/v0.2.15/Yoomi-0.2.15-mac-x64.dmg) |
+| Windows x64 | [Installer](https://github.com/yoomi-labs/yoomi/releases/download/v0.2.15/Yoomi-0.2.15-win-x64.exe) |
+| Linux x64 | [AppImage](https://github.com/yoomi-labs/yoomi/releases/download/v0.2.15/Yoomi-0.2.15-linux-x64.AppImage) · [Debian / Ubuntu](https://github.com/yoomi-labs/yoomi/releases/download/v0.2.15/Yoomi-0.2.15-linux-x64.deb) |
+
+[Desktop setup](docs/desktop.md) · [In-app updates](docs/desktop.md#updating-yoomi) · [Python wheel](https://github.com/yoomi-labs/yoomi/releases/download/v0.2.19/yoomi-0.2.19-py3-none-any.whl) · [Installer checksums](https://github.com/yoomi-labs/yoomi/releases/download/v0.2.15/SHA256SUMS) · [Release notes](https://github.com/yoomi-labs/yoomi/releases/tag/v0.2.19)
+
+The macOS app has an ad hoc signature and lacks notarization. The Windows installer is unsigned. See [installation and update instructions](docs/desktop.md#updating-yoomi) or use the [CLI](#command-line).
+
+<details>
+<summary>Training, updates, and older installations</summary>
+
+**Moving from Yoomi 0.2.5 or Bluefold?** Install the full app manually once. Earlier builds check the old repository for updates. Keep your existing projects and settings. [Upgrade instructions](docs/desktop.md#updating-yoomi)
+
+Local training on macOS requires Apple silicon. On Windows, use [WSL 2](docs/desktop.md#train-with-wsl-2) for training, live benchmarks and agent calls.
+
+Open **Settings → Updates** and choose **Download**. Finish training and save your work before restarting.
+
+Open the [notification bell](docs/desktop.md#notifications) for local messages across projects. **Check now** and optional automatic checks fetch the public announcement feed from GitHub. [Network access](docs/reference.md#without-internet)
+
+</details>
+
+## Try it on your project
+
+On [Home](site/assets/dark/workbench.png), choose [Import project](docs/project-overview.md) to map a codebase or inspect a running service. To test a change in a Git checkout, open [Agent team](docs/connect.md#run-a-team-in-yoomi).
+
+> Reduce p95 latency on this GPU. Keep the prompts, concurrency and output limit fixed. Preserve every passing answer.
+
+1. **Plan the work.** Choose up to four engineers and reviewers. Check the files, models, permissions and request limit before starting. Provider requests may incur charges.
+2. **Review independently.** Members work in separate Git worktrees. Blind reviewers see assigned changes without the authors’ reports. You can allow one repair and recheck.
+3. **Verify the result.** Read the manager’s recommendation and unresolved findings. Choose **Verify**, review the command and compare both versions on the same workload. You decide which changes to apply.
+
+<a name="what-can-you-test"></a>
+
+| Explore | Try it on your workload |
+| --- | --- |
+| [Post-training](https://yoomi-labs.github.io/yoomi/#post-training) | [Check your dataset](docs/post-training.md#check-data-before-training), run SFT or DPO with LoRA and [compare answers](docs/post-training.md#compare-practice-answers). |
+| [Inference](https://yoomi-labs.github.io/yoomi/#inference) | [Compare serving settings](docs/remote-gpu.md#optimize-inference) on the same prompts. Check latency, throughput and cost per correct answer. |
+| [Profiling](https://yoomi-labs.github.io/yoomi/#profiling) | [Inspect server queues and GPU activity](docs/remote-gpu.md#monitor-a-running-server), check [training memory](docs/training-hardware.md) or [analyze a CUDA kernel](docs/kernel-profiling.md) from an Nsight export. |
+| [Agents](https://yoomi-labs.github.io/yoomi/#example) | [Trace tool calls](docs/connect.md), test a fix on the same cases and [check for regressions in CI](examples/regression-ci/). |
+| [Experiments](https://yoomi-labs.github.io/yoomi/#experiments) | [Reopen saved runs](docs/desktop.md#experiments), inspect individual regressions and [plan the next trial](docs/experiment-memory.md). |
+| [Research](https://yoomi-labs.github.io/yoomi/#research) | [Read papers and engineering blogs](docs/research.md), follow citations, and turn a finding into a change you can test. |
+
+[Use your own predictor in Python](examples/improvement/#start-with-a-predictor) · [Run a goal-based experiment on desktop](docs/desktop.md#goal-based-experiments) · [Try Auto improve](docs/desktop-classifier.md)
 
 <a name="two-experiments-you-can-reproduce"></a>
 <a name="what-the-score-missed"></a>
 
 ## What would you change?
 
-Choose a metric, set limits and decide how many candidates to try. Yoomi compares them on the same development cases. By default, every passing case must keep passing. Set aside fresh cases for one independent check of the winner against the baseline. You decide whether to deploy it.
+Compare candidates on the same development cases. By default, every passing case must keep passing. Set aside fresh cases for an independent check of the winner.
 
 | Experiment | What changed | What the checks showed |
 | --- | --- | --- |
-| [Batch vLLM inference](examples/inference/vllm-batching/) | Codex proposed batches of 4 on one NVIDIA T4. Median offline throughput rose from **21.85 to 32.46 articles/s** on 256 AG News articles. | Yoomi found 41 unchanged mistakes. **Rejected** after review. Call p95 rose from 58.0 to 131.3 ms, over the 100 ms limit. |
 | [Retry failed tool calls](examples/improvement/workflow/) | An order agent tried four policies with simulated timeouts. Checking receipts after a timeout raised held-out completions from **2/9 to 7/9**. | No duplicate writes. Tool calls rose from 26 to 40, within the limit of six per order. |
 | [Fine-tune a ticket router](examples/improvement/finetune/) | We tried 12 and 24 steps against a 6-step baseline. At 24 steps, SmolLM2 went from **39/80 to 64/80** correct on development tickets. | It misrouted three tickets the baseline got right and used 32 extra tokens. Neither candidate qualified for independent testing. |
 | [Choose a prompt cache](examples/transfer/serving/) | With one trial per search, prior catalog results led us to cache 32 examples instead of 16. On an Apple M4 Pro, SmolLM2’s median warm time to first token fell from **24.87 ms to 10.40 ms**. | All 24 held-out bookings were correct with identical output tokens. The larger cache took 14.13 ms more to build. |
 
 [Replay the experiments on CPU](examples/improvement/#run-the-cross-workload-check) · [See when another project’s history helped or hurt](examples/transfer/)
 
-## Try two candidates on CPU
+<a name="try-two-candidates-on-cpu"></a>
+
+<details>
+<summary>Try two candidates on CPU</summary>
 
 [Try the budget slider](https://yoomi-labs.github.io/yoomi/#overnight) or run the [library request router](examples/improvement/custom.py) from the repository root with Python 3.11 or later. It builds the search indexes locally without downloading a model.
 
@@ -42,9 +118,9 @@ python -m examples.improvement.custom
 
 With six comparisons allowed per request, the smaller index wins at **4/6** correct on development requests. Allow nine comparisons and the larger index wins at **6/6** on those same requests. Each winner then faces a separate set of new requests.
 
-**[Python quickstart](examples/improvement/#start-with-a-predictor)** · Give `yoomi.experiment.run` your predictor, candidate builders, cases and goal. **[Desktop Auto improve](docs/desktop-classifier.md)** uses built-in strategies to test corrections or train classifiers on recorded short-label answers.
+[Try your own predictor](examples/improvement/#start-with-a-predictor) or [see when Yoomi sets aside past advice](examples/improvement/#when-to-reuse-experience).
 
-Open [**Experiments → New experiment → Goal-based experiment**](docs/desktop.md#goal-based-experiments) to replay saved predictions, [train models](docs/desktop.md#train-models) or [test when to call a second model](docs/desktop.md#route-requests). Yoomi can propose candidates from development failures and [set aside past advice](examples/improvement/#when-to-reuse-experience) when it breaks your limits.
+</details>
 
 <a name="our-cli-assistant-scored-9696-why-didnt-we-ship-it"></a>
 
@@ -82,57 +158,12 @@ Yoomi changes one setting at a time. Use the local planner, Codex or Claude Code
 
 </details>
 
-<a name="download-bluefold-024"></a>
-
-## Download the desktop app
-
-Install Yoomi 0.2.15 and open **Settings → Updates** for the 0.2.19 application patch. Choose [Home](site/assets/dark/workbench.png) → [Import project](docs/project-overview.md) to explore your code beside a map of its workflows and settings. To try an offline example without a GPU or account, open [Route requests](docs/desktop.md#route-requests) and choose **Run routing**.
-
-**Moving from Yoomi 0.2.5 or Bluefold?** Install the full app manually once. Earlier builds check the old repository for updates. Keep your existing projects and settings. [Upgrade instructions](docs/desktop.md#updating-yoomi)
-
-| Platform | Installer |
-| --- | --- |
-| macOS | [Apple silicon](https://github.com/yoomi-labs/yoomi/releases/download/v0.2.15/Yoomi-0.2.15-mac-arm64.dmg) · [Intel](https://github.com/yoomi-labs/yoomi/releases/download/v0.2.15/Yoomi-0.2.15-mac-x64.dmg) |
-| Windows x64 | [Installer](https://github.com/yoomi-labs/yoomi/releases/download/v0.2.15/Yoomi-0.2.15-win-x64.exe) |
-| Linux x64 | [AppImage](https://github.com/yoomi-labs/yoomi/releases/download/v0.2.15/Yoomi-0.2.15-linux-x64.AppImage) · [Debian / Ubuntu](https://github.com/yoomi-labs/yoomi/releases/download/v0.2.15/Yoomi-0.2.15-linux-x64.deb) |
-
-[Desktop setup](docs/desktop.md) · [In-app updates](docs/desktop.md#updating-yoomi) · [Python wheel](https://github.com/yoomi-labs/yoomi/releases/download/v0.2.19/yoomi-0.2.19-py3-none-any.whl) · [Installer checksums](https://github.com/yoomi-labs/yoomi/releases/download/v0.2.15/SHA256SUMS) · [Release notes](https://github.com/yoomi-labs/yoomi/releases/tag/v0.2.19)
-
-The macOS app has an ad hoc signature and lacks notarization. The Windows installer is unsigned. See [installation and update instructions](docs/desktop.md#updating-yoomi) or use the [CLI](#command-line).
-
-<details>
-<summary>Training, updates, and older installations</summary>
-
-Local training on macOS requires Apple silicon. On Windows, use [WSL 2](docs/desktop.md#train-with-wsl-2) for training, live benchmarks and agent calls.
-
-Open **Settings → Updates** and choose **Download**. Finish training and save your work before restarting. Users of Yoomi 0.2.5 and Bluefold need [one manual install](docs/desktop.md#updating-yoomi).
-
-Open the [notification bell](docs/desktop.md#notifications) for local messages across projects. **Check now** and optional automatic checks fetch the public announcement feed from GitHub. [Network access](docs/reference.md#without-internet)
-
-</details>
-
-## Try it on your project
-
-Choose **Home → Import project** to [map your code or a running service](docs/project-overview.md). Select a component to see its evidence and choose the next measurement.
-
-<a name="what-can-you-test"></a>
-
-| Explore | Try it on your workload |
-| --- | --- |
-| [Post-training](https://yoomi-labs.github.io/yoomi/#post-training) | [Check your dataset](docs/post-training.md#check-data-before-training), run SFT or DPO with LoRA and [compare answers](docs/post-training.md#compare-practice-answers). |
-| [Inference](https://yoomi-labs.github.io/yoomi/#inference) | [Compare serving settings](docs/remote-gpu.md#optimize-inference) on the same prompts. Check latency, throughput and cost per correct answer. |
-| [Profiling](https://yoomi-labs.github.io/yoomi/#profiling) | [Inspect server queues and GPU activity](docs/remote-gpu.md#monitor-a-running-server), check [training memory](docs/training-hardware.md) or [analyze a CUDA kernel](docs/kernel-profiling.md) from an Nsight export. |
-| [Agents](https://yoomi-labs.github.io/yoomi/#example) | [Trace tool calls](docs/connect.md), test a fix on the same cases and [check for regressions in CI](examples/regression-ci/). |
-| [Experiments](https://yoomi-labs.github.io/yoomi/#experiments) | [Reopen saved runs](docs/desktop.md#experiments), inspect individual regressions and [plan the next trial](docs/experiment-memory.md). |
-| [Research](https://yoomi-labs.github.io/yoomi/#research) | [Read papers and engineering blogs](docs/research.md), follow citations, and turn a finding into a change you can test. |
-
 <a name="fine-tune-models"></a>
 
 <a name="would-you-stop-training-at-step-60"></a>
 
 <details>
 <summary>Would you stop training at step 60?</summary>
-
 
 In this simulated LoRA run, training loss keeps falling through step 120. Validation loss hits its low at **step 60**. A separate 60-step run fixes five mistakes but introduces one new error. Open **RF-030** to see which payment it misread.
 
@@ -146,7 +177,6 @@ In this simulated LoRA run, training loss keeps falling through step 120. Valida
 
 <details>
 <summary>Would you ship the faster endpoint?</summary>
-
 
 A refund cleared. In this simulation, INT4 cut the response time from **215 ms to 140 ms** but changed the answer from `settled` to `pending`. Watch Yoomi test a different fix on the same eight requests.
 
@@ -170,7 +200,6 @@ At concurrency 4, two correct BF16 replies miss the 250 ms deadline. At 3, **all
 <details>
 <summary>Why did the agent confirm a refund?</summary>
 
-
 Both receipt lookups failed, yet the agent said the refund had settled. In this offline simulation, Yoomi tested two fallback rules on the same eight cases over three runs.
 
 [![Yoomi traces RF-018 from two HTTP 503 responses to the incorrect refund confirmation.](site/assets/slides/agents-1.webp)](https://yoomi-labs.github.io/yoomi/#example)
@@ -185,7 +214,6 @@ Retrying once passed **22/24** checks. Returning `unknown` when a receipt was un
 
 <details>
 <summary>Watch Codex and Claude Code review a different training run</summary>
-
 
 Codex proposed taking SmolLM2 from 4 training steps to 6. Claude Code reviewed the practice score and proposed 8 steps. Both required every previously correct answer to stay correct. The screenshot shows an English translation.
 
@@ -204,7 +232,6 @@ The 8-step model scored **10/40, up from 9/40**. Yoomi compared the answers one 
 
 <details>
 <summary>Follow a token to the GPU</summary>
-
 
 [![Yoomi shows prefill, decode, KV cache reuse and the time spent on token 12 in a recorded Qwen2.5 run on a Tesla T4.](site/assets/slides/token-flow.webp)](docs/remote-gpu.md#inspect-one-token-on-a-t4)
 
@@ -285,14 +312,12 @@ yoomi
 
 ## Community
 
-**[Pick a first issue](https://github.com/yoomi-labs/yoomi/issues?q=is%3Aissue%20is%3Aopen%20label%3A%22good%20first%20issue%22)** or [find a project](https://github.com/yoomi-labs/yoomi/issues/4). Check the comments before starting and leave a note so others know what you’re working on.
+You can help with a browser, a test case or a GPU. [See open requests](https://github.com/yoomi-labs/yoomi/issues?q=is%3Aissue%20is%3Aopen%20label%3A%22help%20wanted%22) or [find a project](https://github.com/yoomi-labs/yoomi/issues/4). Check the comments before starting.
 
-- **Review a result.** [Inspect a tied vote](https://yoomi-labs.github.io/yoomi/paper/?k=3&q=Q08#order) and [suggest a rule](https://github.com/yoomi-labs/yoomi/issues/7) with an example that would break it.
-- **Report a failure.** [Share a synthetic example](https://github.com/yoomi-labs/yoomi/issues/new?template=case.yml) with the expected result. Keep private prompts and logs out of GitHub.
-- **Write a patch.** [Set up the tests](CONTRIBUTING.md#set-up) and run the ones that cover your change. The local test suite uses stand-ins for models and training tools.
+- **Review a vote.** [Change the order of recorded Qwen answers](https://yoomi-labs.github.io/yoomi/community/) in your browser. Both orders score 7/16. Explain which one you would keep and [why in #7](https://github.com/yoomi-labs/yoomi/issues/7).
+- **Design a regression test.** How can we tell whether an agent improved or its test got easier? [Suggest a case in #12](https://github.com/yoomi-labs/yoomi/issues/12). Use synthetic examples and keep private prompts and logs out of GitHub.
+- **Test on hardware.** Serve a Yoomi-trained model with vLLM and [compare 40 answers in #16](https://github.com/yoomi-labs/yoomi/issues/16).
 
-If a replay helped you spot a regression, star this repository to find it again.
-
-[Contributor guide](CONTRIBUTING.md) · [Open experiments](docs/workflows.md#community) · [Roadmap](ROADMAP.md) · [Report a bug](https://github.com/yoomi-labs/yoomi/issues/new?template=bug.yml) · [Security](SECURITY.md)
+[Set up the tests](CONTRIBUTING.md#set-up) · [Share a failure](https://github.com/yoomi-labs/yoomi/issues/new?template=case.yml) · [Report a bug](https://github.com/yoomi-labs/yoomi/issues/new?template=bug.yml) · [Roadmap](ROADMAP.md) · [Security](SECURITY.md)
 
 [Apache 2.0](LICENSE) · [Third-party notices](THIRD_PARTY_NOTICES.md)
