@@ -186,6 +186,10 @@ try {
   const field = name => page.getByLabel(name, { exact: true }).filter({ visible: true })
   const click = name => button(name).click()
   const shown = text => page.getByText(text, { exact: true }).filter({ visible: true }).first().waitFor()
+  async function checkTranscriptBounds() {
+    assert.ok(await page.evaluate(() => document.documentElement.scrollHeight <= innerHeight),
+      "Task history must not add blank space below the workspace")
+  }
   async function shot(name) {
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), name)
     if (screens) await page.screenshot({ path: join(screens, name + ".png"), animations: "disabled" })
@@ -408,6 +412,10 @@ try {
   await logView.getByRole("button", { name: "Past turn activity" }).first().click()
   await shown("Updated 1 file in the worktree")
   await shot("team-receipt")
+  // Expanded history and copy-button live regions must scroll with the transcript only.
+  await logView.evaluate(el => { el.scrollTop = el.scrollHeight })
+  assert.ok(await logView.evaluate(el => el.scrollTop > 0))
+  await checkTranscriptBounds()
   await logView.evaluate(el => { el.scrollTop = 0 })
   await click("Jump to latest")
   await button("Jump to latest").waitFor({ state: "hidden" })
@@ -546,11 +554,13 @@ try {
   await field("Tool output").filter({ hasText: "PREFILL_BATCH = 4" }).waitFor()
   await field("Tool output").scrollIntoViewIfNeeded()
   await logView.getByText(/Running · [1-9]s/).waitFor()
+  await checkTranscriptBounds()
   await shot("team-tool-live")
   await shown("Batch size verified. The local check passed.")
   await click("Run command details")
   await logView.getByText("Output · Local only").waitFor()
   await logView.evaluate(el => { el.scrollTop = el.scrollHeight })
+  await checkTranscriptBounds()
   await shot("team-tool-result")
   assert.ok(await field("Use tools for follow-ups").isChecked())
   await field("Follow-up").fill("Check the working copy again.")
