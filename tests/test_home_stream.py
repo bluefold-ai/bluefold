@@ -167,7 +167,7 @@ def test_sections_stream_known_fields_in_the_order_they_arrive():
     events = []
     with home_stream.window(events.append):
         stream = home_stream.sections(lambda: None, 400, NAMES)
-        for part in ['{"observation":"Largest ser', r'vice. \ud83d', r'\ude80 done","exp', 'eriment"', ' : "改', '一处","verification":"No fail', 'ure"}']:
+        for part in ['{"observation":"Largest ser', r'vice. \ud83d', r'\ude80 done","exp', 'eriment"', ' : "Δ', 't ≤ 5 ms","verification":"No fail', 'ure"}']:
             stream(part)
         stream(None)
         stream('{"experiment":"Again"}')
@@ -175,7 +175,7 @@ def test_sections_stream_known_fields_in_the_order_they_arrive():
     for event in events[:-2]:
         assert event["type"] == "delta"
         texts[event["field"]] = texts.get(event["field"], "") + event["text"]
-    assert texts == {"observation": "Largest service. 🚀 done", "experiment": "改一处", "verification": "No failure"}
+    assert texts == {"observation": "Largest service. 🚀 done", "experiment": "Δt ≤ 5 ms", "verification": "No failure"}
     assert events[0] == {"type": "delta", "field": "observation", "text": "Largest "}
     assert events[-2:] == [{"type": "reset"}, {"type": "delta", "field": "experiment", "text": "Again"}]
     assert home_stream.sections(lambda: None, 400, NAMES) is None
