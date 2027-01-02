@@ -5,6 +5,7 @@ from . import (
     benchmarks,
     computers,
     inference_experiments,
+    project_reports,
     reading_training,
     traces,
     training_reviews,
@@ -61,7 +62,7 @@ def _entries(db, project):
     if db is not None and db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='experiment_flags'").fetchone():
         flags = {key: (bool(pin), bool(archive), revision) for key, pin, archive, revision in
                  db.execute("SELECT id, pinned, archived, revision FROM experiment_flags")}
-    records = [*agent_experiments.entries(db), *_training(project, db), *training_reviews.entries(db), *inference_experiments.entries(db),
+    records = [*project_reports.entries(db, project.root), *agent_experiments.entries(db), *_training(project, db), *training_reviews.entries(db), *inference_experiments.entries(db),
                *benchmarks.entries(db, str(project.root.resolve()))]
     for item in records:
         pinned, archived, revision = flags.get(item["id"], (False, False, 0))

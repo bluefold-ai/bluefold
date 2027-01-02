@@ -6,6 +6,7 @@ import { PageHeader, SectionHeader } from "@/components/ui/page-header"
 import { cn } from "@/lib/utils"
 import { count, number } from "@/lib/words"
 import { explainLimit, ResearchSummary, type Research } from "@/parts/goal-research"
+import { decisionTitle, ReportEvidence, type Decision, type Evidence as ReportInfo } from "@/parts/report-evidence"
 import { StudySummary, TrainingCoverage, type EvaluationAudit, type Study } from "@/parts/goal-study"
 
 type Source = { similarity: number | null; ageDays: number | null; matched: string[]; reason: string }
@@ -25,10 +26,10 @@ type Comparison = { metrics: Record<string, number>; fixed: string[]; regressed:
 type Repair = {
   source: string; recovered: string[]; unresolved: string[]; retained: string[]; dropped: string[]; introduced: string[]
 }
-export type Report = {
-  goal: { direction: "maximize" | "minimize"; minimums: Record<string, number>; maximums: Record<string, number>; maxIncreasePct: Record<string, number> }
+export type Report = ReportInfo & {
+  goal: { direction: "maximize" | "minimize"; target: number | null; minimums: Record<string, number>; maximums: Record<string, number>; maxIncreasePct: Record<string, number> }
   baseline: Record<string, number>; validation: (Comparison & { baseline: Record<string, number> }) | null
-  budget: number; selected: string | null; decision: "review" | "blocked" | "needs_validation" | "keep_baseline"
+  budget: number; selected: string | null; decision: Decision
   reasons: string[]; stop: "goal" | "budget" | "exhausted"; memoryWarning?: string
   progress: { metric: string; development: Stage; validation: Stage | null }
   history: (Comparison & { name: string; accepted: boolean; reasons: string[] })[]
@@ -94,7 +95,6 @@ export function Priorities({ plan, completed = false }: { plan: Plan; completed?
   </div>
 }
 
-const titles = { review: "Ready for review", blocked: "Change blocked", needs_validation: "Needs validation", keep_baseline: "Keep the baseline" }
 const stops = { goal: "Goal reached on development", budget: "Budget used", exhausted: "All methods tried" }
 
 function limits({ minimums, maximums, maxIncreasePct }: Report["goal"], base: Record<string, number>, values: Record<string, number>) {
@@ -140,6 +140,8 @@ function Score({ title, metric, stage, baseline, trial }: {
       {metric === "accuracy" && <>{baseline.correct}/{baseline.total} → {metrics.correct}/{metrics.total} correct · </>}
       {fixed.length} fixed · <span className={regressed.length ? "text-warning" : undefined}>{regressed.length} regressed</span>
     </p>
+    {trial && metric !== "cost" && baseline.cost != null && metrics.cost != null &&
+      <p className="text-xs tabular-nums">Recorded cost · {number(baseline.cost)} → {number(metrics.cost)}</p>}
     {trial?.repair && <RepairSummary repair={trial.repair} />}
     {regressed.length > 0 && (regressed.length <= 4 ?
       <p className="text-xs text-warning">Regressed case IDs · {regressed.join(", ")}</p> :
@@ -164,7 +166,7 @@ export function download(name: string, body: string, type = "application/json") 
   setTimeout(() => URL.revokeObjectURL(link.href), 30000)
 }
 
-export function GoalResults({ report, example, edit, modelButton }: { report: Report; example: boolean; edit: () => void; modelButton?: ReactNode }) {
+export function GoalResults({ report, example, edit, modelButton }: { report: Report; example: boolean; edit?: () => void; modelButton?: ReactNode }) {
   const { decision, selected, history, progress, plan, fallback, training, study } = report
   // A candidate that stops during the pilot never gets a full score.
   const trials = study?.trials ?? history
@@ -177,13 +179,19 @@ export function GoalResults({ report, example, edit, modelButton }: { report: Re
   const exported = example ? { ...report, example: true } : report
   const filename = example ? "yoomi-example-experiment.json" : "yoomi-goal-experiment.json"
   return <div className="grid min-w-0 gap-5">
-    <PageHeader title={titles[decision]} description={<>{example && "Example · "}{selected ? "Development choice · " + selected : "No new method selected"}. No changes applied.</>}
+    <PageHeader title={decisionTitle(report)} description={<>{example && "Example · "}{selected ? "Development choice · " + selected : "No new method selected"}. No changes applied.</>}
       actions={<>
-        <Button variant="ghost" onClick={edit}><Undo2 />{training ? "Back to setup" : "Edit experiment"}</Button>
+        {edit && <Button variant="ghost" onClick={edit}><Undo2 />{training ? "Back to setup" : "Edit experiment"}</Button>}
         {modelButton}
         <CopyButton label="Copy report JSON" value={() => JSON.stringify(exported, null, 2)} />
         <Button onClick={() => download(filename, JSON.stringify(exported, null, 2))}><Download />Export report</Button>
       </>} />
+    <p className="text-xs tabular-nums">
+      {report.goal.direction === "maximize" ? "Maximize" : "Minimize"} {progress.metric}
+      {report.goal.target != null && " · Target " + reading(progress.metric, report.goal.target)}
+      {" · Trial budget "}{report.budget}
+    </p>
+    <ReportEvidence report={report} mode={training ? "training" : "replay"} example={example} />
     {training?.exportWarning && <p role="alert" className="text-warning">{training.exportWarning}</p>}
     {report.memoryWarning && <p role="alert" className="text-warning">{report.memoryWarning}</p>}
     {report.reasons.length > 0 && <p className="text-warning">{report.reasons.map(explainLimit).join(" · ")}</p>}
@@ -252,7 +260,7 @@ export function GoalResults({ report, example, edit, modelButton }: { report: Re
             </li>
           })}
         </ol>
-        <p className="text-xs text-muted-foreground">{training ? "Reopen this report under Recent training runs." : "Export before leaving."} The report includes case IDs and measurements.{progress.validation && " Use fresh validation cases after tuning."}</p>
+        <p className="text-xs text-muted-foreground">{report.record ? "Reopen this report in Experiments." : training ? "Reopen this report under Recent training runs." : "Export before leaving."} The report includes case IDs and measurements.{progress.validation && " Use fresh validation cases after tuning."}</p>
       </section>
       <div className="grid min-w-0 gap-4">
         {training && <section className="min-w-0 space-y-2 rounded-lg bg-muted/40 p-4">
@@ -263,7 +271,7 @@ export function GoalResults({ report, example, edit, modelButton }: { report: Re
             <summary className="cursor-pointer rounded-sm focus-ring">Baseline configuration</summary>
             <pre className="max-h-44 overflow-auto whitespace-pre-wrap">{JSON.stringify(training.baseline, null, 2)}</pre>
           </details>
-          <p className="text-xs text-muted-foreground">{training.hasModel ? "The exported model may contain information learned from training data." :
+          <p className="text-xs text-muted-foreground">{report.stale ? "Model export is unavailable for historical results." : training.hasModel ? "The exported model may contain information learned from training data." :
             decision === "review" ? "The trainer did not export a model." : "Only models that pass validation can be exported."}</p>
         </section>}
         {plan && <section className="min-w-0 space-y-2 rounded-lg bg-muted/40 p-4">

@@ -8,6 +8,8 @@
 
 ## Your first investigation
 
+From **Home**, choose **Set a goal** to define success and a budget, **Compare versions** to check Agent or inference results, or **Continue experiments** to reopen project work. You can find all three actions in **Quick open**. With no project selected, comparing versions opens the import workflow.
+
 Try the simulated examples without a GPU, model download or agent account. Open **Home** and select **Post-training** or **Inference**. Both groups include offline examples, GPU profiling tools and **View experiments** for saved work.
 
 To ask about your own results, open [**Ask Yoomi**](#ask-yoomi) on Home and type `@` to select a run or benchmark.
@@ -221,7 +223,7 @@ The [project API](api.md#project-experiments) exposes the same list and organiza
 
 ### Goal-based experiments
 
-Open **Experiments → New experiment → Goal-based experiment**. Choose **Replay predictions** to compare recorded outputs, [**Train models**](#train-models) to fit a classifier or run your own Python trainer, or [**Route requests**](#route-requests) to test when a second model is worth the cost.
+Choose **Home → Set a goal** or **Experiments → New experiment → Goal-based experiment**. Choose **Replay predictions** to compare recorded outputs, [**Train models**](#train-models) to fit a classifier or run your own Python trainer, or [**Route requests**](#route-requests) to test when a second model is worth the cost.
 
 The replay example uses simulated support tickets and three fictional projects. Open **Project similarity** to see why only two projects count. Both favor `full`. Choose **Run experiment** to see what happens on the current tickets. At 200 ms, `full` exceeds the 150 ms limit. With one trial left, Yoomi tries `compact`. Its p95 latency is 100 ms on development and 90 ms on separate validation cases. It gets both validation answers right.
 
@@ -230,13 +232,23 @@ The replay example uses simulated support tickets and three fictional projects. 
 3. **Review the order.** For real data, history starts off. To enable it, open a project before importing and provide a protocol and comparable text attributes. Review the proposed order and [adjust the criteria](experiment-memory.md#goal-based-experiments). Switching history off prevents a history write. Optional [study settings](api.md#goal-based-experiments) can prioritize estimated benefit per unit of work and reserve a separate regression check. The preview shows the resulting order. Replay time only measures the local comparison.
 4. **Check the decision.** Only the development winner can reach validation. Without separate cases a qualifying change still needs validation. If you tune again after seeing validation results, use fresh cases. **Ready for review** leaves deployment to you.
 
-Export the replay report before leaving the page. It contains case IDs, metrics, decisions and the order actually tried. The project list does not store the full replay report. The optional history keeps a separate development summary.
+#### Save and check a report
+
+With your own data and an open project, **Save report in project** starts on in all three modes. Choose **Saved in project** after a run or return through **Home → Continue experiments**, then select a row and **Open report**. You can inspect the original decision, budget, trials, costs when supplied, fixes and regressions, and export JSON without rerunning the experiment. Pin or archive reports as needed. [Cross-project history](experiment-memory.md#goal-based-experiments) is a separate choice.
+
+Examples, runs without a project and runs with saving off stay out of the project. Export temporary replay and routing reports before leaving. Training tasks remain under **Recent training runs**. Project reports keep measurements, settings, case IDs and input fingerprints. The original input JSON and model files stay separate. Treat the project database and exported reports as private.
+
+- **Source unverified** means the check ran on supplied cases. Even a passing score cannot establish that the cases were kept separate during tuning.
+- **Previously seen inputs** gives the overlap with inputs used in saved runs here, including archived runs. Editing case IDs or changing the budget does not make a new check. A passing candidate with overlap needs fresh validation before policy or model export.
+- **Validation skipped** means the runner never evaluated the held-out cases. They stay out of the reuse check.
+
+On a saved report, choose **Check source JSON** to compare a file with the original input. The app has no ongoing access to the imported file. A mismatch shows the historical decision and withholds candidate export in this view. Training reports also check linked models and custom trainer files when reopened. Nothing is deployed automatically.
 
 ### Route requests
 
 Open **Experiments → New experiment → Goal-based experiment → Route requests**. Yoomi learns when a fast answer needs a second opinion. Start with the example or load [paired predictions](api.md#selective-reranking) from your own agent. Record signals that are cheap to compute before the second model runs, such as a score margin or agreement between two fast predictors. Desktop replay runs locally with no model calls.
 
-Choose the maximum percentage of requests to rerank on each split. **Run routing** compares using only the fast model, reranking everything and following the learned rule. The search protects every correct fast answer. Mark other cases you must preserve as required. Known regression cases can rule out a candidate before the single independent check. Compare the number correct, extra cost and calls saved. Only a policy that passes fresh validation can be exported for use with [your predictors](../examples/improvement/#learn-when-to-rerank). Check the call rate on live traffic separately.
+Choose the maximum percentage of requests to rerank on each split. **Run routing** compares using only the fast model, reranking everything and following the learned rule. The search protects every correct fast answer. Mark other cases you must preserve as required. Known regression cases can rule out a candidate before the final validation check. Compare the number correct, extra cost and calls saved. Only a policy that passes validation and any project reuse checks can be exported for use with [your predictors](../examples/improvement/#learn-when-to-rerank). Check the call rate on live traffic separately.
 
 Enable **Estimate reranking gain** to weigh the chance of fixing a mistake against the risk of losing a correct answer and the cost of another model call. The default loss weight counts one loss as two fixes. Leave the cost weight at zero to use the call limit alone for budgeting, or raise it to penalize more expensive requests. The [gain score](api.md#expected-gain) must exceed a learned threshold before Yoomi recommends a call. The same protections still apply.
 
@@ -272,11 +284,11 @@ Choose **Experiments → New experiment → Goal-based experiment → Train mode
 
 **Run a pilot first** is on by default for the built-in classifier. Review label coverage and possible duplicate text before starting. Yoomi checks the grader on a known match and mismatch and proposes two hypotheses. Each fitted model first sees up to 16 development cases, including failures and protected passes when available. A trial can stop when even a perfect remainder cannot qualify it. Only full trials produce scores and contribute to project history. Custom Python trainers retain the original input order and full checks.
 
-**Run efficiency** shows elapsed time, process CPU time and predictions. Only strict gains confirmed on independent cases count as improvements. A run without one has no per-improvement average. Include unsuccessful attempts when [combining comparable reports](api.md#stage-a-python-experiment).
+**Run efficiency** shows elapsed time, process CPU time and predictions. Imported cases do not establish independence, so these runs contribute work and zero independently validated improvements. The example simulates a validation gain. A run without one has no per-improvement average. Include unsuccessful attempts when [combining comparable reports](api.md#stage-a-python-experiment).
 
 **Recover lost passes.** When you maximize accuracy or the correct count with zero regressions allowed, **Generate candidates** can spend a trial repairing a higher-scoring text classifier that lost previous passes. Yoomi compares it with the original baseline. On disagreements, it checks which answer has stronger support from the training terms, giving common terms less weight. Ties keep the baseline answer. The model stores both classifiers and a term table. The `features` metric counts entries across all three tables, so a tight feature limit can rule out a repair.
 
-Expand **Repair case IDs** in a trial to see what changed. A repair must recover every lost baseline pass, retain every fix from the rejected trial, avoid new regressions and satisfy the ordinary checks. A high total alone cannot replace lost passes. Only the selected model receives an independent validation check. See the [CLI Assistant example](../examples/improvement/#train-a-new-cli-classifier-on-desktop).
+Expand **Repair case IDs** in a trial to see what changed. A repair must recover every lost baseline pass, retain every fix from the rejected trial, avoid new regressions and satisfy the ordinary checks. A high total alone cannot replace lost passes. Only the selected model reaches validation. See the [CLI Assistant example](../examples/improvement/#train-a-new-cli-classifier-on-desktop).
 
 **When progress stalls.** The development diagnosis counts consecutive rejections and shows how many remaining mistakes another trial or the original baseline got right. These are possible opportunities for routing. A router still needs to identify the right answer without seeing the label. If most trials miss the same cases, start with features, training or a different model. When timing or cost limits block progress, measure each stage first. Replay and custom training also show this diagnosis.
 
@@ -284,7 +296,7 @@ For the built-in classifier, enable **Generate candidates → Auto research** to
 
 Expand an alternative to see the hypothesis, test, risk and sources. **Proposed only** means no trial ran. Each executed alternative links to a named development trial and has to pass the same checks. For other workloads, [connect local builders and run the CLI Assistant study](../examples/improvement/#research-a-plateau).
 
-Training requests are stored locally while a task runs and removed on normal completion, failure or cancellation. An abrupt process exit can leave the request behind. Reports and exported models stay under `tasks/<task-id>` in the Yoomi data folder. Reports include case IDs, metrics, settings and proposal reasons. Models can contain labels or other information learned from training. Keep both private. The list shows the 12 most recent tasks for the current project or the workspace without a project.
+Training requests are stored locally while a task runs and removed on normal completion, failure or cancellation. An abrupt process exit can leave the request behind. The task report and exported model stay under `tasks/<task-id>` in the Yoomi data folder. Saving in a project adds a report snapshot to its Eval database. Reports include case IDs, metrics, settings and proposal reasons. Models can contain labels or other information learned from training. Keep both private. The list shows the 12 most recent tasks for the current project or the workspace without a project.
 
 ### Project Python trainers
 
@@ -484,7 +496,7 @@ Check that `yoomi --version` prints `0.2.17`. To reinstall from the matching tag
 ## Local files
 
 - Yoomi creates new projects under `~/Yoomi`, or `%USERPROFILE%\Yoomi` in native Windows mode. Existing projects stay in place. Use **Open a folder** to reopen a project from `~/Bluefold` or another location.
-- The project’s `eval/traces.sqlite3` contains saved traces, labels, plans and prompt experiments. Treat instructions and answers as private.
+- The project’s `eval/traces.sqlite3` contains saved traces, labels, plans, prompt experiments, goal reports and input fingerprints. Keep it private.
 - The local backend keeps [saved Home chats](#save-and-reopen-a-conversation), the agent preference, research library, tool environments and downloaded models under `~/.bluefold` by default. Set `YOOMI_HOME` to choose another directory. Existing installations keep their data directory. The app checks `BLUEFOLD_HOME` first, then `YOOMI_HOME`, then the preview variables `POMI_HOME` and `LOOPOMI_HOME`.
 - The local preference in `agent-preference.json` contains only agent IDs, model names and effort levels. `agent-choices.json` holds what each agent last reported about its models and your plan, and `agent-questions.jsonl` counts Yoomi’s own requests and tokens. Neither contains a sign-in, an email address or the text of a request. The shared reading library in `research.sqlite3` holds private notes, `papers/` holds the PDFs and `posts/` the pages of blog posts. All of them live in the Yoomi data folder.
 - WSL 2 stores the bundled Linux runtime under `~/.local/share/bluefold` inside the distribution.

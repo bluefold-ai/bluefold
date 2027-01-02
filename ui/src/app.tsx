@@ -304,7 +304,7 @@ export function App() {
   }
   const breadcrumb = page === "tools" ? reports.find(r => r.id === detail)?.title
     : page === "overview" ? detail === "import" ? "Import project" : undefined
-    : goalExperiment ? "Goal-based experiment"
+    : goalExperiment ? route[2] ? "Saved report" : "Goal-based experiment"
     : page === "code" ? { agent: undefined, training: "Post-training", inference: "Inference" }[workspace]
     : page === "home" || page === "experiments" || page === "baseline" || page === "training-review" || page === "benchmark" ? undefined : page === "inference" && detail ? (detail === "live" ? "Live monitor" : detail === "flow" ? "Inference flow" : "Saved comparison") : page === "cycle" ? (detail === "workflow" ? "Workflow verification" : detail === "test" ? "Test prompt" : detail === "experiment" ? "Prompt experiment" : detail === "results" ? "Experiment results" : stageFor(detail).title) : page === "regression" && detail?.startsWith("case-") ? "Verify change" : page === "eval" && detail ? "Trace" : fromEval ? "From Eval" : page === "improve" && detail === "from" ? route[2] : detail
   useEffect(() => { document.title = `${breadcrumb ?? pages[page] ?? "Yoomi"} · Yoomi` }, [page, route])
@@ -348,7 +348,7 @@ export function App() {
             entry={{ returnHref: homePanel ? at("home", workspace, homePanel) : undefined,
               href: page === "research" ? at(page) : page === "home" ? at(page, workspace) : route[0] === page ? at(...route) : at(page),
               title: page === "home" ? { agent: "Agent home", training: "Post-training home", inference: "Inference home" }[workspace] :
-                page === "research" ? "Research" : [pages[page], breadcrumb].filter(Boolean).join(" · ") }} />
+                goalExperiment && !route[2] ? "Set a goal" : page === "research" ? "Research" : [pages[page], breadcrumb].filter(Boolean).join(" · ") }} />
           {!windows && <TaskCenter projects={projects} tasks={background.data ?? []} runs={runs ?? []}
             unavailable={!!background.problem} refresh={background.reload} jump={target => {
               const open = () => { focusTask({ ...target }); go("team") }
@@ -408,7 +408,7 @@ export function App() {
                       else go(value.page)
                     }} />
                   : page === "cycle" ? <CyclePage key={JSON.stringify([project, detail, route[2], route[3]])} stage={detail === "workflow" || detail === "test" || detail === "experiment" || detail === "results" ? detail : stageFor(detail).id} focus={route[2]} project={project} runs={runs ?? []} research={research} />
-                  : goalExperiment ? <GoalExperimentPage key={project} project={project} />
+                  : goalExperiment ? <GoalExperimentPage key={JSON.stringify([project, route[2]])} project={project} reportId={route[2]} />
                   : page === "experiments" ? <ExperimentsPage key={project} project={project} scope={workspaceId(detail) ?? "all"} focus={route[2]} />
                   : page === "training-compare" || page === "training-review" ? <TrainingComparisonPage key={JSON.stringify([project, page, detail, route[2]])} project={project} runs={runs ?? []} candidate={page === "training-compare" ? detail : undefined} baseline={route[2]} reviewId={page === "training-review" ? detail : undefined} />
                   : page === "benchmark" ? <BenchmarkPage key={JSON.stringify([project, detail, route[2]])} project={project}

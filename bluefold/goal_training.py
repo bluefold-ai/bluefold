@@ -10,7 +10,7 @@ from pathlib import Path
 from yoomi import auto_research, evaluation_audit, experiment, text_trainer
 from yoomi.study import Study
 
-from . import trainer_bridge
+from . import project_reports, trainer_bridge
 from .engine import Problem, tasks
 from .engine.api import call
 from .engine.files import digest, home, read_json, write_json
@@ -93,7 +93,7 @@ class _Experiment:
     """Validate the complete request without importing or fitting a selected trainer."""
 
     def __init__(self, *, data, goal, budget, dynamic, timeout, project, trainer, history, policy,
-                 autoResearch=False, library=False, staged=False):
+                 autoResearch=False, library=False, staged=False, save=False):
         self.goal = _options(goal, budget, history)
         if type(dynamic) is not bool or type(timeout) is not int or not 1 <= timeout <= 86400:
             raise Problem("Choose whether to generate candidates and set a time limit of 1–86,400 seconds.")
@@ -125,6 +125,9 @@ class _Experiment:
                 or not isinstance(self.context, dict) or len(self.context) > 32
                 or not all(_name(k) and _name(v) for k, v in self.context.items())):
             raise Problem("Use a text protocol and up to 32 named text context attributes.")
+        project_reports.check_save(project, save, self.example)
+        self.save = save
+        self.source_digest = digest(payload) if save else None
         self.training, self.dev, self.validation = _splits(payload)
         self.reducers = _reducers(payload)
         self.configs = {"baseline": _config(payload.get("baseline"))}
@@ -197,12 +200,13 @@ def preview_goal_training(data, goal, budget, dynamic=True, timeout=300, project
 
 @call
 def start_goal_training(data, goal, budget, stamp, dynamic=True, timeout=300, project=None, trainer=None,
-                        history=False, policy=None, approved=False, autoResearch=False, library=False, staged=False):
+                        history=False, policy=None, approved=False, autoResearch=False, library=False, staged=False,
+                        save=False):
     if trainer and approved is not True:
         raise Problem("Review and approve your trusted Python trainer before starting.", "not_ready")
     args = dict(data=data, goal=goal, budget=budget, dynamic=dynamic, timeout=timeout,
                 project=project, trainer=trainer, history=history, policy=policy, staged=staged,
-                autoResearch=autoResearch, library=library)
+                autoResearch=autoResearch, library=library, save=save)
     job = _verified(args, stamp)
     about = dict(projectId=digest(job.project), example=job.example, custom=bool(job.trainer), dynamic=job.dynamic)
     return tasks.begin(_KIND, about, dict(args=args, stamp=stamp), total=budget, unit="trials")
@@ -223,10 +227,29 @@ def _saved(id, project, *, model=False):
             or model and not row["result"]["hasModel"]):
         raise Problem("This training result is unavailable in the selected project.", "not_found")
     folder = tasks.place(id)
-    path = folder / ("model.json" if model else "report.json")
-    if folder.is_symlink() or path.is_symlink() or not path.is_file():
-        raise Problem("The saved training file is unavailable.", "not_found")
-    return read_json(path)
+
+    def load(name):
+        path = folder / name
+        if folder.is_symlink() or path.is_symlink() or not path.is_file():
+            raise Problem("The saved training file is unavailable.", "not_found")
+        return read_json(path)
+
+    try:
+        report = load("report.json")
+        if (not isinstance(report, dict) or not isinstance(report.get("training"), dict)
+                or not isinstance(report.get("record", {}), dict)
+                or "record" in report and report["record"].get("taskId") != id):
+            raise Problem("The saved training report is invalid.", "changed")
+        if not model:
+            project_reports.check_artifacts(project, report)
+            return report
+        artifact = load("model.json")
+        project_reports.check_artifacts(project, report, model=artifact)
+        if not report["training"].get("hasModel") or "record" in report and not report["record"].get("modelDigest"):
+            raise Problem("The trainer or model has changed. Export is unavailable.", "changed")
+        return artifact
+    except (ValueError, RecursionError):
+        raise Problem("The saved training file is invalid.", "changed") from None
 
 
 @call
@@ -379,17 +402,36 @@ class _Run:
         if not self.research and job.research and research["diagnosis"]["status"] == "research":
             research["warnings"].append("No trials remained for research. Allow more trials in the next run.")
         report.update(training=meta, example=job.example, research=research)
+        if not job.example:
+            project_reports.imported_study(report)
         # A failed export must never turn a completed check into a retried run.
+        model = None
+        export_warning = "The check finished, but model export did not complete. Keep this report."
         if report["decision"] == "review" and (not job.trainer or job.trainer["canExport"]):
             self.task.tell("Saving the validated model")
             try:
                 self.check()
                 model = self.trainer.export_model(self.winner)
-                if model is not None:
-                    write_json(self.task.folder / "model.json", model)
-                    meta["hasModel"] = True
+                meta["hasModel"] = model is not None
             except (Problem, OSError, tasks.Cancelled):
-                meta["exportWarning"] = "The check finished, but model export did not complete. Keep this report."
+                meta["exportWarning"] = export_warning
+        if job.save:
+            self.task.check()
+            record = project_reports.record(
+                job.project, "training", report, task_id=self.task.id, budget=job.budget,
+                source_digest=job.source_digest,
+                model_digest=digest(model) if meta["hasModel"] else None,
+                trainer_digest=digest(job.trainer["source"]) if job.trainer else None,
+                splits=dict(training=job.training, development=job.dev, validation=job.validation),
+            )
+            if record is not None:
+                report["record"] = record
+        # A project check can revoke export when the validation cases were reused.
+        if meta["hasModel"]:
+            try:
+                write_json(self.task.folder / "model.json", model)
+            except (Problem, OSError):
+                meta.update(hasModel=False, exportWarning=export_warning)
         write_json(self.task.folder / "report.json", report)
         return dict(selected=report["selected"], decision=report["decision"], hasModel=meta["hasModel"])
 

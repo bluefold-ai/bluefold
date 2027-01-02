@@ -3,7 +3,7 @@ import { useEffect, useId, useLayoutEffect, useRef, useState } from "react"
 import {
   ArrowLeft, ArrowRight, BookOpen, Bot, ChartNoAxesCombined, Check, ClipboardCheck, Clock3, CodeXml,
   Database, FileText, FlaskConical, Gauge, GitCompareArrows, HardDrive, House, Layers, ListChecks,
-  MessageSquare, Package, Plug, Radio, Route, Rows3, Search, Server, SlidersHorizontal, Upload, Activity, Workflow, X, type LucideIcon,
+  MessageSquare, Package, Plug, Radio, Route, Rows3, Search, Server, SlidersHorizontal, Target, Upload, Activity, Workflow, X, type LucideIcon,
 } from "lucide-react"
 import { useCall, type Run } from "@/api"
 import { completeOnTab } from "@/lib/completion"
@@ -31,8 +31,9 @@ function pages({ project, workspace, subject }: Context, windows: boolean) {
     entries.push({ title, icon, detail, href: at(...path) })
   }
   add("Post-training home", Layers, "Fine-tune models and inspect training logs", "home", "training")
-  add("Inference", Gauge, "Benchmark servers and compare results", "inference")
-  add("Experiments", FlaskConical, "All workspaces", "experiments")
+  add("Inference", Gauge, project ? "Compare versions · Server benchmark results" : "Benchmark servers and compare results", "inference")
+  add("Experiments", FlaskConical, "Continue experiments across workspaces", "experiments")
+  add("Set a goal", Target, "Goal-based experiment", "experiments", "goal")
   add("Import project", Upload, "Local folder, GitHub, SSH or running service", "overview", "import")
   add("Project overview", Workflow, "Architecture and analysis", "overview")
   add("Explore an SFT example", Activity, "Post-training · Offline", "watch", "example", "sft")
@@ -53,7 +54,7 @@ function pages({ project, workspace, subject }: Context, windows: boolean) {
     add("Inference benchmark", Gauge, "Inference · Model servers", "benchmark")
     add("Optimize inference", SlidersHorizontal, "Inference · Benchmark", "benchmark", "optimize")
   }
-  add("Import inference results", Upload, "Inference", "baseline", "inference")
+  add("Import inference results", Upload, project ? "Inference" : "Compare versions", "baseline", "inference")
   add("Agent home", House, "Agent", "home", "agent")
   if (!windows) {
     add("Agent team", Bot, "Run Codex and Claude Code in parallel", "team")
@@ -74,10 +75,10 @@ function pages({ project, workspace, subject }: Context, windows: boolean) {
     entries.push({ title: stage.title, icon: stage.icon, detail: focus?.startsWith("run:") ? "Post-training" : "Agent", href: cycleLink(stage.id, focus) })
   }
   add("Connect an agent", Plug, "Agent", "connect")
-  add("Import agent results", ListChecks, "Agent", "baseline")
+  add("Import agent results", ListChecks, project ? "Agent" : "Compare versions", "baseline")
   add("Import a trace", Upload, "Agent", "import")
   add("Live trace", Radio, "Agent", "live")
-  add("Regression", ClipboardCheck, "Agent", "regression")
+  add("Regression", ClipboardCheck, project ? "Compare versions · Agent results" : "Agent", "regression")
   add("Tools", Package, "Resources", "tools")
   for (const report of reports) entries.push({ title: report.title, icon: Activity, detail: (report.id === "nsight" ? "GPU profiling · " : "Tools · ") + report.formats, href: reportRoute(report, workspace) })
   if (!windows) {

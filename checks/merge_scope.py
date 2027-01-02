@@ -7,7 +7,7 @@ from pathlib import Path
 OFFLINE = frozenset("""
     research deep-research switch-agent agent-accounts assistant resources usage research-search
     eval cycle efficiency harness optimization agent-run verification reproduction automatic-diagnosis
-    connect connect-app project-overview understand improve settings workspaces training-start training-workspace
+    connect connect-app project-overview understand improve settings workspaces project-reports training-start training-workspace
     training-inputs post-training training-agent code team windows home remote-gpu inference-benchmark research-workflow reading-project
     auto-improve code-experiments tool-integrations extra-tools remote-jobs training-integrations
     training-lab training-loop training-hardware inference-range inference-live inference-local
@@ -36,6 +36,7 @@ UI = {
     "tool-integrations": ("tool-", "profile-", "serving-"),
     "resources": ("tools", "resource-", "model", "computer", "hub-search", "completion", "input"),
     "settings": ("settings-", "preferences", "updates"),
+    "project-reports": ("goal-", "report-evidence"),
     "workspaces": ("workspace", "quick-open", "experiment"),
     "eval": ("trace", "eval", "baseline", "regression", "compare", "case-review"),
 }

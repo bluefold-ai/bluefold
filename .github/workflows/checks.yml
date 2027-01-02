@@ -212,7 +212,7 @@ jobs:
               reproduction automatic-diagnosis connect connect-app project-overview understand
           - area: workspaces
             suites: >-
-              improve settings workspaces training-start training-workspace training-inputs post-training training-agent code team
+              improve settings workspaces project-reports training-start training-workspace training-inputs post-training training-agent code team
               windows home remote-gpu inference-benchmark research-workflow reading-project
           - area: tools and experiments
             suites: >-
