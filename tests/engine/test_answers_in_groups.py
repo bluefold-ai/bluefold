@@ -6,11 +6,14 @@ from collections import Counter
 
 import pytest
 
+from bluefold import platforms
 from bluefold.engine import answers, api
 from bluefold.engine.cli import main
 
 from .conftest import REVISION, write
 from .test_older_cards import HERE, away, back, elsewhere, made  # noqa: F401 - fixtures
+
+requires_training = pytest.mark.skipif(platforms.WINDOWS, reason="Training requires WSL2 on Windows")
 
 
 def read(folder, name="practice"):
@@ -42,6 +45,7 @@ def trained(made, elsewhere, place):  # noqa: F811
     return call
 
 
+@requires_training
 def test_both_sides_follow_one_plan(trained, elsewhere, place):  # noqa: F811
     folder = trained()
     assert elsewhere(folder, "answer", "practice", card="new")[0] == 0
@@ -64,6 +68,7 @@ def test_both_sides_follow_one_plan(trained, elsewhere, place):  # noqa: F811
     assert row["answers"]["practice"]["atOnce"]["sameWay"] and result["answers"]["practice"]["matches"] == 30
 
 
+@requires_training
 def test_memory_runs_out_then_interrupted_then_it_goes_on(trained, elsewhere):  # noqa: F811
     """The same answers as from a run that went through with the same plan."""
     folder = trained()
@@ -87,6 +92,7 @@ def test_memory_runs_out_then_interrupted_then_it_goes_on(trained, elsewhere):  
     assert "out of memory" not in (folder / "log.txt").read_text() and "Going on with 4." in (folder / "log.txt").read_text()
 
 
+@requires_training
 def test_the_second_side_starts_with_the_plan_of_the_first(trained, elsewhere, place):  # noqa: F811
     folder = trained()
     assert elsewhere(folder, "answer", "practice", card="new", ROOM="4")[0] == 0
@@ -95,6 +101,7 @@ def test_the_second_side_starts_with_the_plan_of_the_first(trained, elsewhere, p
     assert back(folder, place)[0]["answers"]["practice"]["atOnce"]["sameWay"] is True
 
 
+@requires_training
 def test_the_second_side_has_to_split(trained, elsewhere, place, capsys):  # noqa: F811
     folder = trained()
     assert elsewhere(folder, "answer", "practice", card="new", KILLED="3")[0] != 0  # two groups of 8 finished
@@ -108,6 +115,7 @@ def test_the_second_side_has_to_split(trained, elsewhere, place, capsys):  # noq
     assert found["text"] in capsys.readouterr().out
 
 
+@requires_training
 def test_other_answers_show_it_on_both_sides(trained, elsewhere, place):  # noqa: F811
     from bluefold.engine.project import Project
 
@@ -123,6 +131,7 @@ def test_other_answers_show_it_on_both_sides(trained, elsewhere, place):  # noqa
     assert row["practice"]["atOnce"] == row["practice-before"]["atOnce"] and row["practice"]["atOnce"]["sameWay"] is True
 
 
+@requires_training
 def test_one_question_alone_that_does_not_fit_fails(trained, elsewhere):  # noqa: F811
     folder = trained()
     assert elsewhere(folder, "answer", "practice", card="new", ROOM="1")[0] == 0  # down to one at a time
@@ -130,6 +139,7 @@ def test_one_question_alone_that_does_not_fit_fails(trained, elsewhere):  # noqa
     assert elsewhere(folder, "answer", "practice", "--base", card="new", ROOM="0")[0] != 0 and "CUDA out of memory" in (folder / "log.txt").read_text()
 
 
+@requires_training
 def test_very_long_questions_start_in_small_groups(trained, elsewhere):  # noqa: F811
     folder = trained(size=32, maxNewTokens=4000)
     assert elsewhere(folder, "answer", "practice", card="new")[0] == 0
@@ -141,6 +151,7 @@ def test_very_long_questions_start_in_small_groups(trained, elsewhere):  # noqa:
     assert elsewhere(one, "answer", "practice", card="new")[0] == 0 and sizes(read(one)) == {1: 1}
 
 
+@requires_training
 def test_other_questions_get_a_new_plan(trained, elsewhere):  # noqa: F811
     folder = trained()
     assert elsewhere(folder, "answer", "practice", card="new")[0] == 0
@@ -150,6 +161,7 @@ def test_other_questions_get_a_new_plan(trained, elsewhere):  # noqa: F811
     assert plan(folder)["about"] != before["about"] and len(read(folder)) == 29
 
 
+@requires_training
 def test_with_one_at_a_time_it_is_as_before(trained, elsewhere):  # noqa: F811
     """The answer.py of Bluefold 0.1.0 on the same job writes the same file."""
     folder = trained(size=1)
@@ -162,6 +174,7 @@ def test_with_one_at_a_time_it_is_as_before(trained, elsewhere):  # noqa: F811
     assert bare(read(folder)) == bare(read(old)) and all(r["ms"] is not None and "group" not in r["meta"] for r in read(folder))
 
 
+@requires_training
 def test_a_job_of_0_1_0_answers_and_comes_back(trained, elsewhere, place):  # noqa: F811
     from .test_older_cards import as_010
 
@@ -175,6 +188,7 @@ def test_a_job_of_0_1_0_answers_and_comes_back(trained, elsewhere, place):  # no
 
 
 @pytest.mark.parametrize("tool, program", [("axolotl", "axolotl"), ("trl", "trl"), ("mlx-lm", "mlx_lm.lora")])
+@requires_training
 def test_a_tool_finds_the_other_programs_of_its_environment(elsewhere, place, tool, program):  # noqa: F811
     """On a real card Axolotl stopped at once: it starts `accelerate` by its name."""
     if tool == "mlx-lm":
@@ -193,6 +207,7 @@ def test_a_tool_finds_the_other_programs_of_its_environment(elsewhere, place, to
     assert (place / "fake/launched").read_text() == "launch\n", (folder / "log.txt").read_text()
 
 
+@requires_training
 def test_the_setting(place):
     rows = {t: next(r for r in api.settings(t, "sft") if r["name"] == "answersAtOnce") for t in ("trl", "mlx-lm")}
     assert [(r["default"], r["min"], r["max"]) for r in rows.values()] == [(32, 1, 256), (1, 1, 1)]
@@ -218,6 +233,7 @@ def test_a_file_from_elsewhere_says_nothing_about_groups(place):
 
 
 @pytest.mark.parametrize("size", [1, 8])
+@requires_training
 def test_texts_with_line_separators(trained, elsewhere, size):  # noqa: F811
     """JSON allows U+2028, U+2029 and U+0085 unescaped inside a text. The job's own script must read them in questions, rows and saved answers."""
     marks = "\u2028 \u2029 \u0085"
