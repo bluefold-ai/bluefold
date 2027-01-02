@@ -139,6 +139,25 @@ try {
   await radio("DPO").click()
   assert.match(await main.locator("code").innerText(), /"chosen".*"rejected"/s)
   const records = Array.from({ length: 120 }, (_, i) => JSON.stringify({ prompt: "Receipt " + i, chosen: "Paid " + i, rejected: "Pending" }))
+  // Return the split just after the new project is drawn, before React runs the effects of that render.
+  await page.evaluate(() => {
+    const send = window.fetch
+    const split = Promise.withResolvers(), drawn = Promise.withResolvers()
+    const watcher = new MutationObserver(() => { watcher.disconnect(); drawn.resolve() })
+    window.fetch = async (url, options) => {
+      const answer = await send(url, options)
+      if (url !== "/api/projects" && url !== "/api/split") return answer
+      const data = await answer.json()
+      if (url === "/api/split") {
+        split.resolve()
+        await drawn.promise
+      } else {
+        await split.promise
+        watcher.observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true })
+      }
+      return { ok: answer.ok, json: async () => data }
+    }
+  })
   const [picker] = await Promise.all([page.waitForEvent("filechooser"), button("Choose file").click()])
   await picker.setFiles({ name: "preferences.jsonl", mimeType: "application/json", buffer: Buffer.from(records.join("\n")) })
   await heading("New run")

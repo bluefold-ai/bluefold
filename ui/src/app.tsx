@@ -272,7 +272,10 @@ export function App() {
   useEffect(() => { if (page === "research") setVisitedResearch(true) }, [page])
   useEffect(() => { if (!fromEval) setHandoff(null) }, [fromEval])
   // A split contains example text. Discard it when leaving the run or switching projects.
-  useEffect(() => { if (page !== "new" || detail || project && !fromFiles) setDataset(undefined) }, [page, detail, project, fromFiles])
+  // This can run after a newer draft was set, so only discard the one from its own render.
+  useEffect(() => {
+    if (page !== "new" || detail || project && !fromFiles) setDataset(current => current === dataset ? undefined : current)
+  }, [page, detail, project, fromFiles])
   // Keep the form mounted while we fetch the first (empty) run list for a project it created.
   useEffect(() => { if (runs) setFirstRunProject(undefined) }, [runs])
   useEffect(() => {
