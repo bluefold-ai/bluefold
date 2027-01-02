@@ -1,5 +1,9 @@
 import { Activity, useEffect, useState, type ReactNode } from "react"
-import { ListTree, BookOpen, Clock3, FlaskConical, FileCode2, GitCompareArrows, History, ListChecks, MessageSquare, Plus, TerminalSquare, Trash2, Users } from "lucide-react"
+import {
+  Activity as ActivityIcon, Bot, ChartColumnIncreasing, ClipboardCheck, CodeXml, Compass, FileSearch, Gauge,
+  GraduationCap, Layers, Lightbulb, Plug, Puzzle, Rocket, ShieldCheck, UserRound, type LucideIcon,
+  ListTree, BookOpen, Clock3, FlaskConical, FileCode2, GitCompareArrows, History, ListChecks, MessageSquare, Plus, TerminalSquare, Trash2, Users,
+} from "lucide-react"
 import { call, useCall } from "@/api"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
@@ -23,7 +27,22 @@ import { useNativeWindows } from "@/platform"
 const panes = { Conversation: MessageSquare, Timeline: ListTree, Files: FileCode2, Changes: GitCompareArrows, Terminal: TerminalSquare, Optimize: FlaskConical, Memory: BookOpen }
 type Pane = keyof typeof panes
 
-function TaskButton({ worker, selected, choose }: { worker: Worker; selected: boolean; choose: () => void }) {
+const roleIcons = new Map<string, LucideIcon>([
+  ["inference engineer", Gauge], ["benchmark reviewer", ChartColumnIncreasing],
+  ["agent engineer", Bot], ["regression reviewer", GitCompareArrows],
+  ["model engineer", Layers], ["training reviewer", GraduationCap],
+  ["project guide", BookOpen], ["startup guide", Rocket],
+  ["test engineer", FlaskConical], ["correctness reviewer", ListChecks],
+  ["performance engineer", ActivityIcon], ["reliability reviewer", ShieldCheck],
+  ["integration engineer", Plug], ["evidence reviewer", FileSearch],
+  ["engineer", CodeXml], ["reviewer", ClipboardCheck],
+])
+
+// Custom roles keep their place in the roster even as tasks change state.
+const customIcons = [UserRound, Compass, Lightbulb, Puzzle]
+
+function TaskButton({ worker, index, selected, choose }: { worker: Worker; index: number; selected: boolean; choose: () => void }) {
+  const RoleIcon = roleIcons.get(worker.role.trim().toLowerCase()) ?? customIcons[index % customIcons.length]
   const busy = working(worker) || worker.terminal?.running
   const last = worker.events.at(-1)
   const reviewing = last?.type === "tool" && last.state === "pending" && worker.state === "running"
@@ -35,6 +54,7 @@ function TaskButton({ worker, selected, choose }: { worker: Worker; selected: bo
   return <button className={cn("@container flex min-w-48 flex-1 flex-col gap-1 border-b-2 border-transparent px-4 py-2.5 text-left focus-ring-inset hover:bg-ghost-hover",
     selected && "border-action bg-muted/40")} aria-label={worker.role} aria-pressed={selected} aria-description={description} title={worker.role + " · " + description} onClick={choose}>
     <span className="flex w-full items-center gap-2">
+      <RoleIcon aria-hidden className="size-4 shrink-0" />
       <span className="truncate font-medium">{worker.role}</span>
       {worker.pending.length > 0 && <span className="ml-auto shrink-0 text-xs text-action-ink">
         <Clock3 aria-hidden className="size-3.5 @3xs:hidden"/><span className="@max-3xs:sr-only">Steer pending</span>
@@ -119,7 +139,7 @@ function Board({ project, id, close, changed, menu, focus, clearFocus }: Focus &
       <Button variant="outline" size="xs" onClick={reload}>Retry now</Button>
     </div>}
     <nav aria-label="Parallel tasks" className="flex shrink-0 divide-x overflow-x-auto border-b">
-      {team.workers.map(w => <TaskButton key={w.id} worker={w} selected={worker.id === w.id} choose={() => {
+      {team.workers.map((w, index) => <TaskButton key={w.id} worker={w} index={index} selected={worker.id === w.id} choose={() => {
         setSelected(w.id)
         const last = w.events.at(-1)
         if (last?.type === "tool" && last.state === "pending") setView("Conversation")
