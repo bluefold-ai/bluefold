@@ -2,16 +2,18 @@
 
 Use **Your own AI research team.** on the banner, homepage and share images. Introduce Yoomi first. Codex and Claude Code are tools people can use inside Yoomi.
 
-> Yoomi is an open-source agent for improving AI agents, fine-tuning models and optimizing inference.
-> Set a goal and a budget. Compare each trial with your baseline and see what got faster, what improved and what broke.
+> Yoomi is an open-source desktop app for AI agent evaluation, inference optimization and post-training.
+> Work with Codex or Claude Code to propose changes, compare runs and catch regressions before you ship.
 
 **GitHub repository About**
 
-> An open-source agent to evaluate and optimize your LLMs, inference, and agents.
+> Open-source desktop app for evaluating AI agents, profiling LLM inference and fine-tuning models. Test changes from Codex or Claude Code against your baseline.
 
-**Organization bio**
+**Organization bio · Yoomi Labs**
 
-> We build Yoomi, an open-source agent that helps individual developers run AI experiments on one GPU and verify what improved.
+> We build Yoomi, an open-source desktop app for AI engineers and researchers to evaluate agents, optimize inference and fine-tune models.
+
+The [browser replay](https://yoomi-labs.github.io/yoomi/#batch-check) rescores an offline vLLM run with user-selected targets. Show the original decision separately. The [team workflow](../connect.md#run-a-team-in-yoomi) describes product behavior. Avoid attributing the recorded benchmark to automated manager orchestration.
 
 Show what carries over when a user changes coding agents. [Experiment memory](../experiment-memory.md) uses saved results from the project to guide the next trial. Keep claims about learning tied to those records. Avoid implying that Yoomi continually retrains its own model.
 
