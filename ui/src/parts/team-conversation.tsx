@@ -111,7 +111,8 @@ function Transcript({ task, changes, verify, ...actions }: TranscriptActions & {
     return () => observer.disconnect()
   }, [])
   return <div className="relative flex min-h-20 flex-1 flex-col">
-    <div ref={log} role="log" aria-label="Task activity" className="flex-1 overflow-auto [overflow-wrap:anywhere]"
+    {/* Keep absolutely positioned status text (e.g. Copy) inside the scrolling transcript. */}
+    <div ref={log} role="log" aria-label="Task activity" className="relative flex-1 overflow-auto overscroll-contain [overflow-wrap:anywhere]"
       onScroll={track}
       onClickCapture={e => {
         if (!(e.target instanceof Element) || !e.target.closest("summary,button[aria-expanded]")) return
