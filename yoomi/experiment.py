@@ -13,9 +13,12 @@ from types import MappingProxyType, ModuleType
 
 from bluefold.engine import Problem
 
-from . import applicability, transfer
+from . import applicability, optimization, transfer
 from .improvement import Goal, Measurement, Search
 from .study import Session, Study
+
+# The measured-action API shares the development and validation split used by run.
+optimize = optimization.run
 
 _DEFAULT = Goal()
 

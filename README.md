@@ -83,7 +83,7 @@ Yoomi changes one setting at a time. Use the local planner, Codex or Claude Code
 
 ## Download the desktop app
 
-Install Yoomi 0.2.15 and open **Settings → Updates** for the 0.2.16 application patch. Choose [Home](site/assets/dark/workbench.png) → [Import project](docs/project-overview.md) to explore your code beside a map of its workflows and settings. To try an offline example without a GPU or account, open [Route requests](docs/desktop.md#route-requests) and choose **Run routing**.
+Install Yoomi 0.2.15 and open **Settings → Updates** for the 0.2.17 application patch. Choose [Home](site/assets/dark/workbench.png) → [Import project](docs/project-overview.md) to explore your code beside a map of its workflows and settings. To try an offline example without a GPU or account, open [Route requests](docs/desktop.md#route-requests) and choose **Run routing**.
 
 **Moving from Yoomi 0.2.5 or Bluefold?** Install the full app manually once. Earlier builds check the old repository for updates. Keep your existing projects and settings. [Upgrade instructions](docs/desktop.md#updating-yoomi)
 
@@ -93,7 +93,7 @@ Install Yoomi 0.2.15 and open **Settings → Updates** for the 0.2.16 applicatio
 | Windows x64 | [Installer](https://github.com/yoomi-labs/yoomi/releases/download/v0.2.15/Yoomi-0.2.15-win-x64.exe) |
 | Linux x64 | [AppImage](https://github.com/yoomi-labs/yoomi/releases/download/v0.2.15/Yoomi-0.2.15-linux-x64.AppImage) · [Debian / Ubuntu](https://github.com/yoomi-labs/yoomi/releases/download/v0.2.15/Yoomi-0.2.15-linux-x64.deb) |
 
-[Desktop setup](docs/desktop.md) · [In-app updates](docs/desktop.md#updating-yoomi) · [Python wheel](https://github.com/yoomi-labs/yoomi/releases/download/v0.2.16/yoomi-0.2.16-py3-none-any.whl) · [Installer checksums](https://github.com/yoomi-labs/yoomi/releases/download/v0.2.15/SHA256SUMS) · [Release notes](https://github.com/yoomi-labs/yoomi/releases/tag/v0.2.16)
+[Desktop setup](docs/desktop.md) · [In-app updates](docs/desktop.md#updating-yoomi) · [Python wheel](https://github.com/yoomi-labs/yoomi/releases/download/v0.2.17/yoomi-0.2.17-py3-none-any.whl) · [Installer checksums](https://github.com/yoomi-labs/yoomi/releases/download/v0.2.15/SHA256SUMS) · [Release notes](https://github.com/yoomi-labs/yoomi/releases/tag/v0.2.17)
 
 The macOS app has an ad hoc signature and lacks notarization. The Windows installer is unsigned. See [installation and update instructions](docs/desktop.md#updating-yoomi) or use the [CLI](#command-line).
 
@@ -260,7 +260,7 @@ uv run yoomi
 To install the released CLI separately, use the [migration instructions](docs/desktop.md#command-line) if you have an older CLI installed.
 
 ```sh
-uv tool install https://github.com/yoomi-labs/yoomi/releases/download/v0.2.16/yoomi-0.2.16-py3-none-any.whl
+uv tool install https://github.com/yoomi-labs/yoomi/releases/download/v0.2.17/yoomi-0.2.17-py3-none-any.whl
 yoomi
 ```
 

@@ -663,6 +663,176 @@ print(result["best"], result["scores"], result["calls"])
 
 `predict_batch(instruction, inputs)` returns one text label per input. `generate_instruction(prompt)` receives the current instruction and training traces with labels and errors. It returns new instruction text. Treat generated text as data and enforce provider timeouts and token caps in both callbacks. The engine checks elapsed time at callback boundaries and discards a run that overruns. A minibatch gain triggers full validation. Use `selection="current_best"` for a greedy parent instead of the default Pareto selection. The [CLI example](../examples/improvement/#check-development-metrics-and-reflect-on-routing-errors) includes paired controls and offline verification.
 
+### Protect existing answers during a local policy change
+
+Use `yoomi.protected_search` for a router with a fixed task, output format and label vocabulary. The host supplies a primary prediction, a specialist and a reviewer. Only a disagreement between two specific labels can trigger a change. The host owns the prompts, format constraints, model implementations and grading code. A rule cannot supply instructions, task IDs, executable text or a replacement label.
+
+```python
+from yoomi import protected_search as guard
+
+contract = guard.Contract("Route an inquiry", "one category", ("billing", "support"))
+changes = [
+    guard.Rule("support", "billing", "specialist"),
+    guard.Rule("support", "billing", "reviewer"),
+]
+search = guard.search(contract, changes, evaluate, max_rules=1, max_cost=1200)
+candidate = guard.Policy.load(contract, search["rules"])
+label, last_stage = candidate.decide(primary_label, call_specialist, call_reviewer)
+```
+
+`evaluate(policy)` returns three fields. `answers` and `workflows` are separate maps from stable identifiers to booleans. `cost` is the nonnegative cost of applying this policy, measured in the same unit as `max_cost`. Measure actual task success including state changes. Include individual answers even in unsuccessful multi-step tasks. The specialist and reviewer callbacks take no arguments and run only when required.
+
+Any lost answer or completed workflow vetoes the change. Every accepted improvement becomes the reference for the next round. Optional `groups` maps workflow IDs to user goals. Selection maximizes goals with every variant passing, then total completed workflows, then minimizes cost. Exact ties preserve the current policy. This greedy procedure can miss combinations that require a neutral intermediate step.
+
+Freeze `search["rules"]` and the contract before collecting new independent measurements. Call `guard.assess(baseline, selected, max_cost=budget)` once on those separate measurements. The decision is `improved`, `no_gain`, `regression` or `over_budget`. Only an improvement warrants further review. No policy is deployed automatically. See the [CLI study](../examples/improvement/#protect-answers-and-run-an-independent-workflow-check).
+
+### Learn when to delegate an intent decision
+
+Use `yoomi.intent_learning` with a fixed `protected_search.Contract`. Supply a numeric embedding and a collection of named features for each example. Fitting and live scoring require NumPy. The output margin is the difference between the two highest ridge scores. Calibrate it separately for each task.
+
+```python
+from yoomi import intent_learning as intent
+
+head = intent.fit(contract, embeddings, features, training_labels)
+predict = intent.predictor(contract, head)
+blocked = intent.vetoes(primary_choices, head_choices, calibration_labels)
+result = intent.calibrate(
+    contract, evaluate, groups=groups, max_rules=8,
+    reference_cost=original_cost, max_ratio=1.10,
+    margins=(0.03, 0.06, 0.1, 0.15, 0.2, 0.3),
+    support=calibration_ids, blocked=blocked,
+)
+policy = intent.Policy(contract, tuple(result["rules"].items()), blocked)
+label = policy.apply(primary_label, **predict(embedding, cues))
+```
+
+`vetoes` returns directed pairs of labels where a switch would have broken an earlier correct answer. `evaluate(policy)` uses the same measurement format as protected search. Include the cost of each classifier invoked even when the decision stays unchanged. Passing `reference_cost` keeps the total budget relative to the original baseline when starting from an intermediate policy. Each new threshold requires at least two corrected decisions in `support` and an improvement in the workflow or cost objective. Exclude fitting examples from support. Freeze the encoder, head, features, thresholds and all host-side routing conditions before independent acceptance. See the [CLI experiment](../examples/improvement/#learn-intent-differences-from-previous-errors).
+
+### Learn structured intent from paired requests
+
+`yoomi.structured_intent` learns which parts of a request express the current action, object, state and goal. Supply a frozen contextual encoder and command labels. A template names each field once. Each generated pair changes one field and carries half-open character spans for token supervision.
+
+```python
+from yoomi import structured_intent as intent
+
+labels = ("read", "export")
+pairs = intent.contrasts([dict(
+    template="{state}, {action} {object} {goal}.",
+    axis="goal",
+    fixed=dict(state=["With the data loaded"], action=["show"], object=["the series"]),
+    choices=[dict(value="in the terminal", label="read"),
+             dict(value="in a new CSV file", label="export")],
+)], labels)
+
+rows = []
+for row in pairs[0]["rows"]:
+    sentence, tokens, offsets = encode(row["input"])
+    rows.append(dict(sentence=sentence, tokens=tokens, expected=row["expected"],
+                     tags=intent.tags(offsets, row["spans"])))
+
+model = intent.fit(labels, rows, [(0, 1)])
+predict = intent.predictor(model, labels)
+sentence, tokens, _ = encode(request)
+scores = predict(dict(sentence=sentence, tokens=tokens))
+choice = intent.apply(previous_label, scores["structured"], thresholds)
+```
+
+The host's `encode` returns a sentence vector, one contextual vector per visible token and matching character offsets. Omit padding and special tokens. Fitting and prediction require NumPy. The training set must cover every label. Unpaired rows may omit tags. `predict` returns token tags and two ranked predictions, `structured` and `flat`. Each includes `label`, `runnerUp` and the score `margin`.
+
+Use `calibrate(baseline, previous, scores, expected, eligible, measure, groups, margins=..., cap=..., max_rules=...)` on development data. The first four mappings use the same request IDs. Pass the structured prediction for each ID in `scores`. Only corrections on `eligible` IDs can justify new rules. The host callback `measure(choices, active_sources)` returns a protected search measurement and charges every invocation for the active source labels. Map workflow IDs to group IDs in `groups`. Calibration prioritizes recovering baseline answers and then gaining complete groups. Check `unrecovered`, compare against both references and verify cost on fresh tasks. Build `thresholds` from the returned rules as `{(r["source"], r["target"]): r["threshold"] for r in result["rules"]}`. See the [CLI example](../examples/improvement/#learn-structured-intent-from-single-field-contrasts).
+
+### Compare models and train a constrained action policy
+
+`yoomi.post_training` works with host-supplied tasks, execution checks and measured model calls. Each request needs a unique correct action. Exclude tasks with multiple valid routes unless the host first maps equivalent routes to the same action. Keep all paraphrases of one source together when splitting training, development and acceptance.
+
+```python
+from yoomi import post_training as post
+
+diagnosis = post.diagnose(expected, groups, {
+    "smaller": {"plain": smaller_menu, "docs": smaller_with_help},
+    "larger": {"plain": larger_menu, "docs": larger_with_help},
+})
+examples = post.curate(training_rows, teacher_choices, checked_receipts)
+result = post.search(protected_labels, groups, primary, candidates,
+                     ratio=1.10, limit=8, margins=(0., 1., 2., 4.))
+policy = result["winner"]["policy"]
+```
+
+For diagnosis, `expected` and `groups` map development IDs to actions and workflow IDs. Each model sees the same inputs with and without the same extra documentation. Predictions map IDs to `{"label": action, "ms": elapsed}`. `union` counts requests for which any recorded first choice was correct. It uses labels and serves only as a diagnostic.
+
+For curation, supply training rows with `id`, `input`, `group` and `expected`, teacher choices by ID, and trusted receipts with `group`, `prediction`, `expected`, `passed` and `receipt`. The host must validate execution and state changes before calling `curate`. It returns IDs from complete, successful workflows. A single failed step excludes its whole group.
+
+For search, `protected_labels`, `primary` and all named `candidates` cover development plus historical IDs. Candidates also report a nonnegative `margin`. Only development IDs appear in `groups`. Historical successes can veto changes. The greedy search compares direct calls with selective corrections from the primary label to a candidate label. It ranks eligible policies by complete groups, correct actions and lower total time. Use `post.apply(policy, primary, secondary)` on new inputs with secondary records only for the active source labels, all records in direct mode or none for the baseline. Each active request pays for one secondary call, including checks that preserve the original decision.
+
+#### Single-token LoRA training
+
+`yoomi.adapter_training.fit` uses optional MLX. The host provides a frozen decoder with a final MLP residual, RMS normalization and a finite one-token action vocabulary. Cache the activation entering its final down projection as `x` and the residual after that projection as `h`. Supply the action token rows of the output projection as `readout` and the RMS weight vector as `norm`. This allows training a rank-limited update without recomputing the frozen prefix. See [the Qwen example](../examples/improvement/cli_student48.py).
+
+```python
+from yoomi import adapter_training as adapters
+
+sft, loss = adapters.fit(features, targets, rank=32, steps=800, rate=0.0008)
+preferred, _ = adapters.fit(features, targets, initial=sft, rank=32,
+                            preferences=rejected_by_index, steps=120, rate=0.00005)
+rewarded, _ = adapters.fit(features, targets, initial=sft, rank=32,
+                           verified_groups=step_indices, steps=120, rate=0.00005)
+scores = adapters.logits(**features, eps=1e-6, adapter=rewarded)
+```
+
+Targets are zero-based action indices. Preference updates compare each preferred action with the rejected index at the same training row using a fixed reference adapter. The reward stage maximizes the exact probability of completing each verified workflow, penalizing KL divergence from the reference. This assumes independent decisions on fixed inputs with a single accepted sequence per workflow. It does not model feedback between generated steps or perform online exploration. The [complete study](../examples/improvement/#train-and-check-a-local-action-model) freezes the policy and runs a separate CLI panel before any deployment decision.
+
+### Optimize against multiple references
+
+Use `yoomi.experiment.optimize` for measured, discrete actions with one correct label per case. Keep `experiment.run` for callback-based evaluation of arbitrary predictors. Both leave deployment to the application.
+
+```python
+from yoomi import experiment, optimization
+
+truth = {"a": "open", "b": "watch", "past": "import"}
+groups = {"a": "setup", "b": "setup"}
+primary = {k: {"label": label, "ms": 10}
+           for k, label in {"a": "open", "b": "open", "past": "import"}.items()}
+review = {k: {"label": label, "ms": 0.5, "margin": 1.0}
+          for k, label in truth.items()}  # toy measurements
+probe = {k: review[k] for k in groups}
+result = experiment.optimize(
+    truth, groups, {"production": primary},
+    {"review": optimization.Proposal("workflow", probe, lambda: review,
+                                     fixed=True, selective_only=True)},
+    budget=22, units=1, baseline="production",
+)
+assert result["search"]["winner"]["score"]["complete"] == 1
+```
+
+- Each reference and candidate covers the historical and development IDs. Only development IDs have a group. Each historical answer any reference got right can veto a proposal. The quality objective requires more complete development groups than the named baseline. The cost objective requires a strictly lower total cost while preserving successes. Use `limit=0` to compare whole policies when success is observable only after execution.
+- `budget` caps the sum of development inference costs. Count every scheduled review, including abstentions. `units` reserves a separate budget for building candidates. Callers supply measured development probes and local builders, enforce each build limit, and account for probe cost separately. A fixed probe binds the development part of the full run. A failed fixed probe can prevent an expensive build. A training probe estimates potential and does not constrain new predictions.
+- Set `cached` to previously measured candidates. Optionally register `methods` by research idea ID, such as `tfidf` for representation or `ridge` for training. Only matching local builders can run. Library and public search are off by default. Results include the research evidence, priority, skipped experiments and selection record. The heuristic prioritizes potential repairs per build unit for quality or estimated savings per unit for cost.
+- Inspect `search.starts` for required switches, missing development transitions and minimum reviewer costs. The search considers a single reviewer at a time. A truncated search without a winner returns `undetermined`. Even an exhaustive negative result applies only to the supplied arms, transition family, thresholds and budget. `yoomi.feasibility.replay` applies a selected policy to new measurements without labels.
+- `yoomi.retention.run` evaluates checkpoints on complete development groups, rolls back on regressions and switches methods from a common starting state. An optional `protect` callback adds per-example vetoes. Aggregate training metrics have no vote. See [the MLX example](../examples/improvement/retention54.py).
+- `yoomi.workflow_validation.submit` requires a trusted preflight, disjoint identifiers, sources, families and workflow signatures, plus a shared, persistent local SQLite ledger. Store predictions before scoring, and use `resume` to recover only the recorded submission. Use `optimization.assess` with Boolean execution outcomes, whole-group IDs and total costs. This local audit trail relies on a trusted host. Use a separate evaluator for confidential panels or adversarial submissions.
+
+See the [CLI and transfer studies](../examples/improvement/#protect-multiple-references-and-verify-new-workflows) for replay and limits.
+
+### Acquire verified data for missing decisions
+
+`yoomi.active_data` accepts a finite action vocabulary and host-provided records. It separates missing training examples from missing *development evidence for a correction*. A task with the right expected label only supports a switch if the incumbent actually makes that particular mistake. Keep acceptance data out of all four steps.
+
+```python
+from yoomi import active_data
+
+gaps = active_data.audit(actions, training, development, retired)
+chosen = active_data.acquire(gaps, pool, verify, budget=32,
+                             previous_inputs=previous_inputs)
+variants = active_data.contrasts(gaps, chosen, render, limit=24)
+```
+
+1. Give every row a stable, unique `id` and `expected` label. Development and retired rows also supply the incumbent's `prediction`. Use only previously disclosed failures as retired examples. Check `missingTraining`, `missingDevelopment` and the observed support for each transition.
+2. Each pool row includes `id`, `expected`, `input`, `source`, `family`, `workflow` and `split` (`train` or `dev`). The selection order prioritizes unsupported target labels, confusable alternatives and missing actions. Repeating a workflow has lower priority than a distinct one. The labels describe proposed actions and gain trust only after verification.
+3. The host's `verify(ids)` returns one receipt per ID with matching `source`, `family`, `workflow`, `expected` and a Boolean `passed`. Check execution and effects inside this trusted callback. Rejected attempts still consume budget. Distinct origins and near-duplicate checks guard the split. The optional renderer receives the split, original input and confusable action. Its context must leave the original task unchanged. Variants share a workflow and group with their parent. Include their text in the exclusion list for independent evaluation.
+4. Re-run the audit using measured development predictions and fit only with training labels. Use [the measured-action API](#optimize-against-multiple-references) to compare with and without the extra data. Freeze policies before new inputs are opened. `active_data.decide(groups, outcomes, costs, deployed=..., selected=..., ratio=1.1)` requires more complete groups than every reference and no loss of a previously successful case. The deployed arm determines the cost ceiling. A failed attempt returns `stop`. A win permits independent replication. Neither result deploys a policy.
+
+See [the bounded CLI experiment](../examples/improvement/#acquire-data-and-make-a-stop-decision) for the exact study, measurements and stopping rule.
+
 ### Search a bounded policy space
 
 `yoomi.policy_search.search` evaluates discrete settings or alternative implementations registered by your application. Each evaluation returns results for the same development IDs in the same order. Use a component name in `stage` to attribute a failure. Only your trusted callback should interpret choices and execute actions.

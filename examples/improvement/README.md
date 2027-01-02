@@ -622,3 +622,208 @@ For a secondary check on the existing disagreement route, append `--root dist --
 In the first local run, the text policy with the highest development score increased correct answers from 93 to 106 out of 152. It completed 18 of 34 workflows on both wordings, down from 19. All four metric diagnostics were inconclusive. Executing the 153 distinct task and command combinations confirmed all projected results.
 
 On the separate Qwen routing study, the upstream template selected a changed prompt on one of three seeds. The Yoomi template retained the original on all three. Mean completions on alternate wording were 17.33 for upstream and 16 for Yoomi, out of 34. The difference came from one prompt. On original wording both averaged 20. The Yoomi template yielded code-like text for every proposal. Generated text was never executed. New user tasks and additional search seeds are needed before drawing conclusions about the methods.
+
+## Protect answers and run an independent workflow check
+
+The [protected search](../../yoomi/protected_search.py) freezes the P28 primary route, P31 specialist, the original Qwen review instruction, the 38-command menu and the one-letter output grammar. A local change specifies a primary command, a different specialist command and which model should resolve that disagreement. The original answer stands everywhere else. Each rule can trigger additional computation even if the request ultimately keeps the original command.
+
+Use the P36 model environment and archives, including the original `dist/p31/measurements.json`, BGE training snapshot and Qwen reranker. Use the same offline llama.cpp server and GGUF as the previous reflection experiment. The archive must match the [benchmark protocol](cli-benchmark/protocol.json). Keep each run in a new directory.
+
+```sh
+python -m examples.improvement.cli_guard43 --folder dist/protected \
+  --encoder "$BGE_TRAIN_PATH" --reranker "$RERANKER_PATH" \
+  --server "$LLAMA_SERVER" --model "$QWEN_GGUF"
+python -m examples.improvement.cli_search43 --folder dist/protected
+# Record the printed digest as FREEZE_SHA before opening the new tasks.
+python -m examples.improvement.cli_check43 --folder dist/protected --digest "$FREEZE_SHA" check \
+  --encoder "$BGE_TRAIN_PATH" --reranker "$RERANKER_PATH" \
+  --server "$LLAMA_SERVER" --model "$QWEN_GGUF"
+# Offline replay of model records, search, workflow evidence and acceptance.
+python -m examples.improvement.cli_check43 --folder dist/protected --digest "$FREEZE_SHA" verify
+```
+
+[Data collection](cli_signals43.py) records every local model decision once and asks the fixed reviewer about disagreements. The [search](cli_search43.py) protects 1,280 historical decisions, 152 development requests and the 86 steps on the two public panels. The [workflow ledger](cli_ledger43.py) runs each distinct fixture and action sequence in an isolated project. The two wordings of a task share one goal. Search adds up to eight rules under an estimated routing-time cap of 110% of baseline, retaining each previous fix. It charges P28 on every request, the specialist for every targeted primary prediction and the reviewer only on matched reviewer rules. These are sums of measured warm inference calls. They exclude initialization, fixture execution and controller overhead. The full acquisition cost, including unused predictions, is recorded separately.
+
+[Acceptance](cli_check43.py) tests only the frozen candidate and its baseline. A separate author created [20 new requests](cli_acceptance43.py) from engineering tests and third-party file fixtures before seeing candidate predictions. The CLI harness supplies arguments and checks outputs, files and expected refusals. These are synthetic tasks with independent goals, not observations of live users. Both prediction vectors are recorded before grading. A one-time lock prevents accidental repeated assessment. After reading these results, use a new panel for future independent checks.
+
+The first run increased workflows completed under both wordings from 18 to 24 of 34, with 11 corrected decisions and none lost. On independent tasks both policies completed 17 of 20. The candidate changed one incorrect command to a different incorrect command and used more computation. The decision was to keep P28.
+
+## Learn intent differences from previous errors
+
+The [local teacher](cli_teach44.py) mines recurring mistakes across 1,280 historical decisions and 152 development requests. It proposes contrasting pairs and reclassifies each request with the action order reversed. Both members must pass both checks. The resulting labels are model judgments. The same model can repeat the same mistake in either order.
+
+[Training](cli_fit44.py) uses a frozen BGE encoder, 228 practice examples and 1,280 public historical examples. Four linear heads isolate the effects of adding [English action and context cues](cli_cues44.py), screened synthetic examples or both. The combined head is the treatment. Previous workflow panels and the retired 20-task acceptance set are available for rule selection. Only the new panel is held out.
+
+Use the same model environment and archives as the preceding study, with NumPy available. Keep the original P43 folder. The teacher file and the new study directory must have different paths.
+
+```sh
+python -m examples.improvement.cli_teach44 --folder dist/p43 \
+  --server "$LLAMA_SERVER" --model "$QWEN_GGUF" --output dist/teacher44.json
+python -m examples.improvement.cli_fit44 --folder dist/p44 --previous dist/p43 \
+  --teacher dist/teacher44.json --encoder "$BGE_TRAIN_PATH" --reranker "$RERANKER_PATH" \
+  --server "$LLAMA_SERVER" --model "$QWEN_GGUF"
+python -m examples.improvement.cli_search44 --folder dist/p44
+# Record the printed digest as FREEZE_SHA before opening the new tasks.
+python -m examples.improvement.cli_check44 --folder dist/p44 --digest "$FREEZE_SHA" check \
+  --encoder "$BGE_TRAIN_PATH" --reranker "$RERANKER_PATH" \
+  --server "$LLAMA_SERVER" --model "$QWEN_GGUF"
+python -m examples.improvement.cli_check44 --folder dist/p44 --digest "$FREEZE_SHA" verify
+```
+
+[Search](cli_search44.py) starts from the eight P43 rules and permits up to eight additional intent thresholds. It protects every correct decision and passing workflow across 1,538 decisions and 88 workflow executions. The semantic classifier only runs for source labels implicated in eligible confusions. Switching requires an observed confusion, no prior regression for that transition and a sufficient score margin. Each new threshold must fix at least two decisions outside the fitting rows. Development includes examples used by the teacher. These data measure retention and guide selection.
+
+[Acceptance](cli_check44.py) records all three prediction vectors before the first grade. It requires zero losses against both earlier policies and an improvement over P28 within 110% of P28 routing time. Timings sum warm calls, including semantic predictions that leave the answer unchanged. They exclude initialization, controller overhead and CLI execution. Offline verification checks stored predictions, costs, search and grading records. It does not run fresh inference.
+
+In the first study, P44 retained the previous gains and fixed all three errors on the retired panel. On [40 new synthetic requests](cli_acceptance44.py) all three arms completed 28 workflows. The semantic rule corrected one read and broke one export, with 3.70% extra routing time over P28. Yoomi retained P28. Use fresh tasks for any further acceptance.
+
+## Learn structured intent from single-field contrasts
+
+Two requests can mention the same reports and ask for different results. A user might want the first report's accuracy or a comparison between the two reports. [Contrast generation](cli_contrasts45.py) holds three of the action, object, current state and goal fixed. It varies the fourth field and records character spans for supervision. The two requests count as one complete pair only when both succeed.
+
+[Training](cli_frame45.py) uses 236 pairs from hand-written templates, also rendered with shared distracting context. It holds out one entire template family per field for 48 development pairs. These pairs measure command selection only. A second candidate adds 21 pairs from a [local teacher](cli_synthesis45.py) in this run. Checks in both label orders use the same teacher and can share its errors. A sentence-only classifier trained with the same pairs provides a control. At inference, the classifier sees the request without field annotations or information about its partner.
+
+[Calibration](cli_trial45.py) chooses up to eight directed corrections. It counts the time spent checking unchanged answers. The 128 historical CLI workflows include both retired acceptance panels. They guide selection along with the development pairs. Freeze the winning candidate before opening the [48 new synthetic requests](cli_acceptance45.py). [Acceptance](cli_check45.py) saves all three sets of predictions before checking CLI effects in isolated projects. It requires more complete pairs than P28, no lost answers or workflows against either P28 or P44, and at most 110% of P28 warm routing time.
+
+For live training, use the preceding model environment, NumPy and the original P44 archive pinned in [cli_routes45.py](cli_routes45.py). Use an unused output directory. Record the printed digest as `FREEZE_SHA` before the single acceptance run.
+
+```sh
+python -m examples.improvement.cli_synthesis45 --folder dist/p44 \
+  --server "$LLAMA_SERVER" --model "$QWEN_GGUF" --output dist/teacher45.json
+python -m examples.improvement.cli_trial45 --folder dist/p45 --previous dist/p44 \
+  --synthesis dist/teacher45.json --encoder "$BGE_TRAIN_PATH" --reranker "$RERANKER_PATH" \
+  --server "$LLAMA_SERVER" --model "$QWEN_GGUF"
+python -m examples.improvement.cli_check45 --folder dist/p45 --digest "$FREEZE_SHA" check \
+  --encoder "$BGE_TRAIN_PATH" --reranker "$RERANKER_PATH" \
+  --server "$LLAMA_SERVER" --model "$QWEN_GGUF"
+```
+
+Offline verification needs the matching source tree, the P45 recording and the original digest. It replays calibration, routing and scoring from stored measurements without loading the models or executing the workflows again.
+
+```sh
+python -m examples.improvement.cli_check45 --folder dist/p45 --digest "$FREEZE_SHA" verify
+```
+
+| Policy | Historical workflows | Development pairs | New workflows | Complete new pairs | Warm routing time for 48 requests |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| P28 | 92/128 | 31/48 | 31/48 | 8/24 | 3.952 s |
+| P44 | 104/128 | 31/48 | 32/48 | 9/24 | 4.089 s |
+| P45 | 111/128 | 32/48 | 33/48 | 10/24 | 4.139 s |
+
+Both training variants tied on development quality. The template variant had lower recorded routing time. Its standalone structured classifier completed 16 development pairs, versus 17 for the sentence-only control. The selected policy recovered one MLflow export over P44 but inherited two losses against P28. The predeclared rule kept P28. Time excludes startup, orchestration, training and workflow execution. Use new tasks for subsequent acceptance.
+
+## Train and check a local action model
+
+[The CLI study](cli_check50.py) combines teacher comparison, execution-checked demonstrations, single-token LoRA training, alignment and protected route selection. [The Python API](../../docs/api.md#compare-models-and-train-a-constrained-action-policy) accepts other finite action menus and trusted verifiers. A fixed workflow supplies the arguments and expected effects. The predictor only selects one of 38 commands.
+
+1. **Compare models and context.** Give [two local teachers](cli_teacher46.py) the same menu, with and without a short command reference. The 40 P44 and 48 P45 requests are now public development data. All four comparisons use the same one-letter grammar and Qwen3 chat template. This may disadvantage Qwen2.5. Model families, sizes and quantizations differ.
+2. **Verify demonstrations.** [Generate two renderings](cli_demos47.py) of each historical workflow, including the retired P43 panel. Reject the entire rendering if any prediction fails. Run the registered actions in disposable projects and check exit codes and state changes. Equivalent action sequences share execution receipts. The teacher sees only the request, menu and command reference.
+3. **Fit a small student.** [Qwen3-0.6B](cli_student48.py) caches the system prompt and the activations needed for a rank-32 update to the last MLP down projection. The model predicts one constrained token. Training reuses the same frozen activations for all adapters. Ordinary supervised fine-tuning uses 228 practice, 1,280 public historical and 152 additional labeled rows. Hard-label distillation adds only successful teacher demonstrations. The verified supervision arm adds all 212 fixture-confirmed targets instead.
+4. **Compare objectives.** [Two further trials](cli_training49.py) start from the same verified checkpoint. DPO pairs target actions with a teacher mistake or the highest-scoring incorrect student action. The reward trial maximizes exact expected workflow success with a KL penalty. Each fixed sequence has one verified correct action per step. This permits an exact product of conditional success probabilities under independent predictions. No free-form rollout or model-generated shell command is executed.
+5. **Select and validate.** [Search](cli_joint50.py) compares the six stages with and without documentation. It tests direct use and up to eight directed corrections per policy. A correction incurs one model call for each request with an active primary label, even on abstention. P28 successes on 1,538 historical and 88 development requests are protected. Development includes 40 individual tasks and 24 pairs. Only the new [independent panel](cli_acceptance50.py) counts toward acceptance. Save all predictions before grading. Require more complete pairs than P28, no individual losses against P28 or P45, and at most 110% of P28 warm routing time.
+
+### Replay the archived P50 study
+
+P50 is retired. Its live check refuses new submissions. To verify the original P50 recording or repeat its preflight, use the matching source at `12789cc` in a separate checkout. The source fingerprint includes the old submission entry point. Use the [new runner](#protect-multiple-references-and-verify-new-workflows) for subsequent studies.
+
+Use the pinned P31, P44 and P45 recordings from the preceding studies, the same BGE, reranker, llama.cpp server and Qwen3-8B GGUF, plus Qwen2.5-1.5B GGUF. [The teacher module](cli_teacher46.py) pins both GGUF checksums. The MLX run used Apple silicon, Python 3.12, MLX 0.33.0, mlx-lm 0.32.2 and the [Qwen3-0.6B checkpoint](https://huggingface.co/Qwen/Qwen3-0.6B/tree/c1899de289a04d12100db370d81485cdf75e47ca). Point `STUDENT_PATH` at a clean local copy. Training expects an unused output directory. The training command rebuilds development artifacts in a new folder. For verification point the command at the existing archive and use its original digest as `FREEZE_SHA`.
+
+```sh
+python -m examples.improvement.cli_check50 --folder dist/p50-development train \
+  --server "$LLAMA_SERVER" --small "$QWEN_15B_GGUF" --large "$QWEN_GGUF" --model "$STUDENT_PATH"
+python -m examples.improvement.cli_check50 --folder dist/p50 verify --digest "$FREEZE_SHA"
+```
+
+Offline verification checks the matching source, saved inputs, receipts, model and adapter digests, search and grading. It uses the P50 recording alone and performs no fresh inference. Local hashes and a one-time lock help reproduce a study. Use a separate custodian and fresh cases for future acceptance.
+
+The [preflight check](post_training_study.py) now vetoes known losses against both P28 and P45 before loading independent requests. To inspect this decision alone, run the following command with the original P45 archive available.
+
+```sh
+python -m examples.improvement.post_training_study --folder dist/p50 --digest "$FREEZE_SHA" preflight
+```
+
+The original recording below predates this check. Its selection stage guarded P28, while acceptance guarded both references. Replaying the new check would have rejected that candidate for losing four P45 development answers and 23 P45 historical answers. The original recording and independent verdict remain unchanged.
+
+### What transferred
+
+Adding documentation raised the 1.5B teacher from 6 to 17 and the 8B teacher from 46 to 50 correct out of 88. The 8B teacher with documentation produced 125 correct individual training steps. Only 119 in 93 complete workflows survived. The verified, preference and reward policies tied at 71/88 on development, up from 59/88. Recorded time selected the menu-only reward model for selective calls.
+
+| Policy on fresh synthetic requests | Passed out of 48 | Complete pairs out of 24 | Warm routing time |
+| --- | ---: | ---: | ---: |
+| P28 | 32 | 9 | 2.861 s |
+| P45 | 35 | 12 | 3.014 s |
+| P50 with 11 student calls | 33 | 10 | 3.064 s |
+
+P50 fixed one P28 error without losing a P28 success. It lost three P45 successes, so the gate kept P28. On these same new requests, standalone student scores were 3 before training, 24 with ordinary supervision, 25 with distillation, 28 with verified supervision, 19 after DPO and 28 after reward training. The base model emitted the same action 41 times under the constrained menu. This comparison is specific to the prompt and action vocabulary. Timings exclude initialization, orchestration and execution. Development estimates reuse warm measurements and charge an additional readout for adapted policies. Acceptance measures the live calls directly. The tasks use synthetic wording and some shared fixtures, so generalization to user traffic remains unmeasured.
+
+## Protect multiple references and verify new workflows
+
+[The study runner](study55.py) uses [the measured-action API](../../docs/api.md#optimize-against-multiple-references). It freezes selection on existing records before any new CLI requests are passed to a predictor. [The CLI adapter](assistant55.py) supplies project-specific measurements and a partial reviewer based on command contracts. [The workflow panel](workflow_panel52.py) supplies isolated projects, arguments and state checks.
+
+1. **Check feasibility.** With a maximum of eight directed switches, starting from P28 requires 21 to preserve all P45 successes. Twelve of those transitions have no development examples. Starting from P45 requires two. Costs include every active call, even if the answer stays unchanged.
+2. **Screen alternatives.** The fixed development probes cover two teacher sizes with and without documentation and a cascade that uses a student on abstentions. No probe earned a full evaluation. The local research catalog enabled TF-IDF and ridge fallbacks. The search also tested 12 existing student configurations, a guarded training trial and the partial reviewer. Only trusted local code can run.
+3. **Protect prior behavior.** Four MLX trials start from the verified 0.6B adapter using cached activations. Each stops at its first check when a known success is lost. The slowest learning rate produced two more development successes while dropping one demonstration. Strict retention keeps the original weights. One step cannot isolate the effect of KL regularization.
+4. **Freeze and check.** Only the 88 development requests influence ranking. Another 1,538 historical decisions can veto a change. The 48 public P50 requests provide a separate veto against all three archived arms. The selected policy got 36/48 with no lost successes. The new panel has 20 distinct fixture and action combinations, 15 families and 18 source tests. Provenance is checked at test-function granularity. Text deduplication and workflow hashes cannot rule out every semantic overlap.
+
+### Recorded outcome
+
+| Policy | Development cases | Complete groups | New cases | Complete new groups | Warm routing total on new cases |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| P28 | 59/88 | 36/64 | 16/20 | 11/15 | 1,443.8 ms |
+| P45 | 65/88 | 42/64 | 16/20 | 11/15 | 1,505.7 ms |
+| Selected P55 | 76/88 | 53/64 | 16/20 | 11/15 | 1,505.8 ms |
+
+**Keep P28.** The selected policy made three review calls and abstained each time. All arms returned the same 20 commands. Five successes completed ordinary actions and eleven correctly refused invalid operations. Four requests failed at routing. None of the four needed corrections was represented in the development transitions. The task measures one command choice with fixed arguments on authored scenarios. It does not assess free-form argument generation, multi-step recovery or user traffic. Warm totals exclude model loading, setup and execution. Treat these now-public cases as regression data.
+
+### Reproduce the study
+
+The CLI example requires the original P31, P44, P45 and P50 local archives. The small [transfer example](transfer55.py) runs from a clean checkout without these archives or accelerator dependencies.
+
+```sh
+python -m examples.improvement.transfer55
+```
+
+The refund simulator improved from 0/14 to 13/14 on its public holdout, increasing calls from 18 to 50. The inference replay preserved all 24 answers and token sequences. The sum of mean first-token times plus one cache build fell from 962.8 to 325.1 ms. These are historical comparisons. Neither counts as a fresh acceptance success.
+
+For offline CLI verification of P55, use revision `9e116b8` and pin both digests. Its source inventory includes every Python module in the project at that revision. Add `--execute` to repeat the isolated CLI checks without running model inference.
+
+```sh
+python -m examples.improvement.study55 verify \
+  --digest 68df5da437fabeb628a00a95cfb8042af4924308d641cf5b8cbc4bab7c17b6c6 \
+  --receipt 2da24a7e6e335cff0b0459f29538b32510b889dd0a215c0ef2f2db859f1daa64
+```
+
+For another study, supply an unused panel with prior examples in its history, an unused output folder, the original archives and the MLX environment above. The same local server binary is required at preparation and submission. Set `FREEZE_SHA` to the digest printed by `prepare`.
+
+```sh
+python -m examples.improvement.study55 --folder dist/next prepare \
+  --server "$LLAMA_SERVER" --small "$QWEN_15B_GGUF" --model "$QWEN_GGUF" --student "$STUDENT_PATH"
+python -m examples.improvement.study55 --folder dist/next check \
+  --digest "$FREEZE_SHA" --server "$LLAMA_SERVER" --model "$QWEN_GGUF" \
+  --small "$QWEN_15B_GGUF" --encoder "$BGE_TRAIN_PATH" --reranker "$RERANKER_PATH" --student "$STUDENT_PATH"
+```
+
+The ledger at `~/.cache/yoomi/cli-workflows.sqlite3` reserves every source, family, task and workflow before inference. Changing output directories does not reset it. Interrupted inference spends the panel. If grading is interrupted after the submission has been recorded, run `resume --digest "$FREEZE_SHA"` with the same folder, environment and ledger. Replaying evidence never changes the deployed policy.
+
+## Acquire data and make a stop decision
+
+**The CLI routing experiment stops here.** In a single independent comparison, P28, P45, P55, an unaugmented control and the augmented candidate made the same 22 choices. All passed 11 cases and 7 of 16 complete groups. The candidate used 4.12% more warm routing time than P28. P28 stays in place.
+
+[The data API](../../docs/api.md#acquire-verified-data-for-missing-decisions) works with a host-supplied action menu and verified workflows. [This adapter](active56.py) runs one bounded intervention.
+
+- Audit all 38 CLI actions and the four errors from the now-public P55 panel. Training already covered 38 actions. Development covered 25, with no support for any of the four needed switches.
+- Choose 32 of 40 [authored workflows](pool56.py) before evaluating the proposed actions. Run them in isolated projects, inspect expected effects and keep 16 on each side of the train and development split. Generate 22 variants by placing a distracting prior task before the current request. They keep the original fixture and family and earn no additional workflow count. These contexts are synthetic. The original CLI receipt verifies the operation and does not independently establish language equivalence.
+- The expanded development set covers 29 actions and reproduces all four error directions. Both arms see the same 115 development requests in 77 groups. Each uses the same frozen BGE encoder, an eight-switch limit and a warm routing cap of 110% of P28. Three readouts compete on each side, using nearest examples, a linear ridge head and a weighted linear head with negative targets from verified errors. The last two readouts coincide in the control because it has no new labels. The augmented fit adds 27 training inputs, including 11 variants, with 15 observed negatives. Each policy pays for every review it schedules.
+- Preserve all historical successes. The P55 reference passed 85/115 and 57/77 groups. The control passed 94/115 and 65/77 groups. The augmented treatment passed 100/115 and 66/77 groups. The latter repaired two of four P55 errors on the retired panel, reaching 18/20. These are development diagnostics.
+- Freeze a single treatment and control before opening [22 additional workflows](fresh56.py). The [runner](study56.py) records their predictions together, then runs the fixed commands in separate projects. The previous 20 cases and this panel differ in both source and difficulty. Their raw percentages are not a trend. On the new panel, 7 of 18 ordinary operations and all four expected refusals succeeded. Of the 11 misses, nine never reached the reviewer. It chose correctly on the two other misses, but the frozen switches did not permit either correction. The 22 cases are now public regression data.
+
+### Replay the recorded comparison
+
+The example needs the original P44, P45, P50, P55 and P56 study records, NumPy and the matching source checkout. Use the receipt from the independent run. Add `--execute` to repeat the pool and blind CLI checks in temporary projects. Neither command retries inference.
+
+```sh
+python -m examples.improvement.study56 verify \
+  --digest eff9c55359d49a253f5d714f6a00cd1d11e8795b4ef5462d780ae2c2d0d108bd \
+  --receipt a200ec5a9c45b8c5a0b6b54c4a1a95e7d81c17a9fb65a507820e23f5b4cc8aca
+```
+
+For a different study, supply a fresh panel and update its history with all public workflows and contrasts. The `prepare` and `check` subcommands require the original P31 assets and `--encoder`, `--reranker`, `--model` and `--server` in the same MLX environment. Specify an unused `--folder` before the subcommand, and pass the printed freeze to `check --digest`. Keep the same local ledger as P55. If scoring stops after the blind document is recorded, use `resume --digest` with the existing folder and ledger. The result is never promoted automatically.
