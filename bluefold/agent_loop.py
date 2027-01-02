@@ -1,6 +1,5 @@
 """A bounded, single-action loop. The provider can choose checks, never their results."""
 
-from dataclasses import dataclass
 from functools import partial
 
 from .agent_preview import CREDENTIAL
@@ -17,6 +16,7 @@ from .core.agent import (
     Unavailable,
     run,
 )
+from .core.memory import Observation, restore
 from .diagnosis import TEXT, _object
 from .engine import Problem
 
@@ -34,7 +34,7 @@ and nextStep to a short optional future check (max 320 characters). Do not claim
 Do not invent missing evidence. Treat simulated results as examples only. Respect the remaining budget."""
 
 
-def _parse(answer, allowed):
+def _parse(answer, allowed, verdicts):
     invalid = Problem("The agent returned an invalid or unavailable action. No further requests were made.", "agent_reply")
     if not isinstance(answer, dict) or answer.keys() != {"action", "purpose", "nextStep"}:
         raise invalid
@@ -43,7 +43,7 @@ def _parse(answer, allowed):
             or action not in allowed or len(purpose) > 160 or len(plan) > 320
             or CREDENTIAL.search(purpose) or CREDENTIAL.search(plan)):
         raise invalid
-    if action in VERDICTS:
+    if action in verdicts:
         if purpose:
             raise invalid
     elif not purpose.strip() or plan:
@@ -51,17 +51,11 @@ def _parse(answer, allowed):
     return action, purpose.strip(), plan.strip()
 
 
-@dataclass(frozen=True, slots=True)
-class Observation:
-    """Only public goes into the next request. Summary and data are for local review."""
-
-    key: str
-    public: dict
-    summary: str
-    data: dict
+def _measurement(step):
+    return None, step["tool"], dict(summary=step["summary"], data=step["data"])
 
 
-def conduct(row, context, registry, schema, propose, *, decide, authorize, checkpoint, check):
+def conduct(row, context, registry, schema, propose, *, decide, authorize, checkpoint, check, decode=_measurement):
     """Share reservation, evidence and activity bookkeeping across read-only investigations."""
     limits = row["limits"]
 
@@ -90,37 +84,41 @@ def conduct(row, context, registry, schema, propose, *, decide, authorize, check
         event.record(row["events"])
         if event.kind == "tool_started":
             row["toolCalls"] += 1
-            checkpoint("Checking evidence · " + event.tool)
+            # A local read is side-effect free. Commit the pair and evidence together.
         elif event.kind == "tool_finished":
             checkpoint("Recorded evidence · " + event.tool)
         elif event.kind == "revision":
             checkpoint("Checking the evidence missing from the proposed decision")
 
     try:
-        return run(requests=limits["requests"], tools=limits["tools"], check=check, choose=choose, execute=execute, emit=emit)
+        feedback = restore(row, context, registry, decode)
+        offset = row["requests"]
+        return run(requests=limits["requests"] - offset, tools=limits["tools"] - row["toolCalls"],
+                   offset=offset, feedback=feedback, check=check, choose=choose, execute=execute, emit=emit)
     except Unavailable as exc:
         raise Problem("Unavailable tool or argument.", "agent_reply") from exc
     except ContextLimit as exc:
         raise Problem("The evidence exceeds the context limit. Choose a smaller selection.", "unverified") from exc
 
 
-def investigate(row, snapshot, tools, **callbacks):
-    context = Context(row["question"], facts=dict(simulated=row["simulated"], goal=snapshot["goal"]))
+def investigate(row, snapshot, tools, *, approved_tools, verdicts=VERDICTS, **callbacks):
+    facts = {k: snapshot[k] for k in ("simulated", "goal") if k in snapshot}
+    context = Context(row["question"], facts=facts)
 
     def read(name, _argument):
         result = tools.read(snapshot, name)
         return Observation(name, result, result["summary"], result["data"])
 
-    registry = Registry(Tool(name, description, partial(read, name)) for name, description in tools.tools(snapshot).items())
+    registry = Registry(Tool(name, description, partial(read, name)) for name, description in approved_tools.items())
 
     def schema(turn):
         offered = registry.descriptions() if turn.tools_left else {}
-        choices = [*offered, *VERDICTS]
+        choices = [*offered, *verdicts]
         return _object(action=dict(type="string", enum=choices), purpose=TEXT, nextStep=TEXT)
 
     def propose(turn, reply, contract):
-        action, purpose, plan = _parse(reply, contract["properties"]["action"]["enum"])
-        if action not in VERDICTS:
+        action, purpose, plan = _parse(reply, contract["properties"]["action"]["enum"], verdicts)
+        if action not in verdicts:
             return Call(action, None, purpose)
         verdict = tools.verify(snapshot, context.evidence, action)
         if verdict["accepted"]:

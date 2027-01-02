@@ -3,7 +3,7 @@
 from dataclasses import dataclass
 from typing import Literal
 
-Kind = Literal["turn_started", "revision", "tool_started", "tool_finished", "done", "cancelled", "failed", "interrupted"]
+Kind = Literal["turn_started", "revision", "tool_started", "tool_finished", "done", "cancelled", "failed", "interrupted", "resumed"]
 
 
 @dataclass(frozen=True, slots=True)

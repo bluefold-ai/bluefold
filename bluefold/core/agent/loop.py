@@ -31,18 +31,19 @@ class Revise:
 
 def run(*, requests: int, tools: int, check: Callable[[], None],
         choose: Callable[[Turn], Call[T] | Finish[R] | Revise], execute: Callable[[Call[T]], None],
-        emit: Callable[[Event], None] = lambda _: None) -> R:
-    """Start one fresh run. Only a host-validated decision can request work.
+        emit: Callable[[Event], None] = lambda _: None, offset: int = 0, feedback: str | None = None) -> R:
+    """Spend the remaining budget, preserving absolute turn numbers. Only a host-validated decision can request work.
 
     A revision uses another request. Each host stores its own observation for the
     next turn and reserves any billable work at the actual dispatch boundary.
     """
     if type(requests) is not int or type(tools) is not int or requests < 1 or tools < 0:
         raise ValueError("Invalid turn limits")
-    feedback = None
-    for number in range(1, requests + 1):
+    if type(offset) is not int or offset < 0:
+        raise ValueError("Invalid request offset")
+    for number in range(offset + 1, offset + requests + 1):
         check()
-        left = requests - number + 1
+        left = offset + requests - number + 1
         # A call needs a later turn for the model to inspect its result.
         turn = Turn(number, left, min(tools, left - 1), feedback)
         emit(Event("turn_started", number))

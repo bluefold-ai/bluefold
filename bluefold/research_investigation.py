@@ -63,7 +63,7 @@ def checked(row):
     return row
 
 
-def investigate(row, snapshot, **callbacks):
+def investigate(row, snapshot, *, approved_tools, **callbacks):
     passages = {p["id"]: p for p in snapshot["passages"]}
     sources = [{k: p[k] for k in ("id", "title", "work")} for p in passages.values()]
     context = Context(row["question"], facts=dict(sources=sources))
@@ -72,7 +72,7 @@ def investigate(row, snapshot, **callbacks):
         public = {k: passages[key][k] for k in ("id", "title", "text")}
         return agent_loop.Observation(key, public, f"Read {key} · {public['title']}", public)
 
-    registry = Registry([Tool(READ, TOOLS[READ], read, tuple(passages))])
+    registry = Registry([Tool(READ, approved_tools[READ], read, tuple(passages))])
 
     def schema(turn):
         unread = registry.arguments(READ) if turn.tools_left else ()
@@ -111,4 +111,8 @@ def investigate(row, snapshot, **callbacks):
             row["corrections"].append(dict(request=turn.number, verdict=action, reason=reason))
             return Revise(reason)
 
-    return agent_loop.conduct(row, context, registry, schema, propose, **callbacks)
+    def decode(step):
+        data = step["data"]
+        return data["id"], data["id"], {key: data[key] for key in ("id", "title", "text")}
+
+    return agent_loop.conduct(row, context, registry, schema, propose, decode=decode, **callbacks)

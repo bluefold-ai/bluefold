@@ -44,12 +44,18 @@ from .agent_checks import (
 )
 from .agent_discovery import inspect_agent_project, setup_preview, suggest_setup
 from .agent_runs import (
+    agent_capabilities,
+    agent_memory,
     agent_run_status,
+    agent_session_events,
     delete_agent_run,
     latest_agent_run,
+    list_agent_sessions,
     list_research_runs,
+    preview_agent_resume,
     preview_agent_run,
     preview_research_run,
+    resume_agent_run,
     start_agent_run,
     start_research_run,
     stop_agent_run,
@@ -347,6 +353,7 @@ from .workflows import run_workflow, workflow_preview, workflow_stability, workf
 from .zotero import zotero_library
 
 __all__ = [
+    "agent_capabilities", "agent_memory", "agent_session_events", "list_agent_sessions", "preview_agent_resume", "resume_agent_run",
     "agent_run_status", "delete_agent_run", "latest_agent_run", "preview_agent_run", "start_agent_run", "stop_agent_run",
     "project_run_preview", "project_run_status", "start_project_run", "stop_project_run",
     "ask_project", "project_question_preview", "team_activity",

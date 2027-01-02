@@ -344,5 +344,6 @@ def test_reopening_checks_saved_citations_and_keeps_damaged_history_deletable(lo
                     api.start_research_run(**consent(selection, preview))):
         assert checked["state"] == "failed" and checked["result"] is None
         assert "Corrupted quote" not in json.dumps(checked)
+    assert api.list_research_runs()[0]["state"] == api.agent_memory("research")[0]["state"] == "failed"
     assert api.delete_agent_run(**key) == {"deleted": True}
     assert not api.list_research_runs() and local.provider.call_count == 3

@@ -57,7 +57,10 @@ class Registry(Generic[R]):
                 or call.argument not in self.arguments(call.name)):
             raise Unavailable("Unavailable tool or argument")
 
-    def execute(self, call: Call) -> R:
+    def consume(self, call: Call) -> None:
         self.validate(call)
         self._remaining[call.name].remove(call.argument)
+
+    def execute(self, call: Call) -> R:
+        self.consume(call)
         return self._tools[call.name].read(call.argument)

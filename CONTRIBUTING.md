@@ -184,9 +184,9 @@ This exercises extraction and startup using simulated WSL kernel and path inform
 
 ### Adding an agent workflow
 
-Use [the shared loop](bluefold/core/agent/loop.py) for a bounded sequence of model decisions. Keep the implementation in `bluefold/core/agent` independent of providers, storage and domain rules.
+Start with the [agent architecture and recovery contract](docs/agent-architecture.md). Register read-only skills in [the manager](bluefold/agent_manager.py) with an explicit tool allowlist. Use [the shared loop](bluefold/core/agent/loop.py) for a bounded sequence of model decisions. Keep the implementation in `bluefold/core/agent` independent of providers, storage and domain rules.
 
-* The host builds the model-visible request from approved data, checks the recipient and reserves billable work at dispatch. A fresh loop starts with a new budget. Opening a saved result must never start a loop.
+* The host builds the model-visible request from approved data, checks the recipient and reserves billable work at dispatch. Only a new session starts with a fresh budget. Resume restores the previous request offset, correction, used handles and deadline. Opening a saved result must never start a loop.
 * `choose(turn)` validates the reply and returns a `Call`, `Revise` or `Finish`. A correction consumes another request. Keep the final request for a decision. A host may offer fewer tools than the remaining allowance.
 * `execute(call)` checks authority and source freshness before acting, records the outcome locally and selects the fields for the next request. `check()` can interrupt the loop at turn boundaries. Long-running operations also need to call it while waiting.
 
