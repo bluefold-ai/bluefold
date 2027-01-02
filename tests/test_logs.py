@@ -105,6 +105,44 @@ def test_a_table_and_every_checkpoint_of_a_trainer(place):
 
 
 @pytest.mark.parametrize(
+    "name, lines",
+    [
+        ("scalars.json", ('{"step": 1, "loss": 2.5}\n', '{"step": 2, "loss": 1.5}\n')),
+        ("scalars.json", ('{"step": 1, "loss": 2.5}\n',)),
+        ("SCALARS.JSON", ('{"step": 1, "loss": 2.5}\n', '{"step": 2, "loss": 1.5}\n')),
+    ],
+    ids=["two-lines", "one-line", "uppercase"],
+)
+def test_json_lines_saved_with_json_extension(place, name, lines):
+    body = "".join(lines)
+    control = place / "control.jsonl"
+    scalars = place / name
+    control.write_text(body, encoding="utf-8")
+    scalars.write_text(body, encoding="utf-8")
+    control_kind, control_runs = logs.read(control)
+    scalars_kind, scalars_runs = logs.read(scalars)
+    assert scalars_kind == control_kind == "Lines of JSON"
+    assert list(scalars_runs.values()) == list(control_runs.values())
+
+
+@pytest.mark.parametrize(
+    "content, expected",
+    [
+        ('{"model": "demo", "hidden_size": 768}\n', r"config\.json is not a trainer_state\.json"),
+        ('{\n  "model": "demo"\n}\n', r"config\.json is not a trainer_state\.json"),
+        ('[\n{"step": 1, "loss": 2.5},\n{"step": 2, "loss": 1.5}\n]\n', r"config\.json is not a trainer_state\.json"),
+        ("not json\n", r"config\.json could not be read as a log"),
+    ],
+    ids=["single-line-config", "pretty-config", "json-list", "malformed"],
+)
+def test_non_log_json_still_fails_naming_the_file(place, content, expected):
+    config = place / "config.json"
+    config.write_text(content, encoding="utf-8")
+    with pytest.raises(Problem, match=expected):
+        logs.read(config)
+
+
+@pytest.mark.parametrize(
     "name, content, kind",
     [
         ("EXPORT.CSV", "step,loss\n1,2.5\n2,1.5\n", "Table"),
