@@ -216,7 +216,7 @@ def codex_ask(path, folder, prompt, schema, model, effort=None, *, role=ROLE):
     ]  # fmt: skip
 
     def read(out):
-        events = [json.loads(line) for line in out.splitlines() if line.startswith("{")]
+        events = [json.loads(line) for line in out.split("\n") if line.startswith("{")]
         for e in events:
             if e.get("type") in ("turn.failed", "error"):
                 raise Problem(str((e.get("error") or e).get("message")), "agent_failed")
@@ -253,7 +253,7 @@ def antigravity_ask(path, folder, prompt, schema, model, effort=None, *, role=RO
     ]  # fmt: skip
 
     def read(out):
-        said = next((e["result"] for e in map(json.loads, (x for x in out.splitlines() if x.startswith("{"))) if e.get("event") == "result"), None)
+        said = next((e["result"] for e in map(json.loads, (x for x in out.split("\n") if x.startswith("{"))) if e.get("event") == "result"), None)
         if said is None or said.get("status") != "SUCCESS":
             raise Problem(str((said or {}).get("error") or "It ended without an answer"), "agent_failed")
         used = said.get("usage") or {}

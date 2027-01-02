@@ -9,10 +9,10 @@ import time
 from contextlib import contextmanager, suppress
 from pathlib import Path
 
-from . import team_git
+from . import team_git, team_trials
 from .engine import Problem, tasks
 from .engine.files import now
-from .team_store import changes, event, load, member, remember, transaction
+from .team_store import changes, event, load, member, record_comparison, transaction
 
 _LIMIT = 32768
 
@@ -76,28 +76,34 @@ def checkout(session, row, task, name):
             member(active, row["id"])["scratch"].remove(Path(fresh).name)
 
 
-def _paired(session, row, task, command, check, publish):
+def checked_runs(session, row, task, command, check, publish, stamp, *, compare=True, stage=None):
+    """Reproduce only the reviewed Git patch on disposable checkouts."""
     head = session["head"]
     tree = row["tree"]
     preview = team_git.diff(tree, head)
-    if row["terminal"]["stamp"] != preview["stamp"]:
+    if stamp != preview["stamp"]:
         raise Problem("The reviewed diff changed. Compare again.", "changed")
-    patch = team_git.read(tree, preview["files"])
+    patch = team_git.read(tree, preview["files"]) if preview["files"] else {}
     if preview != team_git.diff(tree, head):
         raise Problem("The reviewed diff changed. Compare again.", "changed")
     results = dict(stamp=preview["stamp"], command=command, at=now())
-    for name in ("baseline", "candidate"):
+    for name in (("baseline", "candidate") if compare else ("candidate",)):
         check()
+        if stage:
+            stage(name)
         with checkout(session, row, task, name) as fresh:
-            if name == "candidate":
+            if name == "candidate" and patch:
                 team_git.edit(fresh, patch)
                 if team_git.diff(fresh, head)["diff"] != preview["diff"]:
                     raise Problem("Could not reproduce this diff. Check the selected files.", "changed")
-            task.tell(reason=f"Checking {name}")
-            publish("Running " + name + "…")
+            if not stage:
+                task.tell(reason=f"Checking {name}")
+                publish("Running " + name + "…")
             results[name] = _command(command, fresh, check, publish)
     if team_git.diff(tree, head)["stamp"] != preview["stamp"]:
         raise Problem("The worktree changed during the check. Compare again.", "changed")
+    if compare and (evidence := team_trials.paired_evidence(results["baseline"], results["candidate"])):
+        results["evidence"] = evidence
     return results
 
 
@@ -129,7 +135,7 @@ def run(task, project, id, worker):
             experiment = row["loop"]
             result, reason = team_loop.run(session, row, task, check)
         elif "stamp" in terminal:
-            comparison = _paired(session, row, task, command, check, publish)
+            comparison = checked_runs(session, row, task, command, check, publish, terminal["stamp"])
             result = comparison["candidate"]
             reason = f"Baseline exit {comparison['baseline']['code']} · Candidate exit {result['code']}"
         else:
@@ -157,7 +163,6 @@ def run(task, project, id, worker):
                 if not result:
                     row["terminal"]["output"] += "\n" + reason
                 if comparison:
-                    remember(session, row, comparison)
-                    row["comparisons"] = [comparison, *row.get("comparisons", [])][:5]
+                    record_comparison(session, row, comparison)
                 event(row, "output" if result else "error", reason)
                 changes(session, row)

@@ -81,6 +81,8 @@ function Editor({ example, project }: { example: Setup; project: string | null }
             <div className="space-y-1.5">
               <p>Baseline · {source.metrics.map(metric => measurement(metric, source.baseline[metric])).join(" · ")}</p>
               <p className="text-xs text-muted-foreground">Original order · {source.methods.join(" → ")}</p>
+              {source.study && <p className="text-xs">Pilot · {source.study.area} · {count(source.study.pilotSize, "case")} · {count(source.study.regression, "regression case")}
+                {source.study.workBudget != null && " · Budget of " + source.study.workBudget + " estimated units"}</p>}
             </div>
             <div className="space-y-1.5 border-t pt-3">
               <label className="flex items-center justify-between gap-2 font-medium">
@@ -97,7 +99,9 @@ function Editor({ example, project }: { example: Setup; project: string | null }
               <HistorySettings policy={request.policy} change={policy => update({ policy })} />
             </div>}
             <div aria-live="polite">
-              {preview?.plan ? <Priorities plan={preview.plan} /> : preview ? <p>Yoomi will try methods in the original order.</p> :
+              {preview?.plan ? <Priorities plan={preview.study ? { ...preview.plan, transfer: preview.study.order } : preview.plan} /> :
+                preview?.study ? <p>Planned order · {preview.study.order.join(" → ")}</p> :
+                preview ? <p>Yoomi will try methods in the original order.</p> :
                 problem ? <ProblemNote problem={problem} /> : <p className="text-muted-foreground">Updating preview…</p>}
             </div>
             <ProblemNote problem={action.problem} />

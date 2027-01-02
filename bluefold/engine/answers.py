@@ -180,7 +180,7 @@ def listing(project, run, part="practice", base=False):
 def set_test(project, run, path):
     """Test questions for a run that has none yet, or others instead of the ones it has, until they are released."""
     ignored = set()
-    rows = data.read(path, ignored=ignored)
+    rows = data.read(path, ignored=ignored, part="test")
     system = (read_json(project.folder(run) / "job.json") or {}).get("systemPrompt")
     if system and any(r.turns[0].role == "system" for r in rows):
         raise Problem("Some rows have a system message, and this run already has a system prompt. Remove it from the file")

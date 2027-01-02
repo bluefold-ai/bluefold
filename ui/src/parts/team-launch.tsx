@@ -7,7 +7,15 @@ import type { ExcerptInput } from "@/parts/excerpt"
 import { useNativeWindows } from "@/platform"
 
 // This handoff stays in the current project. Do not put a goal, excerpt or source ID in the URL.
-export type TeamIntent = { area: Area; goal: string; root?: string; sourceId?: string; query?: string }
+export type TeamIntent = {
+  area: Area; goal: string; root?: string; sourceId?: string; query?: string
+  snapshot?: { title: string; readings: { label: string; value: string }[] }
+}
+export const TeamMeasurement = createContext<{
+  draft?: TeamIntent
+  measure: (intent: TeamIntent) => void
+  reload: () => void
+}>({ measure: () => {}, reload: () => {} })
 export const TeamLaunch = createContext<(intent: TeamIntent) => void>(() => {})
 
 export function PlanWithTeam({ intent, disabled }: { intent: TeamIntent; disabled?: boolean }) {

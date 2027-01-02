@@ -1,0 +1,260 @@
+{
+  "utc": "2027-01-01T11:52:11.075800+00:00",
+  "model": "Qwen/Qwen2.5-0.5B-Instruct",
+  "revision": "7ae557604adf67be50417f59c2c2f167def9a775",
+  "gpu": "Tesla T4",
+  "torch": "2.6.0+cu124",
+  "cuda": "12.4",
+  "vllm": "0.8.5.post1",
+  "rows": [
+    [
+      1,
+      "Business"
+    ],
+    [
+      2,
+      "Tech"
+    ],
+    [
+      3,
+      "Tech"
+    ],
+    [
+      4,
+      "Tech"
+    ],
+    [
+      5,
+      "Tech"
+    ],
+    [
+      6,
+      "Tech"
+    ],
+    [
+      7,
+      "Tech"
+    ],
+    [
+      8,
+      "Tech"
+    ],
+    [
+      9,
+      "Tech"
+    ],
+    [
+      10,
+      "Tech"
+    ],
+    [
+      11,
+      "Tech"
+    ],
+    [
+      12,
+      "Tech"
+    ],
+    [
+      13,
+      "Tech"
+    ],
+    [
+      14,
+      "Tech"
+    ],
+    [
+      15,
+      "Tech"
+    ],
+    [
+      16,
+      "Tech"
+    ],
+    [
+      17,
+      "Tech"
+    ],
+    [
+      18,
+      "Tech"
+    ],
+    [
+      19,
+      "Tech"
+    ],
+    [
+      20,
+      "Tech"
+    ],
+    [
+      21,
+      "Tech"
+    ],
+    [
+      22,
+      "Tech"
+    ],
+    [
+      23,
+      "Tech"
+    ],
+    [
+      24,
+      "Tech"
+    ],
+    [
+      25,
+      "Tech"
+    ],
+    [
+      26,
+      "Tech"
+    ],
+    [
+      27,
+      "Sports"
+    ],
+    [
+      28,
+      "Sports"
+    ],
+    [
+      29,
+      "Sports"
+    ],
+    [
+      30,
+      "Sports"
+    ],
+    [
+      31,
+      "Sports"
+    ],
+    [
+      32,
+      "Sports"
+    ]
+  ],
+  "runs": [
+    {
+      "batch": 1,
+      "ms": [
+        25.1447,
+        25.466,
+        25.3234,
+        25.2521,
+        25.2735,
+        26.0338,
+        26.0509,
+        26.2465,
+        25.1991,
+        25.2013,
+        25.5997,
+        25.4666,
+        25.2645,
+        25.3274,
+        25.222,
+        25.4643,
+        25.7885,
+        25.4521,
+        25.4957,
+        25.3489,
+        25.0086,
+        25.1422,
+        25.293,
+        25.7034,
+        25.2385,
+        25.1828,
+        25.2228,
+        25.9535,
+        25.832,
+        25.9028,
+        25.3513,
+        25.5765
+      ],
+      "answers": [
+        "Business",
+        "Sports",
+        "Business",
+        "Business",
+        "Business",
+        "Business",
+        "Tech",
+        "Business",
+        "Business",
+        "Business",
+        "Tech",
+        "Business",
+        "Business",
+        "World",
+        "Sports",
+        "Sports",
+        "Science",
+        "Tech",
+        "Science",
+        "Business",
+        "Business",
+        "Tech",
+        "Tech",
+        "Business",
+        "Business",
+        "Tech",
+        "Sports",
+        "Sports",
+        "Sports",
+        "Sports",
+        "Sports",
+        "Sports"
+      ]
+    }
+  ],
+  "profiles": [
+    {
+      "batch": 1,
+      "launches": 5168,
+      "top": [
+        {
+          "kernel": "turing_fp16_s1688gemm_fp16_256x128_ldg8_f2f_tn",
+          "calls": 264,
+          "us": 29105.61
+        },
+        {
+          "kernel": "turing_fp16_s1688gemm_fp16_128x128_ldg8_f2f_tn",
+          "calls": 336,
+          "us": 24652.96
+        },
+        {
+          "kernel": "std::enable_if<true, void>::type internal::gemvx::kernel<int, int, __half, __half, __half, float, true, true, true, false, 7, false, cublasGemvParamsEx<int, cublasGemvTensorStridedBatched<__half const>, cublasGemvTensorStridedBatched<__half const>, cublasGemvTensorStridedBatched<__half>, float> >(cublasGemvParamsEx<int, cublasGemvTensorStridedBatched<__half const>, cublasGemvTensorStridedBatched<__half const>, cublasGemvTensorStridedBatched<__half>, float>)",
+          "calls": 16,
+          "us": 21509.01
+        },
+        {
+          "kernel": "fmha_cutlassF_f16_aligned_64x64_rf_sm75(PyTorchMemEffAttention::AttentionKernel<cutlass::half_t, cutlass::arch::Sm75, true, 64, 64, 64, true, true>::Params)",
+          "calls": 768,
+          "us": 14701.39
+        },
+        {
+          "kernel": "turing_fp16_s1688gemm_fp16_256x64_sliced1x2_ldg8_f2f_tn",
+          "calls": 96,
+          "us": 11673.81
+        },
+        {
+          "kernel": "turing_fp16_s1688gemm_fp16_128x256_ldg8_f2f_tn",
+          "calls": 72,
+          "us": 11049.54
+        },
+        {
+          "kernel": "void vllm::act_and_mul_kernel<c10::Half, &(c10::Half vllm::silu_kernel<c10::Half>(c10::Half const&)), true>(c10::Half*, c10::Half const*, int)",
+          "calls": 384,
+          "us": 7538.04
+        },
+        {
+          "kernel": "std::enable_if<(((8)>(0)))&&vllm::_typeConvert<c10::Half>::exists, void>::type vllm::fused_add_rms_norm_kernel<c10::Half, 8>(c10::Half*, c10::Half*, c10::Half const*, float, int, int)",
+          "calls": 768,
+          "us": 7195.21
+        }
+      ]
+    }
+  ]
+}

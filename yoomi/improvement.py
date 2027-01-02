@@ -312,6 +312,7 @@ class Search:
         self._baseline = self._current = baseline
         self._selected = None
         self._history = {}
+        self._screened = set()
         self._closed = False
 
     @property
@@ -323,15 +324,23 @@ class Search:
             and not self._goal._limits(self._baseline.metrics, self._current.metrics)
         ):
             return "goal"
-        if len(self._history) >= self._budget:
+        if self._remaining() == 0:
             return "budget"
         return "exhausted" if self._closed else None
+
+    def _remaining(self):
+        return self._budget - len(self._history) - len(self._screened)
+
+    def _screen_out(self, name):
+        """Charge a partial trial without fabricating a complete Measurement."""
+        self._allow(name)
+        self._screened.add(name)
 
     def feedback(self) -> dict:
         """Snapshot development evidence for a planner without opening validation."""
         return dict(
             goal=self._goal._spec(),
-            remaining=self._budget - len(self._history),
+            remaining=self._remaining(),
             baseline=dict(self._baseline.metrics),
             current=dict(self._current.metrics),
             selected=self._selected,
@@ -342,7 +351,7 @@ class Search:
     def _allow(self, name):
         if self.stop:
             raise Problem("This search has stopped.")
-        if not _name(name) or name in self._history:
+        if not _name(name) or name in self._history or name in self._screened:
             raise Problem("Supply unique candidate names.")
 
     def _repair_source(self, name):
@@ -376,7 +385,7 @@ class Search:
             self._current, self._selected = trial, name
         return deepcopy(entry)
 
-    def finish(self, validate: Validator | None = None) -> dict:
+    def finish(self, validate: Validator | None = None, *, protect=None) -> dict:
         """Freeze selection. Only the winner may receive one independent check."""
         if self._closed:
             raise Problem("This search has already finished.")
@@ -391,6 +400,9 @@ class Search:
         elif goal.target is not None and not goal._met(self._current.metrics):
             decision = "blocked"
             reasons.append("Development target missed")
+        elif protect is not None and (veto := protect(selected)):
+            decision = "blocked"
+            reasons.extend(veto)
         elif validate is None:
             decision = "needs_validation"
         else:

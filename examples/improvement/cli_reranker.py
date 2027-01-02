@@ -1,7 +1,7 @@
 """Score short command lists with a local, unquantized Qwen3 reranker on MLX."""
 
 
-def scorer(path):
+def scorer(path, *, cache_prefix=False):
     import mlx.core as mx
     from mlx_lm.utils import load_model
     from tokenizers import Tokenizer
@@ -30,19 +30,44 @@ def scorer(path):
     )
     suffix = encode("<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n")
 
-    def score(query, docs, *, verify=False):
-        instruction = "Decide if this CLI command serves the user’s intent. The document lists example requests for the command."
+    instruction = "Decide if this CLI command serves the user’s intent. The document lists example requests for the command."
+    if cache_prefix:
+        from mlx_lm.models.cache import ConcatenateKVCache
+
+        # Share only constant instruction tokens. Every batch gets fresh cache
+        # objects so no question or document can affect a subsequent request.
+        shared = prefix + encode(f"<Instruct>: {instruction}\n<Query>:")
+        seed = [ConcatenateKVCache() for _ in model.model.layers]
+        model.model(mx.array([shared]), cache=seed)
+        mx.eval([layer.state for layer in seed])
+
+    def score(query, docs, *, verify=False, use_cache=True):
         seqs = [
             prefix
             + encode(f"<Instruct>: {instruction}\n<Query>: {query}\n<Document>: {s}")
             + suffix
             for s in docs
         ]
-        lengths = [len(s) for s in seqs]
+        cache = None
+        offset = 0
+        if cache_prefix and use_cache and all(s[: len(shared)] == shared for s in seqs):
+            offset = len(shared)
+            cache = []
+            for layer in seed:
+                branch = ConcatenateKVCache()
+                branch.state = tuple(
+                    mx.broadcast_to(t, (len(seqs), *t.shape[1:])) for t in layer.state
+                )
+                cache.append(branch)
+        lengths = [len(s) - offset for s in seqs]
         width = max(lengths)
         # Causal attention ignores all padding to the right of the last real token.
-        x = mx.array([s + [0] * (width - len(s)) for s in seqs])
-        hidden = model.model(x)[mx.arange(len(seqs)), mx.array(lengths) - 1, :]
+        x = mx.array(
+            [s[offset:] + [0] * (width - n) for s, n in zip(seqs, lengths, strict=True)]
+        )
+        hidden = model.model(x, cache=cache)[
+            mx.arange(len(seqs)), mx.array(lengths) - 1, :
+        ]
         logits = (hidden @ head.T).astype(mx.float32)
         margins = (logits[:, 1] - logits[:, 0]).tolist()
         if verify:

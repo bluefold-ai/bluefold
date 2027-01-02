@@ -5,6 +5,8 @@ import type { FlowSnapshot } from "./inference-flow-types"
 const settings = [
   "dtype", "quantization", "tensorParallel", "pipelineParallel", "maxSequences", "maxBatchedTokens",
   "maxModelLen", "maxPrefillTokens", "prefixCaching", "kvCacheDtype", "blockSize",
+  "gpuMemoryUtilization", "chunkedPrefill", "enforceEager", "attentionBackend",
+  "layers", "queryHeads", "kvHeads", "headDim",
 ]
 
 // Keep the selected device only. A DCGM reading covers the whole device, even when

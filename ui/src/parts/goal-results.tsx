@@ -5,7 +5,8 @@ import { CopyButton } from "@/components/ui/copy-button"
 import { PageHeader, SectionHeader } from "@/components/ui/page-header"
 import { cn } from "@/lib/utils"
 import { count, number } from "@/lib/words"
-import { ResearchSummary, type Research } from "@/parts/goal-research"
+import { explainLimit, ResearchSummary, type Research } from "@/parts/goal-research"
+import { StudySummary, TrainingCoverage, type EvaluationAudit, type Study } from "@/parts/goal-study"
 
 type Source = { similarity: number | null; ageDays: number | null; matched: string[]; reason: string }
 type Evidence = {
@@ -32,11 +33,13 @@ export type Report = {
   progress: { metric: string; development: Stage; validation: Stage | null }
   history: (Comparison & { name: string; accepted: boolean; reasons: string[] })[]
   training?: {
+    audit?: EvaluationAudit
     dynamic: boolean; trainer: string; trainingCases: number; hasModel: boolean; exportWarning?: string; baseline: object
     trials: { name: string; config: object; generated: boolean; reason: string }[]
   }
   plan?: Plan; fallback?: { method: string; reasons: string[]; remaining: string[] }
   research?: Research
+  study?: Study
 }
 
 const explanations: Record<string, string> = {
@@ -144,7 +147,7 @@ function Score({ title, metric, stage, baseline, trial }: {
         <summary className="cursor-pointer rounded-sm focus-ring">Regressed case IDs</summary>
         <p className="mt-1 max-h-32 overflow-y-auto">{regressed.join(", ")}</p>
       </details>)}
-    <p className="text-xs text-muted-foreground">{stage.failed.length} failed · {stage.requiredFailed.length} required failures
+    <p className="text-xs text-muted-foreground">{stage.failed.length} failed · {count(stage.requiredFailed.length, "required failure")}
       {!!stage.targetGap && " · " + (metric === "accuracy" ? number(+stage.targetGap.toFixed(2)) + " points" : number(stage.targetGap)) + " from target"}</p>
     {stage.failed.length > 0 && <details className="text-xs">
       <summary className="cursor-pointer rounded-sm focus-ring">All failed case IDs</summary>
@@ -162,12 +165,15 @@ export function download(name: string, body: string, type = "application/json") 
 }
 
 export function GoalResults({ report, example, edit, modelButton }: { report: Report; example: boolean; edit: () => void; modelButton?: ReactNode }) {
-  const { decision, selected, history, progress, plan, fallback, training } = report
+  const { decision, selected, history, progress, plan, fallback, training, study } = report
+  // A candidate that stops during the pilot never gets a full score.
+  const trials = study?.trials ?? history
   const best = training && !selected && history.length > 0 ? history.reduce((leader, row) => {
     const delta = row.metrics[progress.metric] - leader.metrics[progress.metric]
     return (report.goal.direction === "minimize" ? delta < 0 : delta > 0) ? row : leader
   }) : null
-  const stop = training?.dynamic && report.stop === "exhausted" ? "No more candidates proposed" : stops[report.stop]
+  const stop = report.stop === "exhausted" && study?.skipped?.length ? "No eligible candidates left" :
+    training?.dynamic && report.stop === "exhausted" ? "No more candidates proposed" : stops[report.stop]
   const exported = example ? { ...report, example: true } : report
   const filename = example ? "yoomi-example-experiment.json" : "yoomi-goal-experiment.json"
   return <div className="grid min-w-0 gap-5">
@@ -180,7 +186,7 @@ export function GoalResults({ report, example, edit, modelButton }: { report: Re
       </>} />
     {training?.exportWarning && <p role="alert" className="text-warning">{training.exportWarning}</p>}
     {report.memoryWarning && <p role="alert" className="text-warning">{report.memoryWarning}</p>}
-    {report.reasons.length > 0 && <p className="text-warning">{report.reasons.join(" · ")}</p>}
+    {report.reasons.length > 0 && <p className="text-warning">{report.reasons.map(explainLimit).join(" · ")}</p>}
     <div className="grid gap-4 border-y py-4 @lg:grid-cols-2">
       <Score title="Development" metric={progress.metric} stage={progress.development} baseline={report.baseline}
         trial={history.find(row => row.name === selected)} />
@@ -193,48 +199,56 @@ export function GoalResults({ report, example, edit, modelButton }: { report: Re
           {best && <div className="mt-2 space-y-1 text-xs">
             <p className="font-medium">Best trial by {progress.metric} · {best.name} · {reading(progress.metric, best.metrics[progress.metric])}</p>
             <p>{progress.metric === "accuracy" && <>{best.metrics.correct}/{best.metrics.total} correct · </>}{best.fixed.length} fixed · {best.regressed.length} regressed</p>
-            <p className="text-warning">{best.reasons.join(" · ")}</p>
+            <p className="text-warning">{best.reasons.map(explainLimit).join(" · ")}</p>
           </div>}
         </div>}
     </div>
+    {study && <StudySummary study={study} />}
     {report.research && <ResearchSummary research={report.research} builtin={training?.trainer === "text-classifier-v1"}
       history={history} selected={selected} />}
     <div className="grid items-start gap-6 @3xl:grid-cols-[1.3fr_1fr]">
       <section className="min-w-0 space-y-3">
-        <SectionHeader title="Development trials" description={history.length + " of " + report.budget + " used · " + stop} />
+        <SectionHeader title="Development trials" description={trials.length + " of " + report.budget + " used · " + stop} />
         {fallback && <p className="border-l-2 border-action pl-3">
-          Yoomi stopped relying on history after <strong>{fallback.method}</strong> fell short ({fallback.reasons.join(", ")}).
-          {fallback.remaining.length > 0 && <span className="block">{history.at(-1)?.name === fallback.method && report.stop === "budget" ?
+          Yoomi stopped relying on history after <strong>{fallback.method}</strong> fell short ({fallback.reasons.map(explainLimit).join(", ")}).
+          {fallback.remaining.length > 0 && <span className="block">{trials.at(-1)?.name === fallback.method && report.stop === "budget" ?
             "No budget remained for further trials." : "Remaining order · " + fallback.remaining.join(" → ")}</span>}
         </p>}
         <ol aria-label="Development trials" className="divide-y border-y">
-          {history.map((row, i) => {
-            const config = training?.trials.find(trial => trial.name === row.name)
-            return <li key={row.name} className="grid min-w-0 gap-1 py-2.5 [overflow-wrap:anywhere]">
+          {trials.map((trial, i) => {
+            const config = training?.trials.find(t => t.name === trial.name)
+            const row = history.find(t => t.name === trial.name)
+            const pilot = "expanded" in trial ? trial : null
+            return <li key={trial.name} className="grid min-w-0 gap-1 py-2.5 [overflow-wrap:anywhere]">
               <div className="flex flex-wrap justify-between gap-x-2 font-medium">
-                <span>{i + 1}. {row.name} · {reading(progress.metric, row.metrics[progress.metric])}</span>
-                <span>{row.name === selected ? "Selected" : row.accepted ? "Accepted" : "Rejected"}</span>
+                <span>{i + 1}. {trial.name}{row && " · " + reading(progress.metric, row.metrics[progress.metric])}</span>
+                <span>{!row ? "Stopped early" : row.name === selected ? "Selected" : row.accepted ? "Accepted" : "Rejected"}</span>
               </div>
+              {pilot && <p className="text-xs text-muted-foreground">
+                {pilot.checked}/{pilot.total} cases checked · {pilot.reason}
+              </p>}
               {config && <div className="space-y-1 text-xs">
                 {config.generated ?
                   <p><span className="font-medium text-action-ink">Generated</span> · {config.reason}</p> :
                   <p className="text-muted-foreground">Initial candidate</p>}
-                {row.repair && <>
+                {row?.repair && <>
                   <RepairSummary repair={row.repair} />
                   <RepairCases repair={row.repair} />
                 </>}
                 <details>
-                  <summary className="cursor-pointer rounded-sm focus-ring">Configuration and case changes</summary>
+                  <summary className="cursor-pointer rounded-sm focus-ring">{row ? "Configuration and case changes" : "Configuration"}</summary>
                   <div className="mt-1 max-h-52 space-y-1 overflow-auto">
                     <pre className="whitespace-pre-wrap">{JSON.stringify(config.config, null, 2)}</pre>
-                    {row.fixed.length > 0 && <p>Fixed case IDs · {row.fixed.join(", ")}</p>}
-                    {row.regressed.length > 0 && <p className="text-warning">Regressed case IDs · {row.regressed.join(", ")}</p>}
+                    {row && row.fixed.length > 0 && <p>Fixed case IDs · {row.fixed.join(", ")}</p>}
+                    {row && row.regressed.length > 0 && <p className="text-warning">Regressed case IDs · {row.regressed.join(", ")}</p>}
                   </div>
                 </details>
               </div>}
-              <p className="text-xs text-muted-foreground">{row.fixed.length} fixed · {row.regressed.length} regressed
-                {row.reasons.length > 0 && " · " + row.reasons.join(" · ")}</p>
-              <p className="text-xs text-muted-foreground">{limits(report.goal, report.baseline, row.metrics)}</p>
+              {row && <>
+                <p className="text-xs text-muted-foreground">{row.fixed.length} fixed · {row.regressed.length} regressed
+                  {row.reasons.length > 0 && " · " + row.reasons.map(explainLimit).join(" · ")}</p>
+                <p className="text-xs text-muted-foreground">{limits(report.goal, report.baseline, row.metrics)}</p>
+              </>}
             </li>
           })}
         </ol>
@@ -244,6 +258,7 @@ export function GoalResults({ report, example, edit, modelButton }: { report: Re
         {training && <section className="min-w-0 space-y-2 rounded-lg bg-muted/40 p-4">
           <SectionHeader title="Model training" description={training.trainer === "text-classifier-v1" ? "Text classifier · CPU" : training.trainer} />
           <p>{count(training.trainingCases, "training case")} · Candidate generation {training.dynamic ? "on" : "off"}</p>
+          {training.audit && <TrainingCoverage audit={training.audit} />}
           <details className="text-xs">
             <summary className="cursor-pointer rounded-sm focus-ring">Baseline configuration</summary>
             <pre className="max-h-44 overflow-auto whitespace-pre-wrap">{JSON.stringify(training.baseline, null, 2)}</pre>
@@ -253,7 +268,7 @@ export function GoalResults({ report, example, edit, modelButton }: { report: Re
         </section>}
         {plan && <section className="min-w-0 space-y-2 rounded-lg bg-muted/40 p-4">
           <SectionHeader title={example ? "Initial plan · simulated history" : "Initial plan · local history"} description={"Original order · " + plan.cold.join(" → ")} />
-          <Priorities plan={plan} completed />
+          <Priorities plan={study ? { ...plan, transfer: study.order } : plan} completed />
         </section>}
       </div>
     </div>

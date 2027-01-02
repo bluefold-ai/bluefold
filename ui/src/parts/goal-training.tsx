@@ -11,15 +11,16 @@ import { Switch } from "@/components/ui/switch"
 import { count, moment } from "@/lib/words"
 import { CaseEditor, GoalFields, HistorySettings, type Preview, type Request, type Setup } from "@/parts/goal-controls"
 import { attribute, download, GoalResults, Priorities, type Report } from "@/parts/goal-results"
+import { TrainingCoverage, type EvaluationAudit } from "@/parts/goal-study"
 import { ProblemNote, TaskLine } from "@/parts/state"
 import { useNativeWindows } from "@/platform"
 
 type TrainingSetup = Setup & { dynamic: boolean; timeout: number; starter: string }
 type TrainingRequest = Request & {
-  trainer: string; dynamic: boolean; timeout: number; autoResearch?: boolean; library?: boolean
+  trainer: string; dynamic: boolean; timeout: number; autoResearch?: boolean; library?: boolean; staged?: boolean
 }
 type TrainingPreview = Omit<Preview, "baseline"> & {
-  training: number; stamp: string
+  training: number; stamp: string; audit?: EvaluationAudit
   trainer: { path: string; interpreter: string; source: string; canPropose: boolean; canExport: boolean } | null
 }
 type TrainingTask = Task<{ decision: string; selected: string | null; hasModel: boolean }>
@@ -138,7 +139,7 @@ function TrainingEditor({ project, example }: { project: string | null; example:
   const windows = useNativeWindows()
   const [request, setRequest] = useState<TrainingRequest>({
     data: example.data, goal: example.goal, budget: example.budget, project, history: false,
-    trainer: "", timeout: example.timeout, dynamic: example.dynamic,
+    trainer: "", timeout: example.timeout, dynamic: example.dynamic, staged: true,
   })
   const [custom, setCustom] = useState(false)
   const [editing, setEditing] = useState(false)
@@ -218,7 +219,7 @@ function TrainingEditor({ project, example }: { project: string | null; example:
             <SectionHeader title="Trainer" />
             <SegmentedControl aria-label="Model trainer" value={custom ? "python" : "builtin"} onValueChange={value => {
               setCustom(value === "python")
-              update({ trainer: "", history: false, policy: undefined, autoResearch: false, library: false })
+              update({ trainer: "", history: false, policy: undefined, autoResearch: false, library: false, staged: value === "builtin" })
             }}>
               <SegmentedControlItem value="builtin">Text classifier</SegmentedControlItem>
               <SegmentedControlItem value="python" disabled={!project || windows}>Custom Python</SegmentedControlItem>
@@ -241,12 +242,20 @@ function TrainingEditor({ project, example }: { project: string | null; example:
               <h2 className="font-medium">{source.example ? "Example" : "Imported cases"}{source.protocol && " · " + source.protocol}</h2>
               <p className="text-muted-foreground">{source.training} training · {source.development} development ({source.required} required) · {source.validation} validation</p>
             </div>}
+            {preview?.audit && <TrainingCoverage audit={preview.audit} />}
           </section>
           {!custom && source && !source.trainer && <Configurations data={data} change={data => update({ data })} />}
           {source && <GoalFields goal={goal} budget={budget} source={source} update={update} />}
         </div>
         <section aria-label="Training plan" className="grid min-w-0 gap-4 rounded-lg border bg-muted/20 p-4">
           <SectionHeader title="Training plan" />
+          {!custom && <div className="space-y-1.5 border-b pb-3">
+            <label className="flex items-center justify-between gap-2 font-medium">
+              Run a pilot first
+              <Switch checked={!!request.staged} onCheckedChange={staged => update({ staged })} />
+            </label>
+            <p className="text-xs text-muted-foreground">On larger development sets, test each fitted model on a few cases first. Stop only if it can no longer qualify. Keep pilot results for the full check.</p>
+          </div>}
           <div className="space-y-1.5">
             <label className="flex items-center justify-between gap-2 font-medium">
               Generate candidates

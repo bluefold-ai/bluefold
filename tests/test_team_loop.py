@@ -78,6 +78,24 @@ def test_measure_repeat_and_accept_only_in_worktree(console):  # noqa: F811
     assert (console.root / "agent.py").read_text() == BEFORE
 
 
+def test_perfect_pass_rate_skips_search_but_never_skips_confirmation(console, monkeypatch):  # noqa: F811
+    monkeypatch.setattr(team_runtime, "invoke", lambda *a, **kw: pytest.fail("No advisor needed at the ceiling"))
+    begin(console, metric="pass_rate", advisor=True)
+    console.run()
+    loop = console.status()["loop"]
+    assert loop["state"] == "inconclusive" and loop["winner"] is None
+    assert len(loop["runs"]) == 1 and loop["requests"] == 0
+    assert "passed every case" in loop["reason"]
+    assert not team_memory.team_memory(console.project, "agent")
+
+    begin(console, metric="pass_rate", command=CHECK.replace("-gt 4", "-lt 3"))
+    console.run()
+    loop = console.status()["loop"]
+    assert loop["state"] == "verified" and loop["winner"]["value"] == 3
+    assert len(loop["runs"]) == 2 + 2 * team_trials.REPEATS
+    assert all(r["label"].startswith("Confirm ") for r in loop["runs"][2:])
+
+
 def test_approved_only_limit_retry_and_stale_winner(console):  # noqa: F811
     key = console.worker()
     config = params(console)

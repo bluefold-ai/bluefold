@@ -33,6 +33,28 @@ def _preview(raw):
     return first_string(raw, _MESSAGE)
 
 
+_PHASES = {
+    "connected": "Waiting for a response",
+    "retry": "Provider retrying request",
+    "compacting": "Compacting context",
+    "analyzing": "Analyzing request",
+    "responding": "Receiving response",
+    "structured": "Receiving structured reply",
+    "awaiting_receipt": "Previous reply finished",
+}
+
+
+def _retry_label(retry):
+    reason = {"rate_limit": "Rate limited", "overloaded": "Provider overloaded",
+              "server": "Provider error", "connection": "Connection interrupted"}.get(retry.get("kind"))
+    text = reason + " · Retrying" if reason else _PHASES["retry"]
+    if "attempt" in retry:
+        text += f" · Attempt {retry['attempt']}"
+        if "limit" in retry:
+            text += f" of {retry['limit']}"
+    return text
+
+
 class _Live:
     def __init__(self, emit, pending):
         self.request = uuid4().hex
@@ -43,10 +65,32 @@ class _Live:
         self.raw = self.sent = ""
         self.next_frame = self.next_poll = 0
         self.dirty = False
+        self.reason, self.next_signal = "Starting agent", 0
 
-    def status(self, text, ready=False):
-        self.ready = ready
-        self.emit(dict(type="status", text=text, canSteer=ready))
+    def activity(self, phase, *, usage=None, scope=None, retry=None):
+        self.confirm()
+        if phase == "usage":
+            self.emit(dict(type="usage", usage=dict(usage, scope=scope)))
+            return
+        if retry is not None:
+            self.status(_retry_label(retry), self.ready, retry.get("delayMs"))
+            return
+        if phase == "sent":
+            self.emit(dict(type="sent", id=self.inflight))
+            return
+        # A quiet CLI produces no heartbeat. Throttle genuine deltas so long
+        # answers do not lock and rewrite the team session for every token.
+        text = _PHASES[phase]
+        if self.reason != text or time.monotonic() >= self.next_signal:
+            self.next_signal = time.monotonic() + 2
+            self.status(text, self.ready)
+
+    def status(self, text, ready=False, delay=None):
+        self.ready, self.reason = ready, text
+        event = dict(type="status", text=text, canSteer=ready)
+        if delay:
+            event["retryAtMs"] = round(time.time() * 1000) + delay
+        self.emit(event)
 
     def confirm(self):
         if self.receipt and self.receipt.done():
@@ -56,6 +100,8 @@ class _Live:
                 self.raw = self.sent = ""
                 self.dirty = False
             self.emit(dict(type="steer", id=self.inflight, accepted=accepted))
+            if accepted:
+                self.status("Waiting for updated response")
 
     def poll(self):
         self.confirm()
@@ -64,7 +110,7 @@ class _Live:
         if state["state"] != "running":
             return
         if state["canSteer"] != self.ready:
-            self.status("Working" if state["canSteer"] else "Delivering instruction", state["canSteer"])
+            self.availability(state["canSteer"])
         if not self.ready or not self.pending or time.monotonic() < self.next_poll:
             return
         self.next_poll = time.monotonic() + 0.12
@@ -73,7 +119,12 @@ class _Live:
             self.seen.add(self.inflight)
             self.dirty = False
             self.receipt = steering.submit(self.request, item["text"])
-            self.status("Delivering instruction")
+            self.availability(False)
+
+    def availability(self, ready):
+        # Delivery and turn activity have independent clocks.
+        self.ready = ready
+        self.emit(dict(type="availability", canSteer=ready))
 
     def stream(self, chunk):
         self.confirm()  # An acknowledgement and a new draft can arrive in one read.
@@ -131,7 +182,8 @@ def invoke(profile, prompt, schema, role, model=None, effort=None, check=lambda:
         with agents.account_scope(agent, profile=selected):
             # Use the normal sandbox, accounting and provider protocols, but
             # bypass ask's global account rotation for this explicit recipient.
-            result = agents._ask(agent, prompt, schema, model, keep_out, poll, seconds, effort, role, "code", live.request, stream=live.stream)
+            result = agents._ask(agent, prompt, schema, model, keep_out, poll, seconds, effort, role, "code", live.request,
+                                 stream=live.stream, activity=live.activity)
         if not isinstance(result["answer"], dict):
             raise Problem("The agent did not return the requested JSON.", "agent_reply")
         live.confirm()
@@ -139,5 +191,3 @@ def invoke(profile, prompt, schema, role, model=None, effort=None, check=lambda:
         return result
     finally:
         live.confirm()
-        if live.ready:
-            live.status("Finishing")

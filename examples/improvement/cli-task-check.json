@@ -1,0 +1,98 @@
+[
+  {
+    "id": "work-01",
+    "fixture": "tutorial",
+    "input": "Put the bundled example datasets in the tutorial folder. Then make sure all three files can be read together without starting a job.",
+    "expected": ["sample", "check"]
+  },
+  {
+    "id": "work-02",
+    "fixture": "scores",
+    "input": "Summarize the accuracy and number of questions in the candidate evaluation file.",
+    "expected": ["results"]
+  },
+  {
+    "id": "work-03",
+    "fixture": "trainer",
+    "input": "Import the completed training run from the other machine using its metrics. Then show me the training history saved in this project.",
+    "expected": ["import", "runs"]
+  },
+  {
+    "id": "work-04",
+    "fixture": "preferences",
+    "input": "Partition the preference pairs into three subsets for DPO training and evaluation. Then validate the three files for preference training.",
+    "expected": ["split", "check"]
+  },
+  {
+    "id": "work-05",
+    "fixture": "agent-loss",
+    "input": "Gate this pull request on our agent traces and write a JUnit report if a formerly passing case broke.",
+    "expected": ["regression"]
+  },
+  {
+    "id": "work-06",
+    "fixture": "overlap",
+    "input": "Look for leaked practice questions in my training file by validating these three prepared datasets.",
+    "expected": ["check"]
+  },
+  {
+    "id": "work-07",
+    "fixture": "scores",
+    "input": "Compare the two saved model scores on matching questions. Then list the comparisons on record for this project.",
+    "expected": ["compare", "comparisons"]
+  },
+  {
+    "id": "work-08",
+    "fixture": "trainer",
+    "input": "Read the loss curve directly from this external trainer log without keeping a run.",
+    "expected": ["log"]
+  },
+  {
+    "id": "work-09",
+    "fixture": "duplicates",
+    "input": "Divide my CSV into training, practice and test files, keeping just one copy of each repeated question. Then check the resulting three datasets for errors.",
+    "expected": ["split", "check"]
+  },
+  {
+    "id": "work-10",
+    "fixture": "occupied",
+    "input": "Create the example files in the tutorial folder only if it leaves my existing data intact.",
+    "expected": ["sample"]
+  },
+  {
+    "id": "work-11",
+    "fixture": "trainer",
+    "input": "Bring the external training run into this project from the supplied metrics. Then give me the current status of that job once. Then export its loss history to a TensorBoard event file.",
+    "expected": ["import", "watch", "curves"]
+  },
+  {
+    "id": "work-12",
+    "fixture": "tiny",
+    "input": "Try to split this small batch into three datasets and stop if there are too few usable examples.",
+    "expected": ["split"]
+  },
+  {
+    "id": "work-13",
+    "fixture": "agent-gain",
+    "input": "Run the CI regression gate on these baseline and candidate agent traces and save the test report.",
+    "expected": ["regression"]
+  },
+  {
+    "id": "work-14",
+    "fixture": "decline",
+    "input": "Inspect the scores in the new evaluation report. Then compare the older and newer scores without retraining. Then retrieve the project's past comparisons.",
+    "expected": ["results", "compare", "comparisons"]
+  },
+  {
+    "id": "work-15",
+    "fixture": "reserved",
+    "input": "Split this collection into training, practice and test data, refusing to reshuffle previously held-out examples.",
+    "expected": ["split"]
+  },
+  {
+    "id": "work-16",
+    "fixture": "disjoint",
+    "input": "Compare the results of these two models only if there are matching questions in the two files.",
+    "expected": ["compare"]
+  }
+]

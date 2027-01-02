@@ -1,5 +1,41 @@
 # Changes
 
+## 0.2.17
+
+**Check whether a better score translates into more completed tasks.**
+
+- **[Protect working answers](docs/api.md#optimize-against-multiple-references).** Compare routing rules and trained models against several baselines in Python. Reject changes that lose a previously correct answer and count the cost of every review, even when the answer stays the same.
+- **[Find gaps in your examples](docs/api.md#acquire-verified-data-for-missing-decisions).** See which actions lack training data and which errors you cannot reproduce on development cases. Choose examples within a budget and verify what each action does before using it.
+- **[Test on fresh workflows](docs/api.md#optimize-against-multiple-references).** Record predictions before grading and keep a local record of cases already used. Check whether the candidate completes more groups of related tasks within your cost limit.
+
+In our [CLI Assistant study](https://github.com/yoomi-labs/yoomi/tree/v0.2.17/examples/improvement#acquire-data-and-make-a-stop-decision), extra training examples raised the development score from 94 to 100 correct answers out of 115. On 22 new synthetic requests, all five policies gave the same answers. Each completed 7 of 16 workflow groups. We kept the existing router.
+
+## 0.2.16
+
+**Keep held-out examples out of training.**
+
+- **Check the source columns.** Yoomi stops if a CSV or TSV header repeats a column name. Previously the last column could silently replace an answer or a split label.
+- **Check split labels before a run.** When you supply separate files, Yoomi rejects recognized labels that disagree with the file's role. This also applies when you add test questions later. See the [data checks](docs/post-training.md).
+- **Read more training data.** Import math datasets with `problem` and `solution` while keeping an explicit `answer` first. CSV fields now accept up to 4,194,304 characters. For JSON Lines syntax errors, `split` and `check` report the line in the file.
+- **Read logs and questions.** Find verl experiment logs inside folders. Use UTF-8 question files with a byte order mark in `yoomi ask --file` and `yoomi tokens --file`.
+
+If an earlier import had duplicate headers or conflicting split labels, check the original files. Correct them and import again before relying on the evaluation. This update leaves existing runs unchanged.
+
+Two fixes shipped in 0.2.15 but were missing from its notes. Ollama instructions now account for a missing system prompt in the Modelfile ([#25](https://github.com/yoomi-labs/yoomi/pull/25)), and `yoomi log` keeps the first step of JSON Lines logs with a UTF-8 byte order mark ([#29](https://github.com/yoomi-labs/yoomi/pull/29)).
+
+## 0.2.15
+
+**Ask why a model is slow, then check whether the fix holds up.**
+
+- **[Investigate a slow GPU](docs/connect.md).** Ask “Why is my model slow on this GPU?” on Home and choose **Measure on GPU**. Take a snapshot of latency, throughput and GPU readings into the team workspace. Review missing measurements and inspect the source while monitoring continues.
+- **Follow the work.** Use **Timeline** to see tool calls, elapsed time and pending approvals. Ask a separate question about the project and open the cited source lines without interrupting a running task. Return to an approval from **Task center**.
+- **[Test both versions](docs/api.md#reviewing-matched-checks).** Review the patch and command before running them against the baseline and candidate. With matching cases and reported metrics, see when a faster result loses a passing case or reduces accuracy. Review the comparison in project memory before the next experiment.
+- **Import more datasets.** The split command now accepts semicolon-separated CSV files and recognizes capitalized column names. JSON Lines imports handle additional Unicode separators inside text.
+
+On Yoomi 0.2.6 or later, open **Settings → Updates**. On 0.2.5 or Bluefold, quit the app and [install Yoomi manually once](docs/desktop.md#updating-yoomi). Keep your project folders.
+
+The macOS app is ad hoc signed and has no Apple notarization. The Windows installer is unsigned.
+
 ## 0.2.14
 
 **Map your project and test which requests need a second model.**

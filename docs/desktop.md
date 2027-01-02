@@ -2,7 +2,7 @@
 
 [Yoomi](https://yoomi-labs.github.io/yoomi/) is your personal agent for AI engineering. Turn research into code, train models, speed up inference, and build agents with Yoomi. It works with Codex and Claude Code, learning from your experiments to decide what to try next. [See how experiment memory works](experiment-memory.md).
 
-[Download Yoomi 0.2.14](https://github.com/yoomi-labs/yoomi/releases/tag/v0.2.14) for your operating system. The app includes Python, uv and the interface. If you use Yoomi 0.2.5 or Bluefold, [install Yoomi manually once](#updating-yoomi).
+[Download Yoomi 0.2.15](https://github.com/yoomi-labs/yoomi/releases/tag/v0.2.15) for your operating system. The app includes Python, uv and the interface. If you use Yoomi 0.2.5 or Bluefold, [install Yoomi manually once](#updating-yoomi).
 
 [macOS](#macos) · [Windows](#windows) · [Linux](#linux) · [Updates](#updating-yoomi) · [Local files](#local-files)
 
@@ -80,7 +80,7 @@ Desktop [**Strategy history**](desktop-classifier.md#experiment-memory) tracks c
 
 ## Updating Yoomi
 
-**Moving from Yoomi 0.2.5 or Bluefold?** Install the full Yoomi 0.2.14 desktop app manually once. Earlier builds check for updates at the previous repository address and reject redirects. After switching, use **Settings → Updates** to check for new versions.
+**Moving from Yoomi 0.2.5 or Bluefold?** Install the full Yoomi 0.2.15 desktop app manually once. Earlier builds check for updates at the previous repository address and reject redirects. After switching, use **Settings → Updates** to check for new versions.
 
 ### Moving from legacy 0.2.0–0.6.0 builds
 
@@ -227,7 +227,7 @@ The replay example uses simulated support tickets and three fictional projects. 
 
 1. **Bring your own results.** Choose **Edit or import JSON**. Use the [case format](api.md#goal-based-experiments) for recorded outputs from an agent, model or inference configuration. Remove `"example": true` for your own data. The desktop runs the comparison locally without executing code from the file.
 2. **Define success.** Choose the metric, direction and trial budget. Set a target or leave it blank to search for improvements. Add limits such as a maximum latency or minimum accuracy. Required cases must pass. The budget counts development trials, regardless of the cost of generating the recorded outputs.
-3. **Review the order.** For real data, history starts off. To enable it, open a project before importing and provide a protocol and comparable text attributes. Review the proposed order and [adjust the criteria](experiment-memory.md#goal-based-experiments). Switching history off restores the original order and prevents a history write.
+3. **Review the order.** For real data, history starts off. To enable it, open a project before importing and provide a protocol and comparable text attributes. Review the proposed order and [adjust the criteria](experiment-memory.md#goal-based-experiments). Switching history off prevents a history write. Optional [study settings](api.md#goal-based-experiments) can prioritize estimated benefit per unit of work and reserve a separate regression check. The preview shows the resulting order. Replay time only measures the local comparison.
 4. **Check the decision.** Only the development winner can reach validation. Without separate cases a qualifying change still needs validation. If you tune again after seeing validation results, use fresh cases. **Ready for review** leaves deployment to you.
 
 Export the replay report before leaving the page. It contains case IDs, metrics, decisions and the order actually tried. The project list does not store the full replay report. The optional history keeps a separate development summary.
@@ -248,6 +248,14 @@ Yoomi can adjust estimates for a group with fewer than 32 evidence cases and no 
 
 To see **Remaining errors**, include the [candidate labels](api.md#diagnose-remaining-errors) on every case of a split. If the correct answer was missing from the shortlist, consider changing how candidates are retrieved. If the reranker would have fixed it, check whether routing skipped the call or verification rejected the fix. A ranking error means the full reranker had the correct option and chose another.
 
+If the correct option is often missing, enable **Expand uncertain shortlists** under **Estimate reranking gain**. Record both the original and [expanded candidates](api.md#dynamic-candidate-recall) along with pre-call confidence on every case, including separate evidence. Choose how much extra cost to allow over the original lists, initially 25%. The comparison keeps the same requests and number of calls for fixed, always wider and dynamic lists.
+
+Check **Candidate recall** to see whether the expected label entered more lists. Open the case IDs to distinguish recovered labels from fixed answers. Validation must keep all answers the fixed route got right and earn a positive gain after expansion cost. A blocked policy cannot be exported.
+
+To compare different ways of generating candidates, enable **Optimize candidates and P95** under **Estimate reranking gain**. Supply [timed alternatives](api.md#joint-candidate-and-routing-search) and separate evidence. Set the maximum P95 in milliseconds and the extra cost allowed over the original lists on the same calls. This mode replaces the single expansion switch. It works with both verification and confidence reliability.
+
+Check **Candidate and routing trials** for the development results. Each split must keep at least 95% of requests within the time limit, including skipped calls. A measured P95 comes from a separate run of the selected route. Replay P95 combines each recorded fast or reranked path. Where both are present, both must pass. The results also show which lists gained or lost the correct option. Future traffic may have different latency.
+
 Enable **Verify reranked answers** to require evidence before replacing a fast answer. Include an [`advantage` score](api.md#verify-reranked-answers) beside the pre-call `signals` in each recording. For example, subtract the fast answer’s reranker score from the proposed answer’s score. Yoomi keeps the fast answer if the advantage is missing, nonpositive or below the threshold learned on development cases.
 
 Check how many proposed changes were accepted and rejected. Compare protected answers with missed fixes to see the effect on quality. The reranker has already run, so rejecting its answer still uses the call and its full cost. You can use this check with either routing strategy. When estimating gain from a separate `evidence` array, include the scores there too. A missing score counts as keeping the fast answer.
@@ -261,6 +269,10 @@ Choose **Experiments → New experiment → Goal-based experiment → Train mode
 3. Set the goal, limits, trial budget and time limit. Dynamic candidates share the same budget as the starting configurations. Yoomi can also start directly from the baseline with no initial candidates. Turn generation off to run only your named configurations. [Project history](experiment-memory.md#goal-based-experiments) can reorder comparable initial trials.
 4. Follow progress, cancel, or leave and reopen the task under **Recent training runs**. Once a candidate qualifies, Yoomi checks the fitted baseline and winner on validation inputs. That check cannot start another trial. The report includes the tried configurations and explains the decision. Use new validation cases after tuning.
 5. **Export model** is available after successful validation when the trainer supplies a JSON model. You decide whether to deploy it. Reload a text classifier with `from yoomi.text_trainer import load_model` and `predict = load_model(json.loads(path.read_text()))`. Calling `predict("Where is my parcel?")` returns a response and feature count.
+
+**Run a pilot first** is on by default for the built-in classifier. Review label coverage and possible duplicate text before starting. Yoomi checks the grader on a known match and mismatch and proposes two hypotheses. Each fitted model first sees up to 16 development cases, including failures and protected passes when available. A trial can stop when even a perfect remainder cannot qualify it. Only full trials produce scores and contribute to project history. Custom Python trainers retain the original input order and full checks.
+
+**Run efficiency** shows elapsed time, process CPU time and predictions. Only strict gains confirmed on independent cases count as improvements. A run without one has no per-improvement average. Include unsuccessful attempts when [combining comparable reports](api.md#stage-a-python-experiment).
 
 **Recover lost passes.** When you maximize accuracy or the correct count with zero regressions allowed, **Generate candidates** can spend a trial repairing a higher-scoring text classifier that lost previous passes. Yoomi compares it with the original baseline. On disagreements, it checks which answer has stronger support from the training terms, giving common terms less weight. Ties keep the baseline answer. The model stores both classifiers and a term table. The `features` metric counts entries across all three tables, so a tight feature limit can rule out a repair.
 
@@ -377,13 +389,13 @@ On macOS, use **Settings…** in the app menu or the **View** menu for navigatio
 
 ## Check your download
 
-Download [SHA256SUMS](https://github.com/yoomi-labs/yoomi/releases/download/v0.2.14/SHA256SUMS) from the same release. Run the command for your platform in the download folder, substituting the exact filename you downloaded.
+Download [SHA256SUMS](https://github.com/yoomi-labs/yoomi/releases/download/v0.2.15/SHA256SUMS) from the same release. Run the command for your platform in the download folder, substituting the exact filename you downloaded.
 
 | System | Command |
 | --- | --- |
-| macOS | `shasum -a 256 Yoomi-0.2.14-mac-arm64.dmg` |
-| Windows PowerShell | `Get-FileHash -Algorithm SHA256 .\Yoomi-0.2.14-win-x64.exe` |
-| Linux | `sha256sum Yoomi-0.2.14-linux-x64.AppImage` |
+| macOS | `shasum -a 256 Yoomi-0.2.15-mac-arm64.dmg` |
+| Windows PowerShell | `Get-FileHash -Algorithm SHA256 .\Yoomi-0.2.15-win-x64.exe` |
+| Linux | `sha256sum Yoomi-0.2.15-linux-x64.AppImage` |
 
 Compare the full hash with the line for your filename. Letter case is immaterial. If the values differ, stop and download the file again from the release page.
 
@@ -391,13 +403,13 @@ The macOS app is ad hoc signed and has no Apple notarization. The Windows instal
 
 ## macOS
 
-The app requires macOS 13 or newer. Choose the [Apple silicon DMG](https://github.com/yoomi-labs/yoomi/releases/download/v0.2.14/Yoomi-0.2.14-mac-arm64.dmg) for an M-series Mac or the [Intel DMG](https://github.com/yoomi-labs/yoomi/releases/download/v0.2.14/Yoomi-0.2.14-mac-x64.dmg) for an Intel Mac. Open the disk image, drag Yoomi to Applications and launch it from there.
+The app requires macOS 13 or newer. Choose the [Apple silicon DMG](https://github.com/yoomi-labs/yoomi/releases/download/v0.2.15/Yoomi-0.2.15-mac-arm64.dmg) for an M-series Mac or the [Intel DMG](https://github.com/yoomi-labs/yoomi/releases/download/v0.2.15/Yoomi-0.2.15-mac-x64.dmg) for an Intel Mac. Open the disk image, drag Yoomi to Applications and launch it from there.
 
 Local training requires Apple silicon. TRL requires macOS 14 or later and MLX-LM requires macOS 15 or later. On Intel, you can compare evaluation files and monitor logs. Use the Apple silicon build on an M-series Mac so the trainers see its native architecture.
 
 ## Windows
 
-Run the [Windows x64 installer](https://github.com/yoomi-labs/yoomi/releases/download/v0.2.14/Yoomi-0.2.14-win-x64.exe) and open Yoomi. It starts in native Windows mode. WSL is optional for working with existing data and results.
+Run the [Windows x64 installer](https://github.com/yoomi-labs/yoomi/releases/download/v0.2.15/Yoomi-0.2.15-win-x64.exe) and open Yoomi. It starts in native Windows mode. WSL is optional for working with existing data and results.
 
 | Task | Where to start |
 | --- | --- |
@@ -428,13 +440,13 @@ If the app cannot connect, reopen Yoomi in Windows mode. Check that your default
 
 Choose one package for x86-64 Linux.
 
-- **[AppImage](https://github.com/yoomi-labs/yoomi/releases/download/v0.2.14/Yoomi-0.2.14-linux-x64.AppImage)**. After checking the file, run `chmod +x Yoomi-0.2.14-linux-x64.AppImage`, then `./Yoomi-0.2.14-linux-x64.AppImage` from the same folder.
-- **[Debian or Ubuntu package](https://github.com/yoomi-labs/yoomi/releases/download/v0.2.14/Yoomi-0.2.14-linux-x64.deb)**. Open the file in your package manager, install it and launch Yoomi from the applications menu.
+- **[AppImage](https://github.com/yoomi-labs/yoomi/releases/download/v0.2.15/Yoomi-0.2.15-linux-x64.AppImage)**. After checking the file, run `chmod +x Yoomi-0.2.15-linux-x64.AppImage`, then `./Yoomi-0.2.15-linux-x64.AppImage` from the same folder.
+- **[Debian or Ubuntu package](https://github.com/yoomi-labs/yoomi/releases/download/v0.2.15/Yoomi-0.2.15-linux-x64.deb)**. Open the file in your package manager, install it and launch Yoomi from the applications menu.
 
-If a legacy Debian package has a higher version number, the package manager treats 0.2.14 as a downgrade. From the folder containing the [verified download](#check-your-download), run the following command and review the proposed changes before confirming.
+If a legacy Debian package has a higher version number, the package manager treats 0.2.15 as a downgrade. From the folder containing the [verified download](#check-your-download), run the following command and review the proposed changes before confirming.
 
 ```sh
-sudo apt install --allow-downgrades ./Yoomi-0.2.14-linux-x64.deb
+sudo apt install --allow-downgrades ./Yoomi-0.2.15-linux-x64.deb
 ```
 
 The AppImage keeps a copy of its Python runtime under `$XDG_DATA_HOME/bluefold` (normally `~/.local/share/bluefold`) so training environments still work after the image unmounts.
@@ -462,12 +474,12 @@ The [terminal walkthrough](reference.md#command-line) uses the `yoomi` command.
 **Install the released wheel** if you do not have a source checkout.
 
 ```sh
-uv tool install https://github.com/yoomi-labs/yoomi/releases/download/v0.2.14/yoomi-0.2.14-py3-none-any.whl
+uv tool install https://github.com/yoomi-labs/yoomi/releases/download/v0.2.17/yoomi-0.2.17-py3-none-any.whl
 yoomi --version
 yoomi
 ```
 
-Check that `yoomi --version` prints `0.2.14`. To reinstall from the matching tag, use `uv tool install --reinstall git+https://github.com/yoomi-labs/yoomi.git@v0.2.14`.
+Check that `yoomi --version` prints `0.2.17`. To reinstall from the matching tag, use `uv tool install --reinstall git+https://github.com/yoomi-labs/yoomi.git@v0.2.17`.
 
 ## Local files
 

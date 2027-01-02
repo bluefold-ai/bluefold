@@ -150,3 +150,12 @@
   .product-shots .slide-controls{justify-content:center}
   .run-notes article{padding-top:25px}
 }
+
+#vllm figure{margin:0;min-width:0;padding:clamp(14px,3vw,36px);background:#14161a;border:1px solid var(--rule);border-radius:14px}
+#vllm figcaption{font-weight:550;font-size:18px}
+#vllm table{width:100%;border-collapse:collapse;font-size:clamp(13px,1.4vw,16px);font-variant-numeric:tabular-nums}
+#vllm :is(th,td){text-align:right;padding:13px 0;border-bottom:1px solid var(--rule)}
+#vllm th{font-weight:450;color:var(--muted)}
+#vllm tr>:first-child{text-align:left}
+#vllm td:last-child{color:#89dec1}
+#vllm figure p{margin:16px 0 0;font-size:14px;line-height:1.55;color:var(--muted)}

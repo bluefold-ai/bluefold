@@ -7,7 +7,8 @@ from contextlib import nullcontext
 from functools import partial
 from pathlib import Path
 
-from yoomi import auto_research, experiment, text_trainer
+from yoomi import auto_research, evaluation_audit, experiment, text_trainer
+from yoomi.study import Study
 
 from . import trainer_bridge
 from .engine import Problem, tasks
@@ -92,7 +93,7 @@ class _Experiment:
     """Validate the complete request without importing or fitting a selected trainer."""
 
     def __init__(self, *, data, goal, budget, dynamic, timeout, project, trainer, history, policy,
-                 autoResearch=False, library=False):
+                 autoResearch=False, library=False, staged=False):
         self.goal = _options(goal, budget, history)
         if type(dynamic) is not bool or type(timeout) is not int or not 1 <= timeout <= 86400:
             raise Problem("Choose whether to generate candidates and set a time limit of 1–86,400 seconds.")
@@ -101,6 +102,9 @@ class _Experiment:
                 or library and not autoResearch or autoResearch and (not dynamic or trainer)):
             raise Problem("Use automatic research with the built-in classifier and candidate generation.")
         self.research, self.library = autoResearch, library
+        if type(staged) is not bool or staged and trainer:
+            raise Problem("Use pilot checks with the built-in text classifier.")
+        self.staged = staged
         self.project = _project(project) if project is not None else None
         if trainer is not None and not isinstance(trainer, str):
             raise Problem("Select a project trainer or use the built-in classifier.")
@@ -139,6 +143,7 @@ class _Experiment:
             text_trainer.validate(self.training, list(self.configs.values()))
             text_trainer.validate_cases(self.dev)
             text_trainer.validate_cases(self.validation)
+        self.audit = evaluation_audit.audit(self.training, self.dev, classification=not self.trainer)
         # Validate goals at preview without fabricating a trained baseline.
         guarded = experiment._guarded(self.goal)
         needed = {guarded.metric, *guarded.minimums, *guarded.maximums, *guarded.max_increase_pct}
@@ -161,7 +166,7 @@ class _Experiment:
         self.plan = self.history.plan(self.methods, goal=self.goal) if self.history else None
         self.stamp = digest([
             "goal-training-v1", self.project, payload, goal, budget, dynamic, timeout,
-            self.trainer["stamp"] if self.trainer else _BUILTIN, self.plan, self.research, self.library,
+            self.trainer["stamp"] if self.trainer else _BUILTIN, self.plan, self.research, self.library, self.staged,
         ])
 
     def preview(self):
@@ -171,7 +176,7 @@ class _Experiment:
             methods=self.methods, metrics=["accuracy", *self.reducers], reducers=self.reducers,
             context=self.context, protocol=self.protocol, plan=self.plan, trainer=self.trainer,
             dynamic=self.dynamic, timeout=self.timeout, stamp=self.stamp,
-            autoResearch=self.research, library=self.library,
+            autoResearch=self.research, library=self.library, staged=self.staged, audit=self.audit,
         )
 
 
@@ -184,19 +189,19 @@ def _verified(args, stamp):
 
 @call
 def preview_goal_training(data, goal, budget, dynamic=True, timeout=300, project=None, trainer=None,
-                          history=False, policy=None, autoResearch=False, library=False):
+                          history=False, policy=None, autoResearch=False, library=False, staged=False):
     return _Experiment(data=data, goal=goal, budget=budget, dynamic=dynamic, timeout=timeout,
                        project=project, trainer=trainer, history=history, policy=policy,
-                       autoResearch=autoResearch, library=library).preview()
+                       autoResearch=autoResearch, library=library, staged=staged).preview()
 
 
 @call
 def start_goal_training(data, goal, budget, stamp, dynamic=True, timeout=300, project=None, trainer=None,
-                        history=False, policy=None, approved=False, autoResearch=False, library=False):
+                        history=False, policy=None, approved=False, autoResearch=False, library=False, staged=False):
     if trainer and approved is not True:
         raise Problem("Review and approve your trusted Python trainer before starting.", "not_ready")
     args = dict(data=data, goal=goal, budget=budget, dynamic=dynamic, timeout=timeout,
-                project=project, trainer=trainer, history=history, policy=policy,
+                project=project, trainer=trainer, history=history, policy=policy, staged=staged,
                 autoResearch=autoResearch, library=library)
     job = _verified(args, stamp)
     about = dict(projectId=digest(job.project), example=job.example, custom=bool(job.trainer), dynamic=job.dynamic)
@@ -287,7 +292,8 @@ class _Run:
         self.pending = None
         if self.job.trainer and discarded is not None:
             self.trainer.release(discarded)
-        self.task.tell("Scored development cases", done=len(self.trials))
+        self.task.tell("Stopped after pilot" if trial.get("screened") else "Scored development cases",
+                       done=len(self.trials))
 
     def _research_trial(self):
         from yoomi import research_text
@@ -339,18 +345,32 @@ class _Run:
 
     def run(self):
         job = self.job
+        # Include the baseline fit in measured work. Each fitted model is reused
+        # unchanged on the subsequent checks.
+        fitted = None
+
+        def baseline(value):
+            nonlocal fitted
+            if fitted is None:
+                fitted = self.fit("baseline")
+            return fitted(value)
+
+        study = Study(area="training", library=job.library, controls=(
+            ({"response": "match"}, "match", True),
+            ({"response": "other"}, "match", False),
+        )) if job.staged else None
         report = experiment.run(
-            self.fit("baseline"), {name: lambda n=name: self.fit(n) for name in job.methods},
+            baseline, {name: lambda n=name: self.fit(n) for name in job.methods},
             development=_cases(job.dev), validation=self.validation if job.validation else None,
             check=lambda prediction, expected: _canonical(prediction["response"]) == _canonical(expected),
             metrics=lambda predictions: _metrics(job.reducers, predictions),
             propose=self.propose if job.dynamic else None, on_trial=self.observe,
-            budget=job.budget, goal=job.goal, history=job.history, expected_plan=job.plan,
+            budget=job.budget, goal=job.goal, history=job.history, expected_plan=job.plan, study=study,
         )
         meta = dict(
             trainer=job.trainer["path"] if job.trainer else _BUILTIN,
             dynamic=job.dynamic, trainingCases=len(job.training), hasModel=False,
-            baseline=self.configs["baseline"], trials=self.trials, timeout=job.timeout,
+            baseline=self.configs["baseline"], trials=self.trials, timeout=job.timeout, audit=job.audit,
         )
         # The saved diagnosis describes the trigger, before the first research
         # trial. Never launch a lookup after the budget or validation closes.

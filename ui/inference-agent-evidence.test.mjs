@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs"
 import test from "node:test"
 import { gunzipSync } from "node:zlib"
 import { investigationRequest } from "./src/lib/inference-agent.ts"
-import { flowEvidence, kernelEvidence } from "./src/lib/inference-agent-evidence.ts"
+import { designEvidence, flowEvidence, kernelEvidence } from "./src/lib/inference-agent-evidence.ts"
 import { exampleFlow } from "./src/lib/inference-flow.ts"
 import { parseKernelCapture } from "./src/lib/inference-kernels.ts"
 import { parseNsight } from "./src/lib/nsight.ts"
@@ -228,4 +228,23 @@ test("Nsight Systems check keeps unmatched launch totals distinct from timed tra
   const [summary] = check(d, "nsight_profile")
   assert.match(summary.label, /Nsight Systems kernel totals.*unmatched/)
   assert.deepEqual(summary.metrics, { launches: 21, totalGpuNs: 420000 })
+})
+
+test("co-design shares only explicit numeric fields and keeps references on the same device", () => {
+  const current = { at: 20, s: { source: "live", framework: "vLLM", model: "PRIVATE", label: "PRIVATE",
+    config: { tensorParallel: 2, chunkedPrefill: false, queryHeads: 32, apiKey: "PRIVATE", PRIVATE: 52 },
+    metrics: { ttftP95Ms: 90, waiting: 4, preemptions: 0 },
+    gpu: { index: "0", name: "PRIVATE", uuid: "PRIVATE", smActive: 75, usedMemoryMiB: 1200,
+      architecture: { profile: { name: "PRIVATE", units: 132, bandwidthGBs: 3350 } } } },
+    topology: { note: "PRIVATE" }, traffic: { nvlinkTxGBs: 41, device: "PRIVATE" } }
+  const reference = { at: 10, s: { ...current.s, gpu: { index: "0", smActive: 25 }, metrics: { ttftP95Ms: 40, PRIVATE: 9 } } }
+  const d = designEvidence(current, reference, "queue", 0)
+  validate(d)
+  assert.equal(d.rows.find(r => r.label.includes("runtime settings")).metrics.chunkedPrefill, false)
+  assert.equal(d.rows.find(r => r.label.includes("Reference poll - GPU")).metrics.smActivePct, 25)
+  assert.equal(check(d, "device_limits")[0].metrics.peakBandwidthGBs, 3350)
+  assert.equal(check(d, "device_limits")[1].metrics.nvlinkTxGBs, 41)
+  assert.doesNotMatch(JSON.stringify(investigationRequest(d, "Investigate").args), /PRIVATE/)
+  reference.s.gpu.index = "1"
+  assert.doesNotMatch(JSON.stringify(designEvidence(current, reference, "queue", 0)), /Reference poll/)
 })

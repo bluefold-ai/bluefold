@@ -1,13 +1,18 @@
+import importlib.util
 import json
 import os
 import shutil
 import signal
+import sys
 import time
 from datetime import datetime
+from pathlib import Path
+from types import SimpleNamespace
+from unittest.mock import MagicMock
 
 import pytest
 
-from bluefold.engine import judge
+from bluefold.engine import cli, job, judge
 
 from .conftest import write
 
@@ -257,3 +262,34 @@ def test_system_prompt_is_the_same_everywhere_and_never_doubled(new, place):
     assert json.loads((folder / "job.json").read_text())["systemPrompt"] == "Be brief."
     write(place / "train.jsonl", [{"messages": [{"role": "system", "content": "a"}, {"role": "user", "content": "b"}], "response": "c"}])
     assert "already have a system message" in new("--system", "Be brief.", fails=True)
+
+
+def test_a_note_with_line_separators_keeps_its_run(ft, new):
+    note = "one \u2028 two \u2029 three \u0085 four"
+    made = new("--note", note)
+    assert [(r["run"], r["userNote"]) for r in ft("runs")] == [(made["run"], note)]
+
+
+@pytest.mark.parametrize("encoding", ["utf-8", "utf-8-sig"])
+def test_questions_with_line_separators(place, encoding):
+    question = dict(id="a", prompt="one \u2028 two")
+    (place / "ask.jsonl").write_text(json.dumps(question, ensure_ascii=False) + "\n", encoding=encoding)
+    assert cli.asked(SimpleNamespace(file=place / "ask.jsonl")) == [question]
+
+
+def test_practice_loss_reads_texts_with_line_separators(place, monkeypatch):
+    """The Apple script, with a stand-in for MLX."""
+    spec = importlib.util.spec_from_file_location("engine_mlx", Path(job.__file__).parent / "templates/engine_mlx.py")
+    script = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(script)
+    nn, engine = MagicMock(), MagicMock()
+    losses = nn.losses.cross_entropy.return_value.__getitem__.return_value
+    losses.sum.return_value.item.return_value, losses.item.return_value = 1.0, 0.0
+    engine.tok.apply_chat_template.side_effect = lambda messages, **_: [0] * len(messages)
+    for name, module in (("mlx", SimpleNamespace(core=MagicMock(), nn=nn)), ("mlx.core", MagicMock()), ("mlx.nn", nn)):
+        monkeypatch.setitem(sys.modules, name, module)
+    monkeypatch.setattr(script, "METRICS", place / "metrics.jsonl")
+    (place / "data").mkdir()
+    row = dict(messages=[dict(role="user", content="one \u2028 two"), dict(role="assistant", content="yes \u0085")])
+    (place / "data/validation.jsonl").write_text((json.dumps(row, ensure_ascii=False) + "\n") * 3, encoding="utf-8")
+    assert script.measure(engine, 0)["rows"] == 3

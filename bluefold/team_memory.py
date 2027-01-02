@@ -71,6 +71,14 @@ def _measurement(comparison):
     source, change = comparison["baseline"], comparison["candidate"]
     current = dict(baseline=source.get("code"), candidate=change.get("code"))
     metric = comparison.get("metric")
+    if metric is None and (pair := comparison.get("evidence")):
+        verdict = pair["verdict"]
+        # Paired command evidence never creates a shareable tuning template.
+        paired = {k: pair[k] for k in ("total", "passed", "candidatePassed", "lost", "workloadMatched") if k in pair}
+        if paired:
+            paired["metrics"] = {m["name"]: [m["before"], m["after"]] for m in pair.get("metrics", [])
+                                 if m["name"] in _METRICS or m["name"] == "ttft_ms"}
+        return dict(current, result=verdict if verdict in ("regression", "inconclusive") else "passed", paired=paired)
     if metric not in _METRICS:
         return dict(current, result="passed" if current["candidate"] == 0 else "failed")
     old, new = _number(comparison.get("before")), _number(comparison.get("after"))
@@ -102,7 +110,7 @@ def _measurement(comparison):
 def record(session, row, comparison):
     """Internal callback after a real comparison. Never save a command, patch, agent response or terminal output."""
     owner = digest(project_path(session["project"]))
-    identity = [owner, session["id"], row["id"], row.get("terminalJob"), comparison["stamp"],
+    identity = [owner, session["id"], row["id"], row.get("job") or row.get("terminalJob"), comparison["stamp"],
                 comparison["at"], comparison.get("after"), comparison.get("metric")]
     key = digest(identity)
     entry = dict(goal=session["goal"], head=session["head"], at=comparison["at"], **_measurement(comparison))
@@ -132,6 +140,15 @@ def _fmt(value):
 def _detail(area, entry):
     code = f"Baseline exit {_fmt(entry['baseline'])} · Candidate exit {_fmt(entry['candidate'])}."
     check = _CHECKS[area]
+    if "paired" in entry:
+        pair = entry["paired"]
+        if not pair or entry["result"] == "inconclusive":
+            return f"{code} Inconclusive case comparison. {check}"
+        labels = dict(_METRICS, ttft_ms="TTFT (ms)")
+        readings = "".join(f"{labels[k]} {_fmt(a)} → {_fmt(b)}. " for k, (a, b) in pair.get("metrics", {}).items())
+        scope = "Matching workload ID." if pair.get("workloadMatched") else "Workload ID unreported."
+        return (f"{code} {scope} {pair['passed']} → {pair['candidatePassed']} passed out of {pair['total']} matched cases. "
+                f"Lost {pair['lost']} previous passes. {readings}{check}")
     if "metric" not in entry:
         if entry["candidate"] != 0:
             return f"{code} Reproduce the failure before trying this change again. {check}"

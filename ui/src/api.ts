@@ -17,8 +17,11 @@ export async function call<T>(name: string, args: object = {}, update?: (frame: 
   let answer: Response
   try {
     const headers = { "Content-Type": "application/json", ...(update ? { Accept: "application/x-ndjson" } : {}) }
-    answer = await fetch(`/api/${name}`, { method: "POST", headers, body: JSON.stringify(args) })
+    const bounded = name === "team_status" || (name === "team_control" && "submissionId" in args && args.submissionId)
+    const signal = bounded ? AbortSignal.timeout?.(8000) : undefined
+    answer = await fetch(`/api/${name}`, { method: "POST", headers, body: JSON.stringify(args), signal })
   } catch {
+    if (name === "team_status") throw new Problem("Could not reach Yoomi. Retrying automatically.", "gone", null, null)
     throw new Problem("Yoomi is no longer running. Run yoomi in a terminal to start it again.", "gone", null, null)
   }
   if (update && answer.body && answer.headers.get("Content-Type")?.startsWith("application/x-ndjson")) {
@@ -51,10 +54,10 @@ type Loaded<T> = { data: T | undefined; problem: Problem | null; reload: () => v
  */
 export function useCall<T>(name: string | null, args: object = {}, every?: number | ((data: T | undefined) => number | undefined)): Loaded<T> {
   // Do not retain case labels, agent messages or large trace bodies after closing the view.
-  const cache = !name?.startsWith("team_") && !/^(?:reading_(?:retry|training|inference|method|analysis|suggestions|issues|plan|outcome)|(?:preview|review)_reading_)/.test(name ?? "") &&
+  const cache = !name?.startsWith("team_") && name !== "project_question_preview" && !/^(?:reading_(?:retry|training|inference|method|analysis|suggestions|issues|plan|outcome)|(?:preview|review)_reading_)/.test(name ?? "") &&
     name !== "agent_accounts" && name !== "steering_status" &&
     !(name === "task" && "id" in args && String(args.id).startsWith("reproduction-")) &&
-    !["project_overview", "project_file", "project_review_preview", "goal_training_runs", "goal_training_result", "list_home_drafts", "home_chat", "list_home_chats", "home_agent_status", "project_experiments", "inference_versions", "inference_live_options", "inference_preview", "inference_comparison", "benchmark_options", "benchmark_preview", "benchmark_result", "benchmark_case", "recent_benchmarks", "review_optimization", "automatic_diagnosis", "diagnosis_groups", "agent_failure_analysis", "replay_options", "replay_case", "reproduction_result", "training_log", "training_rollouts", "training_optimization", "training_workflow", "training_inventory", "training_sweep", "training_loop_preview", "training_data_audit", "training_comparison", "training_comparison_case", "training_review", "agent_capture", "agent_check_options", "capture_preview", "code_project", "code_file", "setup_preview", "inspect_agent_project", "harness_optimization_options", "harness_optimization_preview", "harness_draft_preview", "agent_efficiency", "case_contrast", "decision_report", "workflow_stability", "workflows", "workflow_preview", "preview_session", "discover_sessions", "traces", "trace", "monitor_insights", "trace_message", "regression_suite", "agent_scorecard", "paper_library", "research_report", "research_reports", "research_trials", "research_cases", "research_recommendations", "research_answers", "research_questions", "research_question", "reading_view", "research_experiments", "research_drafts", "research_draft", "read_paper", "reading_annotations", "saved_posts", "iterations", "diagnosis_preview", "prompt_preview", "draft_preview", "experiment_preview", "experiment_result", "prompt_experiments"].includes(name ?? "")
+    !["inference_sources_for_capture", "training_sources_for_log", "observation_history", "verification_plan", "project_overview", "project_file", "project_review_preview", "goal_training_runs", "goal_training_result", "list_home_drafts", "home_chat", "list_home_chats", "home_agent_status", "project_experiments", "inference_versions", "inference_live_options", "inference_preview", "inference_comparison", "benchmark_options", "benchmark_preview", "benchmark_result", "benchmark_case", "recent_benchmarks", "review_optimization", "automatic_diagnosis", "diagnosis_groups", "agent_failure_analysis", "replay_options", "replay_case", "reproduction_result", "training_log", "training_rollouts", "training_optimization", "training_workflow", "training_inventory", "training_sweep", "training_loop_preview", "training_data_audit", "training_comparison", "training_comparison_case", "training_review", "agent_capture", "agent_check_options", "capture_preview", "code_project", "code_file", "setup_preview", "inspect_agent_project", "harness_optimization_options", "harness_optimization_preview", "harness_draft_preview", "agent_efficiency", "case_contrast", "decision_report", "workflow_stability", "workflows", "workflow_preview", "preview_session", "discover_sessions", "traces", "trace", "monitor_insights", "trace_message", "regression_suite", "agent_scorecard", "paper_library", "research_report", "research_reports", "research_trials", "research_cases", "research_recommendations", "research_answers", "research_questions", "research_question", "reading_view", "research_experiments", "research_drafts", "research_draft", "read_paper", "reading_annotations", "saved_posts", "iterations", "diagnosis_preview", "prompt_preview", "draft_preview", "experiment_preview", "experiment_result", "prompt_experiments"].includes(name ?? "")
   const key = name && `${name} ${JSON.stringify(args)}`
   const [state, setState] = useState<{ key: string | null; data: T | undefined; problem: Problem | null }>({ key, data: key ? kept.get(key) as T : undefined, problem: null })
   const pace = useRef(every)
@@ -78,7 +81,10 @@ export function useCall<T>(name: string | null, args: object = {}, every?: numbe
         setState(old => old.key === key && old.data === data && !old.problem ? old : { key, data, problem: null })
       } catch (problem) {
         if (over) return
-        setState({ key, data, problem: problem as Problem })
+        // Keep only this mounted board on a transient outage. Switching projects,
+        // losing access or closing the view must still drop the conversation.
+        const transient = name === "team_status" && (!(problem instanceof Problem) || ["gone", "busy"].includes(problem.code))
+        setState(old => ({ key, data: transient && old.key === key ? old.data : data, problem: problem as Problem }))
       }
       const wait = typeof pace.current === "function" ? pace.current(data) : pace.current
       if (wait && !over) timer = setTimeout(look, document.hidden ? Math.max(wait, 5000) : wait)

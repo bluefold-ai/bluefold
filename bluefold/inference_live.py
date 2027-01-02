@@ -232,6 +232,7 @@ def _engine(session, target):
     # A port can start serving another model, replica or process within the metadata refresh period.
     # The parser fingerprints those labels and process start time without retaining their raw values.
     source = state.get("source")
+    result["workload"] = state.get("workload")
     if refresh:
         session.identity = None
         if source and metrics:

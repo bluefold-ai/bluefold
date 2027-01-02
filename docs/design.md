@@ -53,6 +53,23 @@ The models an agent offers and how much of your plan is used come from that same
 
 A plan without AI is the default. It changes one setting at a time and follows rules you can read in `bluefold/plan.py`. It is the measure for the agents: one that does not beat it is not worth its tokens.
 
+## What a team conversation can confirm
+
+Consider a correction sent during a long Claude Code response. The window can lose its connection just as the worker records that correction. Retrying automatically could send the instruction twice. A local receipt lets the window reconcile its draft after reconnecting. Only a provider acknowledgement marks the correction **Confirmed**. If neither arrives, the user can inspect the queue and conversation before deciding what to do.
+
+We compared [T3 Code's composer](https://t3.codes/docs/composer) and the [Orca chat implementation](https://github.com/stablyai/orca/blob/34e061a61fdfaa938970736c90505843a44fb505/docs/site/content/docs/agents/native-chat.mdx) with the detached workers in Yoomi.
+
+| Decision | Reference | Yoomi behavior and cost |
+| --- | --- | --- |
+| Protecting the current draft | [T3 Code keeps the draft during a queue edit](https://t3.codes/docs/composer) | The queue editor and the follow-up field keep separate text. Both remain visible during editing, which leaves less room for the transcript on small screens. |
+| Editing a pending message | [Renew an edit lease](https://github.com/stablyai/orca/blob/34e061a61fdfaa938970736c90505843a44fb505/src/shared/native-chat/input/queued-messages/queued-message-edit-lease.ts) | Hold automatic dispatch for the worker's queue under the same lock that starts the next turn. Closing the window cannot release a half-edited request. Other messages in that queue also wait for an explicit resume. |
+| Explaining a delay | [Interpret retry events](https://github.com/stablyai/orca/blob/34e061a61fdfaa938970736c90505843a44fb505/src/main/native-chat/agent-session-wire/providers/provider-retry-activity.ts) | Store a fixed reason and bounded counters. Display a countdown only when the provider supplies a delay. This limits diagnostic detail and keeps arbitrary error text out of the transcript. |
+| Reading changes | [Summarize a completed turn](https://github.com/stablyai/orca/blob/34e061a61fdfaa938970736c90505843a44fb505/docs/site/content/docs/agents/native-chat.mdx#L156) | Record the paths Yoomi actually changed in that turn. Opening one shows the current worktree file. A later edit can change what you see because the conversation stores no extra copy of the file. |
+
+**Tool execution.** Codex and Claude Code each produce a structured request. Yoomi validates the complete request, records it in the conversation and executes only the selected operation. File tools use a checked snapshot. Shell tools wait for one user decision bound to the worker, request, command, revision and patch. A disposable checkout keeps ordinary test artifacts out of the worker’s files. It provides no OS sandbox. Only exit codes and timings travel back from the shell. This allows the same approval and stop controls across providers at the cost of an additional model request per tool and less diagnostic context for failed checks.
+
+See [team controls](api.md#following-a-team-turn) for the fields behind these decisions.
+
 ## The window is a page on this computer
 
 The command line opens your browser. The desktop app shows the same page in a sandboxed Electron window. It receives a local URL over a private pipe and sets the session cookie in memory before loading the page. The server listens on `127.0.0.1` only. Each start makes a new key, which the browser gets once and keeps as a cookie that no script can read. Requests from other pages and for other host names are refused, and the page may load nothing from anywhere else.

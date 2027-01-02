@@ -1,0 +1,129 @@
+{
+  "agent": "claude",
+  "request": {
+    "source": "trace",
+    "question": "Review this T4 offline batch change for Qwen2.5 3B FP16 with vLLM eager. All rates and batchP95Ms (pooled) are from those same four pairs. Require 1.5x in each, pooled and every round p95 under 100 ms, zero changed predictions. Which claims are justified and what should we avoid? Separate offline adoption from online serving. Keep fields under 400 characters.",
+    "rows": [
+      {
+        "label": "vLLM offline AG News, one generated token, batch 1",
+        "metrics": {
+          "batch": 1,
+          "items": 256,
+          "distinctOutputs": 8,
+          "correct": 215,
+          "medianItemsPerSecond": 21.85,
+          "worstRoundP95Ms": 58.7023,
+          "batchP95Ms": 57.9881
+        }
+      },
+      {
+        "label": "turing_fp16_s1688gemm_fp16_128x128_ldg8_f2f_tn",
+        "metrics": {
+          "batch": 1,
+          "articles": 16,
+          "totalLaunches": 7088,
+          "calls": 1620,
+          "summedMicroseconds": 439697.82
+        }
+      },
+      {
+        "label": "turing_fp16_s1688gemm_fp16_256x64_sliced1x2_ldg8_f2f_tn",
+        "metrics": {
+          "batch": 1,
+          "articles": 16,
+          "totalLaunches": 7088,
+          "calls": 108,
+          "summedMicroseconds": 66252.65
+        }
+      },
+      {
+        "label": "vLLM offline AG News, one generated token, batch 4",
+        "metrics": {
+          "batch": 4,
+          "items": 256,
+          "distinctOutputs": 8,
+          "correct": 215,
+          "medianItemsPerSecond": 32.46,
+          "worstRoundP95Ms": 131.299,
+          "batchP95Ms": 131.299
+        }
+      },
+      {
+        "label": "turing_fp16_s1688gemm_fp16_256x128_ldg8_f2f_tn",
+        "metrics": {
+          "batch": 4,
+          "articles": 16,
+          "totalLaunches": 1772,
+          "calls": 252,
+          "summedMicroseconds": 283277.88
+        }
+      },
+      {
+        "label": "turing_fp16_s1688gemm_fp16_128x128_ldg8_f2f_tn",
+        "metrics": {
+          "batch": 4,
+          "articles": 16,
+          "totalLaunches": 1772,
+          "calls": 144,
+          "summedMicroseconds": 142513.61
+        }
+      },
+      {
+        "label": "Paired test on 256 new articles",
+        "metrics": {
+          "changed": 0,
+          "fixed": 0,
+          "lost": 0,
+          "minSpeedup": 1.4755
+        }
+      },
+      {
+        "label": "Same 256 articles, pair 1",
+        "metrics": {
+          "serialRate": 22.0,
+          "batchedRate": 33.04,
+          "speedup": 1.5
+        }
+      },
+      {
+        "label": "Same 256 articles, pair 2",
+        "metrics": {
+          "serialRate": 21.88,
+          "batchedRate": 32.69,
+          "speedup": 1.49
+        }
+      },
+      {
+        "label": "Same 256 articles, pair 3",
+        "metrics": {
+          "serialRate": 21.82,
+          "batchedRate": 32.19,
+          "speedup": 1.48
+        }
+      },
+      {
+        "label": "Same 256 articles, pair 4",
+        "metrics": {
+          "serialRate": 21.75,
+          "batchedRate": 32.22,
+          "speedup": 1.48
+        }
+      }
+    ],
+    "checks": []
+  },
+  "reply": {
+    "observation": "Trials: batch 4 vs 1 gave 1.50x, 1.49x, 1.48x, 1.48x (min 1.4755), so only pair 1 meets 1.5x. Batch p95 rose from 57.99 to 131.299 ms, pooled and worst round, failing 100 ms. Changed predictions: 0; correct 215/256 in both. Justified: about 1.48x median offline gain with unchanged predictions here. The full gate fails: do not adopt under it.",
+    "hypothesis": "Tentative: batching spreads per-launch overhead, but GEMM work still grows with tokens. In the separate 16-article profile, launches fell 7088 to 1772, while the listed GEMM sums fell only about 16% (505.95 to 425.79 ms). That would fit a gain well below 4x and longer batches. These sums are not latency and cover only selected kernels.",
+    "alternative": "The gain may come mostly from less CPU scheduling, tokenization or sampling work per item, with GEMM changes secondary. Article length mix or T4 clock drift could also explain the 1.48-1.50x spread and the p95 tail. The rows include no CPU timing, token counts or clocks, so these cannot be separated.",
+    "experiment": "Keep batch 4, the same 256 articles, prompts, order, FP16 and eager mode. Change only prefix caching, off to on, after confirming it is currently off and prompts share a prefix. Run four pairs against batch 1 with caching off, clearing the cache before each round. Log prompt tokens and cached tokens per batch.",
+    "verification": "Pass only if all four unrounded speedups are >=1.5x over batch 1, pooled and every round's batch p95 are <100 ms, and 0 of 256 predictions change (215 correct). Also compare with current batch 4: 32.46 items/s, 131.299 ms. At batch 4, averaging under 100 ms per batch needs over 40 items/s. Any miss means reject.",
+    "reason": "Main uncertainty: online behavior. Batch p95 excludes arrival and queue wait, so no serving claim is justified; that needs request-level p95 under realistic arrivals. Offline, batch 4 is defensible only if the owner explicitly drops the 100 ms and 1.5x gates. Avoid rounding 1.48x up, citing pair 1 alone, or treating kernel sums as latency.",
+    "evidence": [
+      4,
+      7,
+      10
+    ],
+    "check": "done"
+  }
+}

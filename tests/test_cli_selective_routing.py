@@ -164,3 +164,53 @@ def test_confidence_uses_the_ridge_gap_before_reranking(
 def test_cli_reliability_requires_gain_before_training():
     with pytest.raises(ValueError, match="gain"):
         study.study(pytest.fail, reliability=True)
+
+
+def test_recall_records_two_lists_with_the_live_catalog_and_scores_each_once(
+    monkeypatch,
+):
+    class Ridge:
+        def scores(self, _):
+            return dict(a=5, b=4, c=3, d=2, e=1, f=0, g=-1)
+
+    monkeypatch.setattr(study.research_text, "train", lambda *_: Ridge())
+    monkeypatch.setattr(study.cli, "_catalog", lambda: lambda _: "d")
+    calls = []
+
+    def score(_, docs):
+        calls.append([doc.splitlines()[0] for doc in docs])
+        return list(range(len(docs)))
+
+    fast, slow = study.predictors(
+        [dict(input=x, expected=x) for x in "abcdefg"],
+        lambda _: {"response": "g"},
+        score,
+        verify=True,
+        recall=True,
+    )
+    quick = fast("query")
+    assert not calls
+    assert quick.context == ["g", "a", "b", "d"]
+    assert quick.expansion == routing.Expansion(6, ["g", "a", "b", "d", "c", "e"])
+    timing, [pair] = study._record(
+        [dict(id="q", input="query", expected="e")], fast, slow, True, False
+    )
+    assert len(calls) == 2 and calls[1][:4] == calls[0]
+    assert pair["reranked"] == "d" and pair["required"] is False
+    assert pair["candidates"] == quick.context and timing["pairs"] == 4
+    assert pair["expanded"] == dict(
+        candidates=quick.expansion.context, cost=6, reranked="e", advantage=5
+    )
+    result = dict(
+        called=True, response="e", cost=6, verification="accepted", expanded=True
+    )
+    decisions = {"q": {"call": True, "expand": True}}
+    measurement, _ = study._measure(
+        [pair], lambda _: result, {"q": pair}, threshold=4, decisions=decisions
+    )
+    assert measurement["pairs"] == 6 and measurement["calls"] == 1
+    decisions["q"]["expand"] = False
+    with pytest.raises(ValueError, match="shortlist"):
+        study._measure(
+            [pair], lambda _: result, {"q": pair}, threshold=4, decisions=decisions
+        )

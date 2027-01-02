@@ -7,7 +7,6 @@ that comes twice is kept once, so nothing the model has trained on is asked agai
 import csv
 import json
 import random
-import re
 import uuid
 from pathlib import Path
 
@@ -17,18 +16,10 @@ from .engine.files import lines, write
 from .engine.project import Project
 
 ROLES = {"human": "user", "user": "user", "gpt": "assistant", "assistant": "assistant", "bot": "assistant", "model": "assistant", "chatgpt": "assistant", "system": "system"}
-QUESTION = ("prompt", "instruction", "question", "query", "input", "text")
-ANSWER = ("response", "completion", "output", "answer", "generation", "target", "label")
+QUESTION = ("prompt", "instruction", "question", "query", "input", "text", "problem")
+ANSWER = ("response", "completion", "output", "answer", "generation", "target", "label", "solution")
 PREFERENCES = ("chosen", "rejected", "preferred_output", "non_preferred_output")
 MOST = data.LIMIT
-SPLIT_NAME = re.compile(r"(train|practice|validation|valid|val|dev|test)(?:-(\d{1,6})-of-(\d{1,6}))?")
-
-
-def split_label(name):
-    """Recognize split columns and numbered files from the same pipelines."""
-    if isinstance(name, str) and (match := SPLIT_NAME.fullmatch(name.strip().lower())):
-        label = match[1]
-        return label if label in ("train", "test") else "practice"
 
 
 def turns(value):
@@ -149,9 +140,10 @@ def row_of(r):
             return name, dict(messages=before + asked, response=said(r["response"]))
         asked, answer = answered(turns(r[talk]))
         return name, dict(messages=before + asked, response=answer)
-    if pair and isinstance(r.get("chosen"), list) and not first(r, QUESTION):  # TRL: the question is the start of both
-        return "Preferences", _preference_row(*pair)
     ask = first(r, QUESTION)
+    # TRL: the question is the start of both. A math set can repeat it in `problem`, without the system prompt
+    if pair and isinstance(r.get("chosen"), list) and (not ask or ask == "problem" and len(r["chosen"]) > 1):
+        return "Preferences", _preference_row(*pair)
     answer = None if pair else first(r, [k for k in ANSWER if k != ask])
     if not ask or not pair and not answer:
         raise ValueError(f"no question and answer found. Its columns are: {', '.join(map(str, r)) or 'none'}")
@@ -179,11 +171,26 @@ def records(path):
     try:
         if path.suffix.lower() in (".csv", ".tsv"):
             with path.open(encoding="utf-8-sig", newline="") as f:
-                return list(csv.DictReader(f, delimiter="\t" if path.suffix.lower() == ".tsv" else ","))
+                delimiter = "\t"
+                if path.suffix.lower() == ".csv":
+                    header = f.readline()
+                    f.seek(0)
+                    delimiter = max(",;", key=header.count)
+                return list(data.csv_reader(f, delimiter))
         text = path.read_text(encoding="utf-8-sig")
         if text.lstrip().startswith("["):
             return json.loads(text)
-        return [json.loads(line) for line in text.splitlines() if line.strip()]
+        result = []
+        for n, line in enumerate(text.split("\n"), 1):
+            if not line.strip():
+                continue
+            try:
+                result.append(json.loads(line))
+            except json.JSONDecodeError as e:
+                raise ValueError(f"{e.msg}: line {n} column {e.colno}") from None
+        return result
+    except data.DuplicateColumn as e:
+        raise e.problem(path) from None
     except (ValueError, csv.Error, OSError) as e:
         raise Problem(f"{path.name} is not JSON, JSON Lines, CSV or TSV: {e}") from None
 
@@ -203,11 +210,20 @@ def split(project, file, method="sft"):
     found = records(path)
     rows, seen, bad = [], set(), []
     for n, r in enumerate(found, 1):
+        if isinstance(r, dict):
+            # DictReader uses None for extra fields in a row.
+            columns = {}
+            for key, value in r.items():
+                column = key.strip().lower() if isinstance(key, str) else key
+                if column in columns:
+                    raise Problem(f"Row {n} has duplicate columns named {column!r} after ignoring case and surrounding spaces.")
+                columns[column] = value
+            r = columns
         preference = method == "auto" and has_preferences(r)
         try:
             if not isinstance(r, dict):
                 raise ValueError("not an object with columns")
-            if split_label(r.get("split")) in ("practice", "test"):
+            if data.split_label(r.get("split")) in ("practice", "test"):
                 raise Problem(f"Row {n} is labeled as held out. Use separate files to keep it out of training.")
             name, made = row_of(r)
             if method == "dpo" and "chosen" not in made:

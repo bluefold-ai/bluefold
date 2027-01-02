@@ -191,7 +191,7 @@ function Open({ project, path, example = false }: { project: string | null; path
         <Button size="sm" variant="outline" onClick={() => setTags([...new Set([...shown, ...rewards.slice(0, 12)])])}>Show reward components</Button>
         <span>Add up to 12 TRL means and standard deviations to the local charts.</span>
       </div>}
-      <TrainingWorkflow key={log.focus} report={log.workflow} source={{ path, run: log.focus }} />
+      <TrainingWorkflow key={JSON.stringify([path, log.focus])} report={log.workflow} paused={paused || !logRefresh} source={{ path, run: log.focus }} />
 
       {log.runs.length > 0 && <section aria-label="Numbers" className="grid gap-3">
         <div className="flex flex-wrap items-center gap-1.5">

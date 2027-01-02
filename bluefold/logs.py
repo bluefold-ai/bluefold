@@ -199,7 +199,7 @@ def rows(given):
 
 def json_lines(path):
     result = []
-    with open(path, encoding="utf-8") as f:
+    with open(path, encoding="utf-8-sig") as f:
         for line in f:
             try:
                 row = json.loads(line)
@@ -302,6 +302,19 @@ def kept(path, *, console_only=False):
     return _read[key][1]
 
 
+def verl_log(path):
+    """Probe only the first row, since datasets also use JSONL."""
+    try:
+        with path.open("rb") as stream:
+            line = stream.readline(1_000_001)
+            if len(line) > 1_000_000:
+                return False
+            row = json.loads(line)
+    except (OSError, ValueError, RecursionError):
+        return False
+    return isinstance(row, dict) and "step" in row and isinstance(row.get("data"), dict)
+
+
 def places(folder):
     """Every file with numbers below a folder, and the runs in MLflow's file store."""
     seen = 0
@@ -324,6 +337,8 @@ def places(folder):
                 yield "events", at / name
             elif name in FILES or name in {"metrics.csv", "training_log.jsonl", "train_metrics.jsonl", "mlflow.db"} or name.endswith(".db") and at.name == "trackio":
                 yield "file", at / name
+            elif name.endswith(".jsonl") and (at / name).is_file() and verl_log(at / name):
+                yield "verl", at / name
             elif trainer_console.NAME.fullmatch(name) and (at / name).is_file():
                 yield "console", at / name
 
@@ -368,6 +383,8 @@ def read(path, *, raw=False):
                         best[folder] = max((p[0] for t in tags.values() for p in t), default=0)
                         runs.pop(folder if folder != "." else path.name, None)
                     key = name if place.suffix == ".db" else folder if folder != "." else path.name
+                    if what == "verl":
+                        key = place.relative_to(path).with_suffix("").as_posix()
                     if tags:
                         for tag, points in tags.items():  # one run can have several event files
                             runs.setdefault(key, {}).setdefault(tag, []).extend(points)

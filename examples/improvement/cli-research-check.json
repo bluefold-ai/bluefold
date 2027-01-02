@@ -1,0 +1,572 @@
+[
+  {
+    "id": "research-check-001",
+    "input": "Before scheduling experiments I'd like to know how much of my planner allowance I've spent.",
+    "expected": "agents"
+  },
+  {
+    "id": "research-check-002",
+    "input": "The GPU is overheating. End the current training session right away.",
+    "expected": "stop"
+  },
+  {
+    "id": "research-check-003",
+    "input": "Put a TensorBoard copy of our job's metrics in the shared directory.",
+    "expected": "curves"
+  },
+  {
+    "id": "research-check-004",
+    "input": "What training parameters does the preference method let me adjust?",
+    "expected": "settings"
+  },
+  {
+    "id": "research-check-005",
+    "input": "I want the graphical workspace on a particular port. Where do I start it?",
+    "expected": "open"
+  },
+  {
+    "id": "research-check-006",
+    "input": "How do I turn one export of conversations into the subsets the trainer needs?",
+    "expected": "split"
+  },
+  {
+    "id": "research-check-007",
+    "input": "I need the hardware requirements for the lm-eval package before installing it.",
+    "expected": "tools"
+  },
+  {
+    "id": "research-check-008",
+    "input": "Which fine-tunes have I tried in this directory, including the ones I abandoned?",
+    "expected": "runs"
+  },
+  {
+    "id": "research-check-009",
+    "input": "It's time to lift the embargo on our test set for the selected fine-tune. I'll handle scoring separately.",
+    "expected": "release"
+  },
+  {
+    "id": "research-check-010",
+    "input": "My SSH session died mid-epoch. Reconnect me to the progress display for my active job.",
+    "expected": "watch"
+  },
+  {
+    "id": "research-check-011",
+    "input": "Can you extract just the learning rate from an external TensorBoard trace?",
+    "expected": "log"
+  },
+  {
+    "id": "research-check-012",
+    "input": "Is there a history of all the times we measured one result against another?",
+    "expected": "comparisons"
+  },
+  {
+    "id": "research-check-013",
+    "input": "Do these questions fit my context budget? Measure them with the tokenizer for this checkpoint.",
+    "expected": "tokens"
+  },
+  {
+    "id": "research-check-014",
+    "input": "Remove only the outdated version of my fine-tuning software.",
+    "expected": "tools"
+  },
+  {
+    "id": "research-check-015",
+    "input": "Can I get the local address for Yoomi's interface without it launching a browser tab?",
+    "expected": "open"
+  },
+  {
+    "id": "research-check-016",
+    "input": "I want to give this running experiment more time without starting over.",
+    "expected": "limit"
+  },
+  {
+    "id": "research-check-017",
+    "input": "I've already generated the practice replies elsewhere. Can I load those predictions into an existing experiment?",
+    "expected": "import"
+  },
+  {
+    "id": "research-check-018",
+    "input": "Are any requests from my last batch of prompts still being processed?",
+    "expected": "tasks"
+  },
+  {
+    "id": "research-check-019",
+    "input": "I need the exact trainer version used by a previous job. Install it here.",
+    "expected": "tools"
+  },
+  {
+    "id": "research-check-020",
+    "input": "Can I enforce a tail latency cap while testing the candidate agent against production traces?",
+    "expected": "regression"
+  },
+  {
+    "id": "research-check-021",
+    "input": "How can I collect everything the next PC needs before I lose internet access?",
+    "expected": "pack"
+  },
+  {
+    "id": "research-check-022",
+    "input": "What exactly did we send the planner before it proposed the second experiment?",
+    "expected": "improvements"
+  },
+  {
+    "id": "research-check-023",
+    "input": "I already have the base weights on an external drive. Give that folder a friendly name in Yoomi.",
+    "expected": "models"
+  },
+  {
+    "id": "research-check-024",
+    "input": "That tagged experiment is ready. Launch the trainer in the background.",
+    "expected": "run"
+  },
+  {
+    "id": "research-check-025",
+    "input": "Which model choices are there for the agent that picks training recipes?",
+    "expected": "agents"
+  },
+  {
+    "id": "research-check-026",
+    "input": "The planner finished two of the five experiments we agreed on before the outage. Get it working on the rest.",
+    "expected": "carry-on"
+  },
+  {
+    "id": "research-check-027",
+    "input": "Before I choose a baseline I'd like to know what scores this benchmark CSV contains.",
+    "expected": "results"
+  },
+  {
+    "id": "research-check-028",
+    "input": "Perplexity should go down. Use that rule to decide the winner from these two benchmark reports.",
+    "expected": "compare"
+  },
+  {
+    "id": "research-check-029",
+    "input": "I need a directory of training job IDs from this project to choose one for evaluation.",
+    "expected": "runs"
+  },
+  {
+    "id": "research-check-030",
+    "input": "I just realized the labels are backwards. Kill the fine-tune that's using them.",
+    "expected": "stop"
+  },
+  {
+    "id": "research-check-031",
+    "input": "I need three separate data files out of one collection of preference pairs.",
+    "expected": "split"
+  },
+  {
+    "id": "research-check-032",
+    "input": "We left the exam file out when we created the job. It's ready to attach now.",
+    "expected": "set-test"
+  },
+  {
+    "id": "research-check-033",
+    "input": "Can we spend the next ninety minutes automatically testing training recipes based on today's scores?",
+    "expected": "improve"
+  },
+  {
+    "id": "research-check-034",
+    "input": "I'm teaching a class and need a small set of demonstration files in the expected layout.",
+    "expected": "sample"
+  },
+  {
+    "id": "research-check-035",
+    "input": "Can you get the first epoch started on the workstation I registered for this job?",
+    "expected": "run"
+  },
+  {
+    "id": "research-check-036",
+    "input": "Where can I find the configuration choices for supervised fine-tuning?",
+    "expected": "settings"
+  },
+  {
+    "id": "research-check-037",
+    "input": "I wrote a note when I created the experiment. Can I get a list of past jobs with their notes?",
+    "expected": "runs"
+  },
+  {
+    "id": "research-check-038",
+    "input": "Judge the winning checkpoint on the hidden exam now, even though we only get one attempt.",
+    "expected": "verdict"
+  },
+  {
+    "id": "research-check-039",
+    "input": "I'd rather work on this project in the GUI. Bring up its window.",
+    "expected": "open"
+  },
+  {
+    "id": "research-check-040",
+    "input": "Can my script announce 'Benchmarks complete' to all the projects on this computer?",
+    "expected": "notify"
+  },
+  {
+    "id": "research-check-041",
+    "input": "My deployment tool wants a full checkpoint. Bake the LoRA updates into the base for me.",
+    "expected": "merge"
+  },
+  {
+    "id": "research-check-042",
+    "input": "Prepare a training directory that uses my custom chat template. I'll launch it later.",
+    "expected": "new"
+  },
+  {
+    "id": "research-check-043",
+    "input": "Our other trainer left a state file with step metrics. Read it without adding anything to my project.",
+    "expected": "log"
+  },
+  {
+    "id": "research-check-044",
+    "input": "How do I host my completed fine-tunes for API calls on port 8800?",
+    "expected": "serve"
+  },
+  {
+    "id": "research-check-045",
+    "input": "Which command associates the final question list with a run I already created?",
+    "expected": "set-test"
+  },
+  {
+    "id": "research-check-046",
+    "input": "For this batch of prompts, report the longest token count before inference.",
+    "expected": "tokens"
+  },
+  {
+    "id": "research-check-047",
+    "input": "Let me browse the history of benchmark pairings to find Tuesday's entry.",
+    "expected": "comparisons"
+  },
+  {
+    "id": "research-check-048",
+    "input": "I want to ship the fine-tune as a single model that doesn't depend on a separate adapter.",
+    "expected": "merge"
+  },
+  {
+    "id": "research-check-049",
+    "input": "Our run's metrics are already in Yoomi. Can I export its loss series to plot later?",
+    "expected": "curves"
+  },
+  {
+    "id": "research-check-050",
+    "input": "I haven't collected any examples yet. Can Yoomi put some dummy data in an empty directory?",
+    "expected": "sample"
+  },
+  {
+    "id": "research-check-051",
+    "input": "I have the ID of a stopped improvement session. Pick things up from there in the background.",
+    "expected": "carry-on"
+  },
+  {
+    "id": "research-check-052",
+    "input": "For vLLM I'd prefer one consolidated checkpoint. Could you fold in the adapter from my latest experiment?",
+    "expected": "merge"
+  },
+  {
+    "id": "research-check-053",
+    "input": "The dataset passed validation. Make a job directory from it using our chosen base weights.",
+    "expected": "new"
+  },
+  {
+    "id": "research-check-054",
+    "input": "Before I make a folder for the job, do all three files have the right columns for preference training?",
+    "expected": "check"
+  },
+  {
+    "id": "research-check-055",
+    "input": "I finished preparing the job yesterday. Start it now and stream its progress.",
+    "expected": "run"
+  },
+  {
+    "id": "research-check-056",
+    "input": "Which pretrained checkpoints could I use today without downloading anything?",
+    "expected": "models"
+  },
+  {
+    "id": "research-check-057",
+    "input": "I've brought the setup directory over to the offline PC. How do I apply it here?",
+    "expected": "unpack"
+  },
+  {
+    "id": "research-check-058",
+    "input": "Load the bundled model weights and training software on this air-gapped machine.",
+    "expected": "unpack"
+  },
+  {
+    "id": "research-check-059",
+    "input": "My exports are already separated by purpose. Could you tell me if the trainer will accept the rows in all three?",
+    "expected": "check"
+  },
+  {
+    "id": "research-check-060",
+    "input": "Start a search for better settings from my best job and have the agent do the training too.",
+    "expected": "improve"
+  },
+  {
+    "id": "research-check-061",
+    "input": "The USB drive with all the dependencies is plugged into the isolated workstation. Install what's on it.",
+    "expected": "unpack"
+  },
+  {
+    "id": "research-check-062",
+    "input": "Cancel this experiment before it finishes its first pass over the data.",
+    "expected": "stop"
+  },
+  {
+    "id": "research-check-063",
+    "input": "I've got a single DeepEval report from a vendor. Can you summarize its contents?",
+    "expected": "results"
+  },
+  {
+    "id": "research-check-064",
+    "input": "Fail the build if the new agent breaks even one task the old version handled.",
+    "expected": "regression"
+  },
+  {
+    "id": "research-check-065",
+    "input": "Print the status and metrics of that active job once and return me to the shell.",
+    "expected": "watch"
+  },
+  {
+    "id": "research-check-066",
+    "input": "A teammate gave me train, practice and exam data. Spot any malformed lines before I go further.",
+    "expected": "check"
+  },
+  {
+    "id": "research-check-067",
+    "input": "Lift the time restriction entirely on the job that's training now.",
+    "expected": "limit"
+  },
+  {
+    "id": "research-check-068",
+    "input": "I want the default values of the knobs my trainer exposes.",
+    "expected": "settings"
+  },
+  {
+    "id": "research-check-069",
+    "input": "Forget the hosted inference endpoint we retired last week.",
+    "expected": "servers"
+  },
+  {
+    "id": "research-check-070",
+    "input": "I'd like the tokenized length of a single prompt including its system message.",
+    "expected": "tokens"
+  },
+  {
+    "id": "research-check-071",
+    "input": "Will my coding assistant respond to a test planning request?",
+    "expected": "agents"
+  },
+  {
+    "id": "research-check-072",
+    "input": "Can I download the exact pretrained weights referenced by this commit?",
+    "expected": "models"
+  },
+  {
+    "id": "research-check-073",
+    "input": "Someone sent a corrected holdout file. Switch this experiment to it while everything is still sealed.",
+    "expected": "set-test"
+  },
+  {
+    "id": "research-check-074",
+    "input": "I need an event file from this fine-tune so I can graph the learning rate.",
+    "expected": "curves"
+  },
+  {
+    "id": "research-check-075",
+    "input": "Launch a local model service that lets my evaluation suite query the finished jobs.",
+    "expected": "serve"
+  },
+  {
+    "id": "research-check-076",
+    "input": "I got an MLflow directory from a colleague. What's the training loss in there?",
+    "expected": "log"
+  },
+  {
+    "id": "research-check-077",
+    "input": "I have a few customer messages outside our evaluation sets. Feed that file to yesterday's fine-tune.",
+    "expected": "ask"
+  },
+  {
+    "id": "research-check-078",
+    "input": "Give me the names of the remote model services I've configured without contacting them.",
+    "expected": "servers"
+  },
+  {
+    "id": "research-check-079",
+    "input": "I'd like my archived job directory from the cluster recognized as a local experiment.",
+    "expected": "import"
+  },
+  {
+    "id": "research-check-080",
+    "input": "Send a desktop alert saying the lab GPU is free again.",
+    "expected": "notify"
+  },
+  {
+    "id": "research-check-081",
+    "input": "My benchmark client speaks the OpenAI protocol. Make the trained checkpoints reachable on localhost.",
+    "expected": "serve"
+  },
+  {
+    "id": "research-check-082",
+    "input": "Try the built-in tutorial experiment all the way through training for me.",
+    "expected": "sample"
+  },
+  {
+    "id": "research-check-083",
+    "input": "Can we restart that paused search for better hyperparameters without losing its place?",
+    "expected": "carry-on"
+  },
+  {
+    "id": "research-check-084",
+    "input": "I forget which benchmark reports I put head to head in this project. Which pairs were they?",
+    "expected": "comparisons"
+  },
+  {
+    "id": "research-check-085",
+    "input": "I have a single CSV full of labeled examples. Set some aside for development and testing and keep the rest for training.",
+    "expected": "split"
+  },
+  {
+    "id": "research-check-086",
+    "input": "Let me send the original model a question with my own system message.",
+    "expected": "ask"
+  },
+  {
+    "id": "research-check-087",
+    "input": "I can reach the spare GPU by SSH now. Put it on the list of machines I can train on.",
+    "expected": "computers"
+  },
+  {
+    "id": "research-check-088",
+    "input": "Post a warning in the desktop inbox that storage is nearly full.",
+    "expected": "notify"
+  },
+  {
+    "id": "research-check-089",
+    "input": "I need the final score on unseen test questions to decide if the training paid off.",
+    "expected": "verdict"
+  },
+  {
+    "id": "research-check-090",
+    "input": "My colleague already launched the fine-tune. How many steps has it completed so far?",
+    "expected": "watch"
+  },
+  {
+    "id": "research-check-091",
+    "input": "Prepare a portable setup directory containing two training backends for the isolated lab.",
+    "expected": "pack"
+  },
+  {
+    "id": "research-check-092",
+    "input": "I'd like a tagged experiment ready for tomorrow morning with its own system prompt, no training yet.",
+    "expected": "new"
+  },
+  {
+    "id": "research-check-093",
+    "input": "Which of my graphics workstations does Yoomi know how to log into?",
+    "expected": "computers"
+  },
+  {
+    "id": "research-check-094",
+    "input": "Generate a JUnit report of any cases my proposed agent broke relative to the baseline.",
+    "expected": "regression"
+  },
+  {
+    "id": "research-check-095",
+    "input": "All the exam prompts are unlocked now. Save what the trained model says for each one.",
+    "expected": "answer"
+  },
+  {
+    "id": "research-check-096",
+    "input": "Give my planner three more trials starting from this checkpoint and let it train whatever it picks.",
+    "expected": "improve"
+  },
+  {
+    "id": "research-check-097",
+    "input": "Use the hidden questions to measure how many more answers this job gets right than its starting checkpoint.",
+    "expected": "verdict"
+  },
+  {
+    "id": "research-check-098",
+    "input": "I need the untuned model's responses to the practice questions for this job.",
+    "expected": "answer"
+  },
+  {
+    "id": "research-check-099",
+    "input": "I'm doing an audit of past tuning sessions. Which recipes did the agent recommend?",
+    "expected": "improvements"
+  },
+  {
+    "id": "research-check-100",
+    "input": "Our colleague trained the adapter in another framework. Register it here with its metrics.",
+    "expected": "import"
+  },
+  {
+    "id": "research-check-101",
+    "input": "Is the installation of the second training backend still underway?",
+    "expected": "tasks"
+  },
+  {
+    "id": "research-check-102",
+    "input": "I'm looking for the accuracy difference between the two releases using their saved numbers.",
+    "expected": "compare"
+  },
+  {
+    "id": "research-check-103",
+    "input": "Which step lets my chosen run see the held-back test prompts for the first time?",
+    "expected": "release"
+  },
+  {
+    "id": "research-check-104",
+    "input": "We've picked the winning job. Give it access to the sealed questions and leave predictions for tomorrow.",
+    "expected": "release"
+  },
+  {
+    "id": "research-check-105",
+    "input": "The practice set is already part of my experiment. Get me its predictions so I can review the bad ones.",
+    "expected": "answer"
+  },
+  {
+    "id": "research-check-106",
+    "input": "The untuned and tuned scores are in different columns of this table. Which came out ahead?",
+    "expected": "compare"
+  },
+  {
+    "id": "research-check-107",
+    "input": "Summarize the contents of my lm-eval report before I decide which metrics matter.",
+    "expected": "results"
+  },
+  {
+    "id": "research-check-108",
+    "input": "Can I register our hosted model by pointing Yoomi at the lab's existing HTTPS endpoint?",
+    "expected": "servers"
+  },
+  {
+    "id": "research-check-109",
+    "input": "What would the checkpoint I just trained say to 'Suggest a recipe for two'?",
+    "expected": "ask"
+  },
+  {
+    "id": "research-check-110",
+    "input": "Can I see all the automatic optimization campaigns we've tried in this workspace?",
+    "expected": "improvements"
+  },
+  {
+    "id": "research-check-111",
+    "input": "That lab PC has gone back to IT. Drop its SSH entry from my training hosts.",
+    "expected": "computers"
+  },
+  {
+    "id": "research-check-112",
+    "input": "We only got the accelerator for an hour instead of two. Change the active job's allowance accordingly.",
+    "expected": "limit"
+  },
+  {
+    "id": "research-check-113",
+    "input": "I'm still on the connected laptop. Put Yoomi and a small base model on a stick for our offline machine.",
+    "expected": "pack"
+  },
+  {
+    "id": "research-check-114",
+    "input": "Can I cancel a model download that's taking forever?",
+    "expected": "tasks"
+  }
+]

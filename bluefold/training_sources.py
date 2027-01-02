@@ -34,15 +34,15 @@ def _folder(path):
             file = Path(entry.path)
             if file.name.lower() in {"dataset_info.json", "dataset_infos.json", "dataset_dict.json"}:
                 continue
-            match = convert.SPLIT_NAME.fullmatch(file.stem.lower())
+            match = data.SPLIT_NAME.fullmatch(file.stem.lower())
             if file.suffix.lower() not in _EXTENSIONS:
-                if match or convert.SPLIT_NAME.fullmatch(file.name.lower().split(".")[0]) or entry.is_dir(follow_symlinks=False) or entry.is_symlink():
+                if match or data.SPLIT_NAME.fullmatch(file.name.lower().split(".")[0]) or entry.is_dir(follow_symlinks=False) or entry.is_symlink():
                     raise Problem(_LAYOUT)
                 continue
             if not match:
                 raise Problem(_LAYOUT)
             name, index, count = match.groups()
-            part = convert.split_label(name)
+            part = data.split_label(name)
             layout = (name, file.suffix.lower(), count)
             previous, shards = groups.setdefault(part, (layout, {}))
             number = int(index or 0)
@@ -128,8 +128,7 @@ def _row(record, part):
     """Keep canonical IDs and answers. Use the single-file converter for other formats."""
     if not isinstance(record, dict):
         raise ValueError
-    if (label := convert.split_label(record.get("split"))) and label != part:
-        raise Problem("The split column disagrees with the selected split. Keep held-out data separate.")
+    record = data.for_split(record, part)
     for left, right in (("chosen", "rejected"), ("preferred_output", "non_preferred_output")):
         if (left in record or right in record) and not (record.get(left) and record.get(right)):
             raise Problem("A preference needs both answers.")
