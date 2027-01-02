@@ -501,6 +501,87 @@ def test_explicit_handoff_followup_apply_and_undo(desk):
     assert not Path(desk.session["workers"][0]["tree"]).exists()
 
 
+def test_multiple_teammates_share_only_selected_results_for_one_turn(desk):
+    engineer, reviewer = desk.request["workers"]
+    desk.request["workers"] = [dict(w, role=role, instruction=instruction) for w, role, instruction in (
+        (engineer, "Engineer", "Try a smaller change"), (engineer, "Engineer", "Try an alternative"),
+        (reviewer, "Reviewer", "Review both proposals"), (reviewer, "Reviewer", "Private assessment"),
+    )]
+    desk.start(4)
+    target = desk.worker(2)
+    first, second, _, peer = (desk.worker(n)[-1] for n in range(4))
+    senders = [second, first]
+    for n in (0, 2, 3):
+        desk.reply = lambda prompt, **kw: dict(message=prompt["assignment"], edits=[EDIT] if prompt["allowEdits"] else [])
+        desk.run(n)
+    with pytest.raises(Problem, match="finish"):
+        team.team_context(*target, fromWorker=senders)
+    desk.reply = lambda prompt, **kw: dict(message="Alternative", edits=[dict(EDIT, new="limit = 3\n")])
+    desk.run(1)
+    for invalid in ([], True, {}, [first, []], [first, first], [first, target[-1]], [first, "unknown"], [*senders, peer, peer]):
+        with pytest.raises(Problem):
+            team.team_context(*target, fromWorker=invalid)
+    request = "Review these"
+    preview = team.team_context(*target, fromWorker=senders, text=request)
+    assert not preview["directSend"]
+    assert [part["role"] for part in preview["handoffParts"]] == ["2 · Engineer", "1 · Engineer"]
+    assert "+limit = 3" in preview["handoffParts"][0]["text"]
+    assert "+limit = 2" in preview["handoffParts"][1]["text"]
+    handoff = preview["handoff"]
+    assert handoff.index("2 · Engineer") < handoff.index("+limit = 3") < handoff.index("1 · Engineer") < handoff.index("+limit = 2")
+    assert first not in handoff and second not in handoff
+    assert "Alternative" in handoff and "Try a smaller change" in handoff
+    assert "Private assessment" not in handoff and peer not in handoff
+    assert len(desk.calls) == 4
+    for changed in (None, first, [first, peer], [first, second]):
+        with pytest.raises(Problem, match="changed"):
+            team.team_control(*target, "send", request, approved=True, stamp=preview["stamp"], fromWorker=changed)
+    with pytest.raises(Problem, match="approve"):
+        team.team_control(*target, "send", request, stamp=preview["stamp"], fromWorker=senders)
+    with pytest.raises(Problem, match="new message"):
+        team.team_control(*target, "send_next", approved=True, stamp=preview["stamp"], fromWorker=senders)
+    assert len(desk.jobs) == 4
+    team.team_control(*target, "send", request, approved=True, stamp=preview["stamp"], fromWorker=senders)
+    assert "handoff" not in desk.status(2)
+    desk.reply = lambda *args, **kw: dict(message="Reviewed both", edits=[])
+    desk.run(2)
+    assert desk.calls[-1]["prompt"]["handoff"] == handoff
+    assert desk.calls[-1]["prompt"]["files"] == {"agent.py": BEFORE}
+    assert any(e["text"] == "Included findings from 2 · Engineer, 1 · Engineer" for e in desk.status(2)["events"])
+    public = team.team_context(*target, text="Finish")
+    assert not public.get("handoff") and public["directSend"]
+    team.team_control(*target, "send", "Finish", approved=True, stamp=public["stamp"])
+    desk.run(2)
+    assert not desk.calls[-1]["prompt"]["handoff"]
+
+
+def test_teammate_selection_binds_each_report_and_diff_with_one_combined_limit(desk):
+    engineer, reviewer = desk.request["workers"]
+    desk.request["workers"] = [engineer, dict(engineer, role="Second engineer"), reviewer]
+    desk.start(3)
+    for n in range(3):
+        desk.run(n)
+    target = desk.worker(2)
+    senders = [desk.worker(i)[-1] for i in (0, 1)]
+    args = dict(fromWorker=senders, approved=True)
+    stamp = team.team_context(*target, fromWorker=senders)["stamp"]
+    team.team_control(*desk.worker(), "send", "Recheck", approved=True, stamp=team.team_context(*desk.worker())["stamp"])
+    desk.reply = lambda *a, **kw: dict(message="Changed report", edits=[])
+    desk.run()
+    with pytest.raises(Problem, match="changed"):
+        team.team_control(*target, "send", "Review", stamp=stamp, **args)
+    stamp = team.team_context(*target, fromWorker=senders)["stamp"]
+    (Path(desk.status(1)["tree"]) / "agent.py").write_text("# " + "b" * 17000)
+    with pytest.raises(Problem, match="changed"):
+        team.team_control(*target, "send", "Review", stamp=stamp, **args)
+    (Path(desk.status()["tree"]) / "agent.py").write_text("# " + "a" * 17000)
+    for sender in senders:
+        assert team.team_context(*target, fromWorker=[sender]) == team.team_context(*target, fromWorker=sender)
+    with pytest.raises(Problem, match="32,000"):
+        team.team_context(*target, fromWorker=senders)
+    assert len(desk.jobs) == 4
+
+
 def test_reject_edits_outside_scope_and_read_only_worker(desk):
     desk.start(2)
     for index, edits in enumerate(([EDIT, dict(path="serve.py", old="1", new="2")], [EDIT])):

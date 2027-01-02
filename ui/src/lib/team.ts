@@ -42,6 +42,7 @@ export type TeamPreview = {
   stamp: string
   sources: Record<string, string>
   handoff?: string
+  handoffParts?: { role: string; text: string }[]
   history?: {type: string; text: string}[]
 }
 export type TurnActivity = {

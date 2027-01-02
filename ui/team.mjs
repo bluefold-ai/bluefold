@@ -126,6 +126,9 @@ def respond(profile, prompt, schema, role, model=None, effort=None, **options):
                     compareCommand="sh replay", edits=[dict(path="inference.py", old="PREFILL_BATCH = 8", new="PREFILL_BATCH = 4")])}
             time.sleep(.05)
         raise AssertionError("Missing steering instruction")
+    if data["role"] == "Test engineer":
+        return {"answer": dict(message="Try a batch size of six.",
+            edits=[dict(path="inference.py", old="PREFILL_BATCH = 8", new="PREFILL_BATCH = 6")])}
     if data["role"] == "Output reviewer" and not (home / "review.started").exists():
         (home / "review.started").touch()
         emit(dict(type="status", text="Comparing outputs", canSteer=False))
@@ -149,7 +152,8 @@ def respond(profile, prompt, schema, role, model=None, effort=None, **options):
             time.sleep(.05)
     message = "Compare P95 at the same concurrency."
     if data.get("handoff"):
-        assert "+PREFILL_BATCH = 4" in data["handoff"]
+        assert "+PREFILL_BATCH = 4" in data["handoff"] and "+PREFILL_BATCH = 6" in data["handoff"]
+        assert "Output reviewer" not in data["handoff"]
         message = "Reviewed the proposed batch change."
     elif data["request"] == "What should we measure next?":
         assert "PREFILL_BATCH = 4" in data["files"]["inference.py"]
@@ -220,11 +224,19 @@ try {
   assert.ok(!await field("Select notes.md").isChecked())
   await page.locator("summary").filter({hasText: "Project evidence"}).first().click()
   await page.getByRole("checkbox", { name: /^Include evidence Inference comparison/ }).first().check()
-  await click("Add agent")
+  await click("Add reviewer")
+  assert.equal(await field("Allow edits 3").isChecked(), false)
+  assert.equal(await field("Role 3").inputValue(), "Correctness reviewer")
   await field("Role 3").fill("Output reviewer")
   await field("Instructions 3").fill("Check that output quality stays the same.")
   await field("Agent 3").selectOption("codex")
   await field("Account 3").selectOption({ label: "Engineering" })
+  await click("Add engineer")
+  assert.equal(await field("Role 4").inputValue(), "Test engineer")
+  assert.ok(await field("Allow edits 4").isChecked())
+  assert.ok(await button("Add engineer").isDisabled())
+  assert.ok(await button("Add reviewer").isDisabled())
+  await shot("team-assignments")
   assert.equal(requests().length, 0)
   await field("Use tools 1").check()
   await click("Refine with Codex")
@@ -254,7 +266,7 @@ try {
   const agents = page.getByRole("navigation", { name: "Parallel tasks" })
   await agents.locator('button[aria-description*="Comparing outputs"]').waitFor()
   assert.equal(await button("Inference engineer").getAttribute("aria-pressed"), "true")
-  assert.equal(await agents.getByRole("button").count(), 3)
+  assert.equal(await agents.getByRole("button").count(), 4)
   await button("Output reviewer").hover()
   await page.getByRole("tooltip").getByText(/Comparing outputs · Codex · Engineering/).waitFor()
   await page.mouse.move(780, 490)
@@ -485,17 +497,48 @@ try {
   assert.equal(readFileSync(file, "utf8"), "PREFILL_BATCH = 8\n")
   await click("Benchmark reviewer")
   await click("Conversation")
-  await field("Include teammate results").selectOption({ label: "Inference engineer · Codex" })
-  await field("Follow-up").fill("Review the proposed patch.")
+  const beforeReview = requests().length
+  await field("Follow-up").fill("Compare both proposed batch sizes.")
+  const include = button("Include teammate results")
+  await include.click()
+  const sources = page.getByRole("menuitemcheckbox")
+  assert.equal(await sources.count(), 3)
+  await sources.filter({ hasText: "Inference engineer" }).click()
+  await page.keyboard.press("Escape")
   await click("Review")
   await shown("Teammate report and changes")
+  assert.doesNotMatch(await page.getByRole("dialog").innerText(), /Try a batch size of six/)
+  await click("Cancel")
+  await include.click()
+  await sources.filter({ hasText: "Test engineer" }).click()
+  assert.equal(await page.getByRole("menuitemcheckbox", { checked: true }).count(), 2)
+  await shot("team-select-results")
+  await page.keyboard.press("Escape")
+  await click("Review")
+  await shown("2 teammate reports and changes")
+  const reviewParts = page.getByRole("dialog")
+  const shared = await reviewParts.innerText()
+  assert.match(shared, /Inference engineer/)
+  assert.match(shared, /Test engineer/)
+  assert.doesNotMatch(shared, /Output reviewer|Try a batch size of six/)
+  await shot("team-results-review")
+  await reviewParts.getByText("Test engineer", { exact: true }).click()
+  assert.match(await reviewParts.innerText(), /Try a batch size of six/)
+  assert.doesNotMatch(await reviewParts.innerText(), /\+PREFILL_BATCH = 4/)
+  await reviewParts.getByText("Inference engineer", { exact: true }).click()
+  assert.match(await reviewParts.innerText(), /\+PREFILL_BATCH = 4/)
+  assert.equal(requests().length, beforeReview)
   await click("Send to Claude Code")
   await shown("Reviewed the proposed batch change.")
+  assert.equal(requests().length, beforeReview + 1)
+  assert.equal(await include.innerText(), "Results")
   const sentBeforeRun = requests().length
   await field("Follow-up").fill("Keep this draft")
   await button("Benchmark reviewer").press("ArrowRight")
   assert.equal(await button("Output reviewer").getAttribute("aria-pressed"), "true")
   await button("Output reviewer").press("ArrowRight")
+  assert.equal(await button("Test engineer").getAttribute("aria-pressed"), "true")
+  await button("Test engineer").press("ArrowRight")
   assert.equal(await button("Inference engineer").getAttribute("aria-pressed"), "true")
   await field("Follow-up").focus()
   await page.getByRole("tooltip").first().waitFor({ state: "detached" })
@@ -822,7 +865,7 @@ echo "{\"p95_ms\":$n,\"cases\":{\"first\":true,\"second\":true}}"`)
   assert.ok(sent.some(r => r.provider === "claude" && r.prompt.handoff))
   assert.doesNotMatch(JSON.stringify(sent), /private notes|local-only|Receiving structured reply|Checked 1 selected file/)
   assert.deepEqual(errors, [])
-  console.log("Passed local planning, approved refinement, three workers, reconnection, activity and counts, pause/resume/stop, queue holds, safe editing, live promotion, tool requests, local approval, live output, decline, provider retries, lost receipts, quotes, unsaved edits, linked files, handoff, file editing, terminal, paired checks, apply/undo, optimization, protected memory and recovery.")
+  console.log("Passed local planning, approved refinement, two engineers and two reviewers, reconnection, activity and counts, pause/resume/stop, queue holds, safe editing, live promotion, tool requests, local approval, live output, decline, provider retries, lost receipts, quotes, unsaved edits, linked files, multi-agent handoff, file editing, terminal, paired checks, apply/undo, optimization, protected memory and recovery.")
 } catch (error) {
   if (page) console.error((await page.locator("body").innerText()).slice(-2000))
   throw error

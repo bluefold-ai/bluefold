@@ -2,6 +2,7 @@ import { Check, CheckCheck, ChevronDown, CircleAlert, Clock3, LoaderCircle, Paus
 import { Button } from "@/components/ui/button"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
+import { teammateName } from "@/lib/team-roster"
 import { patchWarning, phase } from "@/lib/team-activity"
 import type { Worker } from "@/lib/team"
 import { cn } from "@/lib/utils"
@@ -31,10 +32,7 @@ function agentStatus(worker: Worker) {
 export function TeamSwitcher({ workers, selected, choose }: {
   workers: Worker[]; selected: Worker; choose: (worker: Worker, approval: boolean) => void
 }) {
-  const agents = workers.map((worker, i) => ({
-    ...agentStatus(worker),
-    name: workers.some(w => w !== worker && w.role === worker.role) ? (i + 1) + " · " + worker.role : worker.role,
-  }))
+  const agents = workers.map(worker => ({ ...agentStatus(worker), name: teammateName(workers, worker) }))
   const current = agents.find(a => a.worker.id === selected.id) ?? agents[0]
   const others = agents.filter(a => a !== current)
   const attention = others.find(a => a.approval) ?? agents.find(a => a.approval)

@@ -140,6 +140,36 @@ def team_check_history(project, id):
     return sorted(recent.values(), key=lambda entry: entry["at"], reverse=True)[:5]
 
 
+def _handoff(session, row, sender):
+    ids = [sender] if isinstance(sender, str) else sender
+    workers = session["workers"]
+    if (not isinstance(ids, list) or not 0 < len(ids) < len(workers)
+            or not all(isinstance(key, str) for key in ids) or len(set(ids)) != len(ids)):
+        raise Problem("Choose one or more distinct teammates.")
+    parts, scope = [], []
+    remaining = 32000
+    for key in ids:
+        other = member(session, key)
+        if other is row:
+            raise Problem("Choose another worker to share findings.")
+        idle(other, applied=True)
+        latest = next((e for e in reversed(other["events"]) if e["type"] == "agent"), None)
+        report = latest["text"] if latest else ""
+        patch = team_git.diff(other["tree"], session["head"])
+        if not report and not patch["diff"]:
+            raise Problem("This worker has no findings or changes to share yet.")
+        remaining -= len(patch["diff"])
+        if remaining < 0:
+            raise Problem("The selected diffs exceed 32,000 characters. Choose fewer teammates or send a summary.")
+        name = other["role"]
+        if any(w is not other and w["role"] == name for w in workers):
+            name = f"{workers.index(other) + 1} · {name}"
+        parts.append(dict(role=name, text=f"{report}\n{patch['diff']}"))
+        # Bind each approved contribution separately, even for identical reports.
+        scope.append((key, latest and latest["at"], report, patch["stamp"]))
+    return parts, scope
+
+
 def _context(session, row, sender, tools=None, startup_text=None):
     idle(row)
     profile_for(row)
@@ -159,19 +189,12 @@ def _context(session, row, sender, tools=None, startup_text=None):
         extra = team_explore.startup_snapshot(row["tree"], session["head"], shared)
         if extra:
             payload.update(startupFiles=extra, startupRequest=startup_text)
+    scope = None
     if sender is not None:
-        other = member(session, sender)
-        idle(other, applied=True)
-        if other is row:
-            raise Problem("Choose another worker to share findings.")
-        report = next((e["text"] for e in reversed(other["events"]) if e["type"] == "agent"), "")
-        diff = team_git.diff(other["tree"], session["head"])["diff"]
-        if not report and not diff:
-            raise Problem("This worker has no findings or changes to share yet.")
-        if len(diff) > 32000:
-            raise Problem("The diff is too long to share. Send a short summary instead.")
-        payload["handoff"] = f"{other['role']}\n{report}\n{diff}"
-    return dict(payload, stamp=digest([session["id"], row["id"], row["binding"], row["state"], inbox_stamp(row), sender, payload]))
+        parts, scope = _handoff(session, row, sender)
+        payload["handoffParts"] = parts
+        payload["handoff"] = "\n\n".join(f"{part['role']}\n{part['text']}" for part in parts)
+    return dict(payload, stamp=digest([session["id"], row["id"], row["binding"], row["state"], inbox_stamp(row), scope, payload]))
 
 
 @call
@@ -242,6 +265,8 @@ def team_control(project, id, worker, action, text="", approved=False, stamp=Non
     with transaction(project, id) as session:
         row = member(session, worker)
         state = row["state"]
+        if fromWorker is not None and action != "send":
+            raise Problem("Teammate results can only accompany a new message.")
         if type(includeStartup) is not bool or includeStartup and action != "send":
             raise Problem("Startup files can only accompany a new message.")
         if action in ("steer", "queue", "send", "resume", "edit_queued", "steer_queued", "resume_queue", "send_next"):
@@ -298,18 +323,18 @@ def team_control(project, id, worker, action, text="", approved=False, stamp=Non
             if preview["stamp"] != require_stamp(stamp):
                 raise Problem("The conversation or files changed. Review again.", "changed")
             if action == "resume":
-                if state not in ("paused", "failed", "stopped") or fromWorker is not None:
+                if state not in ("paused", "failed", "stopped"):
                     raise Problem("Choose a paused, failed or stopped worker to resume.")
                 event(row, "system", "Resuming from saved messages and files.")
             else:
                 if action == "send_next":
-                    if not row["queue"] or fromWorker is not None:
+                    if not row["queue"]:
                         raise Problem("Choose a queued message without a handoff.")
                     text = row["queue"].pop(0)
                     row.pop("queueHold", None)
                 row.update(lastRequest=text, handoff=preview.get("handoff"))
-                if fromWorker:
-                    event(row, "system", "Included findings from " + member(session, fromWorker)["role"])
+                if fromWorker is not None:
+                    event(row, "system", "Included findings from " + ", ".join(part["role"] for part in preview["handoffParts"]))
                 event(row, "user", text)
             if startup := preview.get("startupFiles"):
                 row["startup"] = dict(paths=list(startup), stamp=digest(startup))

@@ -11,6 +11,7 @@ import { wantsProjectRun } from "@/lib/project-run"
 import { AskProject } from "./ask-project"
 import { EvidencePicker, type Evidence } from "@/parts/team-evidence"
 import { MemoryPicker, type MemoryRef } from "@/parts/team-memory"
+import { newAssignment } from "@/lib/team-roster"
 import { suggestGoalArea } from "@/lib/team-inference"
 import { TeamMeasurement, type TeamIntent } from "@/parts/team-launch"
 import { ProblemNote } from "@/parts/state"
@@ -200,6 +201,7 @@ function Plan({ project, area, goal, plan, back, onStart, intent }: NewTeamProps
   const [evidence, setEvidence] = useState<Evidence[]>([])
   const [memory, setMemory] = useState<MemoryRef[]>([])
   const [workers, setWorkers] = useState(plan.workers)
+  const roster = useRef<HTMLDivElement>(null)
   const [files, setFiles] = useState(plan.selected)
   const [references, setReferences] = useState<string[]>([])
   const toolsOn = workers.some(w => w.tools)
@@ -214,6 +216,15 @@ function Plan({ project, area, goal, plan, back, onStart, intent }: NewTeamProps
   const preview = (refine: boolean) => void action.run(async () => {
     setReview({ preview: await call<TeamPreview>("team_preview", request), refine })
   })
+  function add(kind: "engineer" | "reviewer") {
+    setWorkers([...workers, newAssignment(workers, kind, !!files.length)])
+    requestAnimationFrame(() => {
+      const role = roster.current?.querySelector<HTMLInputElement>("section:last-of-type input")
+      role?.focus({ preventScroll: true })
+      role?.select()
+      role?.scrollIntoView({ block: "center" })
+    })
+  }
   const first = provider[workers[0].agent]
   return <div className="@container flex min-h-0 flex-1 flex-col">
     <div className="min-h-0 flex-1 overflow-auto">
@@ -231,11 +242,11 @@ function Plan({ project, area, goal, plan, back, onStart, intent }: NewTeamProps
           <p className="text-muted-foreground">{plan.objective}</p>
         </header>
         <div className="grid min-w-0 items-start gap-6 @3xl:grid-cols-[minmax(0,1fr)_minmax(16rem,32%)]">
-          <div className="min-w-0">
-            <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-              <h2 className="font-medium">Parallel tasks</h2>
-              <Button size="sm" variant="outline" disabled={workers.length >= 4}
-                onClick={() => setWorkers([...workers, { ...workers[0], role: "", instruction: "", edit: false, tools: false }])}><Plus />Add agent</Button>
+          <div ref={roster} className="min-w-0">
+            <div className="mb-2 flex flex-wrap items-center gap-2">
+              <h2 className="mr-auto font-medium">Parallel tasks <span className="ml-1 text-xs font-normal text-muted-foreground tabular-nums">{workers.length} / 4</span></h2>
+              <Button size="sm" variant="outline" disabled={workers.length >= 4} onClick={() => add("engineer")}><Plus />Add engineer</Button>
+              <Button size="sm" variant="outline" disabled={workers.length >= 4} onClick={() => add("reviewer")}><Plus />Add reviewer</Button>
             </div>
             {workers.map((w, i) => <Assignment key={i} index={i + 1} worker={w} accounts={accounts[w.agent]}
               update={patch => {
