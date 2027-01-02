@@ -28,6 +28,28 @@ yoomi split examples.jsonl          # makes the three files and prints the next 
 
 Every command after it prints the next one, too, up to the last check.
 
+To read numbers written by another training tool without changing the log, try `yoomi log`. Run this from the repository root after [setup](../CONTRIBUTING.md#set-up):
+
+```sh
+d=$(mktemp -d)
+printf 'step,loss,accuracy\n1,2.5,0.4\n2,1.5,0.7\n' > "$d/run.csv"
+yoomi log "$d/run.csv"
+yoomi log "$d/run.csv" --number loss
+```
+
+The first `yoomi log` prints the two numbers in the CSV:
+
+```text
+Table, 1 run
+Run  Number    Steps  From first to last
+run  loss      2      █▁  2.5 to 1.5
+run  accuracy  2      ▁█  0.4 to 0.7
+```
+
+With `--number loss`, only `loss` is shown, and `accuracy` is listed so you can choose it. It reads TensorBoard event files, MLflow databases and `mlruns` folders, Trackio databases, `trainer_state.json`, JSON Lines, CSV or TSV tables, and DeepSpeed or Megatron-LM console logs (run `yoomi log --help` for the options). You can also pass a folder. Yoomi then looks for logs with their usual names, such as `metrics.csv`, `metrics.jsonl` and `trainer_state.json`.
+
+Table and JSON Lines rows need a step column; `step`, `global_step` and `iteration` work, along with the [other names in the code](https://github.com/yoomi-labs/yoomi/blob/d3c929e77f04a6ac53b5a5080bfe455afe738f30/bluefold/logs.py#L37). Upper and lower case both work.
+
 ## Your agent, your own sign-in
 
 **Connect an agent** lets you import local sessions or [capture a new run](connect.md) for evaluation. Choose the reviewer separately from the agent being evaluated. You can inspect a Codex session yourself or ask Claude Code to review a summary.
