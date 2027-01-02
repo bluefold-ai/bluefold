@@ -176,6 +176,14 @@ Select text in an answer, a local result or an expanded measurements table and c
 
 Expand **Experiment & verification** under a reply to see the proposed change and copy the experiment brief. After a second question, open **Ask Yoomi** above the conversation to jump to any question in this chat. If you scroll back while waiting, **New reply** takes you to the start of the new turn. **Latest** takes you to the end of a long answer.
 
+#### Review training and evaluation results
+
+With **Save locally** on, add a training run or the training example to **Ask Yoomi**, then choose **Investigate**. Review the training signals and practice scores you can share. Test answers, raw logs and dataset rows stay out of the model request.
+
+In **Agent → Regression**, choose **Investigate** under **Review saved evaluation** for the candidate version or the sole baseline. Yoomi shares aggregate grades and tool counts. Case text and individual answers stay private. Both investigations are read-only and can suggest what to check next.
+
+**Run activity** lists each request, local check and correction. Choose **Investigation history** when several sessions exist for this source. **Research** keeps its own library history under **Investigations**. After an interruption, choose **Review resume** if available. Recheck the recipient, evidence and remaining limits before choosing **Resume investigation**. The five minutes include time spent interrupted. A request already sent may still be billed. Closing the dialog alone leaves the worker running. Choosing **Stop investigation** ends the session.
+
 #### Investigate an inference benchmark
 
 On **Home → Ask Yoomi**, keep **Save locally** on. Use **Add context** to select the inference example or a completed inference benchmark. Choose **Investigate** to check whether a candidate preserves correct answers and meets the recorded goal. Leave the question blank to use the suggested one. The example uses simulated measurements, but starting an investigation still contacts your selected agent.

@@ -65,4 +65,8 @@ def test_shared_evidence_picker_covers_both_approval_flows():
     assert select(["ui/src/parts/research-compare.tsx", "ui/src/parts/research-investigation.tsx"])[1] == [
         "research-investigation", "research-search",
     ]
-    assert select(["bluefold/research_investigation.py"])[0] == ["tests/test_research_runs.py"]
+    assert select(["bluefold/research_investigation.py"])[0] == ["tests/test_agent_sessions.py", "tests/test_research_runs.py"]
+    assert set(select(["ui/src/parts/agent-session.tsx"])[1]) == {"agent-sessions", "agent-investigation", "research-investigation"}
+    for module in ("memory/evidence.py", "control/sessions.py", "agent/skills.py"):
+        tests, _ = select(["bluefold/core/" + module])
+        assert {"tests/test_agent_sessions.py", "tests/test_agent_manager.py"} <= set(tests)
