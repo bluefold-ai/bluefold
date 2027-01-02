@@ -1,16 +1,15 @@
 import { useRef, useState } from "react"
-import { ArrowRight, Bot, FolderInput, RefreshCw } from "lucide-react"
-import { useAction, useCall, type Project } from "@/api"
+import { ArrowRight, FolderInput, RefreshCw } from "lucide-react"
+import { useCall, type Project } from "@/api"
 import { Button } from "@/components/ui/button"
 import { PageHeader, SectionHeader } from "@/components/ui/page-header"
 import { firstComponent } from "@/lib/project-insights"
 import type { ProjectFinding, ProjectInspection, ProjectNode, ProjectOverview } from "@/lib/project-overview"
-import { count, moment } from "@/lib/words"
-import { Approval } from "@/parts/agent-approval"
-import { useAgentChoice } from "@/parts/agent-switcher"
+import { moment } from "@/lib/words"
 import { useCodeLaunch } from "@/parts/code-launch"
 import { ProjectImport, useProjectImport } from "@/parts/project-import"
 import { ProjectInspector } from "@/parts/project-inspector"
+import { AgentReview, coverage } from "@/parts/project-review"
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog"
 import { ProblemNote } from "@/parts/state"
 import { RunProject } from "@/parts/project-run"
@@ -20,41 +19,7 @@ import { useNativeWindows } from "@/platform"
 import { at, go } from "@/route"
 
 type Inspect = (destination: ProjectInspection) => void
-type Answer = { observation: string; experiment: string; verification: string }
 const areas = { agent: "Agent", training: "Post-training", inference: "Inference" }
-
-function AgentReview({ report, component }: { report: ProjectOverview; component?: ProjectNode }) {
-  const { project, source } = report
-  const [open, show] = useState(!!component)
-  const [answer, setAnswer] = useState<Answer>()
-  const preview = useCall<{ stamp: string; message: string }>(open ? "project_review_preview" : null, { project, component: component?.id })
-  const { ask } = useAgentChoice()
-  const action = useAction()
-  return <section className={component ? "grid min-w-0 gap-3" : "grid min-w-0 gap-3 border-t pt-5"}>
-    {!component && <SectionHeader title="Agent review" description="Ask your agent for one controlled experiment and a way to verify the result."
-      actions={!open && <Button variant="secondary" size="sm" onClick={() => show(true)}><Bot />Review summary</Button>} />}
-    {open && <>
-      <p className="text-muted-foreground">Only the summary below goes to your agent. Review the detected settings before sharing.</p>
-      {preview.data && <pre className="max-h-56 overflow-auto rounded-md bg-muted p-3 text-xs whitespace-pre-wrap [overflow-wrap:anywhere]">{preview.data.message}</pre>}
-      <Approval label="Project review" action="Ask for an experiment" description="Send this summary to"
-        ready={!!preview.data} busy={action.going} send={agent => void action.run(async () => {
-          if (!preview.data) return
-          const { stamp, message } = preview.data
-          setAnswer(await ask<Answer>("review_project", { project, stamp, preview: message, approved: true, component: component?.id }, agent))
-          show(false)
-        })} />
-      <ProblemNote problem={action.problem ?? preview.problem} />
-      {!component && <Button className="justify-self-start" variant="ghost" size="sm" disabled={action.going} onClick={() => { show(false); action.clear() }}>Cancel</Button>}
-    </>}
-    {answer && <div className="grid gap-3 [overflow-wrap:anywhere]">
-      {(["observation", "experiment", "verification"] as const).map(key => <div key={key}>
-        <h3 className="font-medium capitalize">{key}</h3><p className="mt-1 whitespace-pre-wrap">{answer[key]}</p>
-      </div>)}
-      {source.kind === "local" && <div><PlanWithTeam intent={{ root: source.path, area: report.areas[0] ?? "agent",
-        goal: answer.experiment + "\n\nVerify the result\n" + answer.verification }} /></div>}
-    </div>}
-  </section>
-}
 
 function NextStep({ finding, report, inspect }: { finding: ProjectFinding; report: ProjectOverview; inspect: Inspect }) {
   const { source, trainingPath } = report
@@ -102,7 +67,7 @@ function Report({ report, done, inspect }: { report: ProjectOverview; done: (rep
   const { start, action, panel } = useProjectImport(done)
   const windows = useNativeWindows()
   const live = source.kind === "service"
-  const parts = [live ? "Service sample" : count(report.scanned, "file") + " inspected", ...report.languages, moment(report.scannedAt)]
+  const parts = [...(live ? ["Service sample"] : coverage(report)), moment(report.scannedAt)]
   const root = source.kind === "local" ? source.path : undefined
   return <div className="@container grid min-w-0 grid-cols-1 gap-5 text-xm">
     <PageHeader title={name} description={<>{report.destination}{report.revision && <span title={report.revision}> · {report.revision.slice(0, 10)}</span>}</>}

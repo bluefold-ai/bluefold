@@ -16,7 +16,7 @@ OFFLINE = frozenset("""
 
 # An exact match (e.g. training-loop.tsx) takes precedence over a family.
 UI = {
-    "project-overview": ("project-import", "project-map", "project-insights", "project-inspector", "project-reader"),
+    "project-overview": ("project-import", "project-map", "project-insights", "project-inspector", "project-reader", "project-review"),
     "reading-project": ("reading-experiment", "reading-method", "reading-retry", "reading-training", "reading-inference",
                         "reading-source", "reading-analysis", "reading-advisor", "reading-loop", "reading-reuse", "project-research"),
     "agent-accounts": ("claude-login",),
@@ -72,7 +72,8 @@ def browser(path: Path) -> set[str]:
 # coverage, and a few modules have differently named tests.
 RELATED = {
     "api": "test_catalog test_server",
-    "project_overview": "test_project_overview test_project_remote_imports test_project_service",
+    "project_overview": "test_project_overview test_project_remote_imports test_project_review_stream test_project_service",
+    "project_review": "test_project_overview test_project_review_stream test_project_service",
     "project_scan_signals": "test_project_scan",
     "project_sources_ssh": "test_project_sources test_project_remote_imports",
     "team_plan": "test_team", "team_store": "test_team", "team_worker": "test_team test_team_terminal",

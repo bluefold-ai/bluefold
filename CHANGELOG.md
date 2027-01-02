@@ -1,5 +1,27 @@
 # Changes
 
+## 0.2.19
+
+**Give Yoomi a goal and review the team's work in one place.**
+
+- **Plan the team.** Yoomi suggests one to four members based on the work you describe. Choose models, assign reviewers to specific engineers and see the maximum number of automatic requests before you start.
+- **Start reviews as changes arrive.** Each reviewer waits only for their own assignments. Blind review shows anonymous patches without the authors' conclusions. With automatic repair enabled, a concrete counterexample goes back to the original engineer once. Affected reviewers check the result again. Expand unresolved findings to inspect the case and open the changes.
+- **Verify the result.** The manager keeps disagreements visible and links to separate checks. Review alone cannot establish a performance gain. Compare recorded versions from the desktop, save a report for a pull request and see when experiments reuse validation inputs.
+- **Run a trusted local project from chat.** Choose a detected command, follow its output and ports, and stop it from Yoomi. Routine follow-ups take fewer clicks. Background work stays in Task center, and long replies stay inside the conversation.
+
+Install this application patch from **Settings → Updates → Check for updates** on Yoomi 0.2.15 or newer.
+
+## 0.2.18
+
+**Follow an agent’s review of your project step by step.**
+
+- **[Watch the review as it happens](docs/project-overview.md#ask-an-agent-for-a-review).** The project page lists each step, and findings, the proposed experiment and its verification appear as the agent writes them. Claude Code also reports an estimate of its reasoning tokens. Choose **Stop** to end a request, or visit other pages while it runs.
+- **Get findings about your code structure.** The agent now sees your frameworks, the files with the most connections, how long they are and what they import. Earlier reviews of ordinary projects had little more than component counts to work with. Numbers replace file names, no source code is included, and you approve the exact text before Yoomi sends it.
+
+Choose **Rescan** once on projects you imported before this update to include these details.
+
+In the [browser experiment](https://yoomi-labs.github.io/yoomi/community/), you can now switch the voting order and see which answer changes.
+
 ## 0.2.17
 
 **Check whether a better score translates into more completed tasks.**

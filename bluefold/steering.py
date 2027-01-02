@@ -217,6 +217,10 @@ class _Claude(_Turn):
                     self.stream(delta[key])
             elif part.get("type") in ("content_block_stop", "message_stop"):
                 self.block = None
+        elif kind == "system" and event.get("subtype") == "thinking_tokens" and self.activity and not event.get("parent_tool_use_id"):
+            # Claude Code reports an estimate about once a second. The reasoning itself is not in this event.
+            tokens = event.get("estimated_tokens")
+            self.activity("analyzing", usage=dict(thinkingTokens=tokens) if type(tokens) is int and 0 < tokens < 2 ** 53 else None)
         elif kind == "user" and event.get("isReplay") and self.sent and event.get("uuid") == self.sent:
             with _lock:
                 self.settle(True)

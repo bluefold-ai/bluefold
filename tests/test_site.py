@@ -646,6 +646,48 @@ def test_inference_replay():
     subprocess.run(["node", "-e", script], cwd=site, check=True, timeout=10)
 
 
+@pytest.mark.skipif(not shutil.which("node"), reason="Browser scoring runs in JavaScript")
+def test_equal_scores_different_goals():
+    """Equal vote scores and costs do not imply equal regression outcomes."""
+    site = Path(__file__).resolve().parents[1] / "site"
+    script = """
+        const assert = require("node:assert/strict")
+        global.window = {}
+        require("./paper/recording.js")
+        require("./paper/experiment.js")
+        const data = window.bluefoldRecording
+        const { score } = window.bluefoldExperiment
+        const initial = JSON.stringify(data)
+        // Reorder the same three draws for every question, independently of the other run.
+        for (const [order, fixed, regressed, met, answer, change] of [
+            [[0, 2, 1], 5, 1, false, 56, "Regressed"],
+            [[1, 0, 2], 4, 0, true, 70, "Correct"],
+        ]) {
+            const recording = structuredClone(data)
+            for (const row of recording.cases) {
+                const draws = row.samples.slice(0, 3)
+                row.samples = order.map(i => draws[i])
+            }
+            const result = score(recording, 3)
+            assert.equal(result.rows.length, 16)
+            assert.equal(result.after.pass, 7)
+            assert.equal(result.after.totalTokens, 10273)
+            assert.equal(result.fixed, fixed)
+            assert.equal(result.regressed, regressed)
+            assert.equal(result.met, met)
+            const example = result.rows.find(row => row.id === "Q08")
+            assert.equal(example.greedy.answer, 70)
+            assert.equal(example.before, true)
+            assert.equal(example.tied, true)
+            assert.equal(example.answer, answer)
+            assert.equal(example.after, met)
+            assert.equal(example.change, change)
+        }
+        assert.equal(JSON.stringify(data), initial)
+    """
+    subprocess.run(["node", "-e", script], cwd=site, check=True, timeout=10)
+
+
 def test_community_links():
     """Check the contributor paths without contacting GitHub."""
     from urllib.parse import parse_qs, urlsplit
@@ -666,9 +708,14 @@ def test_community_links():
     assert hero in page.star_links and result in page.star_links
     assert paper.star_links.count(result) == 2  # Sample vote and reversed order.
     assert {repo + "blob/main/ROADMAP.md", repo + "issues/1", repo + "issues/4"} <= page.links
-    assert any('label:"good first issue"' in query
-               for link in page.links if link.startswith(repo + "issues?")
-               for query in parse_qs(urlsplit(link).query).get("q", []))
+    assert result in projects.star_links
+    assert "../community/" in paper.links
+    readme = (root / "README.md").read_text(encoding="utf-8")
+    assert "https://yoomi-labs.github.io/yoomi/community/" in readme
+    first_issues = {link for link in page.links & projects.links if link.startswith(repo + "issues?")
+                    and any('label:"good first issue"' in query
+                            for query in parse_qs(urlsplit(link).query).get("q", []))}
+    assert any(url in readme for url in first_issues)
     assert repo + "issues/7" in paper.links
     assert {repo + "issues/" + n for n in ("7", "8", "9")} <= projects.links
     assert repo + "blob/main/MAINTAINERS.md" in projects.links

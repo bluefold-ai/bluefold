@@ -1,4 +1,4 @@
-import { readAgentStream, type AgentFrame } from "./lib/agent-stream"
+import { readAgentStream, type AgentFrame, type StreamCall } from "./lib/agent-stream"
 import { useCallback, useEffect, useRef, useState } from "react"
 
 /** What a call says when it cannot do something. `error` is a sentence for the person in front of the window. */
@@ -6,6 +6,11 @@ export class Problem extends Error {
   constructor(message: string, readonly code: string, readonly detail: string | null, readonly link: string | null) {
     super(message)
   }
+}
+
+const interrupted: Record<string, string> = {
+  train_agent_classifier: "Training was interrupted. Retry with a smaller dataset.",
+  review_project: "The review was interrupted. Your provider may charge again if you repeat it.",
 }
 
 export async function call<T>(name: string, args: object = {}, update?: (frame: AgentFrame) => void): Promise<T> {
@@ -20,8 +25,8 @@ export async function call<T>(name: string, args: object = {}, update?: (frame: 
     throw new Problem("Yoomi is no longer running. Run yoomi in a terminal to start it again.", "gone", null, null)
   }
   if (update && answer.body && answer.headers.get("Content-Type")?.startsWith("application/x-ndjson")) {
-    const frame = await readAgentStream<T>(answer.body, update, name === "train_agent_classifier").catch(() => {
-      throw new Problem(name === "train_agent_classifier" ? "Training was interrupted. Retry with a smaller dataset." : "The response was interrupted. Check chat history before retrying.", "interrupted", null, null)
+    const frame = await readAgentStream<T>(answer.body, update, name as StreamCall).catch(() => {
+      throw new Problem(interrupted[name] ?? "The response was interrupted. Check chat history before retrying.", "interrupted", null, null)
     })
     if (frame.type === "result") return frame.value
     const { error, code, detail, link } = frame.value

@@ -336,7 +336,7 @@ export function Conversation({ project, team, worker, refresh, changes, verify, 
         <Button size="xs" variant="outline" onClick={refresh}>Check status</Button>
         <Button size="xs" variant="ghost" onClick={() => setOutgoing(undefined)}>Dismiss</Button>
       </div>}
-      {team.manager && draft && !launch && ["working", "reviewing"].includes(team.manager.phase) &&
+      {team.manager && draft && !launch && ["working", "reviewing", "repairing", "rechecking"].includes(team.manager.phase) &&
         <p className="text-xs text-muted-foreground">Sending privately ends automatic coordination for this round.</p>}
       <ProblemNote problem={action.problem} className="max-h-32 overflow-auto" />
       {missingResult && <p role="status" className="text-xs text-warning">A selected result is unavailable. Wait or remove it from Results.</p>}
