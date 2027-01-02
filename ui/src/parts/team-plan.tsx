@@ -12,7 +12,7 @@ import { wantsProjectRun } from "@/lib/project-run"
 import { AskProject } from "./ask-project"
 import { EvidencePicker, type Evidence } from "@/parts/team-evidence"
 import { MemoryPicker, type MemoryRef } from "@/parts/team-memory"
-import { newAssignment, planMembers, planRouting } from "@/lib/team-roster"
+import { newAssignment, planMembers, planRouting, removeMember } from "@/lib/team-roster"
 import { suggestGoalArea } from "@/lib/team-inference"
 import { TeamMeasurement, type TeamIntent } from "@/parts/team-launch"
 import { ProblemNote } from "@/parts/state"
@@ -161,9 +161,11 @@ function Plan({ project, area, goal, plan, back, onStart, intent }: NewTeamProps
   const [memory, setMemory] = useState<MemoryRef[]>([])
   const [members, setMembers] = useState(() => planMembers(plan.workers))
   const [managed, setManaged] = useState(true)
-  const routing = planRouting(members, managed)
-  const { workers, manager } = routing
+  const [blind, setBlind] = useState(true)
+  const [repair, setRepair] = useState(true)
+  const { workers, manager, canBlind } = planRouting(members, managed, { blind, repair })
   const staged = !!manager?.reviewers.length
+  const firstGroup = workers.flatMap((_, i) => manager?.reviewers.includes(i) ? [] : [i])
   const roster = useRef<HTMLDivElement>(null)
   const adding = useRef(false)
   const [editing, setEditing] = useState<number>()
@@ -177,7 +179,7 @@ function Plan({ project, area, goal, plan, back, onStart, intent }: NewTeamProps
   const codex = useCall<AgentAccountsState>("agent_accounts", { agent: "codex" })
   const claude = useCall<AgentAccountsState>("agent_accounts", { agent: "claude" })
   const accounts = { codex: codex.data, claude: claude.data }
-  const request = { project, root: plan.root, head: plan.head, goal, area, files, ...routing, context, evidence: evidence.map(({ id, stamp }) => ({ id, stamp })), memory }
+  const request = { project, root: plan.root, head: plan.head, goal, area, files, workers, manager, context, evidence: evidence.map(({ id, stamp }) => ({ id, stamp })), memory }
   const valid = (files.length > 0 || !workers.some(w => w.edit)) && workers.every(w => w.role.trim() && w.instruction.trim())
   const preview = (refine: boolean) => void action.run(async () => {
     setReview({ preview: await call<TeamPreview>("team_preview", request), refine })
@@ -234,12 +236,29 @@ function Plan({ project, area, goal, plan, back, onStart, intent }: NewTeamProps
             {workers.map((w, i) => <Assignment key={i} index={i + 1} worker={w} accounts={accounts} models={models}
               open={editing === i} toggle={() => setEditing(editing === i ? undefined : i)}
               reviewer={members[i].reviewer}
+              review={manager?.dependencies?.[i].length ? {
+                blind: !!manager.blind, first: firstGroup, workers, selected: manager.dependencies[i],
+                change: dependsOn => setMembers(members.map((m, j) => i === j ? { ...m, dependsOn } : m)),
+              } : undefined}
               onReviewerChange={managed && workers.length > 1 ? reviewer => setMembers(members.map((m, j) => i === j ? { ...m, reviewer } : m)) : undefined}
               update={patch => setMembers(members.map((m, j) => i === j ? { ...m, worker: { ...m.worker, ...patch } } : m))}
               remove={workers.length > 1 ? () => {
                 setEditing(undefined)
-                setMembers(members.filter((_, j) => j !== i))
+                setMembers(removeMember(members, i))
               } : undefined} />)}
+            {staged && <div className="grid gap-1.5 border-t pt-3 text-xs">
+              {canBlind && <div className="flex flex-wrap gap-x-4 gap-y-2">
+                <label className="flex items-center gap-1.5">
+                  <input type="checkbox" checked={blind} onChange={e => setBlind(e.target.checked)}/>Blind review
+                </label>
+                {blind && <label className="flex items-center gap-1.5">
+                  <input type="checkbox" checked={repair} onChange={e => setRepair(e.target.checked)}/>Allow one fix and recheck
+                </label>}
+              </div>}
+              <p className="text-muted-foreground">{manager.blind
+                ? "Reviewers see the assigned changes without the authors’ reports."
+                : "Reviewers see the reports and changes from their assigned teammates."}</p>
+            </div>}
             <ProblemNote problem={codex.problem || claude.problem} />
           </div>
           <aside className="grid min-w-0 gap-3">
@@ -289,16 +308,22 @@ function Plan({ project, area, goal, plan, back, onStart, intent }: NewTeamProps
         } else onStart(await call<Team>("start_team", approved))
       }}>
       <p className="font-medium whitespace-pre-wrap">{goal}</p>
+      {(review.refine || review.preview.requestLimit) && <p className="font-medium">{review.refine
+        ? "One provider request to refine the plan."
+        : "Up to " + review.preview.requestLimit + " provider " + (review.preview.requestLimit === 1 ? "request" : "requests") + " this round."}</p>}
       {!review.refine && manager && <div className="grid gap-1 border-t pt-2">
         <p className="font-medium">Yoomi Manager</p>
         <p className="text-muted-foreground">{workers.length === 1 ? "Uses this member’s reply directly. No extra request." : <>
-          {staged ? "Reviewers get the first group’s reports and changes to shared files. " : "All members start together. "}
-          After everyone finishes, the first member’s {first} model summarizes all reports and changes to shared files in one extra read-only request.
+          {staged ? (manager.blind ? "Read-only reviewers see assigned changes without the authors’ reports. "
+            : "Reviewers see reports and changes from assigned teammates. ") : "All members start together. "}
+          {manager.repair && "Each author can receive findings and make one fix. Affected reviewers recheck once. Fixes and rechecks run without tools. "}
+          The first member’s {first} model summarizes all reports and shared file changes in one extra read-only request.
           The manager cannot run commands or apply edits.
         </>}</p>
       </div>}
       {workers.map((w, i) => <div key={i} className="grid gap-1 border-t pt-2">
-        <p className="font-medium">{w.role}{!review.refine && staged && (members[i].reviewer ? " · Reviews results" : " · Starts first")} · {w.edit ? "Can edit" : "Read only"}{w.tools && " · Tools on"}</p>
+        <p className="font-medium">{staged && "#" + (i + 1) + " "}{w.role}{staged && (manager.dependencies?.[i].length
+          ? " · Reviews " + manager.dependencies[i].map(j => "#" + (j + 1)).join(", ") : " · Starts first")} · {w.edit ? "Can edit" : "Read only"}{w.tools && " · Tools on"}</p>
         {!review.refine && w.tools && <ToolScope edit={w.edit} budget={w.budget}/>}
         <p className="text-xs text-muted-foreground">{identity(w, accounts[w.agent]?.accounts.find(p => p.id === w.account)?.name ?? w.account)}</p>
         <p className="whitespace-pre-wrap">{w.instruction}</p>

@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import type { Area, SourceMatch, Team, TeamSummary } from "@/lib/team"
+import { teammateName } from "@/lib/team-roster"
 import { cn } from "@/lib/utils"
 import { TeamManager } from "@/parts/team-manager"
 import { TeamSwitcher } from "@/parts/team-switcher"
@@ -138,7 +139,7 @@ function Board({ project, id, close, changed, menu, focus, clearFocus }: Focus &
         <div className="flex min-h-0 min-w-0 flex-1">
           <div className={cn("mx-auto flex min-w-0 flex-1 flex-col", view === "Conversation" ? "max-w-3xl" : "hidden @3xl:flex")}>
             {w.deferred ? <div className="p-6">
-              <h2 className="font-medium">Waiting for teammates</h2>
+              <h2 className="font-medium">{w.reason}</h2>
               <p className="mt-1 text-muted-foreground">{w.instruction}</p>
             </div> : <Conversation {...task} disconnected={!!problem} changes={() => setView("Changes")} verify={view === "Changes" ? undefined : () => setView("Terminal")}
               openFile={(path, match) => { requestFile({ worker: w.id, path, match }); setView("Files") }}/>}
@@ -171,8 +172,14 @@ function Board({ project, id, close, changed, menu, focus, clearFocus }: Focus &
         </DialogHeader>
         <div className="grid min-w-0 gap-3 text-xm [overflow-wrap:anywhere]">
           <p className="text-xs text-muted-foreground">{team.root} · {team.branch || "Detached"} · {team.head.slice(0, 8)}</p>
+          {team.manager?.requestLimit && <p className="text-xs text-muted-foreground">
+            Up to {team.manager.requestLimit} requests per round{team.manager.blind && " · Blind review"}{team.manager.repair && " · One repair pass"}
+          </p>}
           {team.workers.map((w, index) => <div className="border-t pt-2" key={w.id}>
-            <h3 className="font-medium">{w.role}{team.manager?.reviewers.includes(index) && " · Review stage"} · {provider[w.agent]} · {w.accountName}{w.tools && " · Tools on"}</h3>
+            <h3 className="font-medium">{teammateName(team.workers, w)}{team.manager?.reviewers.includes(index) && " · Review stage"} · {provider[w.agent]} · {w.accountName}{w.tools && " · Tools on"}</h3>
+            {!!team.manager?.dependencies?.[index]?.length && <p className="mt-1 text-xs text-muted-foreground">
+              Reviews {team.manager.dependencies[index].map(i => teammateName(team.workers, team.workers[i])).join(", ")}
+            </p>}
             <p className="mt-1 whitespace-pre-wrap">{w.instruction}</p>
           </div>)}
           <Briefing items={team.briefing} />

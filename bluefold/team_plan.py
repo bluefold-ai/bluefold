@@ -12,6 +12,7 @@ from . import (
     projects,
     team_explore,
     team_git,
+    team_routing,
     team_runtime,
     traces,
 )
@@ -86,12 +87,14 @@ def _relevant(paths, goal, area):
     return [name for name in sorted(paths, key=rank, reverse=True) if rank(name)][:4] or paths[:1]
 
 
-def _spec(agent, role, instruction, edit):
+def _spec(agent, role, instruction, edit, budget=2):
     return dict(agent=agent, account=agent_accounts.current(agent).id, role=role, instruction=instruction,
-                edit=edit, model=None, effort=None)
+                edit=edit, model=None, effort=None, budget=budget)
 
 
 def _checks(goal, area):
+    if team_routing.split_goal(goal)[0] == 1:
+        return ["Check the requested change in context and verify one nearby case stays unchanged."]
     checks = [_AREAS[area][0],
               "Identify the baseline, smallest useful gain and budget. Flag missing evidence.",
               "Estimate the largest possible gain. Drop this approach if its upper bound falls below the minimum.",
@@ -137,7 +140,23 @@ def team_plan(project, root, goal, area):
         workers = [_spec("codex", "Project guide", objective + " Start with the entry point and follow imports and calls.", False)]
         checks = [objective, "Distinguish static evidence from observed behavior and cite file paths and line numbers."]
     else:
-        workers = [_spec("codex", implementation, change, edit), _spec("claude", review, verify, False)]
+        size, items = team_routing.split_goal(goal)
+        if size == 1:
+            objective = "Keep the scope narrow and check for unintended changes."
+            change = ("Make only the requested change. " if edit else "Inspect the selected files without editing. ") + objective
+        if items:
+            change = f'Focus on “{items[0][:300]}”. Leave the remaining work to the other engineer. ' + change
+        budget = {1: 2, 2: 4, 3: 8, 4: 8}[size]
+        workers = [_spec("codex", implementation, change, edit, budget)]
+        if items:
+            task = f'Handle the remaining work, starting with “{items[1][:300]}”. '
+            task += "Work from the original commit. Keep your scope separate and check the interface with the first change."
+            workers.append(_spec("codex", "Integration engineer", task, edit, 8))
+        if size >= 2:
+            workers.append(_spec("claude", review, verify, False, 4))
+        if size == 4:
+            workers.append(_spec("claude", "Integration reviewer",
+                                 "Check compatibility across components and edge cases. Identify a concrete failure and a test for it.", False, 4))
         checks = _checks(goal, area)
     return dict(**repo, workers=workers, selected=selected, index=index, objective=objective, checks=checks)
 
@@ -213,11 +232,10 @@ def review(project, root, head, goal, area, files, workers, stamp=None, evidence
     info = dict(project=project, root=repo["root"], head=head, branch=repo["branch"], area=area, goal=goal,
                 files=files, workers=specs)
     if manager is not None:
-        indexes = manager.get("reviewers") if isinstance(manager, dict) else None
-        if (not isinstance(indexes, list) or manager.keys() != {"reviewers"} or len(indexes) >= len(specs)
-                or any(type(i) is not int or not 0 <= i < len(specs) for i in indexes) or len(set(indexes)) != len(indexes)):
-            raise Problem("Choose distinct reviewers and at least one member to work first.")
-        info["manager"] = {"reviewers": list(indexes)}
+        info["manager"] = team_routing.approved_manager(manager, specs)
+    limit = team_routing.request_limit(specs, info.get("manager"))
+    if manager is not None and "dependencies" in manager:
+        info["manager"]["requestLimit"] = limit
     extra = references(repo["root"], head, files, [] if context is None else context)
     if extra:
         if not any(w.get("tools") for w in specs) or any(p not in repo["files"] for p in extra):
@@ -229,7 +247,7 @@ def review(project, root, head, goal, area, files, workers, stamp=None, evidence
     current = digest(["team-v2", info, sources, evidence or [], memory or []])
     if stamp is not None and stamp != current:
         raise Problem("The plan, evidence, accounts or files changed. Review the plan again.", "changed")
-    return info, dict(stamp=current, sources=sources, briefing=briefing, references=extra)
+    return info, dict(stamp=current, sources=sources, briefing=briefing, references=extra, requestLimit=limit)
 
 
 @call
@@ -256,8 +274,15 @@ def team_refine(project, root, head, goal, area, files, workers, stamp, approved
     if manager:
         planner += ("\nGive each worker a distinct deliverable and an observable acceptance criterion. "
                     "Assign each reviewer a different claim to challenge and a way to check it independently.")
+        if manager.get("blind"):
+            planner += ("\nReviewers see anonymous diffs. Never include authors' identities, assignments or "
+                        "proposed conclusions in review instructions.")
         for i, assignment in enumerate(roles):
             assignment["stage"] = "Review first-stage results" if i in manager["reviewers"] else "Work independently"
+            if "dependencies" in manager and i in manager["reviewers"]:
+                assignment["reviewMembers"] = [j + 1 for j in manager["dependencies"][i]]
+                if manager["blind"]:
+                    assignment["stage"] = "Review only the assigned diffs without authors' reports"
     prompt = json.dumps(dict(goal=info["goal"], area=area, checks=_checks(info["goal"], area), workers=roles,
                              files=preview["sources"], briefing=preview["briefing"]), ensure_ascii=False)
     response = team_runtime.invoke(profile_for(lead), prompt, _PLAN_SCHEMA, planner, lead["model"], lead["effort"],

@@ -355,6 +355,7 @@ def team_control(project, id, worker, action, text="", approved=False, stamp=Non
             else:
                 row.pop("startup", None)
             row.update(approvedFiles=digest(preview["sources"]), tools=preview["tools"], inboxVersion=uuid4().hex)
+            row.pop("reviewPass", None)
             _launch(session, row)
         else:
             raise Problem("Unknown team action.")

@@ -24,7 +24,7 @@ export function TeamManager({ project, team, manager, refresh, open, disconnecte
   const run = useRef<RunHandle>(null)
   const input = useRef<HTMLTextAreaElement>(null)
   const log = useRef<HTMLDivElement>(null)
-  const active = ["working", "reviewing", "summarizing", "answering"].includes(manager.phase)
+  const active = ["working", "reviewing", "repairing", "rechecking", "summarizing", "answering"].includes(manager.phase)
   const ready = manager.phase === "complete"
   const busy = disconnected || action.going || submitted === manager.stamp
   const message = draft.trim()
@@ -80,6 +80,20 @@ export function TeamManager({ project, team, manager, refresh, open, disconnecte
             </button>
           })}
         </div>}
+        {ready && !!manager.openFindings && <details className="text-sm">
+          <summary className="cursor-pointer text-warning">
+            {manager.openFindings} unresolved review {manager.openFindings === 1 ? "finding" : "findings"}
+          </summary>
+          {manager.findings?.map((issue, i) => <div key={i} className="mt-3 space-y-1 border-l pl-3">
+            <button type="button" className="text-left text-action-ink hover:underline focus-ring"
+              onClick={() => open(team.workers[issue.member - 1], "Changes")}>
+              {teammateName(team.workers, team.workers[issue.member - 1])} · {issue.path}
+            </button>
+            <p>{issue.case}</p>
+            <p><strong>Expected</strong> {issue.expected}</p>
+            <p><strong>Reported</strong> {issue.observed}</p>
+          </div>)}
+        </details>}
         <div inert={disconnected}><ManagerChecks project={project} team={team} refresh={refresh} open={open}
           draft={ready && !draft && !busy ? text => { setDraft(text); input.current?.focus() } : undefined}/></div>
       </div>
@@ -87,7 +101,13 @@ export function TeamManager({ project, team, manager, refresh, open, disconnecte
     <div className="mx-auto w-full max-w-3xl shrink-0 px-4 pb-3">
       <ProblemNote problem={action.problem}/>
       <div className="flex items-center justify-between gap-2 py-1.5 text-xs text-muted-foreground">
-        <span className="truncate">Round {manager.round} · {provider[team.workers[0].agent]} · {ready ? "Ask about the report" : manager.phase}</span>
+        <div className="flex min-w-0 flex-wrap items-center gap-x-2">
+          <span>Round {manager.round} · {provider[team.workers[0].agent]}</span>
+          {!!manager.requestLimit && <span className="tabular-nums" title="Automatic requests this round, including tools and the report">
+            {manager.requestsUsed ?? 0} / {manager.requestLimit} requests
+          </span>}
+          {!!manager.revisions && <span>{manager.revisions} {manager.revisions === 1 ? "revision" : "revisions"}</span>}
+        </div>
         <RunProject project={project} root={team.root} ref={run}
           started={() => { if (launch) setDraft("") }} diagnose={ready && !draft ? setDraft : undefined}/>
       </div>
