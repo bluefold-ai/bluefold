@@ -19,11 +19,12 @@ In [Self-Consistency Improves Chain of Thought Reasoning in Language Models](htt
 
 Three votes achieved the same score as five on this run, saving 6,947 tokens. On [Q07](https://yoomi-labs.github.io/yoomi/paper/?k=7&q=Q07), moving from five samples to seven broke a tie and fixed one more answer. These exploratory comparisons share samples. One small study cannot establish a general effect or replicate the paper’s benchmark scores.
 
-### When a tie changes the answer, and when it does not
+### When a tie changes the score, and when it does not
 
 In the three-sample replay, each parsed answer below appears once, so the
 earliest tied answer wins. Reversing the order therefore changes the winner
-in both cases, but only one change affects correctness in this recording:
+in both cases, but only one of these two changes affects correctness in
+this recording:
 
 | Question | Recorded winner | Reversed winner | Reference | Effect of reversing |
 | --- | ---: | ---: | ---: | --- |
