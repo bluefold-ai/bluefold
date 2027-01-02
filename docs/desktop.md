@@ -474,12 +474,12 @@ The [terminal walkthrough](reference.md#command-line) uses the `yoomi` command.
 **Install the released wheel** if you do not have a source checkout.
 
 ```sh
-uv tool install https://github.com/yoomi-labs/yoomi/releases/download/v0.2.15/yoomi-0.2.15-py3-none-any.whl
+uv tool install https://github.com/yoomi-labs/yoomi/releases/download/v0.2.16/yoomi-0.2.16-py3-none-any.whl
 yoomi --version
 yoomi
 ```
 
-Check that `yoomi --version` prints `0.2.15`. To reinstall from the matching tag, use `uv tool install --reinstall git+https://github.com/yoomi-labs/yoomi.git@v0.2.15`.
+Check that `yoomi --version` prints `0.2.16`. To reinstall from the matching tag, use `uv tool install --reinstall git+https://github.com/yoomi-labs/yoomi.git@v0.2.16`.
 
 ## Local files
 
