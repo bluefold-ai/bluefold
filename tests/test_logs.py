@@ -126,14 +126,19 @@ def test_json_lines_saved_with_json_extension(place, name, lines):
 
 
 @pytest.mark.parametrize(
-    "content",
-    ['{"model": "demo", "hidden_size": 768}\n', '{\n  "model": "demo"\n}\n', "not json\n"],
-    ids=["single-line-config", "pretty-config", "malformed"],
+    "content, expected",
+    [
+        ('{"model": "demo", "hidden_size": 768}\n', r"config\.json is not a trainer_state\.json"),
+        ('{\n  "model": "demo"\n}\n', r"config\.json is not a trainer_state\.json"),
+        ('[\n{"step": 1, "loss": 2.5},\n{"step": 2, "loss": 1.5}\n]\n', r"config\.json is not a trainer_state\.json"),
+        ("not json\n", r"config\.json could not be read as a log"),
+    ],
+    ids=["single-line-config", "pretty-config", "json-list", "malformed"],
 )
-def test_non_log_json_still_fails_naming_the_file(place, content):
+def test_non_log_json_still_fails_naming_the_file(place, content, expected):
     config = place / "config.json"
     config.write_text(content, encoding="utf-8")
-    with pytest.raises(Problem, match=r"config\.json"):
+    with pytest.raises(Problem, match=expected):
         logs.read(config)
 
 

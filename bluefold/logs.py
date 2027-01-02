@@ -283,15 +283,13 @@ def one(path, *, console_only=False):
             head = json.loads(first) if first else None
         except ValueError:
             head = None
-        if isinstance(head, dict) and isinstance(head.get("log_history"), list):
+        if not isinstance(head, dict):
+            state = json.loads(path.read_text(encoding="utf-8-sig"))
+            if not isinstance(state, dict) or not isinstance(state.get("log_history"), list):
+                raise Problem(f"{name} is not a trainer_state.json")
+            return "Hugging Face trainer", {path.parent.name: rows(state["log_history"])}
+        if isinstance(head.get("log_history"), list):
             return "Hugging Face trainer", {path.parent.name: rows(head["log_history"])}
-        if head is None:
-            try:
-                state = json.loads(path.read_text(encoding="utf-8-sig"))
-            except ValueError:
-                state = None
-            if isinstance(state, dict) and isinstance(state.get("log_history"), list):
-                return "Hugging Face trainer", {path.parent.name: rows(state["log_history"])}
     if suffix in (".csv", ".tsv"):
         with path.open(encoding="utf-8-sig", newline="") as f:
             return "Table", {path.stem: rows(csv.DictReader(f, delimiter="\t" if suffix == ".tsv" else ","))}
