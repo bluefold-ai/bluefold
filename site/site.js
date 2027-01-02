@@ -321,7 +321,7 @@
       frame.dataset.step = index + 1
       if (img.naturalWidth) {
         frame.onclick = null
-        frame.setAttribute("aria-label", "Open full screenshot in a new tab")
+        frame.setAttribute("aria-label", "Enlarge screenshot")
         frame.replaceChildren(img)
       } else {
         frame.setAttribute("aria-label", "Retry screenshot")
@@ -372,6 +372,7 @@
       select(index + (event.key === "ArrowLeft" ? -1 : 1))
       if (event.target.closest(".tour-steps")) steps[index].focus({preventScroll:true})
     })
+    frame.addEventListener("click", stop)
     let start
     frame.addEventListener("touchstart", event => {
       start = event.touches.length === 1 ? event.touches[0] : null
