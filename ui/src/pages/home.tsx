@@ -172,18 +172,18 @@ const columns = "grid min-w-0 grid-cols-1 gap-y-5 @2xl:grid-cols-2 @2xl:gap-x-10
 
 function ProjectActions({ current, onNew }: { current?: Project; onNew: () => void }) {
   return <div role="group" aria-label="Project actions" data-home-extras
-    className={cn("mb-4 grid grid-cols-2 items-center gap-2 @sm:gap-3", current && "@lg:grid-cols-[minmax(0,1fr)_auto_auto]")}>
+    className="order-last grid w-full min-w-0 grid-cols-2 items-center gap-2 @md:flex @md:justify-center @2xl:order-none @2xl:w-auto @2xl:flex-1 @2xl:justify-end">
     {current && <a href={at("overview")} title={current.folder}
-      className="col-span-full flex min-w-0 items-center gap-2 rounded-sm text-sm font-medium focus-ring hover:text-action-ink @lg:col-span-1">
-      <Folder aria-hidden className="size-4 shrink-0 text-muted-foreground" />
+      className="col-span-full mr-auto flex min-w-0 max-w-full items-center gap-1.5 rounded-sm py-1 text-xm font-medium text-muted-foreground focus-ring hover:text-action-ink">
+      <Folder aria-hidden className="size-4 shrink-0" />
       <span className="truncate">{current.name}</span>
     </a>}
-    <Button asChild size="lg" className="min-h-11 px-2 font-semibold @sm:px-5 @sm:text-base">
-      <a href={at("overview", "import")}><FolderInput className="size-4 @sm:size-5" />Import project</a>
+    <Button asChild variant="outline" className="h-9 bg-action-ink/10 px-2 hover:bg-action-ink/15 active:bg-action-ink/20 @sm:px-3 @sm:text-section">
+      <a href={at("overview", "import")}><FolderInput /><span className="font-medium">Import project</span></a>
     </Button>
-    <Button type="button" size="lg" variant="outline" onClick={onNew} aria-haspopup="dialog"
-      className="min-h-11 border-action-ink/50 px-2 font-semibold @sm:px-5 @sm:text-base">
-      <Plus className="size-4 @sm:size-5" />New project
+    <Button type="button" variant="outline" onClick={onNew} aria-haspopup="dialog"
+      className="h-9 border-input px-2 text-foreground @sm:px-3 @sm:text-section">
+      <Plus /><span className="font-medium">New project</span>
     </Button>
   </div>
 }
@@ -300,6 +300,7 @@ export function HomePage({ current, onNew, workspace, runs, research, visitedRes
   const windows = useNativeWindows()
   const { prefs } = usePreferences()
   const project = current?.folder ?? null
+  const projectActions = <ProjectActions current={current} onNew={onNew} />
   const recent = !!project && prefs.showRecent
   const historyOpen = recent && panel === "recent"
   const expanded = panel === "shortcuts" || panel === "research" || historyOpen
@@ -307,12 +308,12 @@ export function HomePage({ current, onNew, workspace, runs, research, visitedRes
     "has-[[data-conversation]]:[&_[data-home-extras]]:hidden",
     !expanded && "pt-[clamp(0rem,calc(42dvh-16rem),22rem)] sm:pt-[clamp(0rem,calc(42dvh-12rem),22rem)] has-[[data-conversation]]:pt-0 [&:has([data-review]):not(:has([role=log]))]:pt-[clamp(0rem,calc(42dvh-12rem),20rem)]")}>
     <div className="mx-auto grid w-full max-w-[44rem] min-w-0 grid-cols-1 gap-3">
-      <ProjectActions current={current} onNew={onNew} />
       {windows ? <header className="grid justify-items-center gap-2 text-center">
         <h1 className="text-2xl font-semibold">Yoomi for Windows</h1>
         <p className="text-xm text-muted-foreground">For chat, training and live benchmarks, choose Yoomi → Restart with WSL 2.</p>
+        {projectActions}
       </header> : <HomeChat workspace={workspace} project={project} runs={runs} research={research}
-        panel={panel} visitedResearch={visitedResearch} />}
+        panel={panel} visitedResearch={visitedResearch} projectActions={projectActions} />}
       <ExperimentActions project={project} />
       <Modules workspace={workspace} panel={panel} />
       {recent && <button data-home-extras type="button" aria-expanded={historyOpen} aria-controls={historyOpen ? "home-panel" : undefined}

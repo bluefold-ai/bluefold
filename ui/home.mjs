@@ -73,7 +73,8 @@ try {
     }
   }
   const home = async () => {
-    await main.getByRole("heading", { name: "Ask Yoomi", level: 1 }).waitFor()
+    const heading = main.getByRole("heading", { name: "Ask Yoomi", level: 1 })
+    await heading.waitFor()
     const shortcuts = main.getByRole("group", { name: "Shortcuts" })
     assert.deepEqual(await shortcuts.getByRole("button").allTextContents(), ["Post-training", "Inference", "Agent", "Research"])
     assert.equal(await shortcuts.locator('[aria-expanded="true"]').count(), 0)
@@ -81,9 +82,14 @@ try {
     assert.ok(await projects.getByRole("link", { name: "Import project" }).isVisible())
     assert.ok(await projects.getByRole("button", { name: "New project" }).isVisible())
     assert.deepEqual(await actions.getByRole("link").allTextContents(), ["Set a goal"])
-    const row = await projects.boundingBox()
-    const chat = await main.getByRole("region", { name: "Ask Yoomi" }).boundingBox()
-    assert.ok(row.y + row.height <= chat.y, "Project choices come before chat")
+    const title = await heading.boundingBox()
+    const composer = await main.getByRole("region", { name: "Ask Yoomi" }).getByRole("textbox").boundingBox()
+    for (const control of [link("Import project"), button("New project")]) {
+      const box = await control.boundingBox()
+      assert.ok(box.x >= title.x + title.width && box.y <= title.y + title.height && box.y + box.height >= title.y,
+        "Project choices sit beside the title on desktop")
+      assert.ok(box.y + box.height <= composer.y, "Project choices come before the composer")
+    }
     assert.ok(await compare.isVisible())
     assert.equal(await main.getByRole("region", { name: "Quick actions" }).count(), 0)
     assert.ok(await page.evaluate(() => document.documentElement.scrollHeight <= innerHeight + 1))
@@ -99,9 +105,10 @@ try {
   await checkHomeConversation({ browser, root, address, env })
   await checkHomeSessions({ browser, root, address, env })
   await page.setViewportSize({ width: 320, height: 640 })
+  const input = await main.getByRole("region", { name: "Ask Yoomi" }).getByRole("textbox").boundingBox()
   for (const control of [link("Import project"), button("New project")]) {
     const box = await control.boundingBox()
-    assert.ok(box.y >= 0 && box.y + box.height <= 640)
+    assert.ok(box.y >= 0 && box.y + box.height <= Math.min(640, input.y))
     assert.ok(box.x >= 0 && box.x + box.width <= 320)
     assert.ok(await control.evaluate(el => el.scrollWidth <= el.clientWidth), "Project label fits")
   }
