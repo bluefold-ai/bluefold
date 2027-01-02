@@ -12,7 +12,7 @@ from .conftest import write
 
 def test_sft_character_bands_and_gap(place):
     lengths = (64, 65, 256, 257, 1024, 1025, 4096, 4097)
-    write(place / "train.jsonl", [dict(prompt="字" * n, response="short") for n in lengths])
+    write(place / "train.jsonl", [dict(prompt="✓" * n, response="short") for n in lengths])
     write(place / "practice.jsonl", [dict(prompt="new", response="x" * 8000)])
     result = api.training_data_audit("train.jsonl", "practice.jsonl", method="auto")
     assert result["ready"]

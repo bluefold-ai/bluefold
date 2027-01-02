@@ -66,7 +66,7 @@ function Reading({ row }: { row: Observation }) {
   }) + "%" : null
   return <div className="grid gap-1 py-2">
     <div className="cd-row"><h4>{measures[row.metric]} · {number(row.before)} → {number(row.after)}</h4>
-      <span className="cd-muted">{new Date(row.at).toLocaleString()}</span></div>
+      <span className="cd-muted">{new Date(row.at).toLocaleString("en-US")}</span></div>
     <p>{outcomes(row)}{diff && " · Gain " + diff}{!!row.goal && " · Target ≥ " + row.goal + "%"}</p>
     <p className="cd-muted">{row.paired ? "Paired logs · steps " + row.steps?.join(", ") + " · " : "Window · "}{row.action}
       {delta(row) && " · " + delta(row)}</p>
@@ -103,7 +103,7 @@ function Pending({ observations, stopped }: { observations: Observations; stoppe
   const valid = !gap && !stopped && last?.value != null && last.at >= check.baseline[2].at
   return <div className="cd-emphasis grid gap-2" role="status">
     <h4>{measures[check.metric]} · {check.action}</h4>
-    <p className="cd-muted">{new Date(check.at).toLocaleString()} · {check.baseline.map(p => number(p.value!)).join(" / ")}
+    <p className="cd-muted">{new Date(check.at).toLocaleString("en-US")} · {check.baseline.map(p => number(p.value!)).join(" / ")}
       {!!check.goal && " · Target ≥ " + check.goal + "%"}</p>
     {check.change && <p>{setting(check.change.setting)} · {number(check.change.before)} → {number(check.change.after)}</p>}
     <p>{status}{stopped && " · Monitoring paused or ended"}</p>

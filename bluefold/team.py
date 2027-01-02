@@ -5,7 +5,7 @@ from contextlib import suppress
 from pathlib import Path
 from uuid import uuid4
 
-from . import team_git, traces
+from . import team_explore, team_git, team_manager, traces
 from .engine import Problem, tasks
 from .engine.api import call
 from .engine.files import digest, locked, now
@@ -58,9 +58,9 @@ def _launch(session, row, *, terminal=False):
 
 
 @call
-def start_team(project, root, head, goal, area, files, workers, stamp, approved=False, evidence=None, memory=None, context=None):
+def start_team(project, root, head, goal, area, files, workers, stamp, approved=False, evidence=None, memory=None, context=None, manager=None):
     approved_only(approved)
-    session, preview = review(project, root, head, goal, area, files, workers, require_stamp(stamp), evidence, memory, context)
+    session, preview = review(project, root, head, goal, area, files, workers, require_stamp(stamp), evidence, memory, context, manager)
     plan = team_plan(project, root, goal, area)
     session.update(id=uuid4().hex, createdAt=now(), checks=plan["checks"], objective=plan["objective"])
     base = folder(project, session["id"])
@@ -86,8 +86,11 @@ def start_team(project, root, head, goal, area, files, workers, stamp, approved=
             with suppress(OSError):
                 base.rmdir()
             raise
-        for row in session["workers"]:
-            _launch(session, row)
+        if manager is not None:
+            team_manager.start(session)
+        else:
+            for row in session["workers"]:
+                _launch(session, row)
         save(session)
     return view(session)
 
@@ -110,9 +113,9 @@ def team_status(project, id):
     with transaction(project, id, update=False) as session:
         # A user can also edit a private checkout outside Yoomi. Refresh evidence on
         # reconnect without persisting changes to the conversation or its timestamp.
-        if not any(map(busy, session["workers"])):
+        if not session.get("manager", {}).get("job") and not any(map(busy, session["workers"])):
             for row in session["workers"]:
-                if row.get("comparisons") or any(e.get("diffStamp") or e.get("compareCommand") for e in row["events"]):
+                if session.get("manager") or row.get("comparisons") or any(e.get("diffStamp") or e.get("compareCommand") for e in row["events"]):
                     changes(session, row)
         return view(session)
 
@@ -140,7 +143,37 @@ def team_check_history(project, id):
     return sorted(recent.values(), key=lambda entry: entry["at"], reverse=True)[:5]
 
 
-def _context(session, row, sender, tools=None):
+def _handoff(session, row, sender):
+    ids = [sender] if isinstance(sender, str) else sender
+    workers = session["workers"]
+    if (not isinstance(ids, list) or not 0 < len(ids) < len(workers)
+            or not all(isinstance(key, str) for key in ids) or len(set(ids)) != len(ids)):
+        raise Problem("Choose one or more distinct teammates.")
+    parts, scope = [], []
+    remaining = 32000
+    for key in ids:
+        other = member(session, key)
+        if other is row:
+            raise Problem("Choose another worker to share findings.")
+        idle(other, applied=True)
+        latest = next((e for e in reversed(other["events"]) if e["type"] == "agent"), None)
+        report = latest["text"] if latest else ""
+        patch = team_git.diff(other["tree"], session["head"])
+        if not report and not patch["diff"]:
+            raise Problem("This worker has no findings or changes to share yet.")
+        remaining -= len(patch["diff"])
+        if remaining < 0:
+            raise Problem("The selected diffs exceed 32,000 characters. Choose fewer teammates or send a summary.")
+        name = other["role"]
+        if any(w is not other and w["role"] == name for w in workers):
+            name = f"{workers.index(other) + 1} · {name}"
+        parts.append(dict(role=name, text=f"{report}\n{patch['diff']}"))
+        # Bind each approved contribution separately, even for identical reports.
+        scope.append((key, latest and latest["at"], report, patch["stamp"]))
+    return parts, scope
+
+
+def _context(session, row, sender, tools=None, startup_text=None):
     idle(row)
     profile_for(row)
     sources = team_git.read(row["tree"], session["files"])
@@ -154,25 +187,36 @@ def _context(session, row, sender, tools=None):
         payload["references"] = references(row["tree"], session["head"], session["files"], session["context"])
         if digest(payload["references"]) != session["contextStamp"]:
             raise Problem("The approved references changed. Review the project again.", "changed")
+    if startup_text and team_explore.startup_goal(startup_text):
+        shared = set(sources) | set(payload.get("references", {}))
+        extra = team_explore.startup_snapshot(row["tree"], session["head"], shared)
+        if extra:
+            payload.update(startupFiles=extra, startupRequest=startup_text)
+    scope = None
     if sender is not None:
-        other = member(session, sender)
-        idle(other, applied=True)
-        if other is row:
-            raise Problem("Choose another worker to share findings.")
-        report = next((e["text"] for e in reversed(other["events"]) if e["type"] == "agent"), "")
-        diff = team_git.diff(other["tree"], session["head"])["diff"]
-        if not report and not diff:
-            raise Problem("This worker has no findings or changes to share yet.")
-        if len(diff) > 32000:
-            raise Problem("The diff is too long to share. Send a short summary instead.")
-        payload["handoff"] = f"{other['role']}\n{report}\n{diff}"
-    return dict(payload, stamp=digest([session["id"], row["id"], row["binding"], row["state"], inbox_stamp(row), sender, payload]))
+        parts, scope = _handoff(session, row, sender)
+        payload["handoffParts"] = parts
+        payload["handoff"] = "\n\n".join(f"{part['role']}\n{part['text']}" for part in parts)
+    return dict(payload, stamp=digest([session["id"], row["id"], row["binding"], row["state"], inbox_stamp(row), scope, payload]))
 
 
 @call
-def team_context(project, id, worker, fromWorker=None, tools=None):
+def team_context(project, id, worker, fromWorker=None, tools=None, text=None):
     with transaction(project, id, update=False) as session:
-        return _context(session, member(session, worker), fromWorker, tools)
+        row = member(session, worker)
+        if text is not None:
+            text = traces.field(text, 4000, "a message", multiline=True)
+        preview = _context(session, row, fromWorker, tools, text)
+        # Only ordinary continuations may use the Send click as approval. Fail closed for older sessions.
+        if text is not None or row["state"] in ("paused", "stopped", "failed"):
+            preview["inboxStamp"] = inbox_stamp(row)
+            preview["filesChanged"] = digest(preview["sources"]) != row.get("approvedFiles")
+            preview["directSend"] = (
+                row["state"] in ("done", "paused", "stopped", "failed") and not row["queue"] and not preview["filesChanged"]
+                and not preview.get("startupFiles") and fromWorker is None and preview["tools"] == row.get("tools", False)
+                and not any(item["type"] == "experiment" for item in preview["history"][-1:])
+            )
+        return preview
 
 
 _QUEUE_ACTIONS = ("edit_queued", "remove_queued", "move_earlier", "move_later", "steer_queued", "hold_queue", "resume_queue")
@@ -219,28 +263,51 @@ def _change_queue(row, action, position, text):
 
 
 @call
-def team_control(project, id, worker, action, text="", approved=False, stamp=None, fromWorker=None, position=None, submissionId=None, tools=None):
+def team_manager_control(project, id, action, stamp, text="", approved=False):
+    with transaction(project, id) as session:
+        team_manager.control(session, action, stamp, text, approved)
+    return view(session)
+
+
+@call
+def team_control(project, id, worker, action, text="", approved=False, stamp=None, fromWorker=None, position=None, submissionId=None, tools=None,
+                 includeStartup=False):
     with transaction(project, id) as session:
         row = member(session, worker)
         state = row["state"]
+        if row.get("deferred"):
+            raise Problem("This member is waiting for teammates.", "not_ready")
+        if fromWorker is not None and action != "send":
+            raise Problem("Teammate results can only accompany a new message.")
+        if type(includeStartup) is not bool or includeStartup and action != "send":
+            raise Problem("Startup files can only accompany a new message.")
         if action in ("steer", "queue", "send", "resume", "edit_queued", "steer_queued", "resume_queue", "send_next"):
             approved_only(approved)
             if action in ("steer", "queue", "send", "edit_queued"):
                 text = traces.field(text, 4000, "a message", multiline=True)
         if submissionId is not None:
-            if action not in ("steer", "queue") or not isinstance(submissionId, str) or not re.fullmatch("[a-f0-9]{32}", submissionId):
+            if action not in ("steer", "queue", "send") or not isinstance(submissionId, str) or not re.fullmatch("[a-f0-9]{32}", submissionId):
                 raise Problem("Choose a valid message ID.")
             if submissionId in row.get("recentSubmissions", ()):
                 raise Problem("Yoomi already received this message. Check the conversation or queue.", "changed")
-        if action in _QUEUE_ACTIONS or submissionId is not None or (stamp is not None and action in ("steer", "queue", "discard_queue", "stop", "pause")):
+        if action in _QUEUE_ACTIONS or (submissionId is not None and action != "send") or (
+                stamp is not None and action in ("steer", "queue", "discard_queue", "stop", "pause")):
             if require_stamp(stamp) != inbox_stamp(row):
                 raise Problem("The turn or queue changed. Review the current messages and try again.", "changed")
-        if action in ("approve_tool", "decline_tool"):
+        if submissionId is not None:
+            # Save the local receipt in the same transaction as the message. It doesn't confirm provider delivery.
+            row["recentSubmissions"] = [*row.get("recentSubmissions", ()), submissionId][-8:]
+        if action in ("send", "resume", "send_next", "steer", "queue", "pause", "stop"):
+            team_manager.intervene(session)
+        if action == "clear_check_permissions":
+            row.pop("allowedChecks", None)
+        elif action in ("approve_tool", "allow_task_check", "decline_tool"):
             from .team_tools import decide
 
-            if action == "approve_tool":
+            allow = action != "decline_tool"
+            if allow:
                 approved_only(approved)
-            decide(session, row, require_stamp(stamp), action == "approve_tool")
+            decide(session, row, require_stamp(stamp), allow, remember=action == "allow_task_check")
         elif action in _QUEUE_ACTIONS:
             _change_queue(row, action, position, text)
         elif action in ("steer", "queue"):
@@ -252,10 +319,6 @@ def team_control(project, id, worker, action, text="", approved=False, stamp=Non
                 _steer(row, text)
             else:
                 row["queue"].append(text)
-            if submissionId is not None:
-                # Commit the local receipt together with the inbox mutation. It
-                # says nothing about whether the provider read a steer.
-                row["recentSubmissions"] = [*row.get("recentSubmissions", ()), submissionId][-8:]
         elif action == "discard_queue":
             row["queue"] = []
         elif action in ("stop", "pause"):
@@ -270,24 +333,28 @@ def team_control(project, id, worker, action, text="", approved=False, stamp=Non
                 raise Problem("The command already finished.")
             row["terminalStop"] = True
         elif action in ("send", "resume", "send_next"):
-            preview = _context(session, row, fromWorker, tools)
+            preview = _context(session, row, fromWorker, tools, text if includeStartup else None)
             if preview["stamp"] != require_stamp(stamp):
                 raise Problem("The conversation or files changed. Review again.", "changed")
             if action == "resume":
-                if state not in ("paused", "failed", "stopped") or fromWorker is not None:
+                if state not in ("paused", "failed", "stopped"):
                     raise Problem("Choose a paused, failed or stopped worker to resume.")
                 event(row, "system", "Resuming from saved messages and files.")
             else:
                 if action == "send_next":
-                    if not row["queue"] or fromWorker is not None:
+                    if not row["queue"]:
                         raise Problem("Choose a queued message without a handoff.")
                     text = row["queue"].pop(0)
                     row.pop("queueHold", None)
                 row.update(lastRequest=text, handoff=preview.get("handoff"))
-                if fromWorker:
-                    event(row, "system", "Included findings from " + member(session, fromWorker)["role"])
+                if fromWorker is not None:
+                    event(row, "system", "Included findings from " + ", ".join(part["role"] for part in preview["handoffParts"]))
                 event(row, "user", text)
-            row.update(approvedFiles=digest(preview["sources"]), tools=preview["tools"])
+            if startup := preview.get("startupFiles"):
+                row["startup"] = dict(paths=list(startup), stamp=digest(startup))
+            else:
+                row.pop("startup", None)
+            row.update(approvedFiles=digest(preview["sources"]), tools=preview["tools"], inboxVersion=uuid4().hex)
             _launch(session, row)
         else:
             raise Problem("Unknown team action.")
@@ -388,6 +455,8 @@ def archive_team(project, id, approved=False):
     base = folder(project, id)
     with locked(base.parent / (id + ".lock")):
         session = load(project, id)
+        if session.get("manager", {}).get("job"):
+            raise Problem("Stop the manager before deleting this team.", "not_ready")
         for row in session["workers"]:
             idle(row, applied=True)
         trees = []
@@ -434,6 +503,10 @@ def team_activity(project, ids):
             except Problem:
                 continue
             unresolved.remove(key)
+            if m := session.get("manager"):
+                rows.append(dict(project=owner, id=key, worker="manager", area=session["area"], pane="Conversation",
+                                 role="Yoomi Manager", phase=m["reason"] if owner == current else m["phase"],
+                                 approval=None, expiresAtMs=None))
             for row in session["workers"]:
                 tool = active_tool(row)
                 terminal = row["terminal"] or {}

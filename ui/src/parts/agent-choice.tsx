@@ -81,12 +81,41 @@ type Row = { key: string; model?: AgentModel; pick?: string | null; name: string
 export function ModelPicker({ id, label, agent, choices, asking, complete, value, disabled, size = "default", onChange }: {
   id?: string; label: string; agent: string; choices: Choices | null; asking: boolean; complete: boolean; value: Choice; disabled?: boolean; size?: keyof typeof selectTriggerSizes; onChange: (choice: Choice) => void
 }) {
-  const [open, setOpen] = useState(false), [text, setText] = useState(""), [older, setOlder] = useState(false), [at, setAt] = useState(0)
-  const list = useId(), box = useRef<HTMLDivElement>(null), field = useRef<HTMLInputElement>(null)
+  const [open, setOpen] = useState(false)
+  const current = choices?.models.find(m => m.id === value.model)
+  return (
+    <Popover.Root modal open={open} onOpenChange={setOpen}>
+      <Popover.Trigger asChild>
+        <button id={id} type="button" role="combobox" aria-haspopup="listbox" aria-label={label} disabled={disabled} title={current?.id ?? value.model ?? undefined} className={cn(selectTrigger, selectTriggerSizes[size], "max-w-full min-w-0")}>
+          <span className="flex min-w-0 items-baseline gap-2"><span className={value.model === null ? "shrink-0" : "truncate"}>{value.model === null ? size === "sm" ? "Default model" : "Default" : current?.name ?? value.model}</span>{value.model === null && choices?.usual && <span className="truncate text-xs font-normal text-muted-foreground">{choices.usual}</span>}</span>
+          {asking && !choices?.models.length ? <Spinner /> : <ChevronDown aria-hidden="true" />}
+        </button>
+      </Popover.Trigger>
+      <Popover.Portal>
+        <Popover.Content align="start" sideOffset={4} collisionPadding={8} aria-label={`Models of ${agent}`} className={cn(menuPanel, "flex max-h-[min(24rem,var(--radix-popover-content-available-height))] w-[max(var(--radix-popover-trigger-width),21rem)] max-w-[calc(100vw-1rem)] origin-(--radix-popover-content-transform-origin) flex-col overflow-hidden p-0")}>
+          <ModelList agent={agent} choices={choices} asking={asking} complete={complete} value={value} onPick={next => {
+            if (next.model !== value.model) onChange(next)
+            setOpen(false)
+          }}/>
+        </Popover.Content>
+      </Popover.Portal>
+    </Popover.Root>
+  )
+}
+
+export type ModelCatalog = Pick<Choices, "models" | "usual" | "modelsNote">
+
+/** A null value means the user is browsing a different provider without changing their selection. */
+export function ModelList({ agent, choices, asking, complete, value, onPick }: {
+  agent: string; choices: ModelCatalog | null; asking: boolean; complete: boolean
+  value: Choice | null; onPick: (choice: Choice) => void
+}) {
+  const [text, setText] = useState(""), [older, setOlder] = useState(false)
+  const list = useId(), box = useRef<HTMLDivElement>(null)
   const models = choices?.models ?? []
   const words = text.toLowerCase().split(/\s+/).filter(Boolean)
   const found = models.filter(m => words.every(w => `${m.name} ${m.id}`.toLowerCase().includes(w)))
-  const hidden = words.length || older ? [] : found.filter(m => m.older && m.id !== value.model)
+  const hidden = words.length || older ? [] : found.filter(m => m.older && m.id !== value?.model)
   const typed = text.trim()
   const rows: Row[] = [
     ...(words.length || complete ? [] : [{ key: "usual", pick: null, name: "Default", detail: choices?.usual ?? `What ${agent} uses by itself` }]),
@@ -94,15 +123,15 @@ export function ModelPicker({ id, label, agent, choices, asking, complete, value
     ...(hidden.length ? [{ key: "older", name: `More models (${hidden.length})` }] : []),
     ...(!complete && typed && !/\s/.test(typed) && !models.some(m => m.id === typed) ? [{ key: "typed", pick: typed, name: `Use “${typed}”`, detail: "By its id" }] : []),
   ]
+  const [at, setAt] = useState(() => Math.max(0, rows.findIndex(r => r.pick === value?.model)))
   const now = Math.min(at, rows.length - 1)
-  const current = models.find(m => m.id === value.model)
 
   function take(row?: Row) {
     if (!row) return
     if (row.pick === undefined) return setOlder(true)
     const levels = row.model?.efforts ?? []
-    if (row.pick !== value.model) onChange({ model: row.pick, effort: levels.some(e => e.level === value.effort) ? value.effort : levels.some(e => e.model) ? row.model!.effort : null })
-    setOpen(false)
+    const keep = value && levels.some(e => e.level === value.effort)
+    onPick({ model: row.pick, effort: keep ? value.effort : levels.some(e => e.model) ? row.model!.effort : null })
   }
   function key(event: KeyboardEvent<HTMLInputElement>) {
     if (event.nativeEvent.isComposing || !rows.length) return
@@ -113,44 +142,27 @@ export function ModelPicker({ id, label, agent, choices, asking, complete, value
     else return
     event.preventDefault()
   }
-  useEffect(() => { if (open) field.current?.focus() }, [open]) // also when it opens again before it was quite closed
-  useEffect(() => { box.current?.querySelector("[data-highlighted]")?.scrollIntoView({ block: "nearest" }) }, [now, open])
-
-  return (
-    <Popover.Root modal open={open} onOpenChange={next => {
-      setOpen(next)
-      if (next) { setText(""); setOlder(false); setAt(Math.max(0, rows.findIndex(r => r.pick === value.model))) }
-    }}>
-      <Popover.Trigger asChild>
-        <button id={id} type="button" role="combobox" aria-haspopup="listbox" aria-label={label} disabled={disabled} title={current?.id ?? value.model ?? undefined} className={cn(selectTrigger, selectTriggerSizes[size], "max-w-full min-w-0")}>
-          <span className="flex min-w-0 items-baseline gap-2"><span className={value.model === null ? "shrink-0" : "truncate"}>{value.model === null ? size === "sm" ? "Default model" : "Default" : current?.name ?? value.model}</span>{value.model === null && choices?.usual && <span className="truncate text-xs font-normal text-muted-foreground">{choices.usual}</span>}</span>
-          {asking && !models.length ? <Spinner /> : <ChevronDown aria-hidden="true" />}
-        </button>
-      </Popover.Trigger>
-      <Popover.Portal>
-        <Popover.Content align="start" sideOffset={4} collisionPadding={8} aria-label={`Models of ${agent}`} className={cn(menuPanel, "flex max-h-[min(24rem,var(--radix-popover-content-available-height))] w-[max(var(--radix-popover-trigger-width),21rem)] max-w-[calc(100vw-1rem)] origin-(--radix-popover-content-transform-origin) flex-col overflow-hidden p-0")}>
-          <label className="flex h-9 shrink-0 items-center gap-2 border-b border-border px-3">
-            <Search aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
-            <input ref={field} role="combobox" aria-expanded="true" aria-controls={list} aria-activedescendant={rows.length ? `${list}-${now}` : undefined} aria-label={`Find a model of ${agent}`} autoComplete="off" spellCheck={false}
-              value={text} onChange={e => { setText(e.target.value); setAt(0) }} onKeyDown={key} placeholder={complete ? "Find a model" : models.length ? "Find a model, or type an ID" : "Type the ID of a model"} className="h-full min-w-0 flex-1 bg-transparent text-base outline-hidden placeholder:text-muted-foreground md:text-xm" />
-          </label>
-          <div ref={box} id={list} role="listbox" aria-label="Models" className="min-h-0 overflow-y-auto overscroll-contain p-1.25">
-            {rows.map((row, i) => (
-              <div key={row.key} id={`${list}-${i}`} role="option" data-slot="model-row" aria-selected={row.pick !== undefined && row.pick === value.model} data-highlighted={i === now ? "" : undefined} title={row.model?.id}
-                onMouseMove={() => { if (i !== now) setAt(i) }} onMouseDown={e => e.preventDefault()} onClick={() => take(row)} className={menuRow}>
-                <span className={cn("shrink-0", !row.detail && "truncate")}>{row.name}</span>
-                {row.detail && <span className="min-w-0 flex-1 truncate text-xs text-muted-foreground">{row.detail}</span>}
-                {i === now && typed && row.model && text !== row.model.id && <kbd aria-hidden className="ml-auto rounded border px-1 text-xs">Tab</kbd>}
-                {row.pick === undefined ? <ChevronRight aria-hidden="true" className="ml-auto text-muted-foreground" /> : row.pick === value.model && <Check aria-hidden="true" className="ml-auto" />}
-              </div>
-            ))}
-            {models.length > 0 && !rows.length && <p role="status" className="px-3 py-2 text-xs text-muted-foreground">No model with these words</p>}
-            {!models.length && <p role="status" className="px-3 py-2 text-xs text-pretty text-muted-foreground">{asking ? "Checking models…" : choices?.modelsNote ?? `${agent} did not list its models`}</p>}
-          </div>
-        </Popover.Content>
-      </Popover.Portal>
-    </Popover.Root>
-  )
+  useEffect(() => { box.current?.querySelector("[data-highlighted]")?.scrollIntoView({ block: "nearest" }) }, [now])
+  return <>
+    <label className="flex h-9 shrink-0 items-center gap-2 border-b border-border px-3">
+      <Search aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
+      <input role="combobox" aria-expanded="true" aria-controls={list} aria-activedescendant={rows.length ? `${list}-${now}` : undefined} aria-label={`Find a model of ${agent}`} autoComplete="off" spellCheck={false}
+        value={text} maxLength={256} onChange={e => { setText(e.target.value); setAt(0) }} onKeyDown={key} placeholder={complete ? "Find a model" : models.length ? "Find a model, or type an ID" : "Type the ID of a model"} className="h-full min-w-0 flex-1 bg-transparent text-base outline-hidden placeholder:text-muted-foreground md:text-xm" />
+    </label>
+    <div ref={box} id={list} role="listbox" aria-label="Models" className="min-h-0 overflow-y-auto overscroll-contain p-1.25">
+      {rows.map((row, i) => (
+        <div key={row.key} id={`${list}-${i}`} role="option" data-slot="model-row" aria-selected={row.pick !== undefined && row.pick === value?.model} data-highlighted={i === now ? "" : undefined} title={row.model?.id}
+          onMouseMove={() => { if (i !== now) setAt(i) }} onMouseDown={e => e.preventDefault()} onClick={() => take(row)} className={menuRow}>
+          <span className="max-w-full truncate">{row.name}</span>
+          {row.detail && <span className="min-w-0 flex-1 truncate text-xs text-muted-foreground">{row.detail}</span>}
+          {i === now && typed && row.model && text !== row.model.id && <kbd aria-hidden className="ml-auto rounded border px-1 text-xs">Tab</kbd>}
+          {row.pick === undefined ? <ChevronRight aria-hidden="true" className="ml-auto text-muted-foreground" /> : row.pick === value?.model && <Check aria-hidden="true" className="ml-auto" />}
+        </div>
+      ))}
+      {models.length > 0 && !rows.length && <p role="status" className="px-3 py-2 text-xs text-muted-foreground">No model with these words</p>}
+      {!models.length && <p role="status" className="px-3 py-2 text-xs text-pretty text-muted-foreground">{asking ? "Checking models…" : choices?.modelsNote ?? `${agent} did not list its models`}</p>}
+    </div>
+  </>
 }
 
 /** How hard the model thinks. Only there when the model can choose. */

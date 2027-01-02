@@ -168,6 +168,12 @@ from .project_overview import (
     review_project,
 )
 from .project_reports import project_report
+from .project_runner import (
+    project_run_preview,
+    project_run_status,
+    start_project_run,
+    stop_project_run,
+)
 from .prompt_draft import draft_preview, draft_prompt
 from .reading_analysis import reading_analysis
 from .reading_annotations import (
@@ -279,6 +285,7 @@ from .team import (
     team_file,
     team_files,
     team_list,
+    team_manager_control,
     team_patch,
     team_status,
     team_terminal,
@@ -287,7 +294,7 @@ from .team_evidence import team_evidence
 from .team_explore import ask_project, project_question_preview
 from .team_loop import keep_team_trial, start_team_loop
 from .team_memory import team_memory, team_memory_action
-from .team_plan import team_plan, team_preview, team_refine
+from .team_plan import team_models, team_plan, team_preview, team_refine
 from .team_trials import team_loop_preview, team_settings
 from .tool_inventory import tool_inventory, tool_support
 from .training_adapter import training_adapter
@@ -329,10 +336,11 @@ from .workflows import run_workflow, workflow_preview, workflow_stability, workf
 from .zotero import zotero_library
 
 __all__ = [
+    "project_run_preview", "project_run_status", "start_project_run", "stop_project_run",
     "ask_project", "project_question_preview", "team_activity",
     "team_evidence", "team_memory", "team_memory_action", "team_settings", "team_loop_preview", "start_team_loop", "keep_team_trial",
-    "archive_team", "save_team_file", "start_team", "team_check_history", "team_context", "team_control", "team_diff", "team_file",
-    "team_files", "team_list", "team_patch", "team_status", "team_terminal", "team_plan", "team_preview", "team_refine",
+    "archive_team", "save_team_file", "start_team", "team_check_history", "team_context", "team_control", "team_manager_control", "team_diff", "team_file",
+    "team_files", "team_list", "team_models", "team_patch", "team_status", "team_terminal", "team_plan", "team_preview", "team_refine",
     "import_project", "project_import_preview", "project_overview", "project_file", "project_review_preview", "review_project",
     "compare_versions", "version_review",
     "project_experiments", "project_report", "organize_experiment", "inference_versions", "inference_preview", "inference_comparison", "save_inference_comparison",

@@ -6,7 +6,7 @@ export async function checkHomeConversation({ browser, root, address, env }) {
   const previews = [], calls = [], stops = [], errors = []
   const stopped = Promise.withResolvers()
   const release = Promise.withResolvers()
-  const question = "哪个并发设置适合这组请求？"
+  const question = "Which concurrency setting fits these requests?"
   const queued = "Private queued question"
   const draft = "Private unsent draft"
   const answer = "Use **three** workers.\n\n```python\nconcurrency = 3\n```"
@@ -89,7 +89,7 @@ export async function checkHomeConversation({ browser, root, address, env }) {
     await input.press("Enter")
     await button("Remove context").waitFor()
     assert.equal((await input.inputValue()).trim(), question)
-    // Confirming Chinese text in an IME must not submit the draft.
+    // Confirming text in an IME must not submit the draft.
     assert.ok(await input.evaluate(el => el.dispatchEvent(new KeyboardEvent("keydown", {
       key: "Enter", isComposing: true, cancelable: true, bubbles: true,
     }))), "The IME must retain ownership of Enter")

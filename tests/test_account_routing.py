@@ -8,7 +8,7 @@ from datetime import UTC, datetime, timedelta
 
 import pytest
 
-from bluefold import agent_accounts, agent_login, agents, api, choices
+from bluefold import agent_accounts, agent_login, agents, api, choices, platforms
 from bluefold.engine import Problem
 
 from .test_choices import CLAUDE, CODEX, say
@@ -104,6 +104,47 @@ def test_switch_routes_discovery_usage_and_requests_together(local, agent):
     assert [row["id"] for row in state["accounts"]] == ["default"]
     assert api.agent_choices(agent) == original and len(choices._stored()) == 1
     assert os.environ["CLAUDE_CONFIG_DIR"] == os.environ["CODEX_HOME"] == str(local / "Main")
+
+
+@pytest.mark.parametrize("agent", ["claude", "codex"])
+def test_team_model_picker_reads_only_the_requested_profile(local, agent):
+    say(local, **(CLAUDE if agent == "claude" else CODEX))
+    work = add(local, agent)
+    assert api.team_models(agent, work) is None
+    probe = local / "usage-profile"
+    assert not probe.exists()
+    result = api.team_models(agent, work, refresh=True)
+    assert set(result) == {"agent", "models", "usual", "modelsNote", "takesModel"}
+    assert result["agent"] == agent and result["models"] and result["takesModel"]
+    assert "confidential" not in json.dumps(result) and str(local) not in json.dumps(result)
+    assert probe.read_text() == "Work"
+    probe.unlink()
+    assert api.team_models(agent, work) == api.team_models(agent, work, refresh=True) == result
+    assert api.team_models(agent, "default") is None
+    assert api.agent_accounts(agent)["active"] == "default" and api.agent_choices(agent) is None
+    assert not probe.exists() and not (local / "requests").exists()
+
+
+def test_team_models_does_not_switch_after_sign_out(local):
+    add(local, "claude")
+    api.set_agent_auto_switch("claude", True)
+    (local / "Main.signed-out").touch()
+    with pytest.raises(Problem) as error:
+        api.team_models("claude", "default", refresh=True)
+    assert error.value.code == "agent_signed_out"
+    assert api.agent_accounts("claude")["active"] == "default"
+
+
+def test_team_models_requires_an_explicit_supported_refresh(local, monkeypatch):
+    for agent, account, refresh in [("cursor", "default", True), ("codex", "missing", True), ("claude", "default", "false")]:
+        with pytest.raises(Problem):
+            api.team_models(agent, account, refresh)
+    monkeypatch.setattr(platforms, "WINDOWS", True)
+    assert api.team_models("claude", "default") is None
+    with pytest.raises(Problem) as error:
+        api.team_models("claude", "default", refresh=True)
+    assert error.value.code == "not_supported"
+    assert not (local / "usage-profile").exists()
 
 
 def test_only_account_wide_limits_with_a_future_reset_rotate(local):

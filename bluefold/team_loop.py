@@ -13,7 +13,8 @@ from .team_store import changes, event, idle, member, remember, transaction, vie
 from .team_terminal import _command, checkout
 from .team_trials import LOWER, REPEATS, prepare, result, verdict
 
-_ADVISOR = """Choose the next index (zero-based) into the remaining numeric candidates for a bounded experiment.
+_ADVISOR = """Write explanations in English. Preserve source text, identifiers and values.
+Choose the next index (zero-based) into the remaining numeric candidates for a bounded experiment.
 Prefer measured improvements without regressions. Try a different region after failures.
 Return a short reason as message and the index as choice. No code, commands or tools."""
 _SCHEMA = _object(message=TEXT, choice=dict(type="integer"))

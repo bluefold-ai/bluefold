@@ -15,6 +15,9 @@ import { LiveTurn, TurnInput } from "@/parts/turn-input"
 import { CodeComposer, requestText, type Feedback } from "@/parts/code-composer"
 import { CodeDiff, type Change } from "@/parts/code-diff"
 import { CodeExplorer } from "@/parts/code-explorer"
+import { RunProject, type RunHandle } from "@/parts/project-run"
+import { wantsProjectRun } from "@/lib/project-run"
+import { useNativeWindows } from "@/platform"
 import type { CodeIntent } from "@/parts/code-launch"
 import { CodePanes, LocalSource, ReviewRequest, type Preview } from "@/parts/code-panes"
 import { codeTasks, CodeSuggestions, VerifyExperiment, withSuggestion } from "@/parts/code-tasks"
@@ -128,6 +131,8 @@ function Workspace({ workspace, task, project, tabs, update, start, close }: {
   start: (next: CodeIntent) => void; close: () => void
 }) {
   const { folder, plan, experiment } = task
+  const windows = useNativeWindows()
+  const run = useRef<RunHandle>(null)
   const [instruction, setInstruction] = useState(task.setting?.instruction ?? experiment?.instruction ?? plan?.instruction ?? "")
   const [selected, select] = useState<string[]>([])
   const [feedback, setFeedback] = useState<Feedback[]>([])
@@ -176,7 +181,9 @@ function Workspace({ workspace, task, project, tabs, update, start, close }: {
     setSource("")
     reveal("files")
   }
+  const launch = !windows && !!project && !feedback.length && wantsProjectRun(instruction)
   function prepare() {
+    if (launch && folder && !busy) { run.current?.open(); return }
     if (!folder || busy || !request || !selected.length || request.length > 8000) return
     void action.run(async () => {
       setNote("")
@@ -200,6 +207,8 @@ function Workspace({ workspace, task, project, tabs, update, start, close }: {
       </DropdownMenuContent>
     </DropdownMenu>}
     {tabs ?? <div className="min-w-0 flex-1 truncate pl-1 text-xs text-muted-foreground">{experiment?.name ?? (folder ? task.title || "New task" : "Code")}</div>}
+    {folder && project && !windows && <RunProject project={project} root={folder.root} ref={run}
+      started={() => { if (launch) setInstruction(value => value === instruction ? "" : value) }}/>}
     {folder && <Button size="icon-sm" variant="ghost" title="New task" aria-label="New task" onClick={() => start({ source: folder.root })}><Plus /></Button>}
     {plan && <Button size="xs" variant="outline" asChild className="max-w-[23%]"><a href={at("cycle", "improve", plan.id)}><span className="truncate">Plan · {plan.name}</span></a></Button>}
     {folder && !preview && <Button size="icon-sm" variant="ghost" title={visible ? "Hide panel" : "Show panel"} aria-label="Toggle code panel" aria-expanded={visible} onClick={() => show(!visible)}><PanelRight /></Button>}
@@ -313,7 +322,7 @@ function Workspace({ workspace, task, project, tabs, update, start, close }: {
           instruction={instruction} change={value => { setInstruction(value); action.clear(); setNote("") }}
           feedback={feedback} edit={(index, text) => setFeedback(feedback.map((item, i) => i === index ? { ...item, text } : item))}
           remove={index => setFeedback(feedback.filter((_, i) => i !== index))}
-          revision={!!draft} busy={busy} prepare={prepare} />
+          revision={!!draft} busy={busy} launch={launch} prepare={prepare} />
         <p className="mt-2 flex items-start gap-1.5 px-1 text-xs text-muted-foreground">
           <LockKeyhole className="mt-px size-3 shrink-0" />
           {draft ? "Revisions use the same files with the proposed changes." : "Only your request and attached files go to the agent, after approval."}

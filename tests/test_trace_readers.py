@@ -149,7 +149,7 @@ def test_size_and_event_limits_are_inclusive():
     padded = line.rstrip().ljust(2 * 1024 * 1024)
     assert len(parse_trace(padded)["events"]) == 1
     with pytest.raises(Problem, match="2 MiB"):
-        parse_trace(padded[:-1] + "界")
+        parse_trace(padded[:-1] + "✓")
     assert len(parse_trace(line * 5000)["events"]) == 5000
     with pytest.raises(Problem, match="5000"):
         parse_trace(line * 5001)

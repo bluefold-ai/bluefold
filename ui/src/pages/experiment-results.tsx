@@ -52,7 +52,7 @@ export default function ExperimentResults({ project, source, id }: { project: st
   const visible = changed ? rows.filter(row => row.change !== "same") : rows
   const change = report ? report.candidatePass - report.controlPass : 0
   return <div className="mx-auto grid w-full min-w-0 max-w-workspace gap-5 pb-6 text-xm [overflow-wrap:anywhere]">
-    <PageHeader title="Experiment results" description={report && `${report.version} · ${[report.agent, report.model, named(report).effort].filter(Boolean).join(" · ")} · ${new Date(report.createdAt).toLocaleString()}`}
+    <PageHeader title="Experiment results" description={report && `${report.version} · ${[report.agent, report.model, named(report).effort].filter(Boolean).join(" · ")} · ${new Date(report.createdAt).toLocaleString("en-US")}`}
       actions={<Button asChild size="sm" variant="ghost"><a href={at("cycle", "improve", source)}>Back to Improve</a></Button>} />
     <ProblemNote problem={problem} />
     {!problem && !report && <p role="status">{data ? "This experiment belongs to a different case." : "Checking saved answers…"}</p>}

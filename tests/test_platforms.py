@@ -14,7 +14,7 @@ from bluefold.engine.run import refresh
 
 
 def test_client_workflow_without_training(place, monkeypatch):
-    profile = place / "用户 目录"
+    profile = place / "User folder π"
     profile.mkdir()
     for variable in ("HOME", "USERPROFILE"):
         monkeypatch.setenv(variable, str(profile))
@@ -24,21 +24,21 @@ def test_client_workflow_without_training(place, monkeypatch):
     assert api.client_preferences() == {}
     assert api.set_client_preferences({"theme": "dark", "fontSize": 15}) == {"theme": "dark", "fontSize": 15}
     assert api.set_client_preferences({"theme": None}) == api.client_preferences() == {"fontSize": 15}
-    project = api.make_project("示例 1")["folder"]
+    project = api.make_project("Example π 1")["folder"]
     assert api.open_project()["folder"] == project
-    assert api.projects()[0]["name"] == "示例 1"
+    assert api.projects()[0]["name"] == "Example π 1"
     sample = api.sample()["files"]
     assert api.check_files(**sample)["rows"] == {"train": 220, "practice": 40, "test": 40}
     split = api.split(project, sample["train"])
     assert api.check_files(**split["files"])["rows"] == split["rows"]
 
-    old, new = (profile / name for name in ("前.csv", "后.csv"))
+    old, new = (profile / name for name in ("before π.csv", "after π.csv"))
     for path, correct in ((old, "false"), (new, "true")):
-        path.write_text(f"question,correct\n问题一,{correct}\n问题二,true\n", encoding="utf-8-sig")
+        path.write_text(f"question,correct\nQuestion α,{correct}\nQuestion β,true\n", encoding="utf-8-sig")
     assert api.compare(str(old), str(new), project=project)["better"] == 1
     assert api.comparisons(project)[0]["questions"] == 2
 
-    log = profile / "日志.csv"
+    log = profile / "log π.csv"
     log.write_text("step,loss\n1,2.5\n2,1.25\n", encoding="utf-8-sig")
     assert api.read_log(str(log))["kind"] == "Table"
     run = api.keep_log(project, str(log))["run"]
@@ -83,7 +83,7 @@ def test_windows_does_not_end_a_run_when_opening_a_linux_project(place, monkeypa
 
 
 def test_file_locks_held_across_processes(place):
-    lock = place / "目录/.lock"
+    lock = place / "Folder π/.lock"
     assert not files.is_locked(lock)
     with files.locked(lock) as held:
         assert held and files.is_locked(lock)
@@ -103,7 +103,7 @@ def test_file_locks_held_across_processes(place):
 
 def test_external_programs():
     command = [sys.executable, "-c", "import sys; sys.stdout.buffer.write(sys.stdin.buffer.read())"]
-    data = "输出".encode()
+    data = "Output ✓".encode()
     assert programs.run(command, given=data) == (0, data, b"")
     assert programs.run([sys.executable, "-c", "import time; time.sleep(60)"], seconds=0.2)[0] is None
 

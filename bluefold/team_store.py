@@ -11,7 +11,7 @@ from .team_plan import project_path
 
 ACTIVE = ("waiting", "running", "pausing", "stopping")
 _PRIVATE = {"binding", "job", "approvedFiles", "handoff", "appliedStamp", "scratch", "lastRequest", "steers",
-            "terminalJob", "terminalStop", "diffStamp", "inboxVersion"}
+            "terminalJob", "terminalStop", "diffStamp", "inboxVersion", "startup", "allowedChecks"}
 
 
 def directory(project):
@@ -141,11 +141,18 @@ def scratch(row):
 
 
 def _recover(session):
+    from . import team_manager
+
     changed = False
+    job = session.get("manager", {}).get("job")
+    if job and _lost(job):
+        team_manager.block(session, "Manager interrupted. Member results are saved.", retry=True)
+        changed = True
     for row in session["workers"]:
-        if row["state"] in ACTIVE and _lost(row["job"]):
+        if row["state"] in ACTIVE and not row.get("deferred") and _lost(row["job"]):
             # Never silently repeat a possibly billed or previously completed request.
             settle(row, "failed", "The worker was interrupted. Inspect its files before resuming.")
+            team_manager.member_failed(session, "A member was interrupted. Inspect the individual tasks.")
         elif row["terminal"] and row["terminal"]["running"] and _lost(row["terminalJob"]):
             row["terminal"]["running"] = False
             if row["terminal"].get("loop"):
@@ -199,8 +206,13 @@ def summary(session):
     paused = sum(row["state"] == "paused" for row in rows)
     changed = sum(bool(row["changed"]) and not row["applied"] for row in rows)
     reviews = sum(1 for r in rows if (tool := active_tool(r)) and tool["state"] == "pending")
+    manager = session.get("manager", {})
+    if manager.get("job"):
+        active = max(1, active)
     if reviews:
         text = f"{reviews} command{'s' if reviews != 1 else ''} awaiting review"
+    elif manager and manager["phase"] not in ("complete", "stopped"):
+        text = manager["reason"]
     elif active:
         text = f"{active} of {len(rows)} active"
     elif failed:
@@ -244,6 +256,8 @@ def view(session):
     for row in session["workers"]:
         fields = {k: v for k, v in row.items() if k not in _PRIVATE}
         fields["inboxStamp"] = inbox_stamp(row)
+        if row.get("allowedChecks"):
+            fields["allowedCheckCount"] = len(row["allowedChecks"])
         fields["patchStamp"] = row.get("diffStamp")
         if row["state"] == "running" and row["job"]:
             # Read the worker clock without making it a conversation update.
@@ -254,5 +268,8 @@ def view(session):
             first = row["steers"][0]
             fields.update(canSteer=False, delivery=dict(requestedAt=first.get("at"), sentAt=first.get("sentAt")))
         rows.append(dict(fields, pending=[s["text"] for s in row["steers"]]))
-    return dict(summary(session), workers=rows, files=session["files"], context=session.get("context", []), branch=session["branch"], head=session["head"],
+    from . import team_manager
+
+    manager = {"manager": team_manager.public(session)} if session.get("manager") else {}
+    return dict(summary(session), **manager, workers=rows, files=session["files"], context=session.get("context", []), branch=session["branch"], head=session["head"],
                 briefing=session.get("briefing", []), objective=session["objective"], checks=session["checks"], createdAt=session["createdAt"])

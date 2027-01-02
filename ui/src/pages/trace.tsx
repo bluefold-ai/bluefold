@@ -167,7 +167,7 @@ export function TracePage({ project, id, comparison, onChange, research }: { res
     <PageHeader title={trace.name} inlineDescription
       description={<span className="flex min-w-0 flex-wrap items-center gap-x-3.5 gap-y-1 [overflow-wrap:anywhere]">
         <span className="inline-flex items-center gap-2 text-xm">Task <StatusBadge value={taskOutcome(trace)} task /></span>
-        <span>{sourceName[trace.source]} · {trace.version} · {new Date(trace.createdAt).toLocaleString()}{trace.example && " · Example"}</span>
+        <span>{sourceName[trace.source]} · {trace.version} · {new Date(trace.createdAt).toLocaleString("en-US")}{trace.example && " · Example"}</span>
       </span>}
       actions={<>
         {trace.use === "regression" && <Reproduce key={intent === "retest" ? trace.id + target : trace.id} project={project} trace={trace}

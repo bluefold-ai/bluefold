@@ -17,8 +17,8 @@ export async function checkHomeSessions({ browser, root, address, env }) {
 from pathlib import Path
 request = sys.stdin.read()
 gate = Path(__file__).with_name("parallel-gate" if "Parallel " in request else "finish-chat")
-answer = "先看验证损失。"
-result = dict(answer=answer + "再核对新出现的错误。", experiment="Compare the same requests.", verification="Check prior passes.",
+answer = "Check validation loss first. ✓"
+result = dict(answer=answer + " Then check for new errors.", experiment="Compare the same requests.", verification="Check prior passes.",
               action={"name": "compare_practice" if "validation_rise" in request else "none"})
 response = json.dumps(result, ensure_ascii=False)
 split = response.index(answer) + len(answer)
@@ -81,7 +81,7 @@ print(response[split:])
     await input.press("Enter")
     await preview(title)
     await send()
-    await home.getByText("先看验证损失。", { exact: true }).waitFor()
+    await home.getByText("Check validation loss first. ✓", { exact: true }).waitFor()
     assert.equal(await button("Copy response").count(), 0)
     assert.equal(await home.getByRole("region", { name: "Local tool result" }).count(), 0)
     assert.equal(calls.length, 1)

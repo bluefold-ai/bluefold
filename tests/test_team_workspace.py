@@ -23,7 +23,7 @@ def example(desk):  # noqa: F811
     (desk.root / "README.md").write_text("Sample app\n")
     git(desk.root, "add", ".")
     git(desk.root, "commit", "-qm", "Entry point")
-    return dict(project=desk.project, root=str(desk.root), question="这项目干啥的", agent="codex")
+    return dict(project=desk.project, root=str(desk.root), question="What does this project do?", agent="codex")
 
 
 def test_guide_follows_entry_and_asks_independently(desk):  # noqa: F811
@@ -172,3 +172,114 @@ def test_invalid_suggestion_does_not_edit(desk, invalid):  # noqa: F811
     with pytest.raises(Problem, match="Invalid suggested check"):
         desk.run()
     assert not desk.status()["changed"]
+
+
+def startup_project(desk):  # noqa: F811
+    files = {
+        "package.json": '{"scripts":{"dev-all":"node backend/server.js"}}',
+        "frontend/package.json": '{"scripts":{"start":"vite"}}',
+        "backend/server.js": "taskScheduler.start()",
+        "start.sh": "npm run dev-all",
+        "README.md": "password=not-to-be-shared",
+        ".env": "HIDDEN=1",
+        "WORKFLOW_ANALYSIS_REPORT.md": "Workflow",
+    }
+    for name, content in files.items():
+        path = desk.root / name
+        path.parent.mkdir(exist_ok=True)
+        path.write_text(content)
+    git(desk.root, "add", ".")
+    git(desk.root, "commit", "-qm", "Startup scripts")
+    desk.request["head"] = git(desk.root, "rev-parse", "HEAD").strip()
+    return dict(list(files.items())[:4])
+
+
+def test_startup_questions_prioritize_scripts_over_workflow_names(desk):  # noqa: F811
+    expected = startup_project(desk)
+    for text in ("Run this project", "How do I start the app?", "Run it", "How do I run this project?", "Start the app"):
+        plan = api.team_plan(**dict(desk.plan, goal=text))
+        assert plan["selected"][0] == "package.json"
+        assert set(plan["selected"]) == set(expected)
+        assert len(plan["workers"]) == 1 and not plan["workers"][0]["edit"]
+    for text in ("How to run tests", "Run an inference benchmark", "Run a training test"):
+        assert len(api.team_plan(**dict(desk.plan, goal=text))["workers"]) == 2
+    assert not desk.calls
+
+
+@pytest.mark.parametrize("tools", [False, True])
+def test_existing_team_startup_files_need_approval_and_expire(desk, tools):  # noqa: F811
+    expected = startup_project(desk)
+    desk.request["workers"][0].update(tools=tools)
+    desk.reply = lambda *args, **kw: ask("finish") if tools else dict(message="Done", edits=[])
+    desk.start()
+    desk.run()
+    key = desk.worker()
+    text = "Run it"
+    old = team.team_context(*key, text="Check the tests.")
+    assert old["directSend"] and "startupFiles" not in old
+    assert team.team_context(*key, text="> Run it\n\nOnly explain the failure.")["directSend"]
+    preview = team.team_context(*key, text=text)
+    assert preview["startupFiles"] == expected and not preview["directSend"]
+    assert len(desk.calls) == 1
+    approved = dict(text=text, stamp=preview["stamp"], approved=True, includeStartup=True)
+    for kw in (dict(stamp=old["stamp"]), dict(text="How do I start the app?"), dict(approved=False), dict(includeStartup=False)):
+        with pytest.raises(Problem):
+            team.team_control(*key, "send", **(approved | kw))
+    assert len(desk.calls) == 1
+    team.team_control(*key, "send", text, stamp=preview["stamp"], approved=True, includeStartup=True)
+    team.team_control(*key, "queue", "Verify again.", approved=True)
+    desk.run()
+    prompt = desk.calls[1]["prompt"]
+    assert prompt["startupFiles"] == expected
+    assert set(prompt.get("availableFiles", prompt["files"])) == {"agent.py"}
+    assert "startupFiles" not in desk.calls[2]["prompt"]
+    assert "startupFiles" not in team.team_context(*key)
+    assert "HIDDEN" not in str(desk.calls) and "not-to-be-shared" not in str(desk.calls)
+
+
+def test_startup_supplement_cannot_be_edited_or_read_from_local_changes(desk):  # noqa: F811
+    expected = startup_project(desk)
+    desk.start()
+    desk.run()
+    key = desk.worker()
+    manifest = Path(desk.status()["tree"]) / "package.json"
+    manifest.write_text("uncommitted")
+    text = "How do I run the project?"
+    preview = team.team_context(*key, text=text)
+    assert preview["startupFiles"] == expected
+    team.team_control(*key, "send", text, stamp=preview["stamp"], approved=True, includeStartup=True)
+    desk.reply = lambda *args, **kw: dict(message="Edit", edits=[dict(path="package.json", old="dev-all", new="dev")])
+    with pytest.raises(Problem, match="invalid edits"):
+        desk.run()
+    assert desk.calls[-1]["prompt"]["startupFiles"] == expected
+    assert manifest.read_text() == "uncommitted"
+
+
+def test_follow_up_receipt_and_review_when_context_changes(desk):  # noqa: F811
+    desk.start(2)
+    desk.run()
+    desk.run(1)
+    key = desk.worker()
+    text = "Explain that result."
+    preview = team.team_context(*key, text=text)
+    assert preview["directSend"] and preview["inboxStamp"] == desk.status()["inboxStamp"]
+    assert not team.team_context(*key, text=text, tools=True)["directSend"]
+    assert not team.team_context(*key, text=text, fromWorker=desk.worker(1)[2])["directSend"]
+    receipt = "c" * 32
+    sent = dict(text=text, stamp=preview["stamp"], submissionId=receipt, approved=True)
+    team.team_control(*key, "send", **sent)
+    assert desk.status()["recentSubmissions"] == [receipt]
+    desk.run()
+    with pytest.raises(Problem, match="already received"):
+        team.team_control(*key, "send", **sent)
+    assert len(desk.calls) == 3
+    assert receipt not in str(desk.calls)
+    stale = team.team_context(*key, text=text)
+    assert stale["directSend"]
+    path = Path(desk.status()["tree"]) / "agent.py"
+    path.write_text("limit = 4\n")
+    changed = team.team_context(*key, text=text)
+    assert changed["filesChanged"] and not changed["directSend"]
+    with pytest.raises(Problem, match="changed"):
+        team.team_control(*key, "send", text, stamp=stale["stamp"], submissionId="b" * 32, approved=True)
+    assert desk.status()["recentSubmissions"] == [receipt]

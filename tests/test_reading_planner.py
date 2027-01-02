@@ -89,7 +89,7 @@ def test_inference_measures_only_the_saved_endpoint_and_obeys_limits(place, base
     assert "requests/s" in result["facts"][1] and "P95 latency" in result["facts"][1]
     assert "below target" in result["rationale"] and "90%" in result["target"]
     assert result["reviewBaseline"] is True and "Test a higher load" not in result["rationale"]
-    assert plan(place, "inference", baseline, "降低并发以减少排队时间")["value"] == 1
+    assert plan(place, "inference", baseline, "Reduce concurrency to shorten queue time.")["value"] == 1
     assert "different change" in plan(place, "inference", baseline, STOP)["rationale"]
     assert "unclear" in plan(place, "inference", baseline, "Increase concurrency or reduce concurrency.")["rationale"]
     with traces.store(place, writing=True) as db:

@@ -412,13 +412,10 @@ function Assistant(props: Source & {
     setEngaged(true)
     input.current?.focus({ preventScroll: true })
   }
-  const language = navigator.language.split("-")[0]
-  const chinese = language === "zh"
-  const target = language === "en" ? "Simplified Chinese" : new Intl.DisplayNames(["en"], { type: "language" }).of(language)
   const prompts = [
-    { label: "Explain", icon: TextQuote, text: chinese ? "用通俗的语言解释这段话，并举一个具体例子。" : "Explain this passage in plain language with a concrete example." },
-    { label: "Translate", icon: Languages, text: chinese ? "将这段话翻译成中文，保留关键术语的英文原文。" : `Translate this passage into ${target}. Keep technical terms in the original alongside the translation.` },
-    { label: "Summarize", icon: AlignLeft, text: chinese ? "概括这段话的核心观点和支持它的证据。" : "Summarize the main claim and the evidence for it." },
+    { label: "Explain", icon: TextQuote, text: "Explain this passage in plain language with a concrete example." },
+    { label: "Translate", icon: Languages, text: "Translate this passage into English. Keep the original technical terms alongside the translation." },
+    { label: "Summarize", icon: AlignLeft, text: "Summarize the main claim and the evidence for it." },
   ]
   const resize = (n: number) => setWidth(Math.max(25, Math.min(48, Math.round(n))))
   return <aside aria-label="Reading assistant" className="reading-assistant" style={{ width: width + "%" }}>
@@ -468,9 +465,7 @@ function Assistant(props: Source & {
           : "Ask a general question, or select text to include it."}</p>}
         {other?.excerpt && other.excerpt.quote.length <= limit
           ? <Button size="sm" variant="outline" onClick={() => replace(other.excerpt)}><TextQuote />Return to passage</Button>
-          : context && !turns.length && !draft && <Button size="sm" variant="outline" onClick={() => suggest(chinese
-            ? paper ? "这篇论文讲什么？" : "这篇文章讲什么？"
-            : `What is this ${context.kind} about?`)}>
+          : context && !turns.length && !draft && <Button size="sm" variant="outline" onClick={() => suggest(`What is this ${context.kind} about?`)}>
             <AlignLeft />{paper ? "Summarize paper" : "Summarize post"}
           </Button>}
       </div>}

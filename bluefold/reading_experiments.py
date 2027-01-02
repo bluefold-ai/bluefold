@@ -11,25 +11,25 @@ from .repeats import judge
 # The saved note can later become an instruction in a prompt trial. Use fixed
 # starters, never untrusted article text, private case labels or reference answers.
 _METHODS = (
-    (r"\b(?:self[- ]consistency|majority vot\w*|plurality vot\w*)\b|自洽性?|多数(?:票|投票)", "workflow",
+    (r"\b(?:self[- ]consistency|majority vot\w*|plurality vot\w*)\b|\u81ea\u6d3d\u6027?|\u591a\u6570(?:\u7968|\u6295\u7968)", "workflow",
      "Sample three independent answers with the same model and prompt. Return the majority answer. "
      "Use the first answer if all three differ."),
-    (r"\b(?:retr(?:y|ies|ying)|backoff|timeouts?|idempot\w*)\b|重试|退避|超时|幂等", "tools",
+    (r"\b(?:retr(?:y|ies|ying)|backoff|timeouts?|idempot\w*)\b|\u91cd\u8bd5|\u9000\u907f|\u8d85\u65f6|\u5e42\u7b49", "tools",
      "Before retrying a timed-out action, check its status using the original request ID. "
      "Retry once only if the first action is confirmed to have had no effect."),
-    (r"\b(?:retriev\w*|rag|rerank\w*)\b|检索|重排序?", "context",
+    (r"\b(?:retriev\w*|rag|rerank\w*)\b|\u68c0\u7d22|\u91cd\u6392\u5e8f?", "context",
      "Rerank the same retrieved passages by relevance to the request before filling the existing context budget. "
      "Keep the model, prompt and source collection fixed."),
-    (r"\b(?:context (?:window|compression|truncation)|truncat\w*)\b|上下文(?:窗口|压缩|截断)", "context",
+    (r"\b(?:context (?:window|compression|truncation)|truncat\w*)\b|\u4e0a\u4e0b\u6587(?:\u7a97\u53e3|\u538b\u7f29|\u622a\u65ad)", "context",
      "Preserve the task constraints and most recent tool result when trimming history to the current token budget."),
-    (r"\b(?:quantiz\w*|quantis\w*|nvfp4|int[48]|fp[48])\b|量化", "model",
+    (r"\b(?:quantiz\w*|quantis\w*|nvfp4|int[48]|fp[48])\b|\u91cf\u5316", "model",
      "Test a lower-precision copy of the same model. Keep the hardware, inputs, prompt and decoding settings fixed."),
-    (r"\b(?:json|schemas?|structured outputs?)\b|结构化输出", "prompt",
+    (r"\b(?:json|schemas?|structured outputs?)\b|\u7ed3\u6784\u5316\u8f93\u51fa", "prompt",
      "Check each required field and its type against the requested schema. Return only a valid result in that format."),
-    (r"\b(?:receipts?|confirmations?|tool results?)\b|回执|凭证|工具结果", "prompt",
+    (r"\b(?:receipts?|confirmations?|tool results?)\b|\u56de\u6267|\u51ed\u8bc1|\u5de5\u5177\u7ed3\u679c", "prompt",
      "Report completion only when a receipt or a successful tool result confirms it. "
      "If confirmation is missing, report the status as unknown."),
-    (r"\b(?:verif(?:y|ies|ied|ication)|fact[- ]check\w*|self[- ]check\w*)\b|验证|核实|核验|自检", "prompt",
+    (r"\b(?:verif(?:y|ies|ied|ication)|fact[- ]check\w*|self[- ]check\w*)\b|\u9a8c\u8bc1|\u6838\u5b9e|\u6838\u9a8c|\u81ea\u68c0", "prompt",
      "Before answering, verify each factual claim against the supplied evidence. "
      "If the evidence is insufficient, state what is unknown."),
 )

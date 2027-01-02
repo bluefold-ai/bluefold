@@ -23,25 +23,25 @@ from .repeats import judge
 # A passage needs an actionable method in the quote itself. A title match or
 # a generic term like "speed" alone would lead to a misleading experiment.
 _METHODS = {
-    "retry": r"\b(?:retr(?:y|ies|ying)|back[- ]?off)\b|重试|退避",
-    "retrieval": r"\b(?:retriev\w*|rerank\w*|rag)\b|检索|重排",
-    "verification": r"\b(?:fact[- ]check\w*|verif(?:y|ication|ied)|self[- ]check\w*|structured outputs?|schemas?)\b|核实|验证|结构化输出",
-    "truncation": r"\b(?:truncat\w*|output (?:token )?(?:limits?|budget)|context (?:window|compression))\b|截断|输出上限|上下文压缩",
-    "confirmation": r"\b(?:tool results?|receipts?|confirmations?|idempoten\w*|fallbacks?|state checks?)\b|回执|幂等|工具结果|状态检查",
-    "inference": r"\b(?:concurren(?:t|cy|tly)|parallel requests|in[- ]flight requests)\b|并发|并行请求",
+    "retry": r"\b(?:retr(?:y|ies|ying)|back[- ]?off)\b|\u91cd\u8bd5|\u9000\u907f",
+    "retrieval": r"\b(?:retriev\w*|rerank\w*|rag)\b|\u68c0\u7d22|\u91cd\u6392",
+    "verification": r"\b(?:fact[- ]check\w*|verif(?:y|ication|ied)|self[- ]check\w*|structured outputs?|schemas?)\b|\u6838\u5b9e|\u9a8c\u8bc1|\u7ed3\u6784\u5316\u8f93\u51fa",
+    "truncation": r"\b(?:truncat\w*|output (?:token )?(?:limits?|budget)|context (?:window|compression))\b|\u622a\u65ad|\u8f93\u51fa\u4e0a\u9650|\u4e0a\u4e0b\u6587\u538b\u7f29",
+    "confirmation": r"\b(?:tool results?|receipts?|confirmations?|idempoten\w*|fallbacks?|state checks?)\b|\u56de\u6267|\u5e42\u7b49|\u5de5\u5177\u7ed3\u679c|\u72b6\u6001\u68c0\u67e5",
+    "inference": r"\b(?:concurren(?:t|cy|tly)|parallel requests|in[- ]flight requests)\b|\u5e76\u53d1|\u5e76\u884c\u8bf7\u6c42",
     "training": r"\b(?:(?:train(?:ing)?|fine[- ]?tuning|optimizer|gradient|update|max)[- _]steps?|"
-                r"(?:train|fine[- ]?tune)\w* (?:for )?[\d,]+ steps?|early stopping)\b|训练步数|训练.{0,8}\d+\s*步|更新步数|早停|提前停止",
+                r"(?:train|fine[- ]?tune)\w* (?:for )?[\d,]+ steps?|early stopping)\b|\u8bad\u7ec3\u6b65\u6570|\u8bad\u7ec3.{0,8}\d+\s*\u6b65|\u66f4\u65b0\u6b65\u6570|\u65e9\u505c|\u63d0\u524d\u505c\u6b62",
 }
 _SIGNALS = {
-    "retry": ("Tool retries", r"\b(?:timeouts?|tools?|idempoten\w*|duplicate\w*|failures?)\b|工具|超时|幂等|重复"),
-    "retrieval": ("Retrieval failure", r"\b(?:sources?|documents?|relevance|context)\b|上下文|文档|相关性"),
-    "verification": ("Answer checks", r"\b(?:claims?|accuracy|constraints?|answers?|evidence)\b|事实|答案|证据"),
-    "truncation": ("Incomplete output", r"\b(?:tokens?|limit|length)\b|上限|长度"),
-    "confirmation": ("Action confirmation", r"\b(?:tool|error|action|failed)\b|操作|工具|失败"),
-    "speed": ("Request throughput", r"\b(?:throughput|goodput|batch\w*|requests?/s)\b|吞吐|批量"),
-    "delay": ("Request latency", r"\b(?:latency|p95|p99|timeouts?|queue\w*)\b|延迟|超时|排队"),
-    "loss": ("Validation loss", r"\b(?:loss|overfit\w*|validation|early stopping)\b|过拟合|损失|验证|早停"),
-    "steps": ("Training budget", r"\b(?:compute|efficien\w*|budget|cost\w*|fewer|reduce)\b|成本|算力|效率|减少"),
+    "retry": ("Tool retries", r"\b(?:timeouts?|tools?|idempoten\w*|duplicate\w*|failures?)\b|\u5de5\u5177|\u8d85\u65f6|\u5e42\u7b49|\u91cd\u590d"),
+    "retrieval": ("Retrieval failure", r"\b(?:sources?|documents?|relevance|context)\b|\u4e0a\u4e0b\u6587|\u6587\u6863|\u76f8\u5173\u6027"),
+    "verification": ("Answer checks", r"\b(?:claims?|accuracy|constraints?|answers?|evidence)\b|\u4e8b\u5b9e|\u7b54\u6848|\u8bc1\u636e"),
+    "truncation": ("Incomplete output", r"\b(?:tokens?|limit|length)\b|\u4e0a\u9650|\u957f\u5ea6"),
+    "confirmation": ("Action confirmation", r"\b(?:tool|error|action|failed)\b|\u64cd\u4f5c|\u5de5\u5177|\u5931\u8d25"),
+    "speed": ("Request throughput", r"\b(?:throughput|goodput|batch\w*|requests?/s)\b|\u541e\u5410|\u6279\u91cf"),
+    "delay": ("Request latency", r"\b(?:latency|p95|p99|timeouts?|queue\w*)\b|\u5ef6\u8fdf|\u8d85\u65f6|\u6392\u961f"),
+    "loss": ("Validation loss", r"\b(?:loss|overfit\w*|validation|early stopping)\b|\u8fc7\u62df\u5408|\u635f\u5931|\u9a8c\u8bc1|\u65e9\u505c"),
+    "steps": ("Training budget", r"\b(?:compute|efficien\w*|budget|cost\w*|fewer|reduce)\b|\u6210\u672c|\u7b97\u529b|\u6548\u7387|\u51cf\u5c11"),
 }
 
 

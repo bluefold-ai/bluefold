@@ -1,6 +1,18 @@
 import assert from "node:assert/strict"
 import test from "node:test"
-import { elapsed, phase, receipt, retryCountdown, secondsSince, statistics, workerHealth } from "./src/lib/team-activity.ts"
+import { elapsed, patchWarning, phase, receipt, retryCountdown, secondsSince, statistics, workerHealth } from "./src/lib/team-activity.ts"
+
+test("surface issues on the latest comparison of the current unapplied change only", () => {
+  const check = { stamp: "a", candidate: { code: 0 }, baseline: { code: 0 }, evidence: { verdict: "regression" } }
+  const worker = { patchStamp: "a", changed: ["model.py"], comparisons: [check] }
+  assert.equal(patchWarning(worker), "Regression")
+  assert.equal(patchWarning({ ...worker, patchStamp: "b" }), undefined)
+  assert.equal(patchWarning({ ...worker, applied: true }), undefined)
+  assert.equal(patchWarning({ ...worker, changed: [] }), undefined)
+  assert.equal(patchWarning({ ...worker, comparisons: [{ ...check, evidence: { verdict: "matched" } }, check] }), undefined)
+  assert.equal(patchWarning({ ...worker, comparisons: [{ ...check, evidence: { verdict: "inconclusive" } }] }), "Inconclusive")
+  assert.equal(patchWarning({ ...worker, comparisons: [{ ...check, evidence: undefined, candidate: { code: 1 } }] }), "Check failed")
+})
 
 test("track the original turn and its steer independently, even with a delayed receipt", () => {
   const opened = "2026-01-01T12:00:00Z"

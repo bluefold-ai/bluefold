@@ -254,7 +254,7 @@ def test_excluded_demo_cases_still_identify_simulation(modified):
 @pytest.mark.parametrize("policy", [
     "", {}, "min_pass_rate=100\nmin_pass_rate=0", "min_pass_rate = true", "max_p95_ms=inf",
     "require_checks=1", "max_cost_per_pass=-0.1", "max_tokens_per_pass=9007199254740992",
-    "min_pass_rate=101", 'unknown="PRIVATE_VALUE"', "\ud800", "# " + "数" * 22000,
+    "min_pass_rate=101", 'unknown="PRIVATE_VALUE"', "\ud800", "# " + "✓" * 22000,
 ])
 def test_desktop_policy_rejects_invalid_text_and_values(policy):
     with pytest.raises(api.Problem) as exc:
@@ -264,7 +264,7 @@ def test_desktop_policy_rejects_invalid_text_and_values(policy):
 
 def test_text_input_cannot_open_paths_or_change_parser_rules():
     source = json.dumps(TASK)
-    for invalid in (str(EXAMPLE / "candidate.jsonl"), {"id": "PRIVATE"}, "\ud800", "数" * (3 * 1024 * 1024),
+    for invalid in (str(EXAMPLE / "candidate.jsonl"), {"id": "PRIVATE"}, "\ud800", "✓" * (3 * 1024 * 1024),
                     source[:-1] + ', "response":"PRIVATE"}', source[:-1] + ', "extra":"PRIVATE"}',
                     (source + "\n") * 5001):
         with pytest.raises(api.Problem, match="[Cc]andidate") as exc:

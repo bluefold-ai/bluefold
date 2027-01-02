@@ -56,7 +56,7 @@ function Stamp({ lesson }: { lesson: Lesson }) {
       {outcomes[lesson.result]}
     </span>
     {!lesson.external && <>
-      <time dateTime={lesson.at}>{new Date(lesson.at).toLocaleDateString()}</time>
+      <time dateTime={lesson.at}>{new Date(lesson.at).toLocaleDateString("en-US")}</time>
       <code>{lesson.head.slice(0, 8)}</code>
       {lesson.shared && <span>Shared</span>}
     </>}

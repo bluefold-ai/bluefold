@@ -7,6 +7,7 @@ from pathlib import Path
 from . import (
     agent_accounts,
     agents,
+    choices,
     platforms,
     projects,
     team_explore,
@@ -50,9 +51,9 @@ Use the checks to define the decision. Consider competing explanations and treat
 Prioritize by potential impact and cost to verify. Assign the cheapest discriminating test and an independent challenge to it.
 With one worker, include the counterexample in the same assignment. Request specific evidence only where it would change the decision.
 Keep exactly the supplied number of workers and order. Respect read-only roles and scope. Allocate independent,
-non-overlapping tasks that can run concurrently from the same base. Identify the specific files and measurable
+non-overlapping tasks from the same base. Respect any assigned stages. Reviewers compare first-stage work independently. Identify the specific files and measurable
 success or regression checks. No tools, file access or commands. Do not claim to have executed anything.
-Return concise role names (60 characters each) and assignments (up to 2000 characters each) in the goal's language."""
+Return concise role names (60 characters each) and assignments (up to 2000 characters each) in English."""
 _PLAN_SCHEMA = _object(workers=dict(type="array", items=_object(role=TEXT, instruction=TEXT)))
 
 
@@ -95,11 +96,11 @@ def _checks(goal, area):
               "Identify the baseline, smallest useful gain and budget. Flag missing evidence.",
               "Estimate the largest possible gain. Drop this approach if its upper bound falls below the minimum.",
               "Test one change on a small matched sample, including a counterexample."]
-    if re.search(r"cost|cheap|token|成本|费用|便宜", goal, re.I):
+    if re.search(r"cost|cheap|token|\u6210\u672c|\u8d39\u7528|\u4fbf\u5b9c", goal, re.I):
         checks.append("Report tokens and cost per successful case at both settings.")
-    if re.search(r"latency|p95|ttft|faster|speed|slow|延迟|提速|耗时|慢", goal, re.I):
+    if re.search(r"latency|p95|ttft|faster|speed|slow|\u5ef6\u8fdf|\u63d0\u901f|\u8017\u65f6|\u6162", goal, re.I):
         checks.append("Record baseline and candidate P95 with identical warmup and load.")
-    if re.search(r"kernel|gpu|cuda|metal\b|bandwidth|hardware|硬件|显存|带宽|算子", goal, re.I):
+    if re.search(r"kernel|gpu|cuda|metal\b|bandwidth|hardware|\u786c\u4ef6|\u663e\u5b58|\u5e26\u5bbd|\u7b97\u5b50", goal, re.I):
         checks.extend([
             "Link the model, serving or training configuration and selected GPU to specific source lines. Flag uncertain placement.",
             "Profile compute, memory traffic and transfers on the target device before changing a kernel.",
@@ -116,17 +117,22 @@ def team_plan(project, root, goal, area):
     goal = _goal(goal, area)
     repo = team_git.inspect(root)
     objective, implementation, change, review, verify, _ = _AREAS[area]
-    if re.search(r"read[- ]only|review only|do not (?:modify|edit|change)|只读|不要改|只分析|仅分析|先别改", goal, re.I):
+    if re.search(r"read[- ]only|review only|do not (?:modify|edit|change)|\u53ea\u8bfb|\u4e0d\u8981\u6539|\u53ea\u5206\u6790|\u4ec5\u5206\u6790|\u5148\u522b\u6539", goal, re.I):
         change = "Investigate the cause. Do not edit files. " + change
         edit = False
     else:
         edit = True
     preferred = _relevant(repo["files"], goal, area)
-    inquiry = team_explore.question_goal(goal)
+    startup = team_explore.startup_goal(goal)
+    inquiry = startup or team_explore.question_goal(goal)
     paths = team_explore.candidates(repo["files"], goal, [] if inquiry else preferred)
     selected, index = team_explore.rank(team_git.index_sources(repo["root"], repo["head"], paths),
                                         goal, [] if inquiry else preferred)
-    if inquiry:
+    if startup:
+        objective = "Identify the startup commands and what they would launch. Nothing starts automatically."
+        workers = [_spec("codex", "Startup guide", objective + " Check manifests and entry points for prerequisites and side effects.", False)]
+        checks = ["Cite the scripts and working directories. Flag any scheduled jobs or external actions before startup."]
+    elif inquiry:
         objective = "Explain how the project works using references to the selected files."
         workers = [_spec("codex", "Project guide", objective + " Start with the entry point and follow imports and calls.", False)]
         checks = [objective, "Distinguish static evidence from observed behavior and cite file paths and line numbers."]
@@ -134,6 +140,21 @@ def team_plan(project, root, goal, area):
         workers = [_spec("codex", implementation, change, edit), _spec("claude", review, verify, False)]
         checks = _checks(goal, area)
     return dict(**repo, workers=workers, selected=selected, index=index, objective=objective, checks=checks)
+
+
+@call
+def team_models(agent, account, refresh=False):
+    """Read one worker's model list without selecting or rotating the desktop account."""
+    if agent not in ("codex", "claude") or type(refresh) is not bool:
+        raise Problem("Choose Codex or Claude Code and a boolean refresh option.")
+    if refresh:
+        platforms.require_training()
+    profile = agent_accounts.get(agent, account)
+    with agents.account_scope(agent, profile=profile):
+        found = choices.look(agent, "old" if refresh else None)
+    if not found:
+        return None
+    return {key: found[key] for key in ("agent", "models", "usual", "modelsNote", "takesModel")}
 
 
 def profile_for(spec):
@@ -174,7 +195,7 @@ def references(root, head, files, paths):
     return team_git.index_sources(root, head, paths, required=True) if paths else {}
 
 
-def review(project, root, head, goal, area, files, workers, stamp=None, evidence=None, memory=None, context=None):
+def review(project, root, head, goal, area, files, workers, stamp=None, evidence=None, memory=None, context=None, manager=None):
     project = project_path(project)
     goal = _goal(goal, area)
     if not isinstance(workers, list) or not 1 <= len(workers) <= 4:
@@ -191,6 +212,12 @@ def review(project, root, head, goal, area, files, workers, stamp=None, evidence
     sources = team_git.read_head(repo["root"], head, files)
     info = dict(project=project, root=repo["root"], head=head, branch=repo["branch"], area=area, goal=goal,
                 files=files, workers=specs)
+    if manager is not None:
+        indexes = manager.get("reviewers") if isinstance(manager, dict) else None
+        if (not isinstance(indexes, list) or manager.keys() != {"reviewers"} or len(indexes) >= len(specs)
+                or any(type(i) is not int or not 0 <= i < len(specs) for i in indexes) or len(set(indexes)) != len(indexes)):
+            raise Problem("Choose distinct reviewers and at least one member to work first.")
+        info["manager"] = {"reviewers": list(indexes)}
     extra = references(repo["root"], head, files, [] if context is None else context)
     if extra:
         if not any(w.get("tools") for w in specs) or any(p not in repo["files"] for p in extra):
@@ -206,9 +233,9 @@ def review(project, root, head, goal, area, files, workers, stamp=None, evidence
 
 
 @call
-def team_preview(project, root, head, goal, area, files, workers, evidence=None, memory=None, context=None):
+def team_preview(project, root, head, goal, area, files, workers, evidence=None, memory=None, context=None, manager=None):
     """Preview committed contents, not unstaged or staged changes."""
-    return review(project, root, head, goal, area, files, workers, evidence=evidence, memory=memory, context=context)[1]
+    return review(project, root, head, goal, area, files, workers, evidence=evidence, memory=memory, context=context, manager=manager)[1]
 
 
 def require_stamp(stamp):
@@ -218,16 +245,22 @@ def require_stamp(stamp):
 
 
 @call
-def team_refine(project, root, head, goal, area, files, workers, stamp, approved=False, evidence=None, memory=None, context=None):
+def team_refine(project, root, head, goal, area, files, workers, stamp, approved=False, evidence=None, memory=None, context=None, manager=None):
     """The first chosen provider can refine assignments, never add accounts, files or privileges."""
     approved_only(approved)
-    args = (project, root, head, goal, area, files, workers, require_stamp(stamp), evidence, memory, context)
+    args = (project, root, head, goal, area, files, workers, require_stamp(stamp), evidence, memory, context, manager)
     info, preview = review(*args)
     lead = info["workers"][0]
     roles = [{k: w[k] for k in ("role", "instruction", "edit")} for w in info["workers"]]
+    planner = _PLANNER
+    if manager:
+        planner += ("\nGive each worker a distinct deliverable and an observable acceptance criterion. "
+                    "Assign each reviewer a different claim to challenge and a way to check it independently.")
+        for i, assignment in enumerate(roles):
+            assignment["stage"] = "Review first-stage results" if i in manager["reviewers"] else "Work independently"
     prompt = json.dumps(dict(goal=info["goal"], area=area, checks=_checks(info["goal"], area), workers=roles,
                              files=preview["sources"], briefing=preview["briefing"]), ensure_ascii=False)
-    response = team_runtime.invoke(profile_for(lead), prompt, _PLAN_SCHEMA, _PLANNER, lead["model"], lead["effort"],
+    response = team_runtime.invoke(profile_for(lead), prompt, _PLAN_SCHEMA, planner, lead["model"], lead["effort"],
                                    keep_out=[home(), projects.place(), *projects.known(), info["project"], info["root"]])
     answer = response["answer"]
     if (not isinstance(answer, dict) or answer.keys() != {"workers"} or not isinstance(answer["workers"], list)

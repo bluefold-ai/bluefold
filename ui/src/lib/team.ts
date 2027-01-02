@@ -29,7 +29,22 @@ export type TeamPlan = {
   selected: string[]
 }
 export type Brief = { kind: Area | "research" | "memory"; title: string; context: string }
-export type TeamPreview = { references?: Record<string, string>; tools?: boolean; briefing?: Brief[]; queue?: string[]; queueHeld?: boolean; stamp: string; sources: Record<string, string>; handoff?: string; history?: {type: string; text: string}[] }
+export type TeamPreview = {
+  directSend?: boolean
+  filesChanged?: boolean
+  inboxStamp?: string
+  startupFiles?: Record<string, string>
+  references?: Record<string, string>
+  tools?: boolean
+  briefing?: Brief[]
+  queue?: string[]
+  queueHeld?: boolean
+  stamp: string
+  sources: Record<string, string>
+  handoff?: string
+  handoffParts?: { role: string; text: string }[]
+  history?: {type: string; text: string}[]
+}
 export type TurnActivity = {
   type: "activity"
   text: string
@@ -60,6 +75,8 @@ export type ToolEvent = {
   stamp?: string
   diffStamp?: string
   expiresAtMs?: number
+  reused?: boolean
+  remembered?: boolean
   decidedAt?: string
   startedAt?: string
   endedAt?: string
@@ -87,6 +104,7 @@ export type EvidencePair = {
 }
 export type Comparison = { memorySaved?: boolean; evidence?: EvidencePair; stamp: string; at: string; command: string; baseline: CheckResult; candidate: CheckResult }
 export type Worker = WorkerSpec & {
+  deferred?: boolean
   id: string
   accountName: string
   tree: string
@@ -98,6 +116,7 @@ export type Worker = WorkerSpec & {
   workerAt?: string
   patchStamp?: string | null
   inboxStamp?: string
+  allowedCheckCount?: number
   recentSubmissions?: string[]
   queueHold?: string
   queue: string[]
@@ -119,7 +138,19 @@ export type TeamSummary = {
   active: number
   summary: string
 }
+export type Manager = {
+  phase: "working" | "reviewing" | "summarizing" | "answering" | "blocked" | "stopped" | "complete"
+  reason: string
+  round: number
+  stream: string
+  events: { type: "user" | "agent"; at: string; text: string }[]
+  reviewers: number[]
+  canRun: boolean
+  canRetry: boolean
+  stamp: string
+}
 export type Team = TeamSummary & {
+  manager?: Manager
   briefing: Brief[]
   workers: Worker[]
   context?: string[]

@@ -47,15 +47,15 @@ def draft(project, monkeypatch):
 
 
 def test_view_one_file_locally_without_attaching_it(project):
-    nested = project / "src" / "结果.py"
+    nested = project / "src" / "result_π.py"
     nested.parent.mkdir()
-    body = "\ufeff# 留在本机\r\nraise RuntimeError('never execute this')\r\n"
+    body = "\ufeff# Keep local ✓\r\nraise RuntimeError('never execute this')\r\n"
     nested.write_bytes(body.encode())
     root = api.code_project(str(project))["root"]
     handles = set(code_edits._reviews)
-    assert api.code_file(root, "src/结果.py") == dict(content=body)
+    assert api.code_file(root, "src/result_π.py") == dict(content=body)
     nested.write_text("")
-    assert api.code_file(root, "src/结果.py") == dict(content="")
+    assert api.code_file(root, "src/result_π.py") == dict(content="")
     assert set(code_edits._reviews) == handles
     assert json.loads(preview(project)["prompt"])["files"] == {"agent.py": SOURCE}
 

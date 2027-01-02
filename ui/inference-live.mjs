@@ -530,7 +530,7 @@ server.serve(None, 0, False)
   ].join("\n"))
   allowed.add("team_list")
   await page.goto(address + "#/team")
-  const question = "为什么我的模型在这张 GPU 上这么慢？"
+  const question = "Why is my model slow on this GPU?"
   await role("textbox", "Goal").fill(question)
   assert.equal(await role("radio", "Inference").getAttribute("aria-checked"), "true")
   await button("Measure on GPU").click()
@@ -691,6 +691,7 @@ server.serve(None, 0, False)
   await page.route(new URL("/api/agent_choices", address).href, route => route.fulfill({ json: null }))
   allowed.add("code_project")
   allowed.add("code_file")
+  allowed.add("project_run_status")
   // A second experiment on the same file must not silently reopen the first instruction.
   for (const name of ["Scheduling", "Decode"]) {
     if (name === "Decode") {

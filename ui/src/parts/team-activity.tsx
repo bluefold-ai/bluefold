@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react"
+import { useEffect, useId, useState } from "react"
 import { ArrowUp, Check, ChevronDown, ChevronRight, CircleAlert, Clock3, CornerDownRight, LoaderCircle, Pause, Square } from "lucide-react"
 import { elapsed, phase, receipt, retryCountdown, secondsSince, statistics, workerHealth } from "@/lib/team-activity"
 import type { TurnActivity, Worker } from "@/lib/team"
@@ -22,29 +22,36 @@ export function ActivityLog({ entry, files, workerAt, disconnected, openFile }: 
   entry: TurnActivity; files: string[]; workerAt?: string; disconnected: boolean; openFile: (path: string) => void
 }) {
   const active = !entry.endedAt
-  const [expanded, toggle] = useState<boolean>()
-  const open = expanded ?? (active && !entry.toolCount)
+  const [open, toggle] = useState(false)
+  const label = useId()
   const now = useClock(active && !disconnected)
-  const health = active && !disconnected && workerHealth(workerAt, now)
+  const health = active && !disconnected ? workerHealth(workerAt, now) : undefined
   const retry = retryCountdown(entry, now)
-  const stats = statistics(entry)
+  const stats = open && statistics(entry)
   const duration = secondsSince(entry.at, entry.endedAt ?? now)
   const quiet = active && !disconnected ? secondsSince(entry.updatedAt, now) : undefined
   const count = entry.steps.length + (entry.omitted ?? 0)
   const Chevron = open ? ChevronDown : ChevronRight
   const End = entry.state && endIcons[entry.state]
-  const heading = entry.state ? endLabels[entry.state] : open ? "Activity" : entry.text
   const approval = entry.text === "Waiting for command approval"
+  const stalled = quiet != null && quiet >= 30 && !approval && !retry
+  const heading = entry.state ? endLabels[entry.state] : disconnected ? "Disconnected" : open ? "Activity" : entry.text
+  const Status = End ?? (disconnected || stalled ? CircleAlert : approval || retry ? Clock3 : LoaderCircle)
   return <div className="max-w-full text-xs text-muted-foreground">
     <button type="button" aria-expanded={open} aria-label={active ? "Current turn activity" : "Past turn activity"}
-      className="flex max-w-full flex-wrap items-center gap-2 rounded-sm py-1 text-left focus-ring hover:text-foreground"
+      aria-describedby={label} data-activity-clock={active && !disconnected ? "" : undefined}
+      className="flex max-w-full items-center gap-1.5 rounded-sm py-1 text-left focus-ring hover:text-foreground"
       onClick={() => toggle(!open)}>
       <Chevron className="size-3.5 shrink-0"/>
-      <span className={cn("min-w-0 font-medium", active && "text-foreground")}>{heading}</span>
-      <span className="shrink-0">{count} {count === 1 ? "step" : "steps"}</span>
-      {!!entry.toolCount && <span className="shrink-0">{entry.toolCount} {entry.toolCount === 1 ? "tool call" : "tool calls"}</span>}
-      {duration != null && <span aria-live="off" className="flex shrink-0 items-center gap-1 tabular-nums"><Clock3 className="size-3.5"/>{elapsed(duration)}</span>}
+      <Status aria-hidden className={cn("size-3.5 shrink-0", Status === LoaderCircle && "text-action-ink motion-safe:animate-spin",
+        entry.state === "failed" && "text-destructive", active && (approval || stalled || disconnected) && "text-warning")}/>
+      <span id={label} className={cn("truncate font-medium", active && "text-foreground")} title={heading}>{heading}</span>
     </button>
+    {open && <div className="ml-6 flex flex-wrap items-center gap-2 tabular-nums">
+      <span>{count} {count === 1 ? "step" : "steps"}</span>
+      {!!entry.toolCount && <span>{entry.toolCount} {entry.toolCount === 1 ? "tool call" : "tool calls"}</span>}
+      {duration != null && <span aria-live="off" className="flex items-center gap-1"><Clock3 className="size-3.5"/>{elapsed(duration)}</span>}
+    </div>}
     {open && <ol aria-label="Turn steps" className="ml-1.5 mt-1">
       {entry.steps.map((step, i) => {
         const last = i === entry.steps.length - 1
@@ -64,7 +71,7 @@ export function ActivityLog({ entry, files, workerAt, disconnected, openFile }: 
             </details> : <span className={cn(last && active && "font-medium text-foreground")}>{step.text}</span>}
             {i === 0 && !!entry.omitted && <p className="mt-1">{entry.omitted} earlier steps omitted</p>}
           </div>
-          <time dateTime={step.at} className="ml-auto shrink-0 tabular-nums" title={new Date(step.at).toLocaleString()}>
+          <time dateTime={step.at} className="ml-auto shrink-0 tabular-nums" title={new Date(step.at).toLocaleString("en-US")}>
             {took != null && <span aria-live="off" className={cn("mr-2", last && active && "text-foreground")}>{took ? elapsed(took) : "<1s"}</span>}
             <span className="hidden sm:inline">{new Date(step.at).toLocaleTimeString("en-GB")}</span>
           </time>
@@ -72,27 +79,28 @@ export function ActivityLog({ entry, files, workerAt, disconnected, openFile }: 
       })}
     </ol>}
     {stats && <p className="mt-1 ml-6 leading-relaxed tabular-nums" aria-live="off">{stats}</p>}
-    {quiet != null && <div data-activity-clock className="mt-1 ml-6 leading-relaxed tabular-nums" aria-live="off">
-      {health && <><span>{health}</span> · </>}
-      {entry.text === "Waiting for command approval" ? "Review the command below" :
-        retry ? <span className="text-foreground">{retry}</span> : quiet < 30 ? <>Last update {quiet < 2 ? "just now" : elapsed(quiet) + " ago"}</>
-        : <span>No new activity for {elapsed(quiet)}. You can keep waiting or pause this turn.</span>}
+    {open && quiet != null && <div className="mt-1 ml-6 leading-relaxed tabular-nums" aria-live="off">
+      {health && <span>{health}</span>}
+      {health && !stalled && " · "}
+      {approval ? "Review the command below" : retry ? <span className="text-foreground">{retry}</span> :
+        !stalled && <>Last update {quiet < 2 ? "just now" : elapsed(quiet) + " ago"}</>}
     </div>}
+    {stalled && <p className="mt-1 ml-6 text-warning tabular-nums" aria-live="off">
+      No new activity for {elapsed(quiet)}. Wait or pause this turn.
+    </p>}
   </div>
 }
 
 export function PinnedActivity({ entry, jump }: { entry: TurnActivity; jump: () => void }) {
   const now = useClock(true)
   const quiet = secondsSince(entry.updatedAt, now)
-  const retry = retryCountdown(entry, now)
-  const duration = secondsSince(entry.at, now)
+  const notice = retryCountdown(entry, now) ??
+    (quiet != null && quiet >= 30 && entry.text !== "Waiting for command approval" ? "Quiet for " + elapsed(quiet) : undefined)
   return <button type="button" aria-label="Show current activity" onClick={jump}
     className="absolute inset-x-0 top-0 flex items-center gap-2 border-b bg-background px-5 py-2 text-xs text-muted-foreground focus-ring-inset hover:text-foreground">
     <ArrowUp className="size-3.5 shrink-0"/>
     <span className="truncate">{entry.text}</span>
-    <span aria-live="off" className="ml-auto shrink-0 tabular-nums">
-      {retry ?? (quiet != null && quiet >= 30 ? "Quiet for " + elapsed(quiet) : duration != null && elapsed(duration))}
-    </span>
+    {notice && <span aria-live="off" className="ml-auto shrink-0 tabular-nums">{notice}</span>}
   </button>
 }
 
@@ -114,11 +122,7 @@ export function PendingInstruction({ worker, text, disconnected }: { worker: Wor
 }
 
 export function TurnStatus({ worker }: { worker: Worker }) {
-  const now = useClock(true)
-  const start = [...worker.events].reverse().find(e => e.type === "user")?.at
-  const duration = secondsSince(start, now)
   return <p className="flex items-center gap-2 text-xs text-muted-foreground">
     <LoaderCircle className="size-3.5 motion-safe:animate-spin"/>{phase(worker)}
-    {duration != null && <span aria-live="off" className="tabular-nums">· {elapsed(duration)}</span>}
   </p>
 }

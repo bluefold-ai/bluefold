@@ -12,8 +12,8 @@ from bluefold import agents, api, home_stream, model_stream, platforms
 from bluefold.engine import Problem
 
 SECRET = "test-token-secret"
-FIRST = '{"answer":"请先'
-LAST = '复测。"}'
+FIRST = '{"answer":"Please ✓'
+LAST = ' retest."}'
 DONE = b"data: [DONE]\n\n"
 SCHEMA = dict(type="object", properties=dict(answer=dict(type="string")), required=["answer"], additionalProperties=False)
 
@@ -84,7 +84,7 @@ def test_incremental_text_before_final_response_and_usage(server, style):
         server.mime = "application/x-ndjson; charset=utf-8"
         intro, begin = ndjson(""), ndjson(FIRST)
         end = ndjson(LAST, True, done_reason="stop", prompt_eval_count=23, eval_count=11)
-    split = begin.index("请".encode()) + 1
+    split = begin.index("✓".encode()) + 1
     server.parts = [intro + begin[:split], begin[split:], None, end]
     received = []
     ready = threading.Event()
@@ -102,7 +102,7 @@ def test_incremental_text_before_final_response_and_usage(server, style):
             server.release.set()
         result = request.result(3)
     assert "".join(received) == FIRST + LAST
-    assert result["answer"] == {"answer": "请先复测。"}
+    assert result["answer"] == {"answer": "Please ✓ retest."}
     assert (result["inputTokens"], result["outputTokens"], result["model"]) == (23, 11, "test")
     (path, auth, accept, body), = server.calls
     assert auth == "Bearer " + SECRET and body["stream"] is True
@@ -123,7 +123,7 @@ def test_provider_ignores_stream_without_retry(server, style):
     server.parts = [json.dumps(reply, indent=4).encode()]
     chunks = []
     said = agents.ask("test-" + style, "?", SCHEMA, stream=chunks.append)
-    assert said["answer"] == {"answer": "请先复测。"}
+    assert said["answer"] == {"answer": "Please ✓ retest."}
     assert chunks == [FIRST + LAST] and len(server.calls) == 1
 
 
@@ -132,28 +132,28 @@ def test_complete_fenced_answer_without_retry_or_markup_in_preview(server):
     events = []
     with home_stream.window(events.append):
         response = agents.ask("test-openai", "?", SCHEMA, stream=home_stream.preview(lambda: None, 2400))
-    assert response["answer"] == {"answer": "请先复测。"}
+    assert response["answer"] == {"answer": "Please ✓ retest."}
     assert not events and len(server.calls) == 1
 
 
 def test_home_previews_only_answer_before_local_tool(server, monkeypatch):
     monkeypatch.setattr(platforms, "WINDOWS", False)
-    inputs = dict(question="比较两个训练结果", source="training", run="example")
+    inputs = dict(question="Compare two training runs", source="training", run="example")
     preview = api.home_agent_preview(**inputs)
-    last = '复测。","experiment":"next","verification":"check","action":{"name":"compare_practice"}}'
+    last = ' retest.","experiment":"next","verification":"check","action":{"name":"compare_practice"}}'
     server.parts = [sse(reasoning_content="hidden"), sse(FIRST), None, sse(last, "stop"), DONE]
     events = []
 
     def emit(event):
         events.append(event)
-        if event["type"] == "delta" and event["text"] == "请先":
+        if event["type"] == "delta" and event["text"] == "Please ✓":
             server.release.set()
 
     with home_stream.window(emit):
         answer = api.ask_home_agent(**inputs, request_id=str(uuid4()), stamp=preview["stamp"], preview=preview["message"],
                                     approved=True, agent="test-openai")
     assert server.release.is_set() and len(server.calls) == 1
-    assert "".join(e["text"] for e in events if e["type"] == "delta") == answer["answer"] == "请先复测。"
+    assert "".join(e["text"] for e in events if e["type"] == "delta") == answer["answer"] == "Please ✓ retest."
     assert [e["state"] for e in events if e["type"] == "phase"] == ["agent", "tool"]
     assert answer["tool"] == "compare_practice" and "RF-030" in answer["result"]["summary"]
 

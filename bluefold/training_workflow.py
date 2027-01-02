@@ -17,7 +17,8 @@ from .training_signals import analyze
 _TOOLS = {"trl": "TRL", "mlx-lm": "MLX-LM", "axolotl": "Axolotl", "llamafactory": "LlamaFactory",
           "ms-swift": "ms-swift", "unsloth": "Unsloth"}
 _NUMBERS = ("batch", "maxSteps", "epochs", "learningRate", "loraR", "loraAlpha", "maxLength", "evalEvery", "seed")
-_GUIDE = """Review this post-training snapshot. Use only the listed measurements. Identify one observed pattern with a metric and step, a tentative explanation, a single controlled experiment and how to check it against the baseline. If evidence is missing, ask for that measurement first. Training metrics alone do not establish quality. Do not tune against final test results. Do not run tools or give commands. Return short strings for observation, hypothesis, experiment and check."""
+_GUIDE = """Write explanations in English. Preserve source text, identifiers and values.
+Review this post-training snapshot. Use only the listed measurements. Identify one observed pattern with a metric and step, a tentative explanation, a single controlled experiment and how to check it against the baseline. If evidence is missing, ask for that measurement first. Training metrics alone do not establish quality. Do not tune against final test results. Do not run tools or give commands. Return short strings for observation, hypothesis, experiment and check."""
 
 
 def _numbers(source, fields):

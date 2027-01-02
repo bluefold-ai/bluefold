@@ -63,7 +63,7 @@ class Dispatch:
 
     def invoke(self, profile, prompt, schema, role, model, effort, **options):
         data = json.loads(prompt)
-        self.calls.append(dict(agent=profile.agent, account=profile.id, model=model, effort=effort, prompt=data))
+        self.calls.append(dict(agent=profile.agent, account=profile.id, model=model, effort=effort, prompt=data, role=role))
         assert str(self.root) in map(str, options["keep_out"])
         return dict(answer=self.reply(data, **options))
 
@@ -110,7 +110,7 @@ def desk(place, monkeypatch):
 
 def test_review_local_plan_and_constrain_refinement(desk):
     for area in ("agent", "inference", "training"):
-        plan = team_plan.team_plan(**dict(desk.plan, area=area, goal="只读 agent.py 优化延迟和成本"))
+        plan = team_plan.team_plan(**dict(desk.plan, area=area, goal="Read-only review of agent.py for latency and cost"))
         assert not any(worker["edit"] for worker in plan["workers"])
         assert plan["selected"][0] == "agent.py"
         assert len(plan["checks"]) >= 4
@@ -163,7 +163,7 @@ def test_team_shares_the_same_pilot_and_independent_checks(desk, area, cause, ch
 
 
 def test_hardware_plan_checks_device_costs_and_numerical_error(desk):
-    plan = team_plan.team_plan(**dict(desk.plan, area="inference", goal="优化显存和推理速度"))
+    plan = team_plan.team_plan(**dict(desk.plan, area="inference", goal="Optimize GPU memory and inference speed"))
     checks = " ".join(plan["checks"])
     assert all(term in checks for term in ("transfers", "numerical error", "peak memory", "batch shapes"))
 
@@ -501,6 +501,87 @@ def test_explicit_handoff_followup_apply_and_undo(desk):
     assert not Path(desk.session["workers"][0]["tree"]).exists()
 
 
+def test_multiple_teammates_share_only_selected_results_for_one_turn(desk):
+    engineer, reviewer = desk.request["workers"]
+    desk.request["workers"] = [dict(w, role=role, instruction=instruction) for w, role, instruction in (
+        (engineer, "Engineer", "Try a smaller change"), (engineer, "Engineer", "Try an alternative"),
+        (reviewer, "Reviewer", "Review both proposals"), (reviewer, "Reviewer", "Private assessment"),
+    )]
+    desk.start(4)
+    target = desk.worker(2)
+    first, second, _, peer = (desk.worker(n)[-1] for n in range(4))
+    senders = [second, first]
+    for n in (0, 2, 3):
+        desk.reply = lambda prompt, **kw: dict(message=prompt["assignment"], edits=[EDIT] if prompt["allowEdits"] else [])
+        desk.run(n)
+    with pytest.raises(Problem, match="finish"):
+        team.team_context(*target, fromWorker=senders)
+    desk.reply = lambda prompt, **kw: dict(message="Alternative", edits=[dict(EDIT, new="limit = 3\n")])
+    desk.run(1)
+    for invalid in ([], True, {}, [first, []], [first, first], [first, target[-1]], [first, "unknown"], [*senders, peer, peer]):
+        with pytest.raises(Problem):
+            team.team_context(*target, fromWorker=invalid)
+    request = "Review these"
+    preview = team.team_context(*target, fromWorker=senders, text=request)
+    assert not preview["directSend"]
+    assert [part["role"] for part in preview["handoffParts"]] == ["2 · Engineer", "1 · Engineer"]
+    assert "+limit = 3" in preview["handoffParts"][0]["text"]
+    assert "+limit = 2" in preview["handoffParts"][1]["text"]
+    handoff = preview["handoff"]
+    assert handoff.index("2 · Engineer") < handoff.index("+limit = 3") < handoff.index("1 · Engineer") < handoff.index("+limit = 2")
+    assert first not in handoff and second not in handoff
+    assert "Alternative" in handoff and "Try a smaller change" in handoff
+    assert "Private assessment" not in handoff and peer not in handoff
+    assert len(desk.calls) == 4
+    for changed in (None, first, [first, peer], [first, second]):
+        with pytest.raises(Problem, match="changed"):
+            team.team_control(*target, "send", request, approved=True, stamp=preview["stamp"], fromWorker=changed)
+    with pytest.raises(Problem, match="approve"):
+        team.team_control(*target, "send", request, stamp=preview["stamp"], fromWorker=senders)
+    with pytest.raises(Problem, match="new message"):
+        team.team_control(*target, "send_next", approved=True, stamp=preview["stamp"], fromWorker=senders)
+    assert len(desk.jobs) == 4
+    team.team_control(*target, "send", request, approved=True, stamp=preview["stamp"], fromWorker=senders)
+    assert "handoff" not in desk.status(2)
+    desk.reply = lambda *args, **kw: dict(message="Reviewed both", edits=[])
+    desk.run(2)
+    assert desk.calls[-1]["prompt"]["handoff"] == handoff
+    assert desk.calls[-1]["prompt"]["files"] == {"agent.py": BEFORE}
+    assert any(e["text"] == "Included findings from 2 · Engineer, 1 · Engineer" for e in desk.status(2)["events"])
+    public = team.team_context(*target, text="Finish")
+    assert not public.get("handoff") and public["directSend"]
+    team.team_control(*target, "send", "Finish", approved=True, stamp=public["stamp"])
+    desk.run(2)
+    assert not desk.calls[-1]["prompt"]["handoff"]
+
+
+def test_teammate_selection_binds_each_report_and_diff_with_one_combined_limit(desk):
+    engineer, reviewer = desk.request["workers"]
+    desk.request["workers"] = [engineer, dict(engineer, role="Second engineer"), reviewer]
+    desk.start(3)
+    for n in range(3):
+        desk.run(n)
+    target = desk.worker(2)
+    senders = [desk.worker(i)[-1] for i in (0, 1)]
+    args = dict(fromWorker=senders, approved=True)
+    stamp = team.team_context(*target, fromWorker=senders)["stamp"]
+    team.team_control(*desk.worker(), "send", "Recheck", approved=True, stamp=team.team_context(*desk.worker())["stamp"])
+    desk.reply = lambda *a, **kw: dict(message="Changed report", edits=[])
+    desk.run()
+    with pytest.raises(Problem, match="changed"):
+        team.team_control(*target, "send", "Review", stamp=stamp, **args)
+    stamp = team.team_context(*target, fromWorker=senders)["stamp"]
+    (Path(desk.status(1)["tree"]) / "agent.py").write_text("# " + "b" * 17000)
+    with pytest.raises(Problem, match="changed"):
+        team.team_control(*target, "send", "Review", stamp=stamp, **args)
+    (Path(desk.status()["tree"]) / "agent.py").write_text("# " + "a" * 17000)
+    for sender in senders:
+        assert team.team_context(*target, fromWorker=[sender]) == team.team_context(*target, fromWorker=sender)
+    with pytest.raises(Problem, match="32,000"):
+        team.team_context(*target, fromWorker=senders)
+    assert len(desk.jobs) == 4
+
+
 def test_reject_edits_outside_scope_and_read_only_worker(desk):
     desk.start(2)
     for index, edits in enumerate(([EDIT, dict(path="serve.py", old="1", new="2")], [EDIT])):
@@ -622,3 +703,72 @@ def test_publish_buffered_draft_when_the_provider_stops_streaming(desk, monkeypa
     desk.reply = reply
     desk.run()
     assert desk.status()["stream"] == ""
+
+
+def test_managed_reviews_keep_assignments_and_split_only_identical_briefs(desk):
+    maker, reviewer = desk.request["workers"]
+    first = dict(reviewer, instruction="Review the patch.")
+    second = dict(reviewer, instruction="Review  the patch.")
+    third = dict(reviewer, instruction="Check the queue limit.")
+    desk.request.update(workers=[first, maker, second, third], manager={"reviewers": [3, 2, 0]})
+    desk.start(4)
+    for i in (1, 0, 2, 3):
+        desk.run(i)
+    work, *reviews = desk.calls
+    assert "samePatchAs" not in work["role"]
+    assert [r["prompt"]["assignment"] for r in reviews] == [w["instruction"] for w in (first, second, third)]
+    assert all("samePatchAs" in r["role"] and "reproducible case" in r["role"] for r in reviews)
+    assert "correctness counterexample" in reviews[0]["role"]
+    assert "confounder" in reviews[1]["role"]
+    assert "focus open" not in reviews[2]["role"]
+    assert "Check the queue limit." not in str(reviews[:2])
+
+
+def test_managed_rerun_uses_approved_changes_without_private_experiment_history(desk):
+    desk.request["manager"] = {"reviewers": []}
+    desk.start()
+    desk.reply = lambda *a, **kw: dict(message="Reduced the limit.", edits=[EDIT])
+    desk.run()
+    with team_store.transaction(*desk.key) as session:
+        team_store.event(session["workers"][0], "experiment", "Private metric 193")
+    manager = team.team_status(*desk.key)["manager"]
+    assert manager["canRun"]
+    args = dict(action="run", stamp=manager["stamp"], text="Check edge cases.", approved=True)
+    with pytest.raises(Problem):
+        team.team_manager_control(*desk.key, **dict(args, approved=False))
+    team.team_manager_control(*desk.key, **args)
+    with pytest.raises(Problem):
+        team.team_manager_control(*desk.key, **args)
+    desk.reply = lambda *a, **kw: dict(message="Checked.", edits=[])
+    desk.run()
+    data = desk.calls[-1]["prompt"]
+    assert data["files"] == {"agent.py": AFTER}
+    assert data["request"] == "Check edge cases." and "Private metric" not in json.dumps(data)
+    status = team.team_status(*desk.key)
+    assert status["manager"]["round"] == 2 and status["manager"]["phase"] == "complete"
+    assert len(desk.calls) == 2
+    (Path(status["workers"][0]["tree"]) / "agent.py").write_text("private = 3\n")
+    assert not team.team_status(*desk.key)["manager"]["canRun"]
+    with pytest.raises(Problem):
+        team.team_manager_control(*desk.key, **dict(args, stamp=status["manager"]["stamp"]))
+    assert len(desk.jobs) == 2
+
+
+def test_private_worker_interruption_does_not_cancel_manager_question(desk):
+    desk.request["manager"] = {"reviewers": []}
+    desk.start()
+    desk.run()
+    manager = team.team_status(*desk.key)["manager"]
+    team.team_manager_control(*desk.key, "ask", manager["stamp"], text="Explain the conclusion.", approved=True)
+    context = team.team_context(*desk.worker())
+    team.team_control(*desk.worker(), "send", text="Private request", approved=True, stamp=context["stamp"])
+    team.team_control(*desk.worker(), "stop")
+    with pytest.raises(tasks.Cancelled):
+        desk.run()
+    assert team.team_status(*desk.key)["manager"]["phase"] == "answering"
+    job, entry = next((job, entry) for job, entry in desk.jobs.items() if entry["args"]["worker"] == "manager")
+    desk.reply = lambda *a, **kw: dict(message="Evidence is incomplete.")
+    team_worker.work(SimpleNamespace(id=job, check=lambda: None, tell=lambda **kw: None), **entry["args"])
+    assert "Private request" not in json.dumps(desk.calls[-1]["prompt"])
+    status = team.team_status(*desk.key)["manager"]
+    assert status["phase"] == "complete" and not status["canRun"]

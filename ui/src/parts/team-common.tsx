@@ -21,7 +21,7 @@ export type TaskProps = { project: string; team: Team; worker: Worker; refresh: 
 export function ToolChoice({ enabled, edit, change, disabled, label }: {
   enabled: boolean; edit: boolean; change: (value: boolean) => void; disabled?: boolean; label: string
 }) {
-  const hint = edit ? "Read and search selected files. Review each shell command before it runs." : "Read and search selected files."
+  const hint = edit ? "Read and search selected files. Allow a command once or for this task." : "Read and search selected files."
   return <label className="flex shrink-0 items-center gap-1.5 text-xs text-muted-foreground has-checked:text-foreground"
     title={hint}>
     <input type="checkbox" aria-label={label} checked={enabled} disabled={disabled} onChange={e => change(e.target.checked)}/>
@@ -32,7 +32,7 @@ export function ToolChoice({ enabled, edit, change, disabled, label }: {
 export function ToolScope({ edit, budget = 4 }: { edit: boolean; budget?: number }) {
   return <p className="text-xs text-muted-foreground">
     The agent can read and search the selected files on demand. Each tool call starts another provider request, up to {budget === 4 ? "four" : budget} per turn.
-    {edit && " Local commands and version comparisons require separate approval."}
+    {edit && " New commands and changed patches need approval."}
   </p>
 }
 
@@ -42,12 +42,12 @@ export function Sources({ preview }: { preview: TeamPreview }) {
     <SourceTexts preview={preview} />
     {!!preview.references && !!Object.keys(preview.references).length && <>
       <h3 className="font-medium">Read-only references · On demand for agents with tools</h3>
-      <SourceTexts preview={{ ...preview, sources: preview.references }}/>
+      <SourceTexts preview={{ sources: preview.references }}/>
     </>}
   </>
 }
 
-function SourceTexts({ preview }: { preview: TeamPreview }) {
+export function SourceTexts({ preview }: { preview: Pick<TeamPreview, "sources"> }) {
   if (!Object.keys(preview.sources).length) return <p className="text-muted-foreground">No source files shared.</p>
   return <div className="divide-y rounded-lg border">
     {Object.entries(preview.sources).map(([path, text]) => <details key={path} className="group">
