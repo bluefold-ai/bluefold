@@ -17,6 +17,7 @@ import { suggestGoalArea } from "@/lib/team-inference"
 import { TeamMeasurement, type TeamIntent } from "@/parts/team-launch"
 import { ProblemNote } from "@/parts/state"
 import { areas, identity, matches, provider, Review, Sources, ToolScope } from "@/parts/team-common"
+import { RolePreparation } from "./team-expertise"
 import { Assignment, useTeamModels } from "./team-assignment"
 
 const examples = {
@@ -159,6 +160,7 @@ function ReferencePicker({ plan, files, value, set }: {
 function Plan({ project, area, goal, plan, back, onStart, intent }: NewTeamProps & { area: Area; goal: string; plan: TeamPlan; back: () => void }) {
   const [evidence, setEvidence] = useState<Evidence[]>([])
   const [memory, setMemory] = useState<MemoryRef[]>([])
+  const [includeProject, setIncludeProject] = useState(true)
   const [members, setMembers] = useState(() => planMembers(plan.workers))
   const [managed, setManaged] = useState(true)
   const [blind, setBlind] = useState(true)
@@ -179,7 +181,7 @@ function Plan({ project, area, goal, plan, back, onStart, intent }: NewTeamProps
   const codex = useCall<AgentAccountsState>("agent_accounts", { agent: "codex" })
   const claude = useCall<AgentAccountsState>("agent_accounts", { agent: "claude" })
   const accounts = { codex: codex.data, claude: claude.data }
-  const request = { project, root: plan.root, head: plan.head, goal, area, files, workers, manager, context, evidence: evidence.map(({ id, stamp }) => ({ id, stamp })), memory }
+  const request = { project, root: plan.root, head: plan.head, goal, area, files, workers, manager, context, includeProject, evidence: evidence.map(({ id, stamp }) => ({ id, stamp })), memory }
   const valid = (files.length > 0 || !workers.some(w => w.edit)) && workers.every(w => w.role.trim() && w.instruction.trim())
   const preview = (refine: boolean) => void action.run(async () => {
     setReview({ preview: await call<TeamPreview>("team_preview", request), refine })
@@ -270,6 +272,10 @@ function Plan({ project, area, goal, plan, back, onStart, intent }: NewTeamProps
             {toolsOn && <ReferencePicker plan={plan} files={files} value={context} set={setReferences}/>}
             <EvidencePicker project={project} area={area} intent={intent} value={evidence} change={setEvidence} />
             <MemoryPicker project={project} area={area} value={memory} onChange={setMemory} />
+            <label className="flex items-start gap-2 border-t pt-3">
+              <input type="checkbox" className="mt-0.5" checked={includeProject} onChange={e => setIncludeProject(e.target.checked)} />
+              <span>Include project metrics<span className="mt-0.5 block text-xs text-muted-foreground">Automatically match past trials and read-only MCP summaries.</span></span>
+            </label>
             {!!checks.length && <details className="group min-w-0 border-t pt-3">
               <summary className="flex cursor-pointer items-center gap-1 rounded-sm font-medium focus-ring">
                 <ChevronRight className="size-4 group-open:rotate-90"/>How to verify
@@ -310,7 +316,10 @@ function Plan({ project, area, goal, plan, back, onStart, intent }: NewTeamProps
       <p className="font-medium whitespace-pre-wrap">{goal}</p>
       {(review.refine || review.preview.requestLimit) && <p className="font-medium">{review.refine
         ? "One provider request to refine the plan."
-        : "Up to " + review.preview.requestLimit + " provider " + (review.preview.requestLimit === 1 ? "request" : "requests") + " this round."}</p>}
+        : review.preview.expertise
+          ? <>Up to {review.preview.totalRequestLimit} provider requests including {review.preview.expertise.setupLimit} role {review.preview.expertise.setupLimit === 1 ? "check" : "checks"}.</>
+          : "Up to " + review.preview.requestLimit + " provider " + (review.preview.requestLimit === 1 ? "request" : "requests") + " this round."}</p>}
+      {!review.refine && review.preview.expertise && <RolePreparation expertise={review.preview.expertise} workers={workers} preview />}
       {!review.refine && manager && <div className="grid gap-1 border-t pt-2">
         <p className="font-medium">Yoomi Manager</p>
         <p className="text-muted-foreground">{workers.length === 1 ? "Uses this member’s reply directly. No extra request." : <>

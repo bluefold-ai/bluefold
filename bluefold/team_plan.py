@@ -10,6 +10,7 @@ from . import (
     choices,
     platforms,
     projects,
+    team_expertise,
     team_explore,
     team_git,
     team_routing,
@@ -214,7 +215,7 @@ def references(root, head, files, paths):
     return team_git.index_sources(root, head, paths, required=True) if paths else {}
 
 
-def review(project, root, head, goal, area, files, workers, stamp=None, evidence=None, memory=None, context=None, manager=None):
+def review(project, root, head, goal, area, files, workers, stamp=None, evidence=None, memory=None, context=None, manager=None, includeProject=True):
     project = project_path(project)
     goal = _goal(goal, area)
     if not isinstance(workers, list) or not 1 <= len(workers) <= 4:
@@ -244,16 +245,19 @@ def review(project, root, head, goal, area, files, workers, stamp=None, evidence
     briefing = _briefing(project, area, evidence, memory)
     if briefing:
         info["briefing"] = briefing
-    current = digest(["team-v2", info, sources, evidence or [], memory or []])
+    info["expertise"] = team_expertise.prepare(info, includeProject)
+    current = digest(["team-v3", info, sources, evidence or [], memory or []])
     if stamp is not None and stamp != current:
         raise Problem("The plan, evidence, accounts or files changed. Review the plan again.", "changed")
-    return info, dict(stamp=current, sources=sources, briefing=briefing, references=extra, requestLimit=limit)
+    return info, dict(stamp=current, sources=sources, briefing=briefing, references=extra, requestLimit=limit,
+                      expertise=info["expertise"], totalRequestLimit=limit + info["expertise"]["setupLimit"])
 
 
 @call
-def team_preview(project, root, head, goal, area, files, workers, evidence=None, memory=None, context=None, manager=None):
+def team_preview(project, root, head, goal, area, files, workers, evidence=None, memory=None, context=None, manager=None, includeProject=True):
     """Preview committed contents, not unstaged or staged changes."""
-    return review(project, root, head, goal, area, files, workers, evidence=evidence, memory=memory, context=context, manager=manager)[1]
+    return review(project, root, head, goal, area, files, workers, evidence=evidence, memory=memory, context=context,
+                  manager=manager, includeProject=includeProject)[1]
 
 
 def require_stamp(stamp):
@@ -263,10 +267,10 @@ def require_stamp(stamp):
 
 
 @call
-def team_refine(project, root, head, goal, area, files, workers, stamp, approved=False, evidence=None, memory=None, context=None, manager=None):
+def team_refine(project, root, head, goal, area, files, workers, stamp, approved=False, evidence=None, memory=None, context=None, manager=None, includeProject=True):
     """The first chosen provider can refine assignments, never add accounts, files or privileges."""
     approved_only(approved)
-    args = (project, root, head, goal, area, files, workers, require_stamp(stamp), evidence, memory, context, manager)
+    args = (project, root, head, goal, area, files, workers, require_stamp(stamp), evidence, memory, context, manager, includeProject)
     info, preview = review(*args)
     lead = info["workers"][0]
     roles = [{k: w[k] for k in ("role", "instruction", "edit")} for w in info["workers"]]

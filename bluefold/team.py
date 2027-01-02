@@ -58,9 +58,9 @@ def _launch(session, row, *, terminal=False):
 
 
 @call
-def start_team(project, root, head, goal, area, files, workers, stamp, approved=False, evidence=None, memory=None, context=None, manager=None):
+def start_team(project, root, head, goal, area, files, workers, stamp, approved=False, evidence=None, memory=None, context=None, manager=None, includeProject=True):
     approved_only(approved)
-    session, preview = review(project, root, head, goal, area, files, workers, require_stamp(stamp), evidence, memory, context, manager)
+    session, preview = review(project, root, head, goal, area, files, workers, require_stamp(stamp), evidence, memory, context, manager, includeProject)
     plan = team_plan(project, root, goal, area)
     session.update(id=uuid4().hex, createdAt=now(), checks=plan["checks"], objective=plan["objective"])
     base = folder(project, session["id"])
@@ -183,6 +183,10 @@ def _context(session, row, sender, tools=None, startup_text=None):
         raise Problem("Keep the current tool setting until the queue is empty.", "changed")
     payload = dict(sources=sources, history=history(row), briefing=session.get("briefing", []), tools=tools,
                    queue=row["queue"], queueHeld=bool(row.get("queueHold")))
+    if scope := session.get("expertise"):
+        role = scope["members"][session["workers"].index(row)]
+        if role["status"] != "passed":
+            payload["roleCheck"] = role["case"]["title"]
     if tools and session.get("context"):
         payload["references"] = references(row["tree"], session["head"], session["files"], session["context"])
         if digest(payload["references"]) != session["contextStamp"]:
@@ -213,7 +217,7 @@ def team_context(project, id, worker, fromWorker=None, tools=None, text=None):
             preview["filesChanged"] = digest(preview["sources"]) != row.get("approvedFiles")
             preview["directSend"] = (
                 row["state"] in ("done", "paused", "stopped", "failed") and not row["queue"] and not preview["filesChanged"]
-                and not preview.get("startupFiles") and fromWorker is None and preview["tools"] == row.get("tools", False)
+                and not preview.get("roleCheck") and not preview.get("startupFiles") and fromWorker is None and preview["tools"] == row.get("tools", False)
                 and not any(item["type"] == "experiment" for item in preview["history"][-1:])
             )
         return preview

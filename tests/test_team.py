@@ -26,6 +26,8 @@ from bluefold import (
 )
 from bluefold.engine import Problem, tasks
 
+from .role_answers import solve
+
 pytestmark = pytest.mark.skipif(os.name != "posix" or not shutil.which("git"), reason="needs POSIX Git")
 
 BEFORE = "limit = 1\n"
@@ -45,7 +47,8 @@ class Dispatch:
     def __init__(self, project, root):
         self.root = root
         self.project = str(project)
-        self.jobs, self.calls = {}, []
+        self.jobs, self.calls, self.checks = {}, [], []
+        self.qualify = solve
         self.reply = lambda prompt, **options: dict(message="Reviewed.", edits=[])
         self.plan = dict(project=self.project, root=str(root), goal="Make agent.py faster and cheaper", area="agent")
         local = team_plan.team_plan(**self.plan)
@@ -63,7 +66,11 @@ class Dispatch:
 
     def invoke(self, profile, prompt, schema, role, model, effort, **options):
         data = json.loads(prompt)
-        self.calls.append(dict(agent=profile.agent, account=profile.id, model=model, effort=effort, prompt=data, role=role))
+        call = dict(agent=profile.agent, account=profile.id, model=model, effort=effort, prompt=data, role=role)
+        if "roleCheck" in data:
+            self.checks.append(call)
+            return dict(answer=self.qualify(data["roleCheck"]))
+        self.calls.append(call)
         assert str(self.root) in map(str, options["keep_out"])
         return dict(answer=self.reply(data, **options))
 
@@ -697,7 +704,9 @@ def test_publish_buffered_draft_when_the_provider_stops_streaming(desk, monkeypa
         check()
         row = desk.status()
         assert row["stream"] == "A partial reply"
-        assert len(row["events"][-1]["steps"]) == 2
+        steps = row["events"][-1]["steps"]
+        assert len(steps) == 3
+        assert steps[1]["text"].startswith("Checking role on ")
         return dict(message="Final reply", edits=[])
 
     desk.reply = reply

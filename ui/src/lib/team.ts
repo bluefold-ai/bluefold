@@ -29,7 +29,28 @@ export type TeamPlan = {
   selected: string[]
 }
 export type Brief = { kind: Area | "research" | "memory"; title: string; context: string }
+export type RoleExpertise = {
+  duty: "engineer" | "reviewer" | "manager"
+  skill: { name: string; description: string; instructions: string; version: string }
+  knowledge: { title: string; source: string; text: string }[]
+  experience: { outcome: string; detail: string }[]
+  tools: { name: string; access: "read-only"; result: Record<string, unknown> }[]
+  case: { title: string; source: string; requirements: string[]; measurements: Record<string, unknown>; actions: Record<string, string> }
+  status: "pending" | "running" | "passed" | "failed" | "interrupted"
+  score?: number | null
+  attempts: number
+}
+export type TeamExpertise = {
+  members: RoleExpertise[]
+  manager?: RoleExpertise
+  setupLimit: number
+  includeProject: boolean
+  unavailable: string[]
+}
 export type TeamPreview = {
+  expertise?: TeamExpertise
+  totalRequestLimit?: number
+  roleCheck?: string
   requestLimit?: number
   directSend?: boolean
   filesChanged?: boolean
@@ -159,6 +180,7 @@ export type Manager = {
   stamp: string
 }
 export type Team = TeamSummary & {
+  expertise?: TeamExpertise
   manager?: Manager
   briefing: Brief[]
   workers: Worker[]

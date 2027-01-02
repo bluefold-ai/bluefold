@@ -8,7 +8,14 @@ from pathlib import Path
 
 import pytest
 
-from bluefold import agent_accounts, agents, platforms, team_runtime, team_tools
+from bluefold import (
+    agent_accounts,
+    agents,
+    platforms,
+    team_qualification,
+    team_runtime,
+    team_tools,
+)
 from bluefold.diagnosis import TEXT, _object
 from bluefold.engine import Problem
 
@@ -51,15 +58,31 @@ if codex:
     emit(id=2, result=dict(isolatedDynamicTools=True, model="custom", modelProvider="openai", thread=dict(id="thread")))
     begin = receive()["params"]
     schema = begin["outputSchema"]
-    assert begin["effort"] == "low" and begin["input"][0]["text"].endswith("PRIVATE "+profile)
+    assert begin["effort"] == "low"
+    content = begin["input"][0]["text"]
     emit(id=3, result=dict(turn=dict(id="turn")))
 else:
     schema = json.loads(sys.argv[sys.argv.index("--json-schema")+1])
     assert "--include-partial-messages" in sys.argv and sys.argv[sys.argv.index("--tools")+1] == ""
     assert sys.argv[sys.argv.index("--model")+1] == "custom" and sys.argv[sys.argv.index("--effort")+1] == "low"
-    assert receive()["message"]["content"][0]["text"] == "PRIVATE "+profile
+    content = receive()["message"]["content"][0]["text"]
     emit(type="system", subtype="init", session_id="session", apiKeySource="PRIVATE")
 assert schema["additionalProperties"] is False
+if mode == "exercise":
+    assert "PRIVATE" not in content and '"roleCheck"' in content
+    assert schema["required"] == ["first", "second", "third", "accept", "nextAction"]
+    assert schema["properties"]["nextAction"]["enum"] == ["A", "B", "C"]
+    answer = dict(first=True, second=False, third=True, accept=False, nextAction="B")
+    if codex:
+        rpc("item/completed", item=dict(type="agentMessage", text=json.dumps(answer)))
+        rpc("turn/completed", turn=dict(id="turn", status="completed"))
+    else:
+        emit(type="result", subtype="success", structured_output=answer)
+    sys.exit()
+if codex:
+    assert content.endswith("PRIVATE "+profile)
+else:
+    assert content == "PRIVATE "+profile
 assert schema["required"] == (["message", "edits", "tool"] if mode == "tool" else ["message", "edits"])
 edit = schema["properties"]["edits"]["items"]
 assert edit["required"] == ["path", "old", "new"] and edit["additionalProperties"] is False
@@ -255,6 +278,15 @@ def test_tool_schema_keeps_native_tools_disabled_and_arguments_out_of_draft(prov
     assert response["answer"]["tool"] == dict(name="search", argument="PRIVATE ARGUMENT")
     assert [item["text"] for item in events if item["type"] == "delta"] == ["Ready"]
     assert "PRIVATE" not in json.dumps(events)
+
+
+@pytest.mark.parametrize("index", [0, 2])
+def test_role_exercise_on_native_tool_free_protocols(providers, monkeypatch, index):
+    monkeypatch.setenv("TEST_MODE", "exercise")
+    prompt = json.dumps(dict(roleCheck=team_qualification.exercise("agent", "engineer")))
+    result = team_runtime.invoke(providers[index], prompt, team_qualification._SCHEMA, team_qualification._EXAMINER,
+                                 "custom", "low", seconds=5)
+    assert team_qualification.grade("agent", "engineer", result["answer"]) == 5
 
 
 @pytest.mark.parametrize("index", [0, 2])

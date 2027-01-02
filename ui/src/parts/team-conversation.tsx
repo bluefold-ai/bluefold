@@ -440,7 +440,8 @@ function TurnReview({ turn, worker, cancel, submit }: {
         </div>
       </details>
       <p className="text-xs text-muted-foreground">
-        {preview.tools ? "Up to " + (1 + (worker.budget ?? 4)) + " provider requests." : "One provider request."} Charges may apply.
+        {preview.roleCheck ? <>Up to {2 + (preview.tools ? worker.budget ?? 4 : 0)} provider requests including a role check on {preview.roleCheck}.</>
+          : preview.tools ? "Up to " + (1 + (worker.budget ?? 4)) + " provider requests." : "One provider request."} Charges may apply.
         {preview.tools && worker.edit && " Commands need separate approval."}
       </p>
     </Review>

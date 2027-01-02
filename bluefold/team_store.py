@@ -141,7 +141,7 @@ def scratch(row):
 
 
 def _recover(session):
-    from . import team_manager
+    from . import team_manager, team_qualification
 
     changed = False
     job = session.get("manager", {}).get("job")
@@ -150,6 +150,7 @@ def _recover(session):
         changed = True
     for row in session["workers"]:
         if row["state"] in ACTIVE and not row.get("deferred") and _lost(row["job"]):
+            team_qualification.interrupt(session, session["workers"].index(row))
             # Never silently repeat a possibly billed or previously completed request.
             settle(row, "failed", "The worker was interrupted. Inspect its files before resuming.")
             team_manager.member_failed(session, "A member was interrupted. Inspect the individual tasks.")
@@ -268,8 +269,10 @@ def view(session):
             first = row["steers"][0]
             fields.update(canSteer=False, delivery=dict(requestedAt=first.get("at"), sentAt=first.get("sentAt")))
         rows.append(dict(fields, pending=[s["text"] for s in row["steers"]]))
-    from . import team_manager
+    from . import team_expertise, team_manager
 
     manager = {"manager": team_manager.public(session)} if session.get("manager") else {}
+    if "expertise" in session:
+        manager["expertise"] = team_expertise.public(session["expertise"])
     return dict(summary(session), **manager, workers=rows, files=session["files"], context=session.get("context", []), branch=session["branch"], head=session["head"],
                 briefing=session.get("briefing", []), objective=session["objective"], checks=session["checks"], createdAt=session["createdAt"])

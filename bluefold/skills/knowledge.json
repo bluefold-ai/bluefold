@@ -1,0 +1,114 @@
+[
+  {
+    "area": "agent",
+    "title": "Tool selection",
+    "keywords": "routing route agent prompt classification failure grader eval accuracy correct tool",
+    "source": "docs/cli-assistant-study.md",
+    "text": "A router reached 96/96 on development inputs. On 48 fresh inputs it fixed seven and broke two. Report newly lost cases even when the total pass count rises."
+  },
+  {
+    "area": "agent",
+    "title": "Safe retry",
+    "keywords": "retry retries idempotent duplicate workflow timeout cancelled tool calls side effects",
+    "source": "docs/connect.md",
+    "text": "After a timeout, check whether the operation committed before retrying. Replay a successful call with a lost acknowledgement. Verify one side effect and one terminal state."
+  },
+  {
+    "area": "agent",
+    "title": "Trace boundaries",
+    "keywords": "otlp spans trace observability otel parent tracing span",
+    "source": "docs/eval.md",
+    "text": "Group spans by trace ID before linking parent and child IDs. Check for missing events and global ID collisions before assigning blame."
+  },
+  {
+    "area": "agent",
+    "title": "Case-level regression",
+    "keywords": "test tests correctness regression pass quality score paired",
+    "source": "docs/eval.md",
+    "text": "Match case identifiers and expected outcomes. An omitted failure can inflate the score. Compare tool effects and correct alternatives as well as surface text."
+  },
+  {
+    "area": "inference",
+    "title": "Paired vLLM runs",
+    "keywords": "benchmark batching batch throughput p95 latency vllm speedup",
+    "source": "examples/inference/vllm-batching/README.md",
+    "text": "On a T4, batch 4 raised median throughput from 21.85 to 32.46 articles/s. Its call p95 was 131.3 ms and all 41 errors persisted. Evaluate throughput, quality and latency separately."
+  },
+  {
+    "area": "inference",
+    "title": "First-token latency",
+    "keywords": "queue ttft tpot prefill decode p95 vllm latency server serving sglang",
+    "source": "docs/remote-gpu.md",
+    "text": "Compare queue delay with prefill before changing the batch cap. Match prompt and output lengths and distinguish a slower first token from slower subsequent tokens."
+  },
+  {
+    "area": "inference",
+    "title": "Kernel limits",
+    "keywords": "cuda kernel kernels gpu roofline occupancy bandwidth tensor memory sm ncu",
+    "source": "docs/kernel-profiling.md",
+    "text": "Join the hot kernel to the traced request. Compare measured memory traffic with arithmetic intensity and device limits. Occupancy alone does not prove the limiting resource."
+  },
+  {
+    "area": "inference",
+    "title": "Device communication",
+    "keywords": "nccl interconnect parallel tp topology multi gpu nvlink transfer",
+    "source": "docs/multi-gpu.md",
+    "text": "Map ranks to physical devices. Measure collective time on the critical path under fixed parallelism before changing the rank layout."
+  },
+  {
+    "area": "inference",
+    "title": "Prefix amortization",
+    "keywords": "cache prefix hit kv reuse tokens caching",
+    "source": "docs/remote-gpu.md",
+    "text": "Separate cold prefix construction from warm reuse. Include the build cost and observed hit rate when estimating savings. Check output parity on misses."
+  },
+  {
+    "area": "training",
+    "title": "Practice regressions",
+    "keywords": "accuracy classifier training epochs step quality split regression adapter held validation loss",
+    "source": "examples/post-training/banking77/README.md",
+    "text": "A 12 to 24 step change raised practice accuracy from 62/80 to 64/80, but seven cancellations moved to the refund class. Check per-class losses before selecting a checkpoint."
+  },
+  {
+    "area": "training",
+    "title": "Data integrity",
+    "keywords": "dataset coverage leakage duplicates label labels data mask sft tokenizer truncation formatting",
+    "source": "docs/training-preparation.md",
+    "text": "Check duplicate templates and shared source documents across splits. Inspect rendered examples after tokenization for missing supervised tokens and truncation."
+  },
+  {
+    "area": "training",
+    "title": "Reward signals",
+    "keywords": "preference dpo reward grpo rl ppo kl advantage chosen rejected",
+    "source": "docs/training-reward-analysis.md",
+    "text": "Look for collapsed reward variance and high rewards on malformed outputs. Compare score components on the same examples against an independent correctness check."
+  },
+  {
+    "area": "training",
+    "title": "Update budget",
+    "keywords": "lora qlora learning rate optimizer batch accumulation max_steps steps lr seed tuning",
+    "source": "docs/post-training.md",
+    "text": "Compare actual optimizer updates and effective tokens, including gradient accumulation. Keep validation inputs and seed fixed when changing one hyperparameter."
+  },
+  {
+    "area": "training",
+    "title": "Training memory",
+    "keywords": "cuda gpu activation checkpoint memory oom hardware gradients utilization",
+    "source": "docs/training-hardware.md",
+    "text": "Identify whether the peak occurs during forward, backward or the optimizer step. Separate activations from persistent model and optimizer storage before trading compute for memory."
+  },
+  {
+    "area": "project",
+    "title": "Project entry points",
+    "keywords": "startup project guide start launch run manifests script package dependency",
+    "source": "docs/connect.md",
+    "text": "Check the working directory, lockfile and prelaunch hooks. Separate read-only discovery from execution. Identify any external side effects before launching a service."
+  },
+  {
+    "area": "project",
+    "title": "Source map",
+    "keywords": "project source overview dependencies imports architecture read explain",
+    "source": "docs/project-overview.md",
+    "text": "Trace the selected entry point through imports to a concrete call site. Distinguish inferred links from observed runtime calls and cite the file that supports each claim."
+  }
+]

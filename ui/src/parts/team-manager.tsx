@@ -103,9 +103,11 @@ export function TeamManager({ project, team, manager, refresh, open, disconnecte
       <div className="flex items-center justify-between gap-2 py-1.5 text-xs text-muted-foreground">
         <div className="flex min-w-0 flex-wrap items-center gap-x-2">
           <span>Round {manager.round} · {provider[team.workers[0].agent]}</span>
-          {!!manager.requestLimit && <span className="tabular-nums" title="Automatic requests this round, including tools and the report">
+          {!!manager.requestLimit && <span className="tabular-nums" title="Work requests this round including tools and the report. Role checks appear in Plan.">
             {manager.requestsUsed ?? 0} / {manager.requestLimit} requests
           </span>}
+          {(ready || manager.canRetry) && team.expertise?.manager && team.expertise.manager.status !== "passed" &&
+            <span>The next manager request includes one extra role check.</span>}
           {!!manager.revisions && <span>{manager.revisions} {manager.revisions === 1 ? "revision" : "revisions"}</span>}
         </div>
         <RunProject project={project} root={team.root} ref={run}

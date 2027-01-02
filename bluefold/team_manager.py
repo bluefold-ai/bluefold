@@ -3,7 +3,14 @@
 import json
 from uuid import uuid4
 
-from . import projects, team_git, team_runtime, traces
+from . import (
+    projects,
+    team_expertise,
+    team_git,
+    team_qualification,
+    team_runtime,
+    traces,
+)
 from .agent_preview import CREDENTIAL
 from .diagnosis import TEXT, _object
 from .engine import Problem, tasks
@@ -56,6 +63,7 @@ def block(session, reason, *, retry=False):
     m = session.get("manager")
     if not m or m.get("phase") not in (*STAGES, "summarizing", "answering"):
         return
+    team_qualification.interrupt(session, None)
     m.update(phase="blocked", reason=reason, job=None, stream="", retry=retry)
     _release(session)
 
@@ -322,6 +330,7 @@ def control(session, action, stamp, text, approved):
             for w in session["workers"]:
                 if w["state"] in ACTIVE:
                     w.update(state="stopping", reason="Stopping", canSteer=False, queue=[])
+        team_qualification.interrupt(session, None)
         m.update(phase="stopped", reason="Stopped", retry=bool(m["job"]), job=None, stream="")
         return
     approved_only(approved)
@@ -375,17 +384,21 @@ def work(task, project, id):
             if m["requestsUsed"] >= m["requestLimit"]:
                 block(session, "Request limit reached. Review the member reports.", retry=True)
                 return
-            _consume(m)
         m["claimed"] = True
     try:
         lead = session["workers"][0]
+        team_qualification.qualify(task, session, None, check)
         prompt = dict(goal=session["goal"], checks=session["checks"], request=m["request"],
                       reports=_reports(session), history=history(m)[:-1] if m["phase"] == "answering" else [])
         if m.get("revisions"):
             prompt["revisedMembers"] = m["revisions"]
+        guidance = team_expertise.attach(session, None, prompt)
         check()
+        if m.get("automatic") and "requestLimit" in m:
+            with transaction(project, id, recover=False) as active:
+                _consume(current(active))
         result = team_runtime.invoke(profile_for(lead), json.dumps(prompt, ensure_ascii=False), _object(message=TEXT),
-                                     _ROLE, lead["model"], lead["effort"], check=check, emit=emit,
+                                     _ROLE + guidance, lead["model"], lead["effort"], check=check, emit=emit,
                                      keep_out=[home(), projects.place(), *projects.known(), project, session["root"]])
         answer = result["answer"]
         if not isinstance(answer, dict) or answer.keys() != {"message"}:
@@ -396,8 +409,9 @@ def work(task, project, id):
             m = current(session)
             event(m, "agent", message)
             m.update(phase="complete", reason="Report ready", job=None, stream="")
-    except Exception:
+    except Exception as error:
         with transaction(project, id, recover=False) as session:
             if session["manager"]["job"] == task.id:
-                block(session, "The manager request failed. Member results are saved.", retry=True)
+                failed = isinstance(error, Problem) and error.code == "role_check"
+                block(session, str(error) if failed else "The manager request failed. Member results are saved.", retry=True)
         raise

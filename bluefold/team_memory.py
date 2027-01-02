@@ -114,6 +114,8 @@ def record(session, row, comparison):
                 comparison["at"], comparison.get("after"), comparison.get("metric")]
     key = digest(identity)
     entry = dict(goal=session["goal"], head=session["head"], at=comparison["at"], **_measurement(comparison))
+    if session.get("root"):
+        entry["repository"] = digest(session["root"])
     with _store(writing=True) as db:
         db.execute("INSERT OR IGNORE INTO lessons (owner, area, id, record) VALUES(?,?,?,?)",
                    (owner, session["area"], key, json.dumps(entry, allow_nan=False)))
@@ -271,3 +273,56 @@ def team_memory_action(project, id, stamp, action, approved=False, note=None):
         else:
             raise Problem("Choose an available action. Only confirmed improvements can be shared.")
     return dict(updated=True)
+
+
+def _observations(entry):
+    """Only fixed labels and measurements can travel without selecting a lesson explicitly."""
+    result = entry.get("result")
+    if result not in ("improved", "regression", "worse", "unchanged", "failed", "inconclusive", "passed"):
+        return None
+    if isinstance(entry.get("metric"), str) and entry["metric"] in _METRICS:
+        setting = _SETTINGS.get(str(entry.get("setting", "")).lower(), "one setting")
+        values = [_number(entry.get(k)) for k in ("before", "after", "baselineValue", "candidateValue")]
+        if result == "failed" and None not in values[:2]:
+            return dict(outcome="Failed", detail=f"{setting} {values[0]} → {values[1]} · trial did not complete")
+        if None in values:
+            return None
+        detail = f"{setting} {values[0]} → {values[1]} · {_METRICS[entry['metric']]} {values[2]} → {values[3]}"
+        pair = entry
+    elif isinstance(pair := entry.get("paired"), dict) and pair.get("workloadMatched") is True:
+        parts = []
+        if not isinstance(metrics := pair.get("metrics", {}), dict):
+            return None
+        for metric, values in metrics.items():
+            if (metric in (*_METRICS, "ttft_ms") and isinstance(values, list) and len(values) == 2
+                    and all(_number(v) is not None for v in values)):
+                parts.append(f"{_METRICS.get(metric, 'TTFT (ms)')} {values[0]} → {values[1]}")
+        if all(type(pair.get(k)) is int for k in ("passed", "candidatePassed")):
+            parts.insert(0, f"passes {pair['passed']} → {pair['candidatePassed']}")
+        detail = " · ".join(parts) or "Paired check"
+    else:
+        return None
+    total, lost = pair.get("total"), pair.get("lost")
+    if type(total) is not int or type(lost) is not int or not 0 <= lost <= total or total == 0:
+        return None
+    label = {"improved": "Confirmed in that trial", "worse": "Worse", "unchanged": "No gain",
+             "regression": "Regression", "passed": "Single observation", "inconclusive": "Inconclusive",
+             "failed": "Failed"}[result]
+    return dict(outcome=label, detail=f"{detail} · {total} matched cases · {lost} lost passes")
+
+
+def observations(project, root, area):
+    """Read a fresh bounded window. Forgetting a lesson also removes it from future plans."""
+    owner = digest(project_path(project))
+    repository = digest(root)
+    rows = []
+    with _store() as db:
+        if db is not None:
+            for raw, in db.execute("SELECT record FROM lessons WHERE owner=? AND area=? ORDER BY rowid DESC LIMIT 100",
+                                   (owner, area)):
+                entry = json.loads(raw)
+                if not isinstance(entry, dict) or entry.get("repository") != repository:
+                    continue
+                if sample := _observations(entry):
+                    rows.append(sample)
+    return rows
