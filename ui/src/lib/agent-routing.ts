@@ -49,3 +49,17 @@ export function candidates(ready: Agent[], policy: Policy, automatic: boolean, f
   // Include the last model used with each connection, even before any rules are configured.
   return [...configured, ...ready.map(fallback).filter(t => !configured.some(c => c.agent === t.agent && c.model === t.model))]
 }
+
+export function evaluationCases(text: string) {
+  const lines = text.split(/\r?\n/).map(s => s.trim()).filter(Boolean)
+  if (!lines.length || lines.length > 50) throw new Error("Provide 1 to 50 tasks, one JSON object per line.")
+  return lines.map((line, i) => {
+    let item
+    try { item = JSON.parse(line) } catch { throw new Error(`Check the JSON for task ${i + 1}.`) }
+    if (typeof item?.prompt !== "string" || typeof item.expected !== "string" ||
+        Object.keys(item).some(key => !["id", "prompt", "expected", "task"].includes(key))) {
+      throw new Error(`Task ${i + 1} needs a text prompt and expected answer. Only id and task are optional.`)
+    }
+    return { id: item.id ?? String(i + 1), task: item.task ?? homePurpose(item.prompt), prompt: item.prompt, expected: item.expected }
+  })
+}

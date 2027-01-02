@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react"
+import { useEffect, useState, type ReactNode } from "react"
 import { ChevronDown } from "lucide-react"
 import { call, useAction, type Agent, type AgentTarget } from "@/api"
 import { Button } from "@/components/ui/button"
@@ -107,7 +107,7 @@ function RuleEditor({ selection, add }: { selection: Selection; add: (rule: Mode
   </div>
 }
 
-export function RoutingSettings({ selection }: { selection: Selection }) {
+export function RoutingSettings({ selection, evaluation }: { selection: Selection; evaluation: ReactNode }) {
   const { routing, ready } = selection
   const [draft, edit] = useState<Policy>()
   const [saved, setSaved] = useState(false)
@@ -119,6 +119,10 @@ export function RoutingSettings({ selection }: { selection: Selection }) {
       Smart routing <ChevronDown className="size-3.5 group-open:rotate-180" />
       <span className={hint}>{routing.data?.automatic ? "Auto" : "Suggestions only"}</span>
     </summary>
+    <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+      <p className={hint}>Compare task success, speed and cost against each fixed model.</p>
+      {evaluation}
+    </div>
     <form className="mt-3 grid gap-4 rounded-(--radius-panel) border border-border p-4" onSubmit={event => {
       event.preventDefault()
       void action.run(async () => {

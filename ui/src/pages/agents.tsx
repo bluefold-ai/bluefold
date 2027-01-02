@@ -10,6 +10,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { ago, uses } from "@/lib/words"
 import { named } from "@/parts/agent-choice"
 import { ChatGPTConnection } from "@/parts/chatgpt"
+import { RoutingEvaluation } from "@/parts/routing-evaluation"
 import { RoutingSettings } from "@/parts/agent-routing"
 import { AgentRow } from "@/parts/agent-row"
 import { readyAgent, useAgentChoice } from "@/parts/agent-switcher"
@@ -22,7 +23,7 @@ const example = `{
   "my-server": { "name": "My server", "address": "https://gpu.example.org/v1", "model": "my-model", "key": "MY_SERVER_KEY" }
 }`
 
-export default function AgentsPage() {
+export default function AgentsPage({ project }: { project: string | null }) {
   const selection = useAgentChoice(true)
   const { agents, discover, error: problem, busy, looking, readings, preference, title, choose } = selection
   const { data: questions, reload } = useCall<Questions>("agent_questions")
@@ -87,7 +88,7 @@ export default function AgentsPage() {
         </>
       } />
       <ProblemNote problem={problem} />
-      {agents && <RoutingSettings selection={selection} />}
+      {agents && <RoutingSettings selection={selection} evaluation={<RoutingEvaluation selection={selection} project={project} refresh={reload} />} />}
       {agents && (connecting || agents.some(a => a.chatgpt)) && <div id="connect-chatgpt" tabIndex={-1} className="outline-none">
         <ChatGPTConnection agents={agents} discover={discover} />
       </div>}

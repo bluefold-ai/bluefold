@@ -1,5 +1,7 @@
 # Can a CLI assistant answer faster with the same instructions?
 
+[Does smart routing choose the right model?](route-study.md) The selector answered 38 of 48 questions correctly. Shuffling the same model assignments would average 37.8.
+
 [Auto improve on 600 CLI questions](auto-improve/) fixed two known mistakes and left three new ones unresolved. In the [next 672-question study](strategy/), Yoomi tested 14 strategies and caught three new regressions. [Grouped training and speed checks](generalization/) then tested the fast classifier on 144 more questions. The [research loop](research-loop/) tried 22 combinations and checked the winner on 120 reserved questions. [Experiment memory](memory-loop/) used those results to prioritize six trials. The new model tied the reference on 120 more questions.
 
 [Diagnosing the bottleneck](diagnosis-loop/) compared adding examples with changing the classifier’s features. The candidate fixed two mistakes without losing a pass and still missed seven of 120 new questions.

@@ -408,7 +408,7 @@ export function App() {
                   : evalPages.includes(page) ? <EvalPage research={research} key={project} project={project} page={page} detail={detail} runs={runs ?? []} refresh={reload} handoff={data => { setHandoff(data); go(windows ? "prepare" : "new", "eval") }} />
                   : page === "tools" ? <ToolsPage detail={detail} workspace={workspace} project={project} />
                   : page === "models" ? <ModelsPage />
-                  : page === "agents" ? <AgentsPage />
+                  : page === "agents" ? <AgentsPage project={project} />
                   : page === "computers" ? <ComputersPage />
                   : page === "watch" ? <WatchPage project={project} path={detail ?? (visit?.page === "watch" ? visit.path : undefined)} rollouts={detail === "inspect" && route[2] === "rollouts"} example={detail === "example" && route[2] === "sft"} />
                   : (page === "new" || windows && page === "prepare") && shared ? <NewRunPage key={project + (fromEval?.name ?? "")} {...shared} fromEval={fromEval} fromFiles={fromFiles} onChange={reloadRuns} />

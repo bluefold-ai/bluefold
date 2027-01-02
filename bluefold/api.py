@@ -259,6 +259,14 @@ from .research_trials import (
     run_research_trials,
     stop_research_trials,
 )
+from .routing_evaluation import (
+    agent_routing_example,
+    agent_routing_preview,
+    evaluate_agent_routing,
+    routing_evaluation_status,
+    run_routing_evaluation,
+    stop_routing_evaluation,
+)
 from .studies import (
     remove_research_report,
     research_brief,
@@ -369,6 +377,7 @@ __all__ = [
     "try_refund_fix", "workflows", "workflow_preview", "run_workflow", "workflow_stability",
     "client_preferences", "set_client_preferences", "reading_view", "keep_reading_view", "dismiss_reading_item",
     "notification_inbox", "check_announcements", "send_notification", "mark_notifications_read", "dismiss_notification",
+    "agent_routing_example", "agent_routing_preview", "evaluate_agent_routing", "run_routing_evaluation", "routing_evaluation_status", "stop_routing_evaluation",
     "agent_routing", "set_agent_routing", "recommend_agent", "rate_home_turn",
     "agent_preference", "set_agent_preference", "usage_overview", "add_model_server", "forget_model_server", "model_servers",
     "agent_accounts", "add_agent_account", "forget_agent_account", "switch_agent_account", "set_agent_auto_switch",

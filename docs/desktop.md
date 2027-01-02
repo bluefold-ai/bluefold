@@ -383,6 +383,21 @@ Yoomi uses the current tool to identify the task and simple English and Chinese 
 
 In a saved Home chat, open **Message actions → Mark helpful** or **Mark unhelpful** to guide later recommendations in this project. The same menu lets you clear a rating. These ratings are separate from the fraction of requests that received a reply.
 
+### Evaluate routing
+
+In **Agents → Smart routing → Evaluate routing**, choose **View CLI Assistant results** to inspect [48 recorded tasks](../examples/inference/docs-assistant/route-study.md) offline. **Open saved results** replays an exported JSON file.
+
+To test your own agents, save two to four available models in Smart routing. Auto can stay off. Choose the models to compare and paste a JSON object per line. Use short answers that can be graded by exact text after trimming whitespace.
+
+```jsonl
+{"id":"A","prompt":"How many days are in a leap year? Reply in digits.","expected":"366"}
+{"id":"B","task":"code","prompt":"What does len([3,4]) return in Python?","expected":"2"}
+```
+
+Home identifies the task type unless you set `task` yourself. Preview the models, prompts, routing choices and total request count. Each checked model gets every prompt once, even when another model was selected. Keep private material out of the prompts. Providers may charge for every request. Approve the comparison to begin or go back to edit. Stop cancels further requests.
+
+The results compare routing with using each model for every task. The shuffled comparison shows how well random assignment would do with the same number of calls per model. Inspect missed cases before enabling Auto. Export results to keep them after closing. The export includes expected answers, model replies and target IDs. It omits prompts.
+
 ### Usage
 
 Click the **Usage** icon beside **Settings** at the bottom of the sidebar. The popover shows saved plan limits and reset times, including activity outside Yoomi. Switching accounts here leaves your task and default agent unchanged.
