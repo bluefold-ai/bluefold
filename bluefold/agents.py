@@ -447,6 +447,8 @@ def served(a, seconds=2):
 
 def ask_server(a, prompt, schema, model, check, seconds, *, role=ROLE, stream=None, images=None):
     """(answer, tokens in, tokens out, model)"""
+    from . import model_stream
+
     name, address = a["name"], a["address"]
     model = model or a.get("model")
     if (local(address) and not a.get("managed")) or not model:
@@ -481,8 +483,6 @@ def ask_server(a, prompt, schema, model, check, seconds, *, role=ROLE, stream=No
     check()  # A stop may have arrived during model discovery.
     try:
         if stream is not None:
-            from . import model_stream
-
             body["stream"] = True
             if a["style"] != "ollama":
                 body["stream_options"] = {"include_usage": True}
@@ -506,17 +506,16 @@ def ask_server(a, prompt, schema, model, check, seconds, *, role=ROLE, stream=No
             raise Problem(f"Could not reach {name}. Check the base URL, TLS certificate or SSH tunnel.", "agent_failed") from None
         raise Problem(f"{name} could not answer", "agent_failed", detail=scrub(str(e))) from None
     try:
+        answer = found_json(model_stream.single_content(found, a["style"]))
         if a["style"] == "ollama":
-            return found_json(found["message"]["content"]), found.get("prompt_eval_count"), found.get("eval_count"), model
+            return answer, found.get("prompt_eval_count"), found.get("eval_count"), model
         used = found.get("usage") or {}
-        answer = found_json(found["choices"][0]["message"]["content"])
         tokens_in, tokens_out = used.get("prompt_tokens"), used.get("completion_tokens")
-    except (KeyError, IndexError, TypeError, AttributeError, Problem) as e:
+    except (KeyError, TypeError, AttributeError, ValueError, Problem):
+        # Provider responses can contain prompts, partial actions or credentials.
         if a.get("managed"):
             raise Problem(f"{name} must return a JSON object in the chat completion. Check structured output support.", "agent_reply") from None
-        if isinstance(e, Problem):
-            raise
-        raise Problem(f"{name} gave an answer Yoomi does not understand", "agent_failed", detail=scrub(json.dumps(found)[:1500])) from None
+        raise Problem(f"{name} returned an invalid or incomplete reply.", "agent_reply") from None
     if a.get("managed") and schema is HELLO and answer.get("ready") is not True:
         raise Problem("The server answered but did not confirm readiness. Check structured output support.", "agent_reply")
     return answer, tokens_in, tokens_out, model
