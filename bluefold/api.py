@@ -324,6 +324,7 @@ from .training_workflow import (
 )
 from .trial_search import suggest_trial
 from .usage import usage_overview
+from .version_reviews import compare_versions, version_review
 from .workflows import run_workflow, workflow_preview, workflow_stability, workflows
 from .zotero import zotero_library
 
@@ -333,6 +334,7 @@ __all__ = [
     "archive_team", "save_team_file", "start_team", "team_check_history", "team_context", "team_control", "team_diff", "team_file",
     "team_files", "team_list", "team_patch", "team_status", "team_terminal", "team_plan", "team_preview", "team_refine",
     "import_project", "project_import_preview", "project_overview", "project_file", "project_review_preview", "review_project",
+    "compare_versions", "version_review",
     "project_experiments", "project_report", "organize_experiment", "inference_versions", "inference_preview", "inference_comparison", "save_inference_comparison",
     "flow_agent_preview", "review_flow", "home_agent_preview", "ask_home_agent", "home_agent_status", "stop_home_agent",
     "copy_home_chat", "favorite_home_chat", "save_home_draft", "list_home_drafts", "delete_home_draft",

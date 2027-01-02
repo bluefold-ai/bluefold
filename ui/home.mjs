@@ -63,6 +63,13 @@ try {
   const actions = main.getByRole("group", { name: "Experiment actions" })
   const compare = actions.getByRole("button", { name: "Compare versions" })
   const checkComparisons = async project => {
+    await compare.press("Enter")
+    await page.getByRole("menuitem", { name: "Compare two files", exact: true }).press("Enter")
+    await page.waitForURL(/#\/experiments\/versions$/)
+    await main.getByLabel("Baseline JSONL", { exact: true }).waitFor({ state: "attached" })
+    await main.getByLabel("Candidate JSONL", { exact: true }).waitFor({ state: "attached" })
+    await button("Go back").click()
+    await actions.waitFor()
     for (const [kind, title] of [["agent", "Regression"], ["inference", "Inference"]]) {
       const name = (project ? "Compare " : "Import ") + kind + " results"
       await compare.press("Enter")
@@ -112,6 +119,7 @@ try {
   await field.fill("goal experiment")
   await palette.getByRole("option", { name: /^Set a goal/ }).waitFor()
   await field.fill("compare versions")
+  await palette.getByRole("option", { name: /^Compare two files/ }).waitFor()
   await palette.getByRole("option", { name: /^Import agent results/ }).waitFor()
   await palette.getByRole("option", { name: /^Import inference results/ }).waitFor()
   await field.fill("offline")
@@ -215,6 +223,7 @@ try {
   await button("Quick open").click()
   await palette.getByRole("button", { name: "Pages", exact: true }).click()
   await field.fill("compare versions")
+  await palette.getByRole("option", { name: /^Compare two files/ }).waitFor()
   await palette.getByRole("option", { name: /^Regression/ }).waitFor()
   await palette.getByRole("option", { name: /^Inference/ }).waitFor()
   await field.press("Escape")

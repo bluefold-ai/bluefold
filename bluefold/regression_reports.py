@@ -23,6 +23,34 @@ def summarize(result, show_ids):
     return {**result, "issues": issues}
 
 
+def local_cases(card, result):
+    """Keep case identifiers out of every shared artifact, including Markdown."""
+    reasons = defaultdict(list)
+    for issue in result["issues"]:
+        reasons[issue["id"]].append(issue["reason"])
+
+    def grade(side):
+        if not side:
+            return None
+        return side["checked"] if side.get("checked") in ("pass", "fail") else "unverified"
+
+    # A P95 cap applies to the whole suite, never to an individual request.
+    # Only list slow requests as context when the aggregate check actually failed.
+    slow = any(c["id"] == "max_p95_ms" and c["status"] == "failed" for c in result["checks"])
+    cases = []
+    for row in card["rows"]:
+        name, change = row["name"], row["change"]
+        left, right = row["before"], row["after"]
+        if slow and right and right.get("durationMs") is not None and right["durationMs"] > result["policy"]["max_p95_ms"]:
+            reasons[name].append("above_p95_limit")
+        if change != "fixed" and name not in reasons:
+            continue
+        cases.append(dict(id=name, change=change, before=grade(left), after=grade(right), reasons=reasons[name],
+                          beforeMs=left and left.get("durationMs"), afterMs=right and right.get("durationMs")))
+    order = ("regressed", "unknown", "changed", "missing", "same", "fixed")
+    return sorted(cases, key=lambda case: order.index(case["change"]))
+
+
 def _number(value):
     return "n/a" if value is None else format(value, ".8g")
 
@@ -63,7 +91,60 @@ def text(report):
     return "\n".join(lines)
 
 
-def markdown(report):
+def command(report, *, project=False, plan=False, stamped=False):
+    """Use placeholders for private file paths, version labels and project identifiers."""
+    args = ["yoomi regression"]
+    if project:
+        args.append("--project . --baseline BASELINE --candidate CANDIDATE")
+        if plan:
+            args.append("--plan-id PLAN_ID")
+        if stamped:
+            args.append("--stamp STAMP")
+    else:
+        args.append("--baseline baseline.jsonl --candidate candidate.jsonl")
+    rules = report["policy"]
+    for key in ("min_pass_rate", "deadline_ms", "budget_usd", "max_p95_ms", "max_tokens_per_pass", "max_cost_per_pass"):
+        value = rules.get(key)
+        if type(value) in (int, float):
+            # The CLI parses all flags as floats, while TOML accepts integers too.
+            number = int(value) if value == int(value) else value
+            args.append("--" + key.replace("_", "-") + " " + str(number))
+    if "require_checks" in rules:
+        args.append("--require-checks" if rules["require_checks"] else "--no-require-checks")
+    return " ".join(args)
+
+
+def next_step(report, *, desktop=False):
+    """Give the reviewer one action using only public evidence."""
+    if report["status"] == "invalid":
+        return "Check the inputs and regression policy before retrying."
+    if report["status"] == "passed":
+        return "Confirm the candidate revision and workload match the intended change before deployment."
+    rules = {check["id"] for check in report["checks"] if check["status"] != "passed"}
+    issues = {issue["reason"] for issue in report["issues"]}
+    if "snapshot" in rules:
+        return "Reopen the comparison in Yoomi and review the current evidence before running the check again."
+    if report["regressed"]:
+        if desktop:
+            return "Review the tasks that changed from pass to fail below. Fix the regressions and rerun the full suite."
+        return "Inspect previously passing tasks with `--show-case-ids` locally. Fix the regressions and rerun the full suite."
+    if "simulated" in issues:
+        return "Record real executions of both versions on the same tasks and run the check again."
+    if "coverage" in rules:
+        return "Match task IDs, inputs and reference answers across both versions, then rerun both evaluations."
+    if issues & {"missing_duration", "missing_cost", "missing_tokens"}:
+        return "Collect the missing measurements for both versions and rerun the check on the same workload."
+    failed = {check["id"] for check in report["checks"] if check["status"] == "failed"}
+    if failed & {"max_p95_ms", "max_tokens_per_pass", "max_cost_per_pass"} or issues & {"budget", "deadline"}:
+        return "Review the failed limits and rerun the candidate on the same workload with the same policy."
+    if report["status"] == "inconclusive":
+        return "Rerun both versions on the same tasks with matching checks and complete measurements."
+    if desktop:
+        return "Review the failing tasks below. Correct the candidate and rerun the full suite."
+    return "Inspect failing tasks with `--show-case-ids` locally. Correct the candidate and rerun the full suite."
+
+
+def markdown(report, *, project=False, plan=False, stamped=False):
     if report["status"] == "invalid":
         return "# Yoomi regression\n\n**INVALID**\n\nCheck the inputs and regression policy before retrying.\n"
     lines = ["# Yoomi regression", "", f"**{report['status'].upper()}**", "", _counts(report), "",
@@ -77,7 +158,11 @@ def markdown(report):
     if report["issues"]:
         lines.extend(["", "## Affected tasks", ""])
         lines.extend(f"- {issue['count']} {issue['reason']}" for issue in report["issues"])
-    lines.extend(["", "This check compares recorded results. Review the evidence before deployment."])
+    template = command(report, project=project, plan=plan, stamped=stamped)
+    note = ("Run in the original project and replace the uppercase placeholders with the reviewed values."
+            if project else "Use the two recorded files with these names to repeat the check.")
+    lines.extend(["", "## Next step", "", next_step(report), "", note, "", "```sh", template, "```", "",
+                  "This check compares recorded results. Review the evidence before deployment."])
     return "\n".join(lines) + "\n"
 
 
@@ -106,7 +191,11 @@ def save(report, args):
         if target is None:
             continue
         path = Path(target)
-        data = render(report)
+        if render is markdown:
+            data = markdown(report, project=args.project is not None, plan=args.plan_id is not None,
+                            stamped=args.stamp is not None)
+        else:
+            data = render(report)
         if path.is_symlink() or any(path.resolve() == p.resolve() or
                                     (path.exists() and p.exists() and os.path.samefile(path, p)) for p in protected):
             raise Problem("Use distinct report paths separate from the inputs.")

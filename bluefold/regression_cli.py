@@ -11,6 +11,7 @@ from . import api, regression_gate, regression_inputs, regression_reports
 from .engine import Problem
 
 _EXIT = {"passed": 0, "failed": 1, "invalid": 2, "inconclusive": 3}
+_INPUT_ERRORS = (OSError, ValueError, TypeError, LookupError, AttributeError, ArithmeticError, RuntimeError)
 _NUMBERS = {
     "min_pass_rate": "candidate pass rate in percent (0 to 100). An explicit floor allows existing failures only",
     "deadline_ms": "maximum duration of each candidate request in milliseconds",
@@ -38,7 +39,7 @@ def _options(parser):
     parser.add_argument("--stamp", help="require the exact comparison reviewed in the desktop app")
     policy = parser.add_argument_group("checks")
     policy.add_argument("--policy", help="flat TOML file with the checks below, using underscores for dashes")
-    policy.add_argument("--require-checks", action="store_true", default=None,
+    policy.add_argument("--require-checks", action=argparse.BooleanOptionalAction, default=None,
                         help="require identified, decisive external checks on both sides")
     for key, description in _NUMBERS.items():
         policy.add_argument("--" + key.replace("_", "-"), metavar="N", help=description)
@@ -50,7 +51,7 @@ def _options(parser):
 
 
 def _policy(args):
-    rules = {}
+    raw = None
     if args.policy is not None:
         path = Path(args.policy)
         try:
@@ -58,15 +59,24 @@ def _policy(args):
                 raise Problem("Choose a regular TOML file for --policy.")
             with path.open("rb") as file:
                 raw = file.read(65537)
-            if len(raw) > 65536:
-                raise Problem("Keep the regression policy under 64 KiB.")
+        except (OSError, ValueError):
+            raise Problem("Cannot read --policy. Use a UTF-8 TOML file with one setting per line.") from None
+    return _rules(raw, args)
+
+
+def _rules(raw, flags=None):
+    rules = {}
+    if raw is not None:
+        if len(raw) > 65536:
+            raise Problem("Keep the regression policy under 64 KiB.")
+        try:
             rules = tomllib.loads(raw.decode("utf-8"))
-        except (OSError, ValueError, RecursionError, OverflowError):
+        except (ValueError, RecursionError, OverflowError):
             raise Problem("Cannot read --policy. Use a UTF-8 TOML file with one setting per line.") from None
         if not rules or rules.keys() - {*_NUMBERS, "require_checks"}:
             raise Problem("Use a nonempty policy with supported keys only. See yoomi regression --help.")
     for name in (*_NUMBERS, "require_checks"):
-        value = getattr(args, name)
+        value = getattr(flags, name, None)
         flag = "--" + name.replace("_", "-")
         if value is not None:
             if name in rules:
@@ -87,8 +97,12 @@ def _policy(args):
     return rules
 
 
+def _limits(rules):
+    return {k: rules[k] for k in ("deadline_ms", "budget_usd", "require_checks") if k in rules}
+
+
 def _score(args, rules):
-    limits = {k: rules[k] for k in ("deadline_ms", "budget_usd", "require_checks") if k in rules}
+    limits = _limits(rules)
     if args.project is None:
         if args.plan_id is not None or args.stamp is not None:
             raise Problem("--plan-id and --stamp require --project.")
@@ -106,26 +120,43 @@ def _score(args, rules):
         raise Problem("Cannot compare these versions. Check the project and choose two distinct versions.") from None
 
 
-def _check(args):
-    rules = _policy(args)
-    card = _score(args, rules)
+def _evaluate(card, rules, stamp=None):
     thresholds = {key: value for key, value in rules.items() if key not in ("deadline_ms", "budget_usd")}
     report = regression_gate.evaluate(card, **thresholds)
     report["policy"] = rules
-    if args.stamp is not None and args.stamp != card["stamp"]:
+    if stamp is not None and stamp != card["stamp"]:
         # Never describe results for changed evidence as the approved comparison.
         report["checks"].append(dict(id="snapshot", status="inconclusive",
                                      message="The comparison changed. Review the current evidence in Yoomi."))
         report["status"] = "inconclusive"
-    return regression_reports.summarize(report, args.show_case_ids)
+    report["exitCode"] = _EXIT[report["status"]]
+    return report
+
+
+def _check(args):
+    rules = _policy(args)
+    result = _evaluate(_score(args, rules), rules, args.stamp)
+    return regression_reports.summarize(result, args.show_case_ids)
+
+
+def review_data(baseline, candidate, policy=None):
+    """Return the public CLI report and separate affected cases for local review."""
+    if policy is not None and not isinstance(policy, str):
+        raise Problem("Supply the regression policy as UTF-8 TOML text.")
+    try:
+        rules = _rules(policy.encode("utf-8") if policy is not None else None)
+        card = regression_inputs.score_data(baseline, candidate, **_limits(rules))
+        result = _evaluate(card, rules)
+        return regression_reports.summarize(result, False), regression_reports.local_cases(card, result)
+    except _INPUT_ERRORS:
+        raise Problem("Cannot verify these inputs. Check the files and regression policy.") from None
 
 
 def _invalid(message):
-    return dict(schemaVersion=1, status="invalid", error=message)
+    return dict(schemaVersion=1, status="invalid", exitCode=_EXIT["invalid"], error=message)
 
 
 def _emit(report, as_json):
-    report["exitCode"] = _EXIT[report["status"]]
     if as_json:
         print(json.dumps(report, allow_nan=False, sort_keys=True))
     elif "error" in report:
@@ -140,7 +171,7 @@ def run(args):
         report = _check(args)
     except Problem as error:
         report = _invalid(str(error))
-    except (OSError, ValueError, TypeError, LookupError, AttributeError, ArithmeticError, RuntimeError):
+    except _INPUT_ERRORS:
         report = _invalid("Cannot verify these inputs. Check the files and project records.")
     try:
         # Replace any previous green reports even if the inputs are now invalid.
@@ -167,6 +198,8 @@ def main(argv):
         for token in argv:
             if token.startswith("--"):
                 key = token.partition("=")[0]
+                if key == "--no-require-checks":
+                    key = "--require-checks"
                 if key in seen:
                     raise Problem("Each regression option may be supplied only once.")
                 seen.add(key)
