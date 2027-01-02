@@ -46,9 +46,9 @@ run  loss      2      █▁  2.5 to 1.5
 run  accuracy  2      ▁█  0.4 to 0.7
 ```
 
-With `--number loss`, only `loss` is shown, and `accuracy` is listed so you can choose it. It reads TensorBoard event files, MLflow databases and `mlruns` folders, Trackio databases, `trainer_state.json`, JSON Lines, CSV or TSV tables, and DeepSpeed or Megatron-LM console logs (run `yoomi log --help` for the options). You can pass a folder instead to find those files in it.
+With `--number loss`, only `loss` is shown, and `accuracy` is listed so you can choose it. It reads TensorBoard event files, MLflow databases and `mlruns` folders, Trackio databases, `trainer_state.json`, JSON Lines, CSV or TSV tables, and DeepSpeed or Megatron-LM console logs (run `yoomi log --help` for the options). You can also pass a folder. Yoomi then looks for logs with their usual names, such as `metrics.csv`, `metrics.jsonl` and `trainer_state.json`.
 
-Table and JSON Lines rows need a step column; `step`, `global_step` and `iteration` work, along with the [other names in the code](https://github.com/yoomi-labs/yoomi/blob/main/bluefold/logs.py#L37). Upper and lower case both work.
+Table and JSON Lines rows need a step column; `step`, `global_step` and `iteration` work, along with the [other names in the code](https://github.com/yoomi-labs/yoomi/blob/d3c929e77f04a6ac53b5a5080bfe455afe738f30/bluefold/logs.py#L37). Upper and lower case both work.
 
 ## Your agent, your own sign-in
 
