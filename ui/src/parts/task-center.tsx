@@ -9,6 +9,7 @@ import { cn } from "@/lib/utils"
 import { ago } from "@/lib/words"
 import { at } from "@/route"
 import { usePreferences } from "./preferences"
+import { amount } from "./state"
 import { elapsed } from "@/lib/team-activity"
 import { useClock } from "./team-activity"
 
@@ -61,17 +62,22 @@ export function TaskCenter({ projects, tasks, runs, jump, refresh, unavailable }
     const projectName = projects.find(p => p.folder === target?.project)?.name
     const command = review && target?.expiresAtMs && Math.max(0, Math.ceil((target.expiresAtMs - now) / 1000))
     const status = ended(t.state) ? t.state : target?.phase ?? (t.kind === "team" ? "Working" : t.reason)
+    const progress = !review && !ended(t.state) ? amount(t) : null
     const body = <>
       {review ? <CircleAlert className="size-4 shrink-0 text-warning"/> :
         <span className={cn("mx-1 size-1.5 shrink-0 rounded-full bg-muted-foreground", !ended(t.state) && "bg-action",
           t.state === "failed" && "bg-destructive")}/>}
       <span className="grid min-w-0 flex-1">
-        <span className="truncate font-medium">{target ? [target.role, projectName].filter(Boolean).join(" · ") : t.kind.replaceAll("_"," ")}</span>
-        <span className={cn("truncate text-xs text-muted-foreground first-letter:uppercase", review && "text-warning")}>
-          {status}{command !== false && typeof command === "number" ? " · " + (command ? elapsed(command) + " left" : "Checking expiry") : ""}
+        <span className="flex items-baseline justify-between gap-2">
+          <span className="truncate font-medium first-letter:uppercase">{target ? [target.role, projectName].filter(Boolean).join(" · ") : t.kind.replaceAll("_"," ")}</span>
+          {t.startedAt && <span className="shrink-0 text-xs text-muted-foreground">{ago(t.startedAt)}</span>}
+        </span>
+        <span className={cn("flex gap-1 text-xs text-muted-foreground", review && "text-warning")}>
+          <span className="truncate first-letter:uppercase" title={status}>{status}</span>
+          {typeof command === "number" && <span className="shrink-0">· {command ? elapsed(command) + " left" : "Checking expiry"}</span>}
+          {progress && <span className="max-w-full truncate tabular-nums shrink-0" title={progress}>· {progress}</span>}
         </span>
       </span>
-      {t.startedAt && <span className="text-xs text-muted-foreground">{ago(t.startedAt)}</span>}
       {(target || links[t.kind]) && <ChevronRight className="size-3.5 shrink-0"/>}
     </>
     return target ? <button type="button" className={row} key={t.id} onClick={() => { show(false); jump(target) }}>{body}</button>
@@ -81,13 +87,12 @@ export function TaskCenter({ projects, tasks, runs, jump, refresh, unavailable }
   const needsReview = (t: Task) => approvals.some(r => r.id === t.about.team && r.worker === t.about.worker)
   const waiting = active.filter(needsReview)
   const running = active.filter(t => !needsReview(t))
+  const summary = waiting.length ? waiting.length + " awaiting approval" : count ? count + " active" : ""
   return <Popover.Root open={open} onOpenChange={show}>
     <Popover.Trigger asChild>
-      <Button size="icon" variant="ghost" className="relative size-8 text-muted-foreground" aria-label="Task center"
-        title={waiting.length ? waiting.length + " awaiting approval" : "Task center"}>
-        <ListTodo className="size-4"/>
-        {count > 0 && <span className={cn("absolute top-0 right-0 grid min-w-3.5 place-items-center rounded-full bg-action px-0.5 text-[10px] text-white",
-          waiting.length && "bg-warning text-background")}>{waiting.length || count}</span>}
+      <Button size="icon" variant="ghost" className="size-8 text-muted-foreground" aria-label="Task center"
+        aria-description={summary || undefined} title={waiting.length ? "Task center · Approval needed" : "Task center"}>
+        {waiting.length ? <CircleAlert aria-hidden className="size-4 text-warning" /> : <ListTodo aria-hidden className="size-4" />}
       </Button>
     </Popover.Trigger>
     <Popover.Portal>
@@ -100,8 +105,19 @@ export function TaskCenter({ projects, tasks, runs, jump, refresh, unavailable }
         {(problem || unavailable) && <p role="status" className="p-2 text-xs text-warning">Some status updates are unavailable. Refresh to retry.</p>}
         {waiting.length > 0 && <div><h3 className={cn(title,"text-warning")}>Needs your approval</h3>{waiting.map(taskRow)}</div>}
         {(running.length > 0 || training.length > 0) && <h3 className={title}>In progress</h3>}
-        {training.map(r => <a className={row} key={r.run} href={at("runs",r.run)} onClick={() => show(false)}>
-          <Clock3 className="size-4"/>{r.run} · {r.state}{r.step != null && " · Step " + r.step}</a>)}
+        {training.map(r => {
+          const steps = amount({ done: r.step, total: r.totalSteps, unit: "steps" }) ?? (r.step != null ? "Step " + r.step : null)
+          return <a className={row} key={r.run} href={at("runs", r.run)} onClick={() => show(false)}>
+            <Clock3 className="size-4 shrink-0" />
+            <span className="grid min-w-0 flex-1">
+              <span className="truncate font-medium" title={r.run}>{r.run}</span>
+              <span className="text-xs text-muted-foreground tabular-nums first-letter:uppercase">
+                {r.state === "running" ? "Training" : r.state}{steps && " · " + steps}
+              </span>
+            </span>
+            <ChevronRight className="size-3.5 shrink-0" />
+          </a>
+        })}
         {running.map(taskRow)}
         {!count && !unavailable && <p className="px-2 py-4 text-muted-foreground">No active tasks.</p>}
         {recent.length > 0 && <><h3 className={title}>Recent</h3>{recent.map(taskRow)}</>}
