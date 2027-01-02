@@ -87,6 +87,20 @@ def test_evaluation_limits_reads_to_grade_and_tool_totals(local, place):  # noqa
     assert not api.agent_memory(run="example", project=str(place))
 
 
+def test_evaluation_respects_external_checks_even_for_matching_answers(local, place):  # noqa: F811
+    projects.remember(place)
+    cases = [dict(id=f"T{i}", prompt=f"Case {i}", expected="ok", response="ok", verdict=verdict)
+             for i, verdict in enumerate(("fail", "unknown", "pass"))]
+    saved = api.import_agent_run(place, "base", cases)
+    assert saved["counts"] == {"pass": 1, "fail": 1, "unknown": 1}
+    request = consent(run="evaluation:base", project=str(place))
+    api.start_agent_run(**request)
+    local.perform("case_outcomes", "tool_reliability", REVIEW)
+    summary = api.agent_run_status(**key(request))["result"]["summary"]
+    assert "1 of 3 cases passed, 1 failed, 1 ungraded." in summary
+    assert "No tool calls were recorded." in summary
+
+
 def test_evaluation_drift_blocks_followup_and_writes(local, place):  # noqa: F811
     projects.remember(place)
     api.example_traces(place)

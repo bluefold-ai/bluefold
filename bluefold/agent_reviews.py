@@ -2,6 +2,7 @@
 
 from . import home_training, traces
 from .engine import Problem
+from .repeats import judge
 
 ROLE = """Review one saved measurement snapshot. Use one listed check per turn and review all available
 checks before concluding. Return only the requested JSON. For a check, set action to its name, purpose to
@@ -17,7 +18,7 @@ TRAINING = {
 }
 EVALUATION = {
     "case_outcomes": "Count recorded grades across this regression suite.",
-    "tool_reliability": "Check tool attempts and errors, separately from task grades.",
+    "tool_reliability": "Check recorded tool attempts and errors, separately from task grades.",
 }
 
 
@@ -39,10 +40,9 @@ def evaluation(run, project):
         if (type(r.get("toolCalls")) is not int or type(r.get("toolErrors")) is not int
                 or not 0 <= r["toolErrors"] <= r["toolCalls"]):
             raise Problem("Missing or invalid tool counts in the selected suite.")
-    passed = sum(r.get("outcome") == "pass" for r in rows)
-    failed = sum(r.get("outcome") == "fail" for r in rows)
-    return dict(simulated=examples.pop() is True, cases=len(rows), passed=passed, failed=failed,
-                unknown=len(rows) - passed - failed, calls=sum(r["toolCalls"] for r in rows),
+    grades = [judge(r["outcome"], r.get("verdict")) for r in rows]
+    return dict(simulated=examples.pop() is True, cases=len(rows), passed=grades.count("pass"),
+                failed=grades.count("fail"), unknown=grades.count("unknown"), calls=sum(r["toolCalls"] for r in rows),
                 errors=sum(r["toolErrors"] for r in rows), affected=sum(r["toolErrors"] > 0 for r in rows))
 
 
@@ -60,10 +60,11 @@ def read(snapshot, name):
         raise Problem("Unavailable measurement.", "agent_reply")
     if name == "case_outcomes":
         keys = ("cases", "passed", "failed", "unknown")
-        summary = "{passed} of {cases} cases passed, {failed} failed and {unknown} have no grade.".format(**snapshot)
+        summary = "{passed} of {cases} cases passed, {failed} failed, {unknown} ungraded.".format(**snapshot)
     elif name == "tool_reliability":
         keys = ("calls", "errors", "affected")
-        summary = "{errors} errors in {calls} tool calls across {affected} affected cases.".format(**snapshot)
+        summary = ("{errors} errors in {calls} recorded tool calls across {affected} affected cases.".format(**snapshot)
+                   if snapshot["calls"] else "No tool calls were recorded.")
     elif name == "practice_scores":
         keys = ("practice", "comparisons")
         practice = snapshot["practice"].get("practice")
