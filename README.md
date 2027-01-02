@@ -6,12 +6,15 @@
 <p align="center">Set a goal and a budget. Compare each trial with your baseline and see what got faster, what improved and what broke.</p>
 
 <p align="center">
-  <strong><a href="#download-the-desktop-app">Download</a></strong>
+  <strong><a href="https://yoomi-labs.github.io/yoomi/community/">Try in your browser</a></strong>
+   ·  <strong><a href="#download-the-desktop-app">Download</a></strong>
    ·  <strong><a href="examples/improvement/#start-with-a-predictor">Python quickstart</a></strong>
    ·  <a href="https://yoomi-labs.github.io/yoomi/#inside">Product tour</a>
    ·  <a href="docs/desktop.md">Docs</a>
-   ·  <a href="CONTRIBUTING.md">Contribute</a>
+   ·  <a href="https://github.com/yoomi-labs/yoomi/issues?q=is%3Aissue%20is%3Aopen%20label%3A%22good%20first%20issue%22">Good first issues</a>
 </p>
+
+**Two voting orders scored 7/16. Why did only one pass?** [Switch the voting order](https://yoomi-labs.github.io/yoomi/community/) and see which answer changed. Your browser replays recorded Qwen outputs without installing anything or calling a model.
 
 <a name="two-experiments-you-can-reproduce"></a>
 <a name="what-the-score-missed"></a>
@@ -31,7 +34,7 @@ Choose a metric, set limits and decide how many candidates to try. Yoomi compare
 
 ## Try two candidates on CPU
 
-From the repository root with Python 3.11 or later, run the [library request router](examples/improvement/custom.py). It builds the search indexes locally without downloading a model.
+[Try the budget slider](https://yoomi-labs.github.io/yoomi/#overnight) or run the [library request router](examples/improvement/custom.py) from the repository root with Python 3.11 or later. It builds the search indexes locally without downloading a model.
 
 ```sh
 python -m examples.improvement.custom
@@ -282,6 +285,14 @@ yoomi
 
 ## Community
 
-[Contribute](CONTRIBUTING.md) · [Open experiments](docs/workflows.md#community) · [Roadmap](ROADMAP.md) · [Report a bug](https://github.com/yoomi-labs/yoomi/issues/new?template=bug.yml) · [Security](SECURITY.md)
+**[Pick a first issue](https://github.com/yoomi-labs/yoomi/issues?q=is%3Aissue%20is%3Aopen%20label%3A%22good%20first%20issue%22)** or [find a project](https://github.com/yoomi-labs/yoomi/issues/4). Check the comments before starting and leave a note so others know what you’re working on.
+
+- **Review a result.** [Inspect a tied vote](https://yoomi-labs.github.io/yoomi/paper/?k=3&q=Q08#order) and [suggest a rule](https://github.com/yoomi-labs/yoomi/issues/7) with an example that would break it.
+- **Report a failure.** [Share a synthetic example](https://github.com/yoomi-labs/yoomi/issues/new?template=case.yml) with the expected result. Keep private prompts and logs out of GitHub.
+- **Write a patch.** [Set up the tests](CONTRIBUTING.md#set-up) and run the ones that cover your change. The local test suite uses stand-ins for models and training tools.
+
+If a replay helped you spot a regression, star this repository to find it again.
+
+[Contributor guide](CONTRIBUTING.md) · [Open experiments](docs/workflows.md#community) · [Roadmap](ROADMAP.md) · [Report a bug](https://github.com/yoomi-labs/yoomi/issues/new?template=bug.yml) · [Security](SECURITY.md)
 
 [Apache 2.0](LICENSE) · [Third-party notices](THIRD_PARTY_NOTICES.md)
