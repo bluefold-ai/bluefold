@@ -18,6 +18,7 @@ type Evaluation = {
 type SnapshotData = Evidence | Evaluation
 type Preview = SessionPreview<SnapshotData>
 type Investigation = Session & {
+  simulated: boolean
   steps: { id: string; request: number; tool: string; purpose: string; summary: string; data: object }[]
   result: { verdict: "keep_baseline" | "consider_candidate" | "review" | "insufficient"; summary: string; evidence: string[]; nextStep?: string } | null
 }
@@ -106,6 +107,7 @@ function Progress({ run, evaluation }: { run: Investigation; evaluation: boolean
   return <>
     <div className="grid gap-1">
       <p dir="auto" className="max-h-28 overflow-auto text-sm whitespace-pre-wrap">{run.question}</p>
+      {evaluation && run.simulated && <p className="text-xs font-medium">Simulated evaluation totals</p>}
       <p className="text-xs text-muted-foreground tabular-nums">
         {agentLabel(run.agent)}{run.model && " · " + run.model} · {moment(run.startedAt)} · {requests}/{limits.requests} model requests · {run.toolCalls}/{limits.tools} local checks
       </p>

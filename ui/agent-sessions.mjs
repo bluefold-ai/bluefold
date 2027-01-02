@@ -208,6 +208,7 @@ try {
   const calls = { simulated: true, calls: 11, errors: 5, affected: 3 }
   assert.deepEqual(candidate.snapshot, { ...cases, ...calls })
   const all = await verify(evaluation, "Evaluation review", evaluationTools, [1, 2])
+  await evaluation.getByText("Simulated evaluation totals", { exact: true }).waitFor()
   const assessments = all.slice(observations.length)
   assert.deepEqual(assessments.map(t => t.remaining.requests), [6, 5, 4])
   assert.deepEqual(assessments.map(t => Object.keys(t.evidence).sort()), [[], ["case_outcomes"], evaluationTools])
