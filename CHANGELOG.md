@@ -1,5 +1,15 @@
 # Changes
 
+## 0.2.17
+
+**Check whether a better score translates into more completed tasks.**
+
+- **[Protect working answers](docs/api.md#optimize-against-multiple-references).** Compare routing rules and trained models against several baselines in Python. Reject changes that lose a previously correct answer and count the cost of every review, even when the answer stays the same.
+- **[Find gaps in your examples](docs/api.md#acquire-verified-data-for-missing-decisions).** See which actions lack training data and which errors you cannot reproduce on development cases. Choose examples within a budget and verify what each action does before using it.
+- **[Test on fresh workflows](docs/api.md#optimize-against-multiple-references).** Record predictions before grading and keep a local record of cases already used. Check whether the candidate completes more groups of related tasks within your cost limit.
+
+In our [CLI Assistant study](https://github.com/yoomi-labs/yoomi/tree/v0.2.17/examples/improvement#acquire-data-and-make-a-stop-decision), extra training examples raised the development score from 94 to 100 correct answers out of 115. On 22 new synthetic requests, all five policies gave the same answers. Each completed 7 of 16 workflow groups. We kept the existing router.
+
 ## 0.2.16
 
 **Keep held-out examples out of training.**
