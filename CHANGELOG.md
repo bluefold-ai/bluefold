@@ -1,5 +1,12 @@
 # Changes
 
+## 0.2.20
+
+**Import training logs without renaming the step column.**
+
+- **Training logs.** Yoomi now recognizes headers such as `STEP` and `Global_Step` when importing a metrics table. Existing matches still take priority, and custom metric names keep their original spelling.
+- **Website.** [Replay a recorded vLLM benchmark](https://yoomi-labs.github.io/yoomi/#batch-check) and change the throughput and latency targets to see why a 49% throughput gain missed the original requirements. The replay runs in your browser without a GPU or an account.
+
 ## 0.2.19
 
 **Give Yoomi a goal and review the team's work in one place.**
