@@ -123,7 +123,9 @@ function ProjectDialog({ kind, onDone, next }: { kind: "new" | "open" | null; on
           </DialogHeader>
           <Field>
             <FieldLabel htmlFor="project">{fresh ? "Name" : "Folder"}</FieldLabel>
-            <Input id="project" autoFocus autoComplete="off" spellCheck={false} value={text} onChange={e => setText(e.target.value)} placeholder={fresh ? "Support mail" : windows ? "C:\\Projects\\Support" : "~/work/support-mail"} />
+            <Input id="project" autoFocus autoComplete="off" spellCheck={false} value={text}
+              onChange={e => { setText(e.target.value); clear() }}
+              placeholder={fresh ? "Support mail" : windows ? "C:\\Projects\\Support" : "~/work/support-mail"} />
             {fresh ? <FieldDescription className="[overflow-wrap:anywhere]">
               Location · {windows ? `~\\Yoomi\\${text.trim()}` : `~/Yoomi/${text.trim()}`}
             </FieldDescription> : <FieldDescription>The full path, or one that starts with ~</FieldDescription>}

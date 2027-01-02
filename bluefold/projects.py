@@ -34,7 +34,9 @@ def remember(folder):
 
 def make(name):
     name = (name or "").strip()
-    if not re.fullmatch(r"\w[\w .-]{0,60}", name) or name.endswith("."):
+    if len(name) > 61:
+        raise Problem("Use 61 characters or fewer for the project name.")
+    if not re.fullmatch(r"\w[\w .-]*", name) or name.endswith("."):
         raise Problem("A project name may hold letters, digits, spaces, dots and dashes")
     if platforms.WINDOWS and (ntpath.isreserved(name) if hasattr(ntpath, "isreserved") else PureWindowsPath(name).is_reserved()):
         raise Problem("Windows reserves this name. Choose another project name")
