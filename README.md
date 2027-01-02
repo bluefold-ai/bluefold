@@ -2,21 +2,20 @@
   <a href="https://yoomi-labs.github.io/yoomi/"><img src="docs/brand/readme.png" width="100%" alt="Yoomi — Your own AI research team."></a>
 </h1>
 
-<p align="center">Yoomi is an open-source desktop app for AI agent evaluation, inference optimization and post-training.</p>
-<p align="center">Work with Codex or Claude Code to propose changes, compare runs and catch regressions before you ship.</p>
+<p align="center">Yoomi is an open-source desktop app for testing AI agents and models on your own workload.</p>
+<p align="center">Ask Codex or Claude Code for a fix. Compare both versions on the same cases. See what got faster and which answers broke.</p>
 
 <p align="center">
-  <strong><a href="https://yoomi-labs.github.io/yoomi/#batch-check">Try the browser replay</a></strong>
+  <strong><a href="https://yoomi-labs.github.io/yoomi/#batch-check">Replay a benchmark</a></strong>
   · <strong><a href="#download-the-desktop-app">Download</a></strong>
   · <a href="examples/improvement/#start-with-a-predictor">Python quickstart</a>
-  · <a href="https://yoomi-labs.github.io/yoomi/#inside">Product tour</a>
   · <a href="docs/desktop.md">Docs</a>
   · <a href="#community">Contribute</a>
 </p>
 
-## Throughput rose 49%. Why keep the baseline?
+## 49% more throughput. Over twice the latency.
 
-Codex suggested sending four articles at a time to vLLM. We tested Qwen2.5 3B on one NVIDIA T4 over four paired rounds with the same 256 AG News articles.
+Codex suggested batching four articles per vLLM call. We ran Qwen2.5 3B on one NVIDIA T4, using the same 256 AG News articles in four paired rounds.
 
 | Offline measurement | Batch of 1 | Batch of 4 |
 | --- | ---: | ---: |
@@ -24,9 +23,12 @@ Codex suggested sending four articles at a time to vLLM. We tested Qwen2.5 3B on
 | p95 batch latency | 58.0 ms | **131.3 ms** |
 | Correct predictions | 215/256 | 215/256 |
 
-**Batch 4 missed both targets.** Its p95 exceeded the 100 ms limit. Only one of four rounds reached the required 1.5× throughput. All 256 predictions matched, including 41 mistakes.
+**We kept batch 1.** Batch 4 exceeded our 100 ms limit. Only one of four rounds hit the 1.5× throughput target. Every prediction stayed the same, including all 41 mistakes.
 
 [Change the targets in your browser](https://yoomi-labs.github.io/yoomi/#batch-check) · [See all four rounds](https://yoomi-labs.github.io/yoomi/#vllm) · [Read Claude Code’s review](examples/inference/vllm-batching/claude.json)
+
+<details>
+<summary>Reproduce the result on a GPU or replay it on CPU</summary>
 
 [Reproduce the vLLM experiment](examples/inference/vllm-batching/) on a GPU or **replay the checks on CPU** with [uv](https://docs.astral.sh/uv/getting-started/installation/). The replay uses recorded timings and predictions. You don’t need a GPU, model download or agent account.
 
@@ -38,11 +40,19 @@ uv run python -m examples.inference.vllm-batching.replay
 
 Expect `"accepted": false` for the batching change. The separate quality check also reports `failed` because the classifier made 41 mistakes.
 
+</details>
+
+## Investigate a change in Yoomi
+
+1. **Check the claim.** Select [passages from a paper](docs/research.md#investigate-selected-passages) or [a saved run](docs/desktop.md#review-training-and-evaluation-results). Approve what the agent can read. Inspect its evidence or resume an interrupted investigation within the original budget.
+2. **Try one change.** Bring a finding into a [project](docs/research.md#test-a-method-you-read-about). An [agent team](docs/connect.md#run-a-team-in-yoomi) can propose a patch and review it in separate Git worktrees.
+3. **Decide what to keep.** Compare the same cases against your baseline. Check for lost answers, slower requests and higher costs before applying the change.
+
 <a name="download-bluefold-024"></a>
 
 ## Download the desktop app
 
-Install **Yoomi 0.2.22** for your platform. This release includes a new desktop runtime. For an offline example, open [Route requests](docs/desktop.md#route-requests) and choose **Run routing**.
+**Yoomi 0.2.22 requires the full installer.** Save your work, stop local training and quit Yoomi before upgrading.
 
 | Platform | Installer |
 | --- | --- |
@@ -51,6 +61,8 @@ Install **Yoomi 0.2.22** for your platform. This release includes a new desktop 
 | Linux x64 | [AppImage](https://github.com/yoomi-labs/yoomi/releases/download/v0.2.22/Yoomi-0.2.22-linux-x64.AppImage) · [Debian / Ubuntu](https://github.com/yoomi-labs/yoomi/releases/download/v0.2.22/Yoomi-0.2.22-linux-x64.deb) |
 
 [Desktop setup](docs/desktop.md) · [In-app updates](docs/desktop.md#updating-yoomi) · [Python wheel](https://github.com/yoomi-labs/yoomi/releases/download/v0.2.22/yoomi-0.2.22-py3-none-any.whl) · [Installer checksums](https://github.com/yoomi-labs/yoomi/releases/download/v0.2.22/SHA256SUMS) · [Release notes](https://github.com/yoomi-labs/yoomi/releases/tag/v0.2.22)
+
+**Try it offline.** In [Agents → Smart routing → Evaluate routing](docs/desktop.md#evaluate-routing), choose **View CLI Assistant results**. The router got 38 of 48 tasks right. Shuffling the same model assignments would average 37.8. [Inspect the six answers lost against the larger model.](examples/inference/docs-assistant/route-study.md)
 
 The macOS app has an ad hoc signature and lacks notarization. The Windows installer is unsigned. See [installation and update instructions](docs/desktop.md#updating-yoomi) or use the [CLI](#command-line).
 
@@ -73,7 +85,7 @@ On [Home](site/assets/dark/workbench.png), choose [Import project](docs/project-
 
 > Reduce p95 latency on this GPU. Keep the prompts, concurrency and output limit fixed. Preserve every passing answer.
 
-1. **Plan the work.** Choose up to four engineers and reviewers. Check the files, models, permissions and request limit before starting. Provider requests may incur charges.
+1. **Check the plan.** Choose up to four agents and review their roles, file access and request budget. Each model must pass a public practice case before its assignment. Provider charges may apply.
 2. **Review independently.** Members work in separate Git worktrees. Blind reviewers see assigned changes without the authors’ reports. You can allow one repair and recheck.
 3. **Verify the result.** Read the manager’s recommendation and unresolved findings. Choose **Verify**, review the command and compare both versions on the same workload. You decide which changes to apply.
 

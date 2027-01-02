@@ -7,11 +7,11 @@
   <meta name="site-kind" content="software">
   <meta name="theme-color" content="#0c0d0f">
   <title>Yoomi — Your own AI research team.</title>
-  <meta name="description" content="Yoomi is an open-source desktop app for AI agent evaluation, inference optimization and post-training.">
+  <meta name="description" content="Yoomi is an open-source desktop app for testing AI agents and models on your own workload.">
   <link rel="canonical" href="https://yoomi-labs.github.io/yoomi/">
   <meta property="og:title" content="Yoomi — Your own AI research team.">
   <meta property="og:type" content="website">
-  <meta property="og:description" content="Yoomi is an open-source desktop app for AI agent evaluation, inference optimization and post-training.">
+  <meta property="og:description" content="Yoomi is an open-source desktop app for testing AI agents and models on your own workload.">
   <meta property="og:image" content="https://yoomi-labs.github.io/yoomi/assets/yoomi.png">
   <meta property="og:image:alt" content="Yoomi’s blue and green loop beside the words “Your own AI research team.”">
   <meta property="og:image:width" content="1200">
@@ -28,7 +28,7 @@
       "url": "https://yoomi-labs.github.io/yoomi/",
       "codeRepository": "https://github.com/yoomi-labs/yoomi",
       "license": "https://github.com/yoomi-labs/yoomi/blob/main/LICENSE",
-      "description": "Yoomi is an open-source desktop app for AI agent evaluation, inference optimization and post-training.",
+      "description": "Yoomi is an open-source desktop app for testing AI agents and models on your own workload.",
       "image": "https://yoomi-labs.github.io/yoomi/assets/yoomi.png",
       "isAccessibleForFree": true,
       "runtimePlatform": [
@@ -76,8 +76,8 @@
         <div class="opening">
           <div class="pitch">
             <h1 id="headline">Your own AI <span>research team.</span></h1>
-            <p>Yoomi is an open-source desktop app for AI agent evaluation, inference optimization and post-training.</p>
-            <p class="promise">Work with Codex or Claude Code to propose changes, compare runs and catch regressions before you ship.</p>
+            <p>Yoomi is an open-source desktop app for testing AI agents and models on your own workload.</p>
+            <p class="promise">Ask Codex or Claude Code for a fix. Compare both versions on the same cases. See what got faster and which answers broke.</p>
             <dialog id="install" aria-labelledby="install-title" aria-describedby="install-note">
               <form method="dialog"><button aria-label="Close installer list">×</button></form>
               <h2 id="install-title">Download Yoomi</h2>
@@ -87,7 +87,7 @@
             </dialog>
             <div class="actions">
               <a class="primary" id="get-app" href="#download"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg> <span>Download Yoomi</span></a>
-              <a class="tour-link" href="#batch-check">Replay a run <span aria-hidden="true">→</span></a>
+              <a class="tour-link" href="#batch-check">Try the replay <span aria-hidden="true">→</span></a>
             </div>
             <div class="release-links">
               <a href="https://github.com/yoomi-labs/yoomi/blob/main/LICENSE">Open source</a>
@@ -114,31 +114,32 @@
                   <div class="answer-strip" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
                   <p class="breakdown"><span>24 still right</span> · <b>7 fixed</b> · <b>2 broke</b> · <span>15 still wrong</span></p>
                 </div>
-                <p class="outcome">New search terms fixed all 12 known mistakes. Yoomi caught two new errors when the assistant sent a chart export and a tool installation to the log reader.</p>
+                <p class="outcome"><strong>We kept the original search.</strong> The new version sent two requests to the log reader. One needed a chart export, the other a tool install.</p>
                 <a href="cli-assistant/">Inspect the two regressions <span aria-hidden="true">→</span></a>
               </div>
               <div class="report speed">
-                <h2>49% more throughput. Would you ship it?</h2>
+                <h2>49% more throughput. Over twice the latency.</h2>
                 <p class="machine">vLLM · Qwen2.5 3B · NVIDIA T4 · AG News</p>
                 <div class="measurement">
                   <h3>Median articles per second <em>1.49×</em></h3>
                   <div class="run-bar" style="--portion:calc(21.85 / 32.46 * 100%)">One at a time <strong>21.85</strong></div>
                   <div class="run-bar" style="--portion:100%">Batch of 4 <strong>32.46</strong></div>
-                  <p>256 articles · 4 paired rounds · 41 errors in each setup</p>
+                  <div class="latency-check"><span>p95 batch latency</span><strong>58.0 → <b>131.3 ms</b></strong></div>
+                  <p>4 paired rounds · Same 256 predictions, including 41 errors</p>
                 </div>
-                <p class="outcome"><strong>We kept batch 1.</strong> All predictions matched, but call p95 rose from 58.0 to 131.3 ms, over our 100 ms limit.</p>
+                <p class="outcome"><strong>We kept batch 1.</strong> Batch 4 exceeded our 100 ms limit. Only one of four rounds hit the 1.5× throughput target.</p>
                 <a href="#vllm">Inspect the four rounds <span aria-hidden="true">→</span></a>
               </div>
               <div class="report accuracy">
-                <h2>Will more training help a model route support tickets?</h2>
+                <h2>Two more correct answers. Seven new mistakes.</h2>
                 <p class="machine">SmolLM2 135M · Apple M4 Pro · MLX</p>
                 <div class="measurement">
                   <h3>Correctly routed practice tickets</h3>
                   <div class="run-bar" style="--portion:calc(62 / 80 * 100%)">12 steps <strong>62/80</strong></div>
                   <div class="run-bar" style="--portion:calc(64 / 80 * 100%)">24 steps <strong>64/80</strong></div>
-                  <p>The longer run fixed 9 mistakes and introduced 7.</p>
+                  <p>The longer run fixed 9 tickets and misrouted 7 others.</p>
                 </div>
-                <p class="outcome">All 7 new errors sent transfer cancellations to the refund queue. We kept the 12-step model.</p>
+                <p class="outcome"><strong>We kept the 12-step model.</strong> All 7 new errors sent transfer cancellations to the refund queue.</p>
                 <a href="#routing">Inspect all 80 tickets <span aria-hidden="true">→</span></a>
               </div>
             </div>
@@ -146,15 +147,15 @@
         </div>
         <section id="team" class="team-review" aria-labelledby="team-title">
           <div class="team-intro">
-            <h2 id="team-title">How your agent team works</h2>
-            <p>Open a local Git project and set a goal. Choose up to four engineers and reviewers, then approve the files and request budget.</p>
+            <h2 id="team-title">Give your team a testable goal</h2>
+            <p>“Cut latency without losing a single correct answer.” Open a Git project, pick up to four agents and approve their access and request budget.</p>
             <dl>
               <dt>Engineer</dt>
-              <dd>Proposes a change in a separate Git worktree. You keep working in your own checkout.</dd>
+              <dd>Proposes a change in a separate Git worktree. Your checkout stays untouched.</dd>
               <dt>Reviewer</dt>
-              <dd>Checks the patch without the author’s verdict in blind mode. A concrete issue can trigger one fix and a fresh review.</dd>
+              <dd>Reviews the patch blind if you choose. A concrete failure can trigger one repair and a second review.</dd>
               <dt>Manager</dt>
-              <dd>Summarizes the findings and flags disagreements. You approve the checks and decide which changes to apply.</dd>
+              <dd>Flags disagreements. You approve the benchmark, compare both versions and decide what to keep.</dd>
             </dl>
             <a href="https://github.com/yoomi-labs/yoomi/blob/main/docs/connect.md#run-a-team-in-yoomi">Set up your first team <span aria-hidden="true">→</span></a>
           </div>
@@ -229,9 +230,9 @@
           </div>
           <ol>
             <li>
-              <h3>Improve an agent</h3>
-              <p>Start with a failed request. Try a routing rule or train a short-label classifier. Check which answers changed on new requests.</p>
-              <a href="https://github.com/yoomi-labs/yoomi/blob/main/docs/desktop-classifier.md">Try Auto improve →</a>
+              <h3>Test a model router</h3>
+              <p>Does routing beat chance? Our router got 38 of 48 CLI tasks right. Shuffling the same model assignments would average 37.8.</p>
+              <a href="https://github.com/yoomi-labs/yoomi/blob/main/examples/inference/docs-assistant/route-study.md">Inspect the 48 tasks →</a>
             </li>
             <li>
               <h3>Fine-tune a model</h3>
@@ -618,13 +619,13 @@
           <h2 id="research-title">Turn a paper into a test you can rerun.</h2>
           <p>A paper suggests sampling several answers and taking a vote. Does it work on your questions, with your model and token budget?</p>
           <ul>
-            <li><strong>Review the evidence.</strong> Use your own Codex, Claude Code or local model to plan a search. Check each claim against the original passages.</li>
-            <li><strong>Design a test.</strong> Choose a baseline, change one setting and decide what would count as an improvement before you run it.</li>
+            <li><strong>Check the claim.</strong> Select passages and approve what the agent can read. Open each citation to see the exact words behind a finding.</li>
+            <li><strong>Plan the test.</strong> Choose Apply to try one change against your baseline, or Reproduce to set a target and a time limit. Review the plan before starting.</li>
             <li><strong>Keep the result.</strong> Save the report as Markdown and link the proposal to an experiment. Reopen it when your model or workload changes.</li>
           </ul>
           <div class="feature-links">
             <a href="paper/">Replay the Qwen study <span aria-hidden="true">→</span></a>
-            <a href="https://github.com/yoomi-labs/yoomi/blob/main/docs/research.md#deep-research">Review sources <span aria-hidden="true">↗</span></a>
+            <a href="https://github.com/yoomi-labs/yoomi/blob/main/docs/research.md#investigate-selected-passages">Investigate passages <span aria-hidden="true">↗</span></a>
             <a href="https://github.com/yoomi-labs/yoomi/blob/main/docs/experiment-memory.md">Track experiments <span aria-hidden="true">↗</span></a>
           </div>
         </div>

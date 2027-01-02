@@ -359,7 +359,7 @@ def test_workspace_tour():
     assert f'content="{desktop_title} {package_description}"' in (root / "ui/index.html").read_text(encoding="utf-8")
     assert json.loads((root / "desktop/package.json").read_text(encoding="utf-8"))["description"] == package_description
     assert (root / "site/icon.svg").read_bytes() == (root / "ui/public/icon.svg").read_bytes()
-    tagline = "Yoomi is an open-source desktop app for AI agent evaluation, inference optimization and post-training."
+    tagline = "Yoomi is an open-source desktop app for testing AI agents and models on your own workload."
     assert f'<meta name="description" content="{tagline}">' in home
     assert f'<meta property="og:description" content="{tagline}">' in home
     assert f"<p>{tagline}</p>" in home
@@ -368,7 +368,7 @@ def test_workspace_tour():
     assert 'src="docs/brand/readme.png"' in readme
     profile = (root / "docs/brand/organization.md").read_text(encoding="utf-8")
     assert title in profile and tagline in profile
-    promise = "Work with Codex or Claude Code to propose changes, compare runs and catch regressions before you ship."
+    promise = "Ask Codex or Claude Code for a fix. Compare both versions on the same cases. See what got faster and which answers broke."
     assert f'<p class="promise">{promise}</p>' in home
     assert f'<p align="center">{promise}</p>' in readme
     assert promise in profile
@@ -738,6 +738,17 @@ def test_community_links():
     assert {"case.yml", "compatibility.yml", "experiment.yml", "review.yml"} <= templates
 
 
+def test_routing_comparison_matches_recorded_tasks():
+    root = Path(__file__).resolve().parents[1]
+    example = api.agent_routing_example()
+    report = api.evaluate_agent_routing(example)
+    for name in ("site/index.html", "README.md"):
+        text = (root / name).read_text()
+        assert f'router got {report["routed"]["passed"]} of {len(example["cases"])}' in text
+        assert f'would average {report["randomMix"]["expectedPasses"]:.1f}' in text
+        assert "examples/inference/docs-assistant/route-study.md" in text
+
+
 def test_vllm_offline_experiment():
     import runpy
 
@@ -766,6 +777,11 @@ def test_vllm_offline_experiment():
         assert f'{trace["launches"]:,}' in section
         assert f'{arm["medianItemsPerSecond"]:.2f}' in hero
         assert f'{arm["batchP95Ms"]:.1f} ms' in section
+    baseline = stats["arms"][0]
+    assert f'{baseline["batchP95Ms"]:.1f} → <b>{candidate["batchP95Ms"]:.1f} ms</b>' in hero
+    assert candidate["batchP95Ms"] > 2 * baseline["batchP95Ms"]
+    lift = candidate["medianItemsPerSecond"] / baseline["medianItemsPerSecond"] - 1
+    assert f"{lift:.0%} more throughput" in hero
     for a, b, speedup in stats["pairedRates"]:
         assert f"<td>{a:.2f}</td><td>{b:.2f}</td><td>{speedup:.2f}×</td>" in section
     for agent in ("codex", "claude"):

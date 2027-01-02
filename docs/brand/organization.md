@@ -1,17 +1,17 @@
 [![Yoomi — Your own AI research team.](https://raw.githubusercontent.com/yoomi-labs/yoomi/main/docs/brand/readme.png)](https://yoomi-labs.github.io/yoomi/)
 
-Yoomi is an open-source desktop app for AI agent evaluation, inference optimization and post-training. Work with Codex or Claude Code to propose changes, compare runs and catch regressions before you ship.
+Yoomi is an open-source desktop app for testing AI agents and models on your own workload. Ask Codex or Claude Code for a fix. Compare both versions on the same cases. See what got faster and which answers broke.
 
 **[Explore Yoomi](https://github.com/yoomi-labs/yoomi)** · [Download](https://yoomi-labs.github.io/yoomi/#download) · [Set up an agent team](https://github.com/yoomi-labs/yoomi/blob/main/docs/connect.md#run-a-team-in-yoomi) · [Python quickstart](https://github.com/yoomi-labs/yoomi/tree/main/examples/improvement#start-with-a-predictor)
 
-## Help us decide what to ship
+## Would you ship it?
 
-Yoomi Labs publishes experiments you can check yourself. Pick a result, inspect the evidence and tell us which test you would add.
-
-- **[Replay a vLLM benchmark](https://yoomi-labs.github.io/yoomi/#batch-check)**. Batch size four raised median throughput by 49% on an NVIDIA T4 with Qwen2.5 3B. Call p95 exceeded our 100 ms limit. Change both targets and see when the decision flips.
+- **[Replay a vLLM benchmark](https://yoomi-labs.github.io/yoomi/#batch-check)**. On one NVIDIA T4, Qwen2.5 3B processed 49% more articles per second. Batch p95 rose from 58.0 to 131.3 ms. Change the targets to see when batch 4 wins.
 - **[Find the regression](https://yoomi-labs.github.io/yoomi/cli-assistant/)**. Our CLI assistant scored 96/96 on development questions, then broke two previously correct answers on fresh questions.
 
-Both replays use recorded results. You can explore them without a GPU or an account.
+Both replays use recorded results. No GPU or account required.
+
+[Investigate a paper](https://github.com/yoomi-labs/yoomi/blob/main/docs/research.md#investigate-selected-passages) · [Review a saved run](https://github.com/yoomi-labs/yoomi/blob/main/docs/desktop.md#review-training-and-evaluation-results) · [Check model routing on 48 tasks](https://github.com/yoomi-labs/yoomi/blob/main/examples/inference/docs-assistant/route-study.md)
 
 ## Contribute to Yoomi
 
