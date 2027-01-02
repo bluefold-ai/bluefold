@@ -314,3 +314,15 @@ summary:hover{color:var(--link)}
   @keyframes unfold{from{transform:translateY(9px);opacity:.6}to{transform:none;opacity:1}}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+
+/* Enlarged screenshots, see viewer.js. Dark on every page. */
+html:has(#viewer[open]){overflow:hidden}
+#viewer{width:100%;height:100%;max-width:none;max-height:none;border:0;padding:0;background:#08090b;color:#f1f3f5;cursor:zoom-out}
+#viewer::backdrop{background:none}
+#viewer div{display:grid;height:100%;overflow:auto;overscroll-behavior:contain;padding:clamp(12px,2vw,32px)}
+#viewer img{margin:auto;max-width:min(100%,1600px);height:auto;border-radius:8px}
+#viewer button{position:absolute;z-index:1;top:14px;right:22px;width:44px;height:44px;border:1px solid #58606c;border-radius:50%;background:#15181dee;padding:0 0 4px;font-size:26px;line-height:1}
+#viewer button:hover{background:#292f38}
+#viewer div:focus-visible{outline-offset:-3px}
+/* These captures are of a desktop window. Pan across them on a phone. */
+@media(max-width:700px){#viewer img{max-width:none;width:960px}}
