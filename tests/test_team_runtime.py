@@ -273,7 +273,7 @@ def test_tool_schema_keeps_native_tools_disabled_and_arguments_out_of_draft(prov
     monkeypatch.setenv("TEST_MODE", "tool")
     events = []
     turn = team_tools.ToolTurn(None, dict(project="", id=""), dict(edit=False), {"main.py": ""}, None, None)
-    schema, instruction = turn.prepare({}, SCHEMA)
+    schema, instruction = turn.prepare({}, SCHEMA, team_tools.LIMIT)
     response = team_runtime.invoke(providers[index], "PRIVATE default", schema, instruction, "custom", "low", emit=events.append, seconds=5)
     assert response["answer"]["tool"] == dict(name="search", argument="PRIVATE ARGUMENT")
     assert [item["text"] for item in events if item["type"] == "delta"] == ["Ready"]

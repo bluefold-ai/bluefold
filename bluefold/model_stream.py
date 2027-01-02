@@ -1,4 +1,4 @@
-"""One opt-in streaming model request. Only assistant content can reach the preview callback."""
+"""Validate model server responses. Only assistant content can reach a streaming preview."""
 
 import json
 import time
@@ -79,25 +79,37 @@ def _ollama_usage(event):
     return _usage(dict(prompt_tokens=event.get("prompt_eval_count"), completion_tokens=event.get("eval_count")))[:2]
 
 
+def single_content(reply, style):
+    """Validate one complete assistant response before reading any action from it.
+
+    Some compatible servers omit completion fields. An explicit truncation or
+    refusal invalidates the whole response even when the content is valid JSON.
+    """
+    if reply.get("error"):
+        raise ValueError
+    if style == "ollama":
+        if reply.get("done", True) is not True or reply.get("done_reason") not in (None, "stop"):
+            raise ValueError
+        message = reply["message"]
+    else:
+        choice, = reply["choices"]
+        if choice.get("index", 0) != 0 or choice.get("finish_reason") not in (None, "stop"):
+            raise ValueError
+        message = choice["message"]
+    text = _content(message)
+    if not isinstance(text, str):
+        raise ValueError
+    return text
+
+
 def _single(response, style):
     """Some local providers ignore stream=True. Accept their one response without a retry."""
     raw = response.read(_MAX_BODY + 1)
     if len(raw) > _MAX_BODY:
         raise ValueError
     reply = json.loads(raw)
-    if reply.get("error"):
-        raise ValueError
-    if style == "ollama":
-        if reply.get("done", True) is not True or reply.get("done_reason") not in (None, "stop"):
-            raise ValueError
-        yield _content(reply["message"])
-        yield _ollama_usage(reply)
-    else:
-        choice, = reply["choices"]
-        if choice.get("finish_reason") not in (None, "stop"):
-            raise ValueError
-        yield _content(choice["message"])
-        yield _usage(reply.get("usage"))[:2]
+    yield single_content(reply, style)
+    yield _ollama_usage(reply) if style == "ollama" else _usage(reply.get("usage"))[:2]
 
 
 def _reply(response, style, key):

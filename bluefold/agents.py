@@ -32,7 +32,7 @@ from urllib.parse import urlsplit
 
 from . import agent_accounts, chatgpt, model_servers, programs, spent
 from .engine import Problem, models
-from .engine.files import home, locked, read_json, write_json
+from .engine.files import digest, home, locked, read_json, write_json
 
 # These mark a session that Yoomi itself may have been started from. With them, some agents refuse to start.
 # Settings such as CLAUDE_CONFIG_DIR, CODEX_HOME or an API key are the user's own and stay.
@@ -447,6 +447,8 @@ def served(a, seconds=2):
 
 def ask_server(a, prompt, schema, model, check, seconds, *, role=ROLE, stream=None, images=None):
     """(answer, tokens in, tokens out, model)"""
+    from . import model_stream
+
     name, address = a["name"], a["address"]
     model = model or a.get("model")
     if (local(address) and not a.get("managed")) or not model:
@@ -481,8 +483,6 @@ def ask_server(a, prompt, schema, model, check, seconds, *, role=ROLE, stream=No
     check()  # A stop may have arrived during model discovery.
     try:
         if stream is not None:
-            from . import model_stream
-
             body["stream"] = True
             if a["style"] != "ollama":
                 body["stream_options"] = {"include_usage": True}
@@ -506,17 +506,16 @@ def ask_server(a, prompt, schema, model, check, seconds, *, role=ROLE, stream=No
             raise Problem(f"Could not reach {name}. Check the base URL, TLS certificate or SSH tunnel.", "agent_failed") from None
         raise Problem(f"{name} could not answer", "agent_failed", detail=scrub(str(e))) from None
     try:
+        answer = found_json(model_stream.single_content(found, a["style"]))
         if a["style"] == "ollama":
-            return found_json(found["message"]["content"]), found.get("prompt_eval_count"), found.get("eval_count"), model
+            return answer, found.get("prompt_eval_count"), found.get("eval_count"), model
         used = found.get("usage") or {}
-        answer = found_json(found["choices"][0]["message"]["content"])
         tokens_in, tokens_out = used.get("prompt_tokens"), used.get("completion_tokens")
-    except (KeyError, IndexError, TypeError, AttributeError, Problem) as e:
+    except (KeyError, TypeError, AttributeError, ValueError, Problem):
+        # Provider responses can contain prompts, partial actions or credentials.
         if a.get("managed"):
             raise Problem(f"{name} must return a JSON object in the chat completion. Check structured output support.", "agent_reply") from None
-        if isinstance(e, Problem):
-            raise
-        raise Problem(f"{name} gave an answer Yoomi does not understand", "agent_failed", detail=scrub(json.dumps(found)[:1500])) from None
+        raise Problem(f"{name} returned an invalid or incomplete reply.", "agent_reply") from None
     if a.get("managed") and schema is HELLO and answer.get("ready") is not True:
         raise Problem("The server answered but did not confirm readiness. Check structured output support.", "agent_reply")
     return answer, tokens_in, tokens_out, model
@@ -544,7 +543,8 @@ def own():
         def ask(path, folder, prompt, schema, model, effort=None, *, role=ROLE, rest=tuple(a["command"][1:])):
             return [path, *rest], with_schema(prompt, schema, role=role), lambda out: (found_json(out), None, None, None)
 
-        result[id] = dict(name=a.get("name") or id, maker=a.get("maker") or "its maker", program=a["command"][0], account=unknown_account, ask=ask, tested=None,
+        result[id] = dict(name=a.get("name") or id, maker=a.get("maker") or "its maker", program=a["command"][0], commandStamp=digest(a["command"]),
+                          account=unknown_account, ask=ask, tested=None,
                           plans="set up by you", sign_in=None, link=None, own=True)
     return result
 
@@ -840,8 +840,8 @@ def session_target(agent, model=None, effort=None, account=None):
 
 
 def ask(id, prompt, schema, model=None, keep_out=(), check=lambda: None, seconds=600, *, effort=None, role=ROLE, use=None, request_id=None,
-        stream=None, images=None, activity=None, account=None):
-    """One question, and one line about it in spent.py. `use` is what it was for, see spent.USES."""
+        stream=None, images=None, activity=None, account=None, before_send=None):
+    """Record usage in spent.py. Call before_send with the resolved target inside the pinned account."""
     # Explicit recipients belong to this request. Their failures must not rotate
     # a different session's default, nor cause a resend to a replacement account.
     if account is not None:
@@ -851,7 +851,8 @@ def ask(id, prompt, schema, model=None, keep_out=(), check=lambda: None, seconds
         selected = None
     with account_scope(id, profile=selected) as profile:
         try:
-            return _ask(id, prompt, schema, model, keep_out, check, seconds, effort, role, use, request_id, stream=stream,
+            return _ask(id, prompt, schema, model, keep_out, check, seconds, effort, role, use, request_id,
+                        stream=stream, before_send=before_send,
                         **({"images": images} if images else {}), **({"activity": activity} if activity else {}))
         except Problem as error:
             if selected:
@@ -875,8 +876,13 @@ def ask(id, prompt, schema, model=None, keep_out=(), check=lambda: None, seconds
             raise
 
 
-def _ask(id, prompt, schema, model, keep_out, check, seconds, effort, role, use, request_id, *, stream=None, images=None, activity=None):
-    a, began = wanted(id, model, effort), time.monotonic()
+def _ask(id, prompt, schema, model, keep_out, check, seconds, effort, role, use, request_id, *,
+         stream=None, images=None, activity=None, before_send=None):
+    a = wanted(id, model, effort)
+    if before_send:
+        # Authorize this exact resolved target. A later settings change cannot redirect the call.
+        before_send(a)
+    began = time.monotonic()
     profile = active_profile(id)
     tracking = dict(profile=profile.cache_key if profile else None, requested_model=model)
     if images and "address" not in a:
@@ -1001,6 +1007,8 @@ def question(id, a, prompt, schema, model, keep_out, check, seconds, effort, rol
             if isinstance(e, Problem) and e.code == "agent_reply":
                 raise
             raise Problem(f"{a['name']} could not answer" + (f" (exit code {child.returncode})" if child.returncode else ""), "agent_failed", detail=scrub(str(e)) + "\n" + detail) from None
+        if a.get("own") and child.returncode:
+            raise Problem("The command stopped before completing the answer.", "agent_failed")
     return dict(answer=answer, inputTokens=tokens_in, outputTokens=tokens_out, seconds=round(time.monotonic() - began, 1), fenced=complete, model=by or model)
 
 

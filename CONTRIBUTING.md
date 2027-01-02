@@ -79,6 +79,7 @@ Run these checks in `ui/` with the same Playwright setup. They use isolated proj
 
 | Command | Coverage |
 | --- | --- |
+| `node agent-investigation.mjs` | Benchmark investigation approval, evidence, reopening, cancellation and local deletion with a test provider |
 | `node home.mjs` | Sample project, Quick open, back and forward navigation, saved plan, paired verification and narrow Home layout |
 | `node automatic-diagnosis.mjs` | Local diagnosis, counterexamples, linked steps, proposal review and updated retest evidence |
 | `node reproduction.mjs` | Paired step playback, workflow approval, a real SQLite read-back, history and deletion |
@@ -166,6 +167,7 @@ This exercises extraction and startup using simulated WSL kernel and path inform
 
 | | |
 | --- | --- |
+| `bluefold/core/agent/` | Shared turn limits, cancellation checks, read tools, model context and events. Each caller validates its tools, evidence and result |
 | `bluefold/engine/` | Runs, records, answers and comparisons. It knows nothing of agents or other computers |
 | `bluefold/trainers.py`, `templates/`, `locks/` | The training tools next to those of the engine: their settings, their steps and their packages. Start here to add one |
 | `bluefold/api.py` | Every call. The window and the command line use nothing else |
@@ -179,6 +181,18 @@ This exercises extraction and startup using simulated WSL kernel and path inform
 | `bluefold/merge.py`, `endpoint.py` | Handing a finished run to other tools |
 | `bluefold/kit.py` | The folder for a computer without internet |
 | `bluefold/catalog.py` | What Yoomi does with each tool, and what was tried |
+
+### Adding an agent workflow
+
+Start with the [agent architecture and recovery contract](docs/agent-architecture.md). Register read-only skills in [the manager](bluefold/agent_manager.py) with an explicit tool allowlist. Use [the shared loop](bluefold/core/agent/loop.py) for a bounded sequence of model decisions. Keep the implementation in `bluefold/core/agent` independent of providers, storage and domain rules.
+
+* The host builds the model-visible request from approved data, checks the recipient and reserves billable work at dispatch. Only a new session starts with a fresh budget. Resume restores the previous request offset, correction, used handles and deadline. Opening a saved result must never start a loop.
+* `choose(turn)` validates the reply and returns a `Call`, `Revise` or `Finish`. A correction consumes another request. Keep the final request for a decision. A host may offer fewer tools than the remaining allowance.
+* `execute(call)` checks authority and source freshness before acting, records the outcome locally and selects the fields for the next request. `check()` can interrupt the loop at turn boundaries. Long-running operations also need to call it while waiting.
+
+For read-only investigations, build a fresh `Registry` of `Tool` definitions for each run. Use opaque handles for approved inputs. Each tool and handle pair can run once. Put only the approved fields in `Context`. Its 128 KiB message limit preserves complete quotes by stopping before dispatch if the evidence no longer fits. The shared [investigation host](bluefold/agent_loop.py) records turn, correction and tool events alongside checkpoints. The worker commits terminal events after the last authorization check or when stopped. Keep prompts, arguments, provider errors and results out of event metadata.
+
+Benchmark investigations check each metric group once and verify the decision locally. [Research investigations](bluefold/research_investigation.py) offer one read per approved passage and check citations against opened evidence. [Team members](bluefold/team_worker.py) can read multiple selected files with the same tool. The team still owns command approval, file access and the manager's overall request limit. Keep single-request approvals separate.
 
 ## Security problems
 

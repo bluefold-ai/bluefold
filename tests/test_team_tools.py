@@ -270,6 +270,10 @@ def test_unapproved_command_never_runs(worker, monkeypatch, action):
             else:
                 with pytest.raises(tasks.Cancelled):
                     future.result(timeout=10)
+    if action in ("decline_tool", "expire"):
+        assert len(worker.calls) == 2 and worker.calls[-1]["prompt"]["toolsRemaining"] == 0
+    else:
+        assert len(worker.calls) == 1
     last = calls(worker)[0]
     assert last["endedAt"] and last["state"] in ("declined", "expired", "failed", "stopped")
     with pytest.raises(Problem, match="changed"):
@@ -314,3 +318,41 @@ def test_literal_search_bounds_hits_and_retention():
     entries = [item for item in row["events"] if item["type"] == "tool"]
     assert sum("hits" in item for item in entries) == 8
     assert all(item.get("pruned") for item in entries[:2])
+
+
+def test_read_only_worker_can_read_two_files_and_finish_on_the_last_request(worker):
+    worker.request["workers"][0].update(edit=False, budget=2)
+    worker.request["files"] = ["agent.py", "serve.py"]
+    worker.start()
+
+    def reply(data, **kw):
+        assert not data["allowEdits"]
+        for path in ("agent.py", "serve.py"):
+            if path not in data["files"]:
+                return ask("read_file", path)
+        return dict(message="Checked both files.", edits=[])
+
+    worker.reply = reply
+    worker.run()
+    prompts = [c["prompt"] for c in worker.calls]
+    assert [p["toolsRemaining"] for p in prompts] == [2, 1, 0]
+    assert [p["files"] for p in prompts] == [{}, {"agent.py": BEFORE}, {"agent.py": BEFORE, "serve.py": "unshared = 1\n"}]
+    reads = calls(worker)
+    assert [e["argument"] for e in reads] == ["agent.py", "serve.py"]
+    # Local event IDs, timestamps and descriptions stay off the wire.
+    visible = [{k: e[k] for k in ("name", "argument", "state", "result")} for e in reads]
+    assert [p["toolResults"] for p in prompts] == [[], visible[:1], visible]
+    assert worker.status()["state"] == "done" and not team.team_diff(*worker.worker())["files"]
+
+
+def test_read_only_worker_cannot_request_another_file_on_the_final_turn(worker):
+    worker.request["workers"][0].update(edit=False, budget=1)
+    worker.request["files"] = ["agent.py", "serve.py"]
+    worker.start()
+    worker.reply = lambda data, **kw: ask("read_file", "serve.py" if data["files"] else "agent.py")
+    with pytest.raises(Problem) as error:
+        worker.run()
+    assert error.value.code == "agent_reply"
+    assert [c["prompt"]["toolsRemaining"] for c in worker.calls] == [1, 0]
+    assert [e["argument"] for e in calls(worker)] == ["agent.py"]
+    assert worker.status()["state"] == "failed"

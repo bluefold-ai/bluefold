@@ -18,6 +18,7 @@ import { RepeatTrials } from "@/pages/repeat-trials"
 import { noLimits, Scorecard, ScoringRules, type Limits, type Pair, type Report } from "@/parts/agent-scorecard"
 import { CaseReview } from "@/parts/case-review"
 import { DecisionReport } from "@/parts/decision-report"
+import { EvaluationInvestigation } from "@/parts/home-investigation"
 import { readAnswers } from "@/parts/eval-files"
 import type { Iteration } from "@/parts/iteration"
 import { IterationCheckpoint, IterationSaved } from "@/parts/iteration-checkpoint"
@@ -323,6 +324,7 @@ function Version({ label, version, versions, onChange }: { label: string; versio
 }
 
 export function RegressionPage({ project, autoImprove, changeId, selectedRun, runs, traces, reload }: Props) {
+  const windows = useNativeWindows()
   const cases = traces.filter(t => t.use === "regression")
   const versions = [...new Set(cases.map(t => t.version))]
   const source = changeId ? cases.find(t => t.id === changeId) : undefined
@@ -397,6 +399,7 @@ export function RegressionPage({ project, autoImprove, changeId, selectedRun, ru
             <Button size="icon" variant="ghost" className="h-field" aria-label="Swap versions" onClick={() => select(after, before)}><ArrowLeftRight aria-hidden="true" /></Button>
             <Version label="Candidate" version={after} versions={versions} onChange={v => select(v === before ? after : before, v)} />
           </div>
+          {!windows && <EvaluationInvestigation key={JSON.stringify([project, after])} project={project} version={after} candidate />}
           {cases.some(t => t.version === after && (t.workflowAttempts ?? 1) > 1) &&
             <WorkflowStability sample={cases.some(t => t.version === after && !!t.samplePolicy)} key={revision} project={project} version={after} select={v => select(before, v)} />}
           <ScoringRules limits={limits} onApply={setLimits} changed={pendingRules} setChanged={setPendingRules} />
@@ -415,6 +418,7 @@ export function RegressionPage({ project, autoImprove, changeId, selectedRun, ru
             <Comparison project={project} key={JSON.stringify([before, after])} rows={comparison.data.rows} />
           </> : !comparison.problem && <p role="status" className="text-sm text-muted-foreground">Comparing cases…</p>}
         </> : <Panel title={<span className="[overflow-wrap:anywhere]">Baseline · {before}</span>} description="Score a new version or add a trace with the same case name, input and expected answer under another version.">
+          {!windows && <EvaluationInvestigation key={JSON.stringify([project, before])} project={project} version={before} candidate={false} />}
           {source && <Verification key={source.revision} project={project} source={source} baseline={before} saved={saved} />}
           <ul className="divide-y divide-border">{cases.map(t => <li key={t.id} className="flex justify-between gap-4 py-3 text-sm"><span className="min-w-0 [overflow-wrap:anywhere]">{t.name}</span><ResultLink trace={t} /></li>)}</ul>
         </Panel>}

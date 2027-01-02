@@ -40,7 +40,7 @@ Training packages, model weights, and third-party agents are separate. In an emp
 
 [Experiments](#experiments), **Research** and **Resources** are available across workspaces. On macOS, Linux or WSL 2, Yoomi also offers [Code tasks](connect.md#code-experiments) in each workspace.
 
-**Start with a paper.** Open **Research** to [search for papers](research.md#find-something-worth-testing) or look one up by arXiv ID. Save a paper and write down one change you could test. You can [attach the citation](eval.md#plan-and-verify-a-change) to an evaluation plan. Use [Deep research](research.md#deep-research) to compare several sources and bring one proposed experiment into a case plan. Check the quoted passages, save your assessment and [return to the report](research.md#check-the-findings-against-your-own-agent) after verification to see decisions and regressions. Research never starts a run.
+**Start with a paper.** Open **Research** to [search for papers](research.md#find-something-worth-testing) or look one up by arXiv ID. Save a paper and write down one change you could test. You can [attach the citation](eval.md#plan-and-verify-a-change) to an evaluation plan. Use [Investigate](research.md#investigate-selected-passages) to let an agent choose which selected passages to read. Use [Deep research](research.md#deep-research) to compare several sources and bring one proposed experiment into a case plan. Check the quoted passages, save your assessment and [return to the report](research.md#check-the-findings-against-your-own-agent) after verification to see decisions and regressions. Research never starts a run.
 
 ### Try the sample agent
 
@@ -185,6 +185,22 @@ While waiting, type another question and press **Enter** to queue it. Queue up t
 Select text in an answer, a local result or an expanded measurements table and choose **Quote in reply**. Yoomi appends the passage to your draft. Quoted model IDs and templates do not select the target for a training recipe. Specify them outside the quote.
 
 Expand **Experiment & verification** under a reply to see the proposed change and copy the experiment brief. After a second question, open **Ask Yoomi** above the conversation to jump to any question in this chat. If you scroll back while waiting, **New reply** takes you to the start of the new turn. **Latest** takes you to the end of a long answer.
+
+#### Review training and evaluation results
+
+With **Save locally** on, add a training run or the training example to **Ask Yoomi**, then choose **Investigate**. Review the training signals and practice scores you can share. Test answers, raw logs and dataset rows stay out of the model request.
+
+In **Agent → Regression**, choose **Investigate** under **Review saved evaluation** for the candidate version or the sole baseline. Yoomi shares aggregate grades and tool counts. Case text and individual answers stay private. Both investigations are read-only and can suggest what to check next.
+
+**Run activity** lists each request, local check and correction. Choose **Investigation history** when several sessions exist for this source. **Research** keeps its own library history under **Investigations**. After an interruption, choose **Review resume** if available. Recheck the recipient, evidence and remaining limits before choosing **Resume investigation**. The five minutes include time spent interrupted. A request already sent may still be billed. Closing the dialog alone leaves the worker running. Choosing **Stop investigation** ends the session.
+
+#### Investigate an inference benchmark
+
+On **Home → Ask Yoomi**, keep **Save locally** on. Use **Add context** to select the inference example or a completed inference benchmark. Choose **Investigate** to check whether a candidate preserves correct answers and meets the recorded goal. Leave the question blank to use the suggested one. The example uses simulated measurements, but starting an investigation still contacts your selected agent.
+
+Review the recipient, shareable measurements and limits before choosing **Start investigation**. The agent can check quality, performance and, for a sweep with a goal, the ranking. Yoomi shares your question and the selected checks with the agent across up to six model requests and five local checks in five minutes. Charges depend on the provider. Chat history, attachments, raw benchmark prompts and answers stay out of this request. Yoomi checks the decision against the evidence. It never runs a suggested experiment automatically.
+
+Choose **View evidence** to inspect a check. Closing the dialog leaves the worker running. Select the same benchmark and choose **View investigation** or **Latest investigation** to return. **Stop investigation** prevents further steps. A request already sent may still incur charges. The local question, evidence and result are stored unencrypted under `agent-runs` in the Yoomi data folder. Use **Delete investigation** to remove them. A new attempt needs a fresh approval.
 
 #### Work on two questions at once
 

@@ -9,6 +9,7 @@ from uuid import uuid4
 
 from . import team_explore, team_git, team_terminal, traces
 from .agent_preview import CREDENTIAL
+from .core.agent import Call
 from .diagnosis import TEXT, _object
 from .engine import Problem, tasks
 from .engine.files import digest, now
@@ -103,7 +104,7 @@ class ToolTurn:
         self.sources, self.check, self.current = sources, check, current
         self.results = []
         self.files = {}
-        self.remaining = row.get("budget", LIMIT)
+        self.closed = False
         self.references = (references(row["tree"], session["head"], session["files"], session["context"])
                            if session.get("context") else {})
         if self.references and digest(self.references) != session["contextStamp"]:
@@ -124,10 +125,10 @@ class ToolTurn:
         progress(row, text)
         self.task.tell(reason=text)
 
-    def prepare(self, data, schema):
-        data.update(availableFiles=list(self.scope), files=self.files, toolResults=self.results, toolsRemaining=self.remaining,
+    def prepare(self, data, schema, remaining):
+        data.update(availableFiles=list(self.scope), files=self.files, toolResults=self.results, toolsRemaining=remaining,
                     readOnlyFiles=list(self.references), referenceTexts=self.reference_texts)
-        if not self.remaining:
+        if not remaining:
             return schema, FINAL
         return _object(**schema["properties"], tool=_object(name=dict(type="string", enum=self.names), argument=TEXT)), ROLE
 
@@ -144,7 +145,7 @@ class ToolTurn:
         return ([dict(path=p, relation="Imports") for p in self.index[arg]["dependencies"]]
                 + [dict(path=p, relation="Imported by") for p, row in self.index.items() if arg in row["dependencies"]])
 
-    def request(self, answer):
+    def parse(self, answer) -> Call[str] | None:
         """Validate a complete structured response before exposing or executing a tool."""
         invalid = Problem("The agent returned an invalid tool request. No action was taken.", "agent_reply")
         if not isinstance(answer, dict) or answer.keys() != {"message", "edits", "tool"}:
@@ -157,7 +158,7 @@ class ToolTurn:
         if name == "finish":
             if arg:
                 raise invalid
-            return False
+            return None
         if answer["edits"] != [] or arg != arg.strip():
             raise invalid
         message = traces.field(answer["message"], 4000, "a tool description", multiline=True)
@@ -167,8 +168,12 @@ class ToolTurn:
         if name in ("read_file", "dependencies") and arg not in self.scope:
             raise Problem("The agent requested a file outside the approved selection.", "agent_reply")
 
+        return Call(name, arg, message)
+
+    def execute(self, call: Call[str]):
         self.check()
-        tool = dict(type="tool", id=uuid4().hex, at=now(), name=name, argument=arg, text=message)
+        name, arg = call.name, call.argument
+        tool = dict(type="tool", id=uuid4().hex, at=now(), name=name, argument=arg, text=call.purpose)
         with transaction(*self.key, recover=False) as active:
             target = self.current(active)
             if team_git.read(target["tree"], active["files"]) != self.sources:
@@ -208,12 +213,10 @@ class ToolTurn:
             target["steers"] = []
             _append(target, tool)
 
-        self.remaining -= 1
         if name in _COMMANDS:
             tool = self._command(tool)
         # Never copy the local event or its output wholesale into a provider request.
         self.results.append({k: tool[k] for k in ("name", "argument", "state", "result", "hits", "links", "runs") if k in tool})
-        return True
 
     def _live(self, active, tool):
         target = self.current(active)
@@ -239,7 +242,7 @@ class ToolTurn:
                 result = "Approval expired" if expired else "Command declined"
                 entry.update(state="expired" if expired else "declined", endedAt=now(), result=result)
                 self._status(target, result)
-                self.remaining = 0
+                self.closed = True
                 return entry
             if _stamp(active, target, entry) != tool["stamp"]:
                 raise Problem("The approved command changed. Review the task again.", "changed")

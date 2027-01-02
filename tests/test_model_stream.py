@@ -127,6 +127,40 @@ def test_provider_ignores_stream_without_retry(server, style):
     assert chunks == [FIRST + LAST] and len(server.calls) == 1
 
 
+@pytest.mark.parametrize("style", ["openai", "ollama"])
+@pytest.mark.parametrize("streaming", [False, True])
+def test_unfinished_single_reply_rejected_before_preview(server, style, streaming):
+    server.mime = "application/json"
+    message = dict(role="assistant", content=FIRST + LAST)
+    reply = dict(choices=[dict(message=message, finish_reason="length")]) if style == "openai" else dict(message=message, done=False)
+    server.parts = [json.dumps(reply).encode()]
+    chunks = []
+    with pytest.raises(Problem) as exc:
+        agents.ask("test-" + style, "?", SCHEMA, stream=chunks.append if streaming else None)
+    assert exc.value.code == "agent_reply" and not exc.value.detail
+    assert not chunks and len(server.calls) == 1
+
+
+@pytest.mark.parametrize("streaming", [False, True])
+@pytest.mark.parametrize("invalid", ["index", "refusal", "tool_calls"])
+def test_unexpected_single_choice_never_dispatched(server, streaming, invalid):
+    server.mime = "application/json"
+    message = dict(role="assistant", content=FIRST + LAST)
+    choice = dict(message=message, finish_reason="stop")
+    if invalid == "index":
+        choice["index"] = 1
+    elif invalid == "refusal":
+        message["refusal"] = "private input"
+    else:
+        message["tool_calls"] = [dict(name="unexpected")]
+    server.parts = [json.dumps(dict(choices=[choice])).encode()]
+    chunks = []
+    with pytest.raises(Problem) as exc:
+        agents.ask("test-openai", "?", SCHEMA, stream=chunks.append if streaming else None)
+    assert exc.value.code == "agent_reply" and not exc.value.detail
+    assert not chunks and len(server.calls) == 1
+
+
 def test_complete_fenced_answer_without_retry_or_markup_in_preview(server):
     server.parts = [sse("```json\n" + FIRST), sse(LAST + "\n```", "stop"), DONE]
     events = []

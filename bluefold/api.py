@@ -44,6 +44,23 @@ from .agent_checks import (
 )
 from .agent_discovery import inspect_agent_project, setup_preview, suggest_setup
 from .agent_routing import agent_routing, recommend_agent, set_agent_routing
+from .agent_runs import (
+    agent_capabilities,
+    agent_memory,
+    agent_run_status,
+    agent_session_events,
+    delete_agent_run,
+    latest_agent_run,
+    list_agent_sessions,
+    list_research_runs,
+    preview_agent_resume,
+    preview_agent_run,
+    preview_research_run,
+    resume_agent_run,
+    start_agent_run,
+    start_research_run,
+    stop_agent_run,
+)
 from .automatic_diagnosis import automatic_diagnosis, diagnosis_groups
 from .benchmark_advisor import benchmark_advisor_preview, review_benchmark
 from .benchmark_example import benchmark_example
@@ -346,6 +363,8 @@ from .workflows import run_workflow, workflow_preview, workflow_stability, workf
 from .zotero import zotero_library
 
 __all__ = [
+    "agent_capabilities", "agent_memory", "agent_session_events", "list_agent_sessions", "preview_agent_resume", "resume_agent_run",
+    "agent_run_status", "delete_agent_run", "latest_agent_run", "preview_agent_run", "start_agent_run", "stop_agent_run",
     "project_run_preview", "project_run_status", "start_project_run", "stop_project_run",
     "ask_project", "project_question_preview", "team_activity",
     "team_evidence", "team_memory", "team_memory_action", "team_settings", "team_loop_preview", "start_team_loop", "keep_team_trial",
@@ -384,6 +403,7 @@ __all__ = [
     "chatgpt_login", "chatgpt_sign_out", "agent_session",
     "start_agent_login", "agent_login_status", "cancel_agent_login",
     "steer_agent", "steering_status", "stop_agent_turn",
+    "list_research_runs", "preview_research_run", "start_research_run",
     "search_research", "research_answer_preview", "research_answer", "research_answers", "research_answer_detail", "remove_research_answer",
     "research_recommendations", "rate_research_source", "research_cases", "link_research_case",
     "research_trial_preview", "research_trials", "run_research_trials", "stop_research_trials",

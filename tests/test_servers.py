@@ -252,3 +252,44 @@ def test_model_server_cli(place, capsys):
     assert json.loads(capsys.readouterr().out) == [added]
     assert main(["servers", "forget", added["id"]]) == 0
     assert api.model_servers() == []
+
+
+@pytest.mark.parametrize(("style", "metadata"), [
+    ("openai", {"finish_reason": "length"}),
+    ("openai", {"finish_reason": "content_filter"}),
+    ("ollama", {"done": True, "done_reason": "length"}),
+    ("ollama", {"done": False}),
+    ("openai", {"error": {"message": "private input"}}),
+    ("ollama", {"error": "private input"}),
+])
+def test_incomplete_reply_cannot_authorize_an_action(monkeypatch, style, metadata):
+    # A valid action may be present even when the complete response was interrupted.
+    config = dict(style=style, name="Local fixture", address="https://example.invalid/v1")
+    action = dict(action="quality", purpose="Check private input", nextStep="")
+    message = dict(content=json.dumps(action))
+    if style == "ollama":
+        reply = dict(message=message, **metadata)
+    else:
+        reply = dict(choices=[dict(message=message, finish_reason=metadata.get("finish_reason"))], error=metadata.get("error"))
+    monkeypatch.setattr(agents, "talk", lambda *args, **kwargs: reply)
+    with pytest.raises(Problem) as e:
+        agents.ask_server(config, "Check the benchmark", {}, "fixture", lambda: None, 2)
+    assert e.value.code == "agent_reply" and e.value.detail is None
+    assert "private input" not in json.dumps(e.value.as_dict())
+
+
+@pytest.mark.parametrize("style", ["openai", "ollama"])
+@pytest.mark.parametrize("explicit", [False, True])
+def test_single_reply_with_optional_completion_fields(monkeypatch, style, explicit):
+    config = dict(style=style, name="Local fixture", address="https://example.invalid/v1")
+    message = dict(content='{"ready": true}')
+    if style == "ollama":
+        reply = dict(message=message, prompt_eval_count=11, eval_count=4)
+        if explicit:
+            reply.update(done=True, done_reason="stop")
+    else:
+        reply = dict(choices=[dict(message=message)], usage=dict(prompt_tokens=11, completion_tokens=4))
+        if explicit:
+            reply["choices"][0]["finish_reason"] = "stop"
+    monkeypatch.setattr(agents, "talk", lambda *args, **kwargs: reply)
+    assert agents.ask_server(config, "?", agents.HELLO, "fixture", lambda: None, 2) == ({"ready": True}, 11, 4, "fixture")

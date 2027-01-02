@@ -962,6 +962,37 @@ For one-turn context, pass the same `attachments` list to preview and send. Each
 
 For a live reply, send the same authenticated `POST /api/ask_home_agent` with `Accept: application/x-ndjson`. Read one UTF-8 JSON object per line. A `phase` frame has `state` set to `agent` or `tool`. Append the `text` of each `delta` frame and clear the preview on `reset`. A reply can have no deltas. Only a terminal `result` frame contains the validated response in `value`. A terminal `error` carries a problem in `value`. Discard any preview on failure or interruption. Check for a saved turn before retrying an interrupted connection. Closing the connection does not stop the request. The default JSON response and Python API still return a single result.
 
+### Agent sessions
+
+The [agent manager](agent-architecture.md) resolves a specialist from the selected source. `agent_capabilities()` lists each skill, its read-only tools and its limits without discovering providers. For training, evaluation and inference use the preview and start calls under [benchmark investigations](#read-only-benchmark-investigations). For selected library passages use the separate [research approval](#research-investigations).
+
+| Source in `run` | Scope and available evidence |
+| --- | --- |
+| `training:example` or `training:run-0001` | Simulated or selected training run in a known project. Includes local diagnostics and available aggregate practice scores. |
+| `evaluation:<version>` | One regression version in a known project. Only grade totals and tool call and error counts. |
+| `example` or `benchmark-…` | A simulated or recorded inference benchmark. |
+| `research` | The shared library. Omit the project. |
+
+Examples can use the current project or no project. Keep the same project and run for every call. For Training and Evaluation, a completed decision contains a locally computed summary, the evidence IDs, a verdict of `review` or `insufficient` and optional next-step advice. No action runs the suggested change.
+
+- `list_agent_sessions(run, project=None)` returns summaries for the selected scope, active session first and then newest first. `agent_memory(run, project=None)` returns local evidence summaries, corrections and outcomes of closed sessions. Reading history sends nothing to a provider.
+- `agent_session_events(id, run, project=None, after=0)` returns the session ID, state, ordered events and last cursor. Pass an earlier returned cursor as `after` to receive only later events. The cursor starts at zero. Each event has `seq`, `kind`, `request` and an optional tool name.
+- `preview_agent_resume(id, run, project=None)` reviews an interrupted session with `canResume` set. Show the recipient, original question, approved snapshot, available checks, remaining limits and current attempt. If `uncertain` is true, the last reserved request may have reached the provider. It already counts against the budget.
+- `resume_agent_run(id, run, stamp, project=None, approved=False)` requires the new preview stamp and explicit `approved=True`. A successful continuation increments `attempt` on the same session. All attempts share one deadline set at the original start and the same tool and request allowances. Recovery restores completed evidence and feedback. It cannot reopen a finished, failed, cancelled, expired or legacy session. Repeated submissions cannot launch multiple continuations.
+
+### Read-only benchmark investigations
+
+Use one completed inference benchmark with its known project folder, or `run="example"` with the current project or no project. Keep the same scope throughout. This protocol has its own approval and history, separate from chat.
+
+- `preview_agent_run(question, run, agent, project=None, model=None, effort=None, account=None)` returns a fresh `id`, `stamp`, redacted `snapshot`, available `tools` and `limits` without asking the provider. Review the recipient, question, measurements and limits with the user. Specify a model if the selected model server has no configured default.
+- `start_agent_run(question, run, agent, id, stamp, project=None, model=None, effort=None, account=None, approved=False)` requires the matching preview and explicit `approved=True`. A repeated start with the same approval returns the existing record. Only one investigation may run for a benchmark at a time. A change to the source measurements or selected recipient invalidates approval.
+- `agent_run_status(id, run, project=None)` returns `state`, `reason`, reserved `requests`, `toolCalls`, evidence in `steps`, ordered `events`, rejected decisions in `corrections` and an optional `result`. States are `running`, `done`, `failed`, `cancelled` and `interrupted`. Each step has an ID scoped to the investigation and a request number. A verified decision lists the reviewed step IDs in `result.evidence`.
+- `latest_agent_run(run, project=None)` returns the latest retained record in this scope or null. Reading a record never restarts a worker.
+- `stop_agent_run(id, run, project=None)` stops further steps and returns the record. The provider may still process and bill an in-flight request.
+- `delete_agent_run(id, run, project=None)` removes the question, checks and result of a stopped or finished investigation. The record ID stays reserved to prevent a replay. Benchmark data and usage records remain separate.
+
+The worker allows up to six model requests and five local checks in five minutes. Each available check can run once. Follow-up requests can include results of earlier checks and feedback from the verifier. The host checks the decision against recorded measurements and returns `keep_baseline`, `consider_candidate` or `insufficient`. Any model-proposed `nextStep` is advice only.
+
 ### Saved Home chats
 
 For a temporary conversation, omit `chat` from `ask_home_agent`. To save a completed turn locally, supply a fresh `request_id` and a `chat` object with these fields.
@@ -1419,6 +1450,13 @@ The service checks the source against local records and matches abstract and sum
 - `research_answer(topic, agent, confirmation, refs=None, question_id=None, excerpt_ids=None, model=None, effort=None)` requires the same settings and a fresh single-use preview token. It checks the selections again, asks the chosen agent and validates each evidence ID and quote before saving. An answer contains findings, limitations and a copy of each selected passage. Citations establish text matches only.
 - `research_answers(question_id=None)` lists saved answers newest first. `research_answer_detail(id)` opens one. `remove_research_answer(id)` removes it and its passage copies. Removing an article or question leaves answers intact.
 - `research_recommendations(id)` ranks cached entries for a question. `rate_research_source(id, source, vote)` marks a feed ID useful (1), excluded (−1) or unrated (0) on this question only. Both calls work offline.
+
+### Research investigations
+
+- `preview_research_run(topic, agent, refs=None, question_id=None, excerpt_ids=None, model=None, effort=None, account=None)` resolves the same two to eight passages locally. Show the user the question, resolved `recipient`, full `snapshot.passages`, available `tools` and `limits`. The first request includes the question, titles and local labels for passages and works. Subsequent requests can also include each passage read so far and validation feedback.
+- `start_research_run(topic, agent, id, stamp, refs=None, question_id=None, excerpt_ids=None, model=None, effort=None, account=None, approved=False)` requires the returned `id` and `stamp`, unchanged settings and selection order, and separate approval with `approved=True`. A repeated approval cannot launch another worker. One research investigation can run per Yoomi home. The budget covers up to six requests, five distinct `read_passage` calls and five minutes. The worker checks the approved sources and recipient again before sending each request and publishing a result.
+- `list_research_runs()` returns local summaries newest first. Use [the investigation controls](#read-only-benchmark-investigations) with `run="research"` and no project for status, latest, stop and delete. Each activity event has a sequence number, kind, request number and optional tool name. Opening history sends nothing. Stored passage copies survive removal of the originals.
+- A completed `result` contains `passages` in read order, `findings`, `limitations` and a `verdict` of `supported` or `insufficient`. Both require at least two works read. Only opened passages can support findings. Exact quote matches do not verify the interpretation. Insufficient evidence returns limitations with no findings. A rejected conclusion can receive feedback within the budget. A second consecutive rejection ends the investigation.
 
 ### Project cases and controlled trials
 

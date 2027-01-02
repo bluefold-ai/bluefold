@@ -1,13 +1,15 @@
-import { useEffect, useRef, useState } from "react"
-import { ArrowLeft, BookOpen, Check, History, Plus, Search, Trash2, X } from "lucide-react"
+import { useEffect, useLayoutEffect, useRef, useState } from "react"
+import { ArrowLeft, BookOpen, Check, History, Plus, Search, SearchCheck, Trash2, X } from "lucide-react"
 import { call, useAction, useCall } from "@/api"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
+import { Spinner } from "@/components/ui/spinner"
 import { wordSuggestions } from "@/lib/completion"
 import { Textarea } from "@/components/ui/textarea"
 import { count, moment } from "@/lib/words"
 import { AgentFields, useTaskAgent } from "@/parts/agent-switcher"
 import type { ExcerptInput } from "@/parts/excerpt"
+import { ResearchInvestigation, type ResearchSummary } from "@/parts/research-investigation"
 import { locationLabel, type Question } from "@/parts/research-questions"
 import { ProblemNote } from "@/parts/state"
 import { useNativeWindows } from "@/platform"
@@ -15,9 +17,9 @@ import type { Saved, SavedPost } from "@/parts/research"
 
 type Hit = { ref: string | null; questionId: string | null; question: string | null; excerpt: ExcerptInput; excerptId?: string | null }
 type Results = { hits: Hit[]; sources: number; fullText: number; skippedPdfs: number; total: number; pdfs?: number }
-type Passage = { id: string; title: string; text: string; excerpt: ExcerptInput; saved: boolean }
+export type Passage = { id: string; title: string; text: string; excerpt: ExcerptInput; saved: boolean }
 type Review = { confirmation: string; topic: string; agent: string; model: string | null; effort: string | null; passages: Passage[]; account?: string; accountName?: string }
-type Answer = Omit<Review, "confirmation"> & {
+export type Answer = Omit<Review, "confirmation"> & {
   id: string; createdAt: string; limitations: string[]
   findings: { kind: "agreement" | "conflict" | "finding"; claim: string; evidence: { id: string; quote: string }[] }[]
 }
@@ -71,10 +73,10 @@ function Findings({ answer, open }: { answer: Answer; open: Props["open"] }) {
     </section>)}
     {!!answer.limitations.length && <section className="grid gap-1"><h4 className="font-medium">Limitations</h4>
       {answer.limitations.map((text, index) => <p key={index}>{text}</p>)}</section>}
-    <p className={hint}>Quotes match the passages you shared. Check the interpretation against the originals.</p>
-    <details><summary className="w-fit cursor-pointer focus-ring">Passages used</summary>
+    {!!answer.findings.length && <p className={hint}>Quotes match the passages you shared. Check the interpretation against the originals.</p>}
+    {!!answer.passages.length && <details><summary className="w-fit cursor-pointer focus-ring">Passages used</summary>
       {answer.passages.map(p => <div key={p.id} className="mt-3"><p className="font-medium">{p.id} · {p.title}</p><p className={hint}>{locationLabel(p.excerpt)}</p><p>{p.text}</p></div>)}
-    </details>
+    </details>}
   </article>
 }
 
@@ -86,6 +88,7 @@ export default function Compare({ question, papers, posts, open, save, clear }: 
   const [review, setReview] = useState<Review>()
   const [answer, setAnswer] = useState<Answer>()
   const [history, showHistory] = useState(false)
+  const [investigation, showInvestigation] = useState<"review" | "history">()
   const [deleting, setDeleting] = useState(false)
   const [asking, setAsking] = useState(false)
   const [scanning, setScanning] = useState(false)
@@ -95,6 +98,9 @@ export default function Compare({ question, papers, posts, open, save, clear }: 
   const task = useTaskAgent()
   const { active, ask } = task
   const saved = useCall<Pick<Answer, "topic" | "id" | "createdAt" | "agent">[]>("research_answers", { question_id: question?.id })
+  const runs = useCall<ResearchSummary[]>(windows ? null : "list_research_runs", {},
+    rows => investigation !== "review" && rows?.[0]?.state === "running" ? 1500 : undefined)
+  const running = runs.data?.[0]?.state === "running"
   const excerpts: Hit[] = question?.excerpts.map(({id, createdAt: _, ...excerpt}) =>
     ({ ref: null, question: question.topic, questionId: question.id, excerptId: id, excerpt })) ?? []
   const bound = question?.id ?? selected.find(p => p.questionId)?.questionId
@@ -106,6 +112,13 @@ export default function Compare({ question, papers, posts, open, save, clear }: 
   const profile = task.selected?.profile
   const approved = review && active && active.agent === review.agent && active.model === review.model && active.effort === review.effort && profile?.id === review.account
   useEffect(() => () => pending.current?.abort(), [])
+  // A hidden Research pane must never retain consent to send passages.
+  useLayoutEffect(() => () => showInvestigation(undefined), [])
+
+  function closeInvestigation() {
+    showInvestigation(undefined)
+    runs.reload()
+  }
 
   function lookup() {
     if (!query.trim() || search.going) return
@@ -172,9 +185,17 @@ export default function Compare({ question, papers, posts, open, save, clear }: 
     <section aria-label="Compare evidence" className="grid min-w-0 gap-3 border-t border-border pt-4 @[54rem]/research:border-t-0 @[54rem]/research:border-l @[54rem]/research:pt-0 @[54rem]/research:pl-6">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="reading-heading">Compare evidence</h2>
-        {history || answer ? <Button size="xs" variant="ghost" disabled={action.going} onClick={resetReview}><ArrowLeft />Comparison</Button>
-          : <Button size="xs" variant="ghost" disabled={action.going} onClick={() => { resetReview(); saved.reload(); showHistory(true) }}><History />Answers · {saved.data?.length ?? 0}</Button>}
+        <div className="flex flex-wrap gap-1">
+          {history || answer ? <Button size="xs" variant="ghost" disabled={action.going} onClick={resetReview}><ArrowLeft />Comparison</Button>
+            : <Button size="xs" variant="ghost" disabled={action.going} onClick={() => { resetReview(); saved.reload(); showHistory(true) }}><History />Answers · {saved.data?.length ?? 0}</Button>}
+          {!windows && <Button size="xs" variant="ghost" aria-haspopup="dialog" disabled={action.going} onClick={() => { runs.reload(); showInvestigation("history") }}>
+            {running ? <Spinner aria-hidden /> : <SearchCheck />}Investigations · {runs.data?.length ?? 0}
+          </Button>}
+        </div>
       </div>
+      {investigation && <ResearchInvestigation initial={investigation} args={args} task={task} runs={runs} close={closeInvestigation}>
+        {result => <Findings answer={result} open={excerpt => { closeInvestigation(); open(excerpt) }} />}
+      </ResearchInvestigation>}
       <ProblemNote problem={action.problem ?? saved.problem} />
       {answer ? <>
         <Findings answer={answer} open={open} />
@@ -225,13 +246,19 @@ export default function Compare({ question, papers, posts, open, save, clear }: 
             <Textarea value={topic} maxLength={500} placeholder="Where do these results disagree, and what changed between tests?" onChange={e => setTopic(e.target.value)} disabled={action.going} /></label>
           {asking ? <>
             <AgentFields task={task} label="Comparison" disabled={action.going} />
-            <Button size="sm" className="justify-self-start" disabled={!usable || !topic.trim() || !active || action.going} loading={action.going}
-              onClick={() => void action.run(async () => {
-                if (!active) return
-                const { agent, model, effort } = active
-                const result = await call<Review>("research_answer_preview", { ...args, agent, model, effort, _account: profile?.id })
-                setReview({ ...result, account: profile?.id, accountName: profile && profile.count > 1 ? profile.name : undefined })
-              })}>Preview question</Button>
+            <div className="flex flex-wrap gap-2">
+              <Button size="sm" disabled={!usable || !topic.trim() || !active || action.going} loading={action.going}
+                onClick={() => void action.run(async () => {
+                  if (!active) return
+                  const { agent, model, effort } = active
+                  const result = await call<Review>("research_answer_preview", { ...args, agent, model, effort, _account: profile?.id })
+                  setReview({ ...result, account: profile?.id, accountName: profile && profile.count > 1 ? profile.name : undefined })
+                })}>Preview question</Button>
+              <Button size="sm" variant="outline" aria-haspopup="dialog" disabled={!usable || !topic.trim() || action.going || running}
+                onClick={() => showInvestigation("review")}><SearchCheck />Investigate</Button>
+            </div>
+            <p className={hint}>{running ? "Open Investigations above to view or stop the current investigation."
+              : "Preview one question or let the agent read selected passages over multiple requests."}</p>
           </> : <Button size="sm" variant="outline" className="justify-self-start" disabled={!usable} onClick={() => setAsking(true)}>Choose comparison agent</Button>}
           {!usable && <p className={hint}>Select another paper or post to ask across sources.</p>}
         </div>}
