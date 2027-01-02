@@ -96,6 +96,11 @@ try {
   }
   await home()
   await training.waitFor()
+  await button("Task center").getByText("Task center", { exact: true }).waitFor()
+  await button("Task center").press("Enter")
+  await page.getByRole("dialog", { name: "Background tasks" }).getByText("No active tasks.").waitFor()
+  await page.keyboard.press("Escape")
+  await page.getByRole("dialog", { name: "Background tasks" }).waitFor({ state: "hidden" })
   assert.equal(await button("Switch workspace").innerText(), "Post-training")
   assert.deepEqual(await sidebar.getByRole("link").allTextContents(), ["Home", "Project overview", "Experiments", "Runs", "Plan runs", "Training examples", "Watch", "Compare", "Research", "Code", "Agent team"])
   await main.getByRole("heading", { name: "Inference", exact: true }).waitFor()

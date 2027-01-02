@@ -11,6 +11,7 @@ import { at } from "@/route"
 import { usePreferences } from "./preferences"
 import { elapsed } from "@/lib/team-activity"
 import { useClock } from "./team-activity"
+import { ToolbarStatus } from "./toolbar-status"
 
 export type TaskFocus = {
   project: string; id: string; worker: string; pane: "Conversation" | "Optimize" | "Terminal"
@@ -82,14 +83,8 @@ export function TaskCenter({ projects, tasks, runs, jump, refresh, unavailable }
   const waiting = active.filter(needsReview)
   const running = active.filter(t => !needsReview(t))
   return <Popover.Root open={open} onOpenChange={show}>
-    <Popover.Trigger asChild>
-      <Button size="icon" variant="ghost" className="relative size-8 text-muted-foreground" aria-label="Task center"
-        title={waiting.length ? waiting.length + " awaiting approval" : "Task center"}>
-        <ListTodo className="size-4"/>
-        {count > 0 && <span className={cn("absolute top-0 right-0 grid min-w-3.5 place-items-center rounded-full bg-action px-0.5 text-[10px] text-white",
-          waiting.length && "bg-warning text-background")}>{waiting.length || count}</span>}
-      </Button>
-    </Popover.Trigger>
+    <ToolbarStatus icon={ListTodo} label="Task center" count={waiting.length || count} warning={waiting.length > 0}
+      description={waiting.length ? waiting.length + " awaiting approval" : count ? count + " active" : undefined} />
     <Popover.Portal>
       <Popover.Content align="end" sideOffset={6} collisionPadding={8} aria-label="Background tasks"
         className={cn(menuPanel, "z-50 max-h-[min(32rem,var(--radix-popover-content-available-height))] w-96 max-w-[calc(100vw-1rem)] overflow-auto p-2 text-xm")}>
