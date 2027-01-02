@@ -8,7 +8,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from bluefold import team, team_plan, team_store, team_worker
+from bluefold import team, team_manager, team_plan, team_store, team_worker
 from bluefold.engine import Problem, tasks
 
 from . import test_team
@@ -112,6 +112,73 @@ def test_two_waves_share_only_reports_and_summarize_once(desk):
     assert [e["text"] for e in status["events"] if e["type"] == "agent"] == ["Choose the smaller patch."]
     assert len(desk.calls) == 5
     assert (desk.root / "agent.py").read_text() == test_team.BEFORE
+
+
+@pytest.mark.parametrize("identical", [True, False])
+def test_large_candidates_share_only_the_exact_same_patch(desk, identical):
+    maker, reviewer = desk.request["workers"]
+    desk.request["workers"] = [maker, reviewer, dict(maker, role="Test engineer")]
+    desk.request["manager"] = {"reviewers": [1]}
+    desk.start(3)
+    # Generate a real unified diff of about 25k characters per isolated worktree.
+    table = "limits = (\n" + "".join(f"    {n},\n" for n in range(1000, 3300)) + ")\n"
+    objection = "The old limit is missing. Replay that boundary case before shipping."
+
+    def respond(prompt, **kw):
+        if "reports" in prompt:
+            return dict(message="Hold for the boundary check.")
+        if prompt["allowEdits"]:
+            second = prompt["role"] == "Test engineer"
+            new = table if identical or not second else table.replace("1000,", "9999,")
+            return dict(message="Hold" if second else "Ship", edits=[dict(test_team.EDIT, new=new)])
+        return dict(message=objection, edits=[])
+
+    desk.reply = respond
+    desk.run(2)
+    desk.run(0)  # Finish out of order. References use member numbers from the plan.
+    left, right = (team.team_diff(*desk.worker(i)) for i in (0, 2))
+    assert 24000 < len(left["diff"]) == len(right["diff"]) < 26000
+    assert left["stamp"] != right["stamp"]
+    if not identical:
+        assert manager(desk)["phase"] == "blocked"
+        assert len(desk.jobs) == len(desk.calls) == 2
+        return
+
+    assert manager(desk)["phase"] == "reviewing"
+    desk.run(1)
+    review = desk.calls[-1]["prompt"]
+    assert not review["allowEdits"] and review["files"] == {"agent.py": test_team.BEFORE}
+    handoff = json.loads(review["handoff"])
+    assert handoff == [
+        dict(member=1, role=maker["role"], review=False, message="Ship", diff=left["diff"]),
+        dict(member=3, role="Test engineer", review=False, message="Hold", samePatchAs=1),
+    ]
+    run_manager(desk)
+    reports = desk.calls[-1]["prompt"]["reports"]
+    assert reports == [handoff[0], dict(member=2, role=reviewer["role"], review=True, message=objection, diff=""), handoff[1]]
+    team.team_manager_control(*desk.key, "ask", manager(desk)["stamp"], text="What blocks shipping?", approved=True)
+    run_manager(desk)
+    assert desk.calls[-1]["prompt"]["reports"] == reports
+    assert len(desk.calls) == 5
+    assert team.team_diff(*desk.worker(2))["diff"] == left["diff"]
+    with pytest.raises(Problem):
+        team.team_patch(*desk.worker(2), "apply", left["stamp"], approved=True)
+    assert (desk.root / "agent.py").read_text() == test_team.BEFORE
+
+
+def test_distinct_or_unidentified_reports_keep_their_own_diff():
+    workers = [dict(id=i, role="Engineer") for i in range(4)]
+    reports = {
+        0: dict(candidate="a", diff="shown", message="One"),
+        1: dict(candidate="b", diff="shown", message="Two"),
+        2: dict(candidate="a", diff="different", message="Three"),
+        3: dict(diff="shown", message="Legacy"),
+    }
+    session = dict(workers=workers, manager=dict(reports=reports, reviewers=[]))
+    assert [r["diff"] for r in team_manager._reports(session)] == ["shown", "shown", "different", "shown"]
+    for row in reports.values():
+        row.update(candidate="a", diff="")
+    assert [r["diff"] for r in team_manager._reports(session)] == [""] * 4
 
 
 def test_stop_cancels_active_and_deferred_members(desk):

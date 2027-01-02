@@ -252,12 +252,15 @@ def team_refine(project, root, head, goal, area, files, workers, stamp, approved
     info, preview = review(*args)
     lead = info["workers"][0]
     roles = [{k: w[k] for k in ("role", "instruction", "edit")} for w in info["workers"]]
+    planner = _PLANNER
     if manager:
+        planner += ("\nGive each worker a distinct deliverable and an observable acceptance criterion. "
+                    "Assign each reviewer a different claim to challenge and a way to check it independently.")
         for i, assignment in enumerate(roles):
             assignment["stage"] = "Review first-stage results" if i in manager["reviewers"] else "Work independently"
     prompt = json.dumps(dict(goal=info["goal"], area=area, checks=_checks(info["goal"], area), workers=roles,
                              files=preview["sources"], briefing=preview["briefing"]), ensure_ascii=False)
-    response = team_runtime.invoke(profile_for(lead), prompt, _PLAN_SCHEMA, _PLANNER, lead["model"], lead["effort"],
+    response = team_runtime.invoke(profile_for(lead), prompt, _PLAN_SCHEMA, planner, lead["model"], lead["effort"],
                                    keep_out=[home(), projects.place(), *projects.known(), info["project"], info["root"]])
     answer = response["answer"]
     if (not isinstance(answer, dict) or answer.keys() != {"workers"} or not isinstance(answer["workers"], list)

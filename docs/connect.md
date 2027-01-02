@@ -49,9 +49,13 @@ Choose **Add member**, then **Add engineer** or **Add reviewer**. Each member wo
 
 **Yoomi Manager** is on by default for new teams and uses none of the four member slots. Expand a member and select **Review after teammates** to schedule an independent review. The first group works in parallel. Reviewers receive their reports and proposed changes to shared files, then review independently. If everyone is marked for review, everyone starts together. Turn off the manager to keep conversations independent.
 
+When two members propose the same patch, reviewers receive one diff and both assessments, including disagreements. Reviewers are asked to give a reproducible case for each blocker and suggest the cheapest check for unresolved questions. A faster kernel still needs an end-to-end comparison under the same load.
+
 **Manager** shows progress, links to pending command decisions and presents one recommendation. A one-member team uses that member’s reply. Larger teams make one additional read-only request to the first member’s account and model with all reports and shared-file changes. **Ask manager** sends a question about this saved report to the same model. **Run team** sends a new instruction to all members with the same assignments and permissions. Both actions can incur provider charges.
 
 Choose **Verify** next to a candidate to compare the original and proposed versions. Review the command before running it. The latest result for the current patch appears here. **Use results** puts a question and aggregate metrics into an editable draft. You choose whether to send it to the manager or the team. **Saved to memory** opens the recorded evidence. The manager cannot approve commands, apply patches or start another round on its own.
+
+**Matched** means the case IDs agree, at least one candidate case passed, and no previous pass or reported accuracy was lost. This alone cannot establish an improvement. If both runs omit the workload ID, Yoomi can still match cases. Confirm the same inputs and load before comparing speed.
 
 Select a member to see its tools, conversation and worktree. Sending a private instruction during a managed stage ends automatic coordination of that round. Members already running can finish. Direct messages stay in that member’s conversation. If only the summary fails, **Retry report** uses the saved results without repeating the assignments.
 
