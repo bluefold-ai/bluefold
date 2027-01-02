@@ -277,6 +277,19 @@ def test_questions_with_line_separators(place, encoding):
     assert cli.asked(SimpleNamespace(file=place / "ask.jsonl")) == [question]
 
 
+@pytest.mark.parametrize("command", ["ask", "tokens"])
+@pytest.mark.parametrize("encoding", ["utf-8", "utf-8-sig"])
+@pytest.mark.parametrize("ending", ["", "\n", "\r\n"])
+def test_question_file_reports_physical_line(ft, place, command, encoding, ending):
+    path = place / "questions.jsonl"
+    first = json.dumps(dict(id="a", prompt="one \u2028 two \u2029 three \u0085 four"), ensure_ascii=False)
+    path.write_bytes((first + "\r\n \t\r\n" + '{"id":"b","prompt":Oops}' + ending).encode(encoding))
+    error = ft(command, "--file", path, fails=True)
+    assert "questions.jsonl" in error
+    assert "line 3 column 20" in error
+    assert "line 1" not in error
+
+
 def test_practice_loss_reads_texts_with_line_separators(place, monkeypatch):
     """The Apple script, with a stand-in for MLX."""
     spec = importlib.util.spec_from_file_location("engine_mlx", Path(job.__file__).parent / "templates/engine_mlx.py")

@@ -187,7 +187,7 @@ class Handler(BaseHTTPRequestHandler):
             self.json(dict(error=f"Something in Yoomi went wrong ({type(e).__name__})", code="tool_failed", detail=str(e)[:1500], link=None), 500)
 
     def dispatch(self, name, given):
-        if name not in ("ask_home_agent", "train_agent_classifier") or self.headers.get("Accept") != "application/x-ndjson":
+        if name not in ("ask_home_agent", "train_agent_classifier", "review_project") or self.headers.get("Accept") != "application/x-ndjson":
             return self.json(getattr(api, name)(**given))
 
         # Each frame travels on the original approved POST. No public subscription

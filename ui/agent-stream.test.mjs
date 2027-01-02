@@ -48,6 +48,17 @@ test("Training results and chat turns are not interchangeable", async () => {
   const result = { type: "result", value: { kind: "local-classifier", decision: "blocked" } }
   const text = JSON.stringify(result) + "\n"
   await assert.rejects(readAgentStream(body(text), () => {}))
-  assert.deepEqual(await readAgentStream(body(text, true), () => {}, true), result)
-  await assert.rejects(readAgentStream(body('{"type":"result","value":{"answer":"ok","tool":"none"}}\n'), () => {}, true))
+  assert.deepEqual(await readAgentStream(body(text, true), () => {}, "train_agent_classifier"), result)
+  await assert.rejects(readAgentStream(body('{"type":"result","value":{"answer":"ok","tool":"none"}}\n'), () => {}, "train_agent_classifier"))
+})
+
+test("A project review needs its three sections and may name the field and reasoning estimate", async () => {
+  const frames = [{ type: "phase", state: "thinking", tokens: 50 }, { type: "delta", field: "observation", text: "One" }]
+  const result = { type: "result", value: { observation: "One", experiment: "Two", verification: "Three" } }
+  const lines = [...frames, result].map(frame => JSON.stringify(frame) + "\n").join("")
+  const updates = []
+  assert.deepEqual(await readAgentStream(body(lines, true), update => updates.push(update), "review_project"), result)
+  assert.deepEqual(updates, frames)
+  await assert.rejects(readAgentStream(body(lines), () => {}))
+  await assert.rejects(readAgentStream(body('{"type":"result","value":{"observation":"One"}}\n'), () => {}, "review_project"))
 })

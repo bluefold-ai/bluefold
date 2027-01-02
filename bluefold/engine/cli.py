@@ -172,7 +172,15 @@ def cmd_check(a):
 def asked(a):
     if a.file:
         try:
-            return [json.loads(x) for x in a.file.read_text(encoding="utf-8-sig").split("\n") if x.strip()]
+            rows = []
+            for n, line in enumerate(a.file.read_text(encoding="utf-8-sig").split("\n"), 1):
+                if not line.strip():
+                    continue
+                try:
+                    rows.append(json.loads(line))
+                except json.JSONDecodeError as e:
+                    raise Problem(f"{a.file.name} is not JSON Lines: {e.msg}: line {n} column {e.colno}") from None
+            return rows
         except ValueError as e:
             raise Problem(f"{a.file.name} is not JSON Lines: {e}") from None
     if not a.question:

@@ -129,6 +129,32 @@ def test_javascript_relative_references_and_declared_only_dependencies(project):
     assert "PRIVATE" not in json.dumps(report)
 
 
+def test_web_stack_entry_point_and_line_counts(project):
+    report = scan.scan(tree(project, {
+        "package.json": '{"scripts":{"start":"nodemon ./api/main.js","test":"node probe.js"},"devDependencies":{"react":"19"}}',
+        "api/main.js": "const { Pool } = require('pg')\nconst x = require('express-private')\n",
+        "probe.js": "1\n", "worker.py": "import sqlite3, flask\n",
+        "broken/package.json": '{"main": ["a"], "scripts": "start"}',
+    }))
+    files = {m["path"]: m for m in report["modules"]}
+    assert report["stack"] == ["Flask", "React", "SQLite", "PostgreSQL"]
+    assert [path for path, m in files.items() if m["entry"]] == ["api/main.js"]
+    assert files["api/main.js"]["lines"] == 2 and files["probe.js"]["lines"] == 1
+    assert labels(report)["main.js"]["detail"] == "Entry point"
+    # Names for the header and the review are no components. The map and its suggestions stay about models.
+    assert all(node["kind"] == "source" for node in report["nodes"]) and not report["areas"]
+    assert "private" not in json.dumps(report)
+
+
+def test_map_prefers_connected_files_over_alphabetical_order(project):
+    files = {f"route{i}.js": "require('./engine')\nrequire('./db')\n" for i in range(8)}
+    report = scan.scan(tree(project, {
+        **files, "app.js": "".join(f"require('./{name}')\n" for name in files), "engine.js": "require('./db')\n", "db.js": "1\n",
+    }))
+    shown = [node["label"] for node in report["nodes"] if node["detail"] == "JavaScript"]
+    assert len(shown) == 5 and shown[0] == "engine.js"
+
+
 def test_local_module_and_untrusted_text_do_not_create_fake_edges(project):
     report = scan.scan(tree(project, {
         "agents.py": "pass",

@@ -818,11 +818,12 @@ def wanted(id, model=None, effort=None):
     return a
 
 
-def ask(id, prompt, schema, model=None, keep_out=(), check=lambda: None, seconds=600, *, effort=None, role=ROLE, use=None, request_id=None, stream=None, images=None):
+def ask(id, prompt, schema, model=None, keep_out=(), check=lambda: None, seconds=600, *, effort=None, role=ROLE, use=None, request_id=None, stream=None, images=None, activity=None):
     """One question, and one line about it in spent.py. `use` is what it was for, see spent.USES."""
     with account_scope(id) as profile:
         try:
-            return _ask(id, prompt, schema, model, keep_out, check, seconds, effort, role, use, request_id, stream=stream, **({"images": images} if images else {}))
+            return _ask(id, prompt, schema, model, keep_out, check, seconds, effort, role, use, request_id, stream=stream,
+                        **({"images": images} if images else {}), **({"activity": activity} if activity else {}))
         except Problem as error:
             if id == "claude" and error.code == "agent_signed_out":
                 from . import choices

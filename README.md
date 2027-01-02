@@ -6,12 +6,15 @@
 <p align="center">Set a goal and a budget. Compare each trial with your baseline and see what got faster, what improved and what broke.</p>
 
 <p align="center">
-  <strong><a href="#download-the-desktop-app">Download</a></strong>
+  <strong><a href="https://yoomi-labs.github.io/yoomi/community/">Try in your browser</a></strong>
+   ·  <strong><a href="#download-the-desktop-app">Download</a></strong>
    ·  <strong><a href="examples/improvement/#start-with-a-predictor">Python quickstart</a></strong>
    ·  <a href="https://yoomi-labs.github.io/yoomi/#inside">Product tour</a>
    ·  <a href="docs/desktop.md">Docs</a>
-   ·  <a href="CONTRIBUTING.md">Contribute</a>
+   ·  <a href="https://github.com/yoomi-labs/yoomi/issues?q=is%3Aissue%20is%3Aopen%20label%3A%22good%20first%20issue%22">Good first issues</a>
 </p>
+
+**Two voting orders scored 7/16. Why did only one pass?** [Switch the voting order](https://yoomi-labs.github.io/yoomi/community/) and see which answer changed. Your browser replays recorded Qwen outputs without installing anything or calling a model.
 
 <a name="two-experiments-you-can-reproduce"></a>
 <a name="what-the-score-missed"></a>
@@ -31,7 +34,7 @@ Choose a metric, set limits and decide how many candidates to try. Yoomi compare
 
 ## Try two candidates on CPU
 
-From the repository root with Python 3.11 or later, run the [library request router](examples/improvement/custom.py). It builds the search indexes locally without downloading a model.
+[Try the budget slider](https://yoomi-labs.github.io/yoomi/#overnight) or run the [library request router](examples/improvement/custom.py) from the repository root with Python 3.11 or later. It builds the search indexes locally without downloading a model.
 
 ```sh
 python -m examples.improvement.custom
@@ -83,7 +86,7 @@ Yoomi changes one setting at a time. Use the local planner, Codex or Claude Code
 
 ## Download the desktop app
 
-Install Yoomi 0.2.15 and open **Settings → Updates** for the 0.2.17 application patch. Choose [Home](site/assets/dark/workbench.png) → [Import project](docs/project-overview.md) to explore your code beside a map of its workflows and settings. To try an offline example without a GPU or account, open [Route requests](docs/desktop.md#route-requests) and choose **Run routing**.
+Install Yoomi 0.2.15 and open **Settings → Updates** for the 0.2.18 application patch. Choose [Home](site/assets/dark/workbench.png) → [Import project](docs/project-overview.md) to explore your code beside a map of its workflows and settings. To try an offline example without a GPU or account, open [Route requests](docs/desktop.md#route-requests) and choose **Run routing**.
 
 **Moving from Yoomi 0.2.5 or Bluefold?** Install the full app manually once. Earlier builds check the old repository for updates. Keep your existing projects and settings. [Upgrade instructions](docs/desktop.md#updating-yoomi)
 
@@ -93,7 +96,7 @@ Install Yoomi 0.2.15 and open **Settings → Updates** for the 0.2.17 applicatio
 | Windows x64 | [Installer](https://github.com/yoomi-labs/yoomi/releases/download/v0.2.15/Yoomi-0.2.15-win-x64.exe) |
 | Linux x64 | [AppImage](https://github.com/yoomi-labs/yoomi/releases/download/v0.2.15/Yoomi-0.2.15-linux-x64.AppImage) · [Debian / Ubuntu](https://github.com/yoomi-labs/yoomi/releases/download/v0.2.15/Yoomi-0.2.15-linux-x64.deb) |
 
-[Desktop setup](docs/desktop.md) · [In-app updates](docs/desktop.md#updating-yoomi) · [Python wheel](https://github.com/yoomi-labs/yoomi/releases/download/v0.2.17/yoomi-0.2.17-py3-none-any.whl) · [Installer checksums](https://github.com/yoomi-labs/yoomi/releases/download/v0.2.15/SHA256SUMS) · [Release notes](https://github.com/yoomi-labs/yoomi/releases/tag/v0.2.17)
+[Desktop setup](docs/desktop.md) · [In-app updates](docs/desktop.md#updating-yoomi) · [Python wheel](https://github.com/yoomi-labs/yoomi/releases/download/v0.2.18/yoomi-0.2.18-py3-none-any.whl) · [Installer checksums](https://github.com/yoomi-labs/yoomi/releases/download/v0.2.15/SHA256SUMS) · [Release notes](https://github.com/yoomi-labs/yoomi/releases/tag/v0.2.18)
 
 The macOS app has an ad hoc signature and lacks notarization. The Windows installer is unsigned. See [installation and update instructions](docs/desktop.md#updating-yoomi) or use the [CLI](#command-line).
 
@@ -260,7 +263,7 @@ uv run yoomi
 To install the released CLI separately, use the [migration instructions](docs/desktop.md#command-line) if you have an older CLI installed.
 
 ```sh
-uv tool install https://github.com/yoomi-labs/yoomi/releases/download/v0.2.17/yoomi-0.2.17-py3-none-any.whl
+uv tool install https://github.com/yoomi-labs/yoomi/releases/download/v0.2.18/yoomi-0.2.18-py3-none-any.whl
 yoomi
 ```
 
@@ -282,6 +285,14 @@ yoomi
 
 ## Community
 
-[Contribute](CONTRIBUTING.md) · [Open experiments](docs/workflows.md#community) · [Roadmap](ROADMAP.md) · [Report a bug](https://github.com/yoomi-labs/yoomi/issues/new?template=bug.yml) · [Security](SECURITY.md)
+**[Pick a first issue](https://github.com/yoomi-labs/yoomi/issues?q=is%3Aissue%20is%3Aopen%20label%3A%22good%20first%20issue%22)** or [find a project](https://github.com/yoomi-labs/yoomi/issues/4). Check the comments before starting and leave a note so others know what you’re working on.
+
+- **Review a result.** [Inspect a tied vote](https://yoomi-labs.github.io/yoomi/paper/?k=3&q=Q08#order) and [suggest a rule](https://github.com/yoomi-labs/yoomi/issues/7) with an example that would break it.
+- **Report a failure.** [Share a synthetic example](https://github.com/yoomi-labs/yoomi/issues/new?template=case.yml) with the expected result. Keep private prompts and logs out of GitHub.
+- **Write a patch.** [Set up the tests](CONTRIBUTING.md#set-up) and run the ones that cover your change. The local test suite uses stand-ins for models and training tools.
+
+If a replay helped you spot a regression, star this repository to find it again.
+
+[Contributor guide](CONTRIBUTING.md) · [Open experiments](docs/workflows.md#community) · [Roadmap](ROADMAP.md) · [Report a bug](https://github.com/yoomi-labs/yoomi/issues/new?template=bug.yml) · [Security](SECURITY.md)
 
 [Apache 2.0](LICENSE) · [Third-party notices](THIRD_PARTY_NOTICES.md)

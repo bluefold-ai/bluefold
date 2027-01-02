@@ -29,10 +29,16 @@ try {
     overview_test: { name: "Local reviewer", command: [join(root, ".venv/bin/python"), "-I", responder] },
   }))
   writeFileSync(responder, [
-    "import sys, json", "message = sys.stdin.read()",
+    "import json, re, sys, time", "from pathlib import Path", "message = sys.stdin.read()",
     'assert "vLLM" in message and "PRIVATE" not in message and "serve.sh" not in message',
-    'print(json.dumps(dict(observation="Tensor parallel size is two.", experiment="Replay the same requests.", verification="Compare queue delay.")))',
+    'launcher = re.search(r"(file-[0-9]+) launches it", message)[1]',
+    'print(json.dumps(dict(observation="- Tensor parallel size is two in " + launcher + "."))[:-1], end=", ", flush=True)',
+    // The window has to show the first section while this program still runs.
+    "until = time.monotonic() + 20",
+    'while not Path(__file__).with_name("finish-review").exists():', "    if time.monotonic() > until: sys.exit(1)", "    time.sleep(.03)",
+    `print('"experiment":"Replay the same requests.","verification":"Compare queue delay."}')`,
   ].join("\n"))
+  const finish = join(place, "finish-review")
   const reviews = []
   writeFileSync(join(source, "assistant.py"), [
     "from langgraph.graph import StateGraph, START, END", "import tools",
@@ -282,21 +288,62 @@ server.serve(port=0, browser=False)
   assert.ok(await request.isDisabled() && reviews.length === 0)
   await page.getByRole("checkbox", { name: /Send this summary to Local reviewer/ }).check()
   await request.click()
+  const steps = page.getByRole("list", { name: "Review progress" })
+  const finding = steps.getByText(/Tensor parallel size is two in\s*serve\.sh/)
+  await finding.waitFor()
+  assert.match(await steps.innerText(), /Summary sent to Local reviewer/)
+  assert.match(await steps.innerText(), /First words received/)
+  assert.deepEqual(await steps.getByRole("listitem").and(page.locator("[data-state]")).evaluateAll(rows => rows.map(row => row.dataset.state)),
+    ["done", "done", "active", "next", "next"])
+  assert.equal(await page.getByText("Compare queue delay.", { exact: true }).count(), 0)
+  await shot("review-progress")
+  // The review belongs to the open window. Visiting another page neither ends nor repeats it.
+  const overview = await page.evaluate(() => location.hash)
+  await page.evaluate(() => { location.hash = "#/home/agent" })
+  await steps.waitFor({ state: "detached" })
+  await page.evaluate(hash => { location.hash = hash }, overview)
+  await finding.waitFor()
+  writeFileSync(finish, "")
   await page.getByText("Compare queue delay.", { exact: true }).waitFor()
+  await steps.waitFor({ state: "detached" })
+  const review = page.getByRole("region", { name: "Agent review" })
+  assert.match(await review.innerText(), /Tensor parallel size is two in\s*serve\.sh/)
+  assert.doesNotMatch(await review.innerText(), /file-\d/)
+  await shot("review")
   assert.equal(reviews.length, 1)
   assert.equal(reviews[0].preview, preview)
   assert.equal(reviews[0].approved, true)
+  rmSync(finish)
+  await button("Review again").click()
+  await page.getByRole("checkbox", { name: /Send this summary to Local reviewer/ }).check()
+  await request.click()
+  await finding.waitFor()
+  await button("Stop response").click()
+  await page.getByText("Review stopped. Your provider may still charge for the work so far.", { exact: true }).waitFor()
+  assert.match(await review.innerText(), /Compare queue delay\./, "a stopped repeat keeps the last completed review")
+  await button("Cancel").click()
+  assert.equal(reviews.length, 2)
+  await map.getByRole("button", { name: "vLLM", exact: true }).click()
   await button("Ask agent").click()
   const focused = await local.locator("pre").innerText()
   assert.match(focused, /Focus on component/)
   await local.getByRole("checkbox", { name: /Send this summary to Local reviewer/ }).check()
   await local.getByRole("button", { name: "Ask for an experiment" }).click()
+  const focusedFinding = local.getByText(/Tensor parallel size is two in\s*serve\.sh/)
+  await focusedFinding.waitFor()
+  await page.keyboard.press("Escape")
+  await local.waitFor({ state: "detached" })
+  await button("Ask agent").click()
+  await focusedFinding.waitFor()
+  writeFileSync(finish, "")
   await local.getByText("Compare queue delay.", { exact: true }).waitFor()
-  assert.equal(reviews.length, 2)
-  assert.equal(reviews[1].component, "inference-vllm")
-  assert.equal(reviews[1].preview, focused)
+  await local.getByRole("button", { name: "Review again" }).waitFor()
+  assert.equal(await local.getByRole("button", { name: "Ask for an experiment" }).count(), 0, "a finished review does not offer its form again")
+  assert.equal(reviews.length, 3)
+  assert.equal(reviews[2].component, "inference-vllm")
+  assert.equal(reviews[2].preview, focused)
   const stale = await page.request.post(new URL("/api/review_project", address).href, {
-    data: { ...reviews[1], component: "agent-langgraph" },
+    data: { ...reviews[2], component: "agent-langgraph" },
   })
   assert.equal((await stale.json()).code, "not_ready")
   await page.keyboard.press("Escape")
@@ -322,9 +369,32 @@ server.serve(port=0, browser=False)
   await link("Project overview").click()
   await map.waitFor()
   assert.deepEqual(readdirSync(source), files)
+  await button("Review again").click()
+  const approval = page.getByRole("checkbox", { name: /Send this summary to Local reviewer/ })
+  await approval.check()
+  const before = await review.locator("pre").innerText()
+  assert.doesNotMatch(before, /Ray/)
   writeFileSync(join(source, "worker.py"), "import ray\n")
   await button("Rescan").click()
   await map.getByRole("button", { name: "Ray", exact: true }).waitFor()
+  // A new scan has new numbers. The finished review still names the file it was about.
+  assert.match(await review.innerText(), /Tensor parallel size is two in\s*serve\.sh/)
+  assert.match(await review.innerText(), /Scan of /)
+  // The old text and its approval end with the old scan.
+  assert.equal(await approval.count(), 0)
+  await button("Review again").click()
+  await review.locator("pre").filter({ hasText: "Ray" }).waitFor()
+  assert.equal(await approval.isChecked(), false)
+  assert.ok(await request.isDisabled())
+  const rescanned = await review.locator("pre").innerText()
+  await approval.check()
+  await request.click()
+  await review.getByText(/Scan of /).waitFor({ state: "detached" })
+  await steps.waitFor({ state: "detached" })
+  await page.getByText("Compare queue delay.", { exact: true }).waitFor()
+  assert.equal(reviews.length, 4)
+  assert.equal(reviews[3].preview, rescanned)
+  assert.doesNotMatch(await review.innerText(), /Scan of |inputs changed/)
   await page.reload()
   await map.getByRole("button", { name: "Ray", exact: true }).waitFor()
   await link("Import project").click()

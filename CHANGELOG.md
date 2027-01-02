@@ -1,5 +1,16 @@
 # Changes
 
+## 0.2.18
+
+**Follow an agent’s review of your project step by step.**
+
+- **[Watch the review as it happens](docs/project-overview.md#ask-an-agent-for-a-review).** The project page lists each step, and findings, the proposed experiment and its verification appear as the agent writes them. Claude Code also reports an estimate of its reasoning tokens. Choose **Stop** to end a request, or visit other pages while it runs.
+- **Get findings about your code structure.** The agent now sees your frameworks, the files with the most connections, how long they are and what they import. Earlier reviews of ordinary projects had little more than component counts to work with. Numbers replace file names, no source code is included, and you approve the exact text before Yoomi sends it.
+
+Choose **Rescan** once on projects you imported before this update to include these details.
+
+In the [browser experiment](https://yoomi-labs.github.io/yoomi/community/), you can now switch the voting order and see which answer changes.
+
 ## 0.2.17
 
 **Check whether a better score translates into more completed tasks.**
