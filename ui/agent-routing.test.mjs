@@ -1,6 +1,6 @@
 import test from "node:test"
 import assert from "node:assert/strict"
-import { candidates, evaluationCases, homePurpose, taskForPicker } from "./src/lib/agent-routing.ts"
+import { candidates, evaluationCases, homePurpose, investigationRouting, taskForPicker } from "./src/lib/agent-routing.ts"
 
 test("Home uses local task signals including Chinese requests, with review before implementation", () => {
   assert.equal(homePurpose("Review this code change"), "review")
@@ -13,6 +13,12 @@ test("Home uses local task signals including Chinese requests, with review befor
   assert.equal(taskForPicker("Training"), "improve")
   assert.equal(taskForPicker("Code"), "code")
   assert.equal(taskForPicker("Reading"), "research")
+})
+
+test("Investigation launches recheck routed accounts without overriding an explicit chat profile", () => {
+  assert.deepEqual(investigationRouting(undefined, "lab"), {})
+  assert.deepEqual(investigationRouting("analysis", "work"), { _route: "analysis", _account: "work" })
+  assert.deepEqual(investigationRouting(taskForPicker("Research")), { _route: "research", _account: undefined })
 })
 
 test("Automatic choices match the active profile and model, and never expand to an unlisted destination", () => {

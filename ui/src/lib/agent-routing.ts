@@ -27,6 +27,12 @@ export function taskForPicker(label: string): Purpose {
   return byPicker[label] ?? "analysis"
 }
 
+// Recheck automatic selections against the current routing policy at launch.
+// An explicit chat profile may differ from the app default, so omit _account for manual picks.
+export function investigationRouting(task?: Purpose, account?: string) {
+  return task ? { _route: task, _account: account } : {}
+}
+
 // Only the category leaves the composer. Never include question text or file contents in a ranking request.
 export function homePurpose(question: string): Purpose {
   if (/\b(review|audit|critique)\b|审查|评审|审计/i.test(question)) return "review"

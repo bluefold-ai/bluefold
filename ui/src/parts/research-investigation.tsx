@@ -3,6 +3,7 @@ import { call, useAction, useCall } from "@/api"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Spinner } from "@/components/ui/spinner"
+import { investigationRouting } from "@/lib/agent-routing"
 import { moment, time } from "@/lib/words"
 import { Approval } from "./agent-approval"
 import { AgentSession, SessionHistory, recipientChanged, recipientName, statuses, type Session, type SessionPreview, type SessionSummary } from "./agent-session"
@@ -46,7 +47,7 @@ function Review({ args, task, close, started }: Pick<Props, "args" | "task" | "c
   return <>
     <div className="grid min-w-0 gap-1">
       <p dir="auto" className="text-sm whitespace-pre-wrap">{args.topic}</p>
-      <AgentFields task={task} label="Investigation" disabled={action.going} />
+      <AgentFields task={task} label="Research" disabled={action.going} />
     </div>
     {!packet && !preview.problem && (active || task.looking ? <Spinner /> : <p>Choose an agent to review what it can see.</p>)}
     {changed && <p role="alert">The recipient changed. Refresh the agent list and review this request again.</p>}
@@ -65,7 +66,9 @@ function Review({ args, task, close, started }: Pick<Props, "args" | "task" | "c
     {packet && !changed && <Approval key={packet.id} selection={task} label="Investigation" ready busy={action.going} back={close}
       description="Share this question and the selected passages in multiple requests with" action="Start investigation"
       send={() => action.run(async () => {
-        const run = await call<Investigation>("start_research_run", { ...request, id: packet.id, stamp: packet.stamp, approved: true })
+        const run = await call<Investigation>("start_research_run", {
+          ...request, ...investigationRouting(active?.routingTask, request.account), id: packet.id, stamp: packet.stamp, approved: true,
+        })
         started(run)
       })} />}
   </>

@@ -4,6 +4,7 @@ import { call, useAction, useCall } from "@/api"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Spinner } from "@/components/ui/spinner"
+import { investigationRouting } from "@/lib/agent-routing"
 import { count, moment, time } from "@/lib/words"
 import { Approval } from "./agent-approval"
 import { AgentSession, SessionHistory, recipientChanged, recipientName, statuses, type Session, type SessionPreview, type SessionSummary } from "./agent-session"
@@ -93,7 +94,9 @@ function Review({ scope, task, question, action, started, close }: Pick<Props, "
     {packet && !changed && <Approval key={packet.id} selection={task} label="Investigation" ready busy={action.going} back={close}
       description={"Send this question and " + data + " in multiple requests to"} action="Start investigation"
       send={() => action.run(async () => {
-        const run = await call<Investigation>("start_agent_run", { ...args, id: packet.id, stamp: packet.stamp, approved: true })
+        const run = await call<Investigation>("start_agent_run", {
+          ...args, ...investigationRouting(active?.routingTask, args.account), id: packet.id, stamp: packet.stamp, approved: true,
+        })
         started(run)
       })} />}
   </>

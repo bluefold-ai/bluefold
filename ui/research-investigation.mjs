@@ -50,6 +50,8 @@ const fixture = String.raw`
 import json, sys
 from pathlib import Path
 from bluefold import api, blogs, paper_reader, paper_sources, papers, server
+target = dict(agent="reviewer", model=None, effort=None, account=None)
+api.set_agent_routing([dict(target=target, tasks=["research"])], automatic=True)
 
 def offline(*args, **kwargs):
     raise AssertionError("Unexpected network request")
@@ -185,6 +187,7 @@ try {
   assert.equal(starts.length, 1)
   assert.equal(starts[0].id, packet.id)
   assert.equal(starts[0].stamp, packet.stamp)
+  assert.equal(starts[0]._route, "research")
   assert.ok(starts[0].approved && starts[0].agent === "reviewer" && starts[0].topic === question)
   const observations = turns()
   assert.deepEqual(observations.map(t => Object.keys(t.evidence).sort()), [[], ["P1"], ["P1", "P2"]])
