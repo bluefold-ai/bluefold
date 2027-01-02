@@ -1,6 +1,6 @@
 import test from "node:test"
 import assert from "node:assert/strict"
-import { candidates, homePurpose, taskForPicker } from "./src/lib/agent-routing.ts"
+import { candidates, evaluationCases, homePurpose, taskForPicker } from "./src/lib/agent-routing.ts"
 
 test("Home uses local task signals including Chinese requests, with review before implementation", () => {
   assert.equal(homePurpose("Review this code change"), "review")
@@ -25,4 +25,17 @@ test("Automatic choices match the active profile and model, and never expand to 
   assert.deepEqual(candidates([profile, server], policy, true, fallback), [target])
   assert.deepEqual(candidates([profile, server], policy, false, fallback), [target, fallback(profile)])
   assert.deepEqual(candidates([profile], policy, true, fallback), [])
+})
+
+test("Evaluation labels use only the input or an explicit task type", () => {
+  const data = [
+    { prompt: "2 + 2", expected: "research" },
+    { id: "B", prompt: "调研论文", expected: "a" },
+    { id: "C", prompt: "review this", task: "draft", expected: "text" },
+  ]
+  const rows = evaluationCases(data.map(row => JSON.stringify(row)).join("\r\n"))
+  assert.deepEqual(rows.map(r => [r.id, r.task]), [["1", "analysis"], ["B", "research"], ["C", "draft"]])
+  for (const bad of ["", "{bad", "null", '{"prompt":"x"}', '{"prompt":"x","expected":"y","agent":"z"}']) {
+    assert.throws(() => evaluationCases(bad))
+  }
 })

@@ -1156,6 +1156,33 @@ print(result["ranked"], result["skipped"])
 
 With `automatic=True`, the policy must be enabled and candidates must match a saved recipient, model and effort. No match returns an empty ranking. A changed connection, confirmed exhausted quota, unconfirmed image capability or missing price under a cost ceiling disqualifies a candidate. Ranking uses cached limits, task specialties, advertised reasoning options, estimated cost and up to 50 matching attempts from the last 30 days. Connection tests and older CLI history without a profile are excluded. `answered` counts replies, not correctness. With `home_chat=True`, the ranking also uses helpful ratings for that task and recipient in the selected project. Both rates use two positive and two negative prior observations to reduce the influence of small samples. Ties favor `preferred`, then list order.
 
+#### Evaluate agent routing
+
+`agent_routing_example()` returns a [recorded comparison](../examples/inference/docs-assistant/route-study.md). `evaluate_agent_routing(record)` checks the recorded answers and assignments offline. Neither call consults current settings or contacts a provider.
+
+```python
+from yoomi import api
+
+record = api.agent_routing_example()
+report = api.evaluate_agent_routing(record)
+print(report["routed"]["passed"], report["randomMix"]["expectedPasses"])
+for control in report["fixed"]:
+    print(control["passed"], control["fixed"], control["regressed"])
+```
+
+For a live comparison, call `agent_routing_preview(cases, available, preferred=None, project=None)`. Supply two to four exact targets from the saved routing list and the current ready list. Every target must meet the plan and cost limits. Auto may stay off. The preview uses the saved order, task specialties, model information, reply history and project-specific Home ratings. Set `preferred` to your preferred listed target for ties. A comparison with a subset tests only that subset.
+
+Each case has a unique `id`, routing `task`, distinct text `prompt` and short `expected` answer. Use up to 50 cases and 100 total requests. Inspect the preview's `cases`, `agents`, `instructions`, `calls` and `estimatedCostUsd`. Each selection is frozen before any agent receives a prompt. A model receives the shared instructions, one task and a response schema. Reference answers, case IDs and other replies stay local.
+
+- After explicit approval, `run_routing_evaluation(id, approved=True)` consumes that preview once within 15 minutes. The call returns `record` and `report`. The starting model rotates by case. Each agent gets exactly one attempt per case. No automatic retry or replacement occurs. A settings change, lost eligibility or account mismatch interrupts the comparison. Evaluation requests count toward usage and are excluded from the selector’s reply history.
+- `routing_evaluation_status(id)` returns `done` and `total` while running, otherwise null. `stop_routing_evaluation(id)` discards a preview or signals cancellation. A provider may still process a request it already received. An interrupted comparison has no final report.
+
+**Offline record format.** Supply `agents`, an ordered array of two to four objects with a saved `target` shape and optional `estimatedCostUsd`, and `cases`, an array of up to 500 rows. Each row has `id`, `task`, `expected`, the zero-based `selected` index frozen before running, measured `routeMs`, and `results` in the same order as `agents`. Each result needs `response` and `durationMs`. Optional fields are `inputTokens`, `outputTokens` and measured `costUsd`. A null response records a failed attempt. Missing results invalidate the comparison. Only surrounding whitespace is ignored for exact matching. This file carries answers and recipient identifiers. Prompt text is omitted. Treat imported choices and measurements as supplied evidence.
+
+**Reading a report.** `fixed` evaluates each model across all cases. `routed` reuses one of those same measurements for each case and adds local selection time. Mean and P95 include unsuccessful attempts. Dollar and token totals require complete telemetry. Estimated prices are separate from actual charges. The full comparison uses more requests than any one strategy. Each control includes the IDs fixed and regressed by routing and an exact two-sided sign test on those discordant pairs (`pairedP`). `missed` lists cases where another agent passed. `unsolved` lists cases that none passed.
+
+`randomMix.expectedPasses` is the average number of passes from uniformly shuffling the selected recipients across cases while keeping their call counts fixed. For two models, `atLeastAsGood` gives the exact fraction of those assignments matching or beating the observed routed pass count. It is null for larger groups. Equal call counts need not imply equal token counts, bills or latency. This comparison is descriptive, particularly on small or reused suites.
+
 ### Models and usage
 
 Claude Code and Codex entries from `agents()` include the active `profile`. The local HTTP interface accepts `_account` on agent calls to check the expected profile ID before sending. A stale recipient returns `account_changed`. A usage refresh can also return this code after an automatic switch. Reload the agent and review the recipient before sending again.

@@ -1,0 +1,1032 @@
+{
+  "agents": [
+    {
+      "target": {
+        "agent": "local-qwen",
+        "model": "Qwen2.5-1.5B-Instruct",
+        "effort": null,
+        "account": null
+      },
+      "estimatedCostUsd": null
+    },
+    {
+      "target": {
+        "agent": "local-qwen",
+        "model": "Qwen3-8B",
+        "effort": null,
+        "account": null
+      },
+      "estimatedCostUsd": null
+    }
+  ],
+  "cases": [
+    {
+      "id": "BLIND-01",
+      "task": "analysis",
+      "expected": "tokens",
+      "selected": 0,
+      "routeMs": 1.0247079189866781,
+      "results": [
+        {
+          "response": "tokens",
+          "durationMs": 655.0969169475138,
+          "inputTokens": 689,
+          "outputTokens": 6
+        },
+        {
+          "response": "tokens",
+          "durationMs": 2068.572709104046,
+          "inputTokens": 693,
+          "outputTokens": 6
+        }
+      ]
+    },
+    {
+      "id": "BLIND-02",
+      "task": "analysis",
+      "expected": "merge",
+      "selected": 0,
+      "routeMs": 0.2986670006066561,
+      "results": [
+        {
+          "response": "carry-on",
+          "durationMs": 286.1532079987228,
+          "inputTokens": 694,
+          "outputTokens": 7
+        },
+        {
+          "response": "merge",
+          "durationMs": 795.9628750104457,
+          "inputTokens": 698,
+          "outputTokens": 6
+        }
+      ]
+    },
+    {
+      "id": "BLIND-03",
+      "task": "improve",
+      "expected": "watch",
+      "selected": 1,
+      "routeMs": 0.24362490512430668,
+      "results": [
+        {
+          "response": "watch",
+          "durationMs": 212.33979193493724,
+          "inputTokens": 687,
+          "outputTokens": 6
+        },
+        {
+          "response": "watch",
+          "durationMs": 535.3267500177026,
+          "inputTokens": 691,
+          "outputTokens": 6
+        }
+      ]
+    },
+    {
+      "id": "BLIND-04",
+      "task": "analysis",
+      "expected": "open",
+      "selected": 0,
+      "routeMs": 0.23441598750650883,
+      "results": [
+        {
+          "response": "open",
+          "durationMs": 186.39725004322827,
+          "inputTokens": 695,
+          "outputTokens": 5
+        },
+        {
+          "response": "open",
+          "durationMs": 517.8748748730868,
+          "inputTokens": 699,
+          "outputTokens": 6
+        }
+      ]
+    },
+    {
+      "id": "BLIND-05",
+      "task": "improve",
+      "expected": "set-test",
+      "selected": 1,
+      "routeMs": 0.22408412769436836,
+      "results": [
+        {
+          "response": "set-test",
+          "durationMs": 227.5791249703616,
+          "inputTokens": 694,
+          "outputTokens": 7
+        },
+        {
+          "response": "set-test",
+          "durationMs": 555.3770419210196,
+          "inputTokens": 698,
+          "outputTokens": 7
+        }
+      ]
+    },
+    {
+      "id": "BLIND-06",
+      "task": "trial",
+      "expected": "carry-on",
+      "selected": 1,
+      "routeMs": 0.2401659730821848,
+      "results": [
+        {
+          "response": "improve",
+          "durationMs": 222.45479095727205,
+          "inputTokens": 692,
+          "outputTokens": 7
+        },
+        {
+          "response": "carry-on",
+          "durationMs": 549.8170829378068,
+          "inputTokens": 696,
+          "outputTokens": 7
+        }
+      ]
+    },
+    {
+      "id": "BLIND-07",
+      "task": "analysis",
+      "expected": "split",
+      "selected": 0,
+      "routeMs": 0.22016698494553566,
+      "results": [
+        {
+          "response": "split",
+          "durationMs": 179.07920782454312,
+          "inputTokens": 690,
+          "outputTokens": 5
+        },
+        {
+          "response": "split",
+          "durationMs": 507.98225007019937,
+          "inputTokens": 694,
+          "outputTokens": 6
+        }
+      ]
+    },
+    {
+      "id": "BLIND-08",
+      "task": "analysis",
+      "expected": "regression",
+      "selected": 0,
+      "routeMs": 0.20966585725545883,
+      "results": [
+        {
+          "response": "set-test",
+          "durationMs": 224.17737497016788,
+          "inputTokens": 693,
+          "outputTokens": 7
+        },
+        {
+          "response": "regression",
+          "durationMs": 584.4775410369039,
+          "inputTokens": 697,
+          "outputTokens": 7
+        }
+      ]
+    },
+    {
+      "id": "BLIND-09",
+      "task": "analysis",
+      "expected": "models",
+      "selected": 0,
+      "routeMs": 0.21700002253055573,
+      "results": [
+        {
+          "response": "set-test",
+          "durationMs": 225.7527920883149,
+          "inputTokens": 690,
+          "outputTokens": 7
+        },
+        {
+          "response": "models",
+          "durationMs": 514.8551249876618,
+          "inputTokens": 694,
+          "outputTokens": 6
+        }
+      ]
+    },
+    {
+      "id": "BLIND-10",
+      "task": "trial",
+      "expected": "curves",
+      "selected": 1,
+      "routeMs": 0.21858280524611473,
+      "results": [
+        {
+          "response": "export: Export training metrics to TensorBoard",
+          "durationMs": 402.710665948689,
+          "inputTokens": 690,
+          "outputTokens": 13
+        },
+        {
+          "response": "curves",
+          "durationMs": 584.444458829239,
+          "inputTokens": 694,
+          "outputTokens": 7
+        }
+      ]
+    },
+    {
+      "id": "BLIND-11",
+      "task": "improve",
+      "expected": "run",
+      "selected": 1,
+      "routeMs": 0.22070808336138725,
+      "results": [
+        {
+          "response": "run",
+          "durationMs": 209.09233298152685,
+          "inputTokens": 690,
+          "outputTokens": 6
+        },
+        {
+          "response": "run",
+          "durationMs": 524.7176659759134,
+          "inputTokens": 694,
+          "outputTokens": 6
+        }
+      ]
+    },
+    {
+      "id": "BLIND-12",
+      "task": "analysis",
+      "expected": "models",
+      "selected": 0,
+      "routeMs": 0.22929185070097446,
+      "results": [
+        {
+          "response": "models",
+          "durationMs": 202.93412497267127,
+          "inputTokens": 691,
+          "outputTokens": 6
+        },
+        {
+          "response": "models",
+          "durationMs": 579.9241671338677,
+          "inputTokens": 695,
+          "outputTokens": 6
+        }
+      ]
+    },
+    {
+      "id": "BLIND-13",
+      "task": "improve",
+      "expected": "stop",
+      "selected": 1,
+      "routeMs": 0.21737487986683846,
+      "results": [
+        {
+          "response": "set-test",
+          "durationMs": 224.28216715343297,
+          "inputTokens": 690,
+          "outputTokens": 7
+        },
+        {
+          "response": "stop",
+          "durationMs": 526.0169580578804,
+          "inputTokens": 694,
+          "outputTokens": 6
+        }
+      ]
+    },
+    {
+      "id": "BLIND-14",
+      "task": "improve",
+      "expected": "tools",
+      "selected": 1,
+      "routeMs": 0.23370888084173203,
+      "results": [
+        {
+          "response": "computers",
+          "durationMs": 231.1653750948608,
+          "inputTokens": 683,
+          "outputTokens": 7
+        },
+        {
+          "response": "tools",
+          "durationMs": 543.4357922058553,
+          "inputTokens": 687,
+          "outputTokens": 6
+        }
+      ]
+    },
+    {
+      "id": "BLIND-15",
+      "task": "analysis",
+      "expected": "regression",
+      "selected": 0,
+      "routeMs": 0.22891606204211712,
+      "results": [
+        {
+          "response": "regression",
+          "durationMs": 263.4654159191996,
+          "inputTokens": 694,
+          "outputTokens": 9
+        },
+        {
+          "response": "regression",
+          "durationMs": 592.6184169948101,
+          "inputTokens": 698,
+          "outputTokens": 7
+        }
+      ]
+    },
+    {
+      "id": "BLIND-16",
+      "task": "improve",
+      "expected": "curves",
+      "selected": 1,
+      "routeMs": 0.22483384236693382,
+      "results": [
+        {
+          "response": "log",
+          "durationMs": 214.49658321216702,
+          "inputTokens": 696,
+          "outputTokens": 5
+        },
+        {
+          "response": "log",
+          "durationMs": 588.1809589918703,
+          "inputTokens": 700,
+          "outputTokens": 6
+        }
+      ]
+    },
+    {
+      "id": "BLIND-17",
+      "task": "analysis",
+      "expected": "pack",
+      "selected": 0,
+      "routeMs": 0.21508382633328438,
+      "results": [
+        {
+          "response": "pack",
+          "durationMs": 215.90066701173782,
+          "inputTokens": 688,
+          "outputTokens": 6
+        },
+        {
+          "response": "pack",
+          "durationMs": 530.7571250014007,
+          "inputTokens": 692,
+          "outputTokens": 6
+        }
+      ]
+    },
+    {
+      "id": "BLIND-18",
+      "task": "analysis",
+      "expected": "notify",
+      "selected": 0,
+      "routeMs": 0.21220790222287178,
+      "results": [
+        {
+          "response": "notify",
+          "durationMs": 190.54133421741426,
+          "inputTokens": 691,
+          "outputTokens": 5
+        },
+        {
+          "response": "notify",
+          "durationMs": 517.4814579077065,
+          "inputTokens": 695,
+          "outputTokens": 6
+        }
+      ]
+    },
+    {
+      "id": "BLIND-19",
+      "task": "improve",
+      "expected": "watch",
+      "selected": 1,
+      "routeMs": 0.22245896980166435,
+      "results": [
+        {
+          "response": "run",
+          "durationMs": 203.1513750553131,
+          "inputTokens": 694,
+          "outputTokens": 6
+        },
+        {
+          "response": "watch",
+          "durationMs": 509.2717921361327,
+          "inputTokens": 698,
+          "outputTokens": 6
+        }
+      ]
+    },
+    {
+      "id": "BLIND-20",
+      "task": "analysis",
+      "expected": "ask",
+      "selected": 0,
+      "routeMs": 0.2118751872330904,
+      "results": [
+        {
+          "response": "ask",
+          "durationMs": 176.68462498113513,
+          "inputTokens": 699,
+          "outputTokens": 5
+        },
+        {
+          "response": "ask",
+          "durationMs": 501.34166702628136,
+          "inputTokens": 703,
+          "outputTokens": 6
+        }
+      ]
+    },
+    {
+      "id": "BLIND-21",
+      "task": "trial",
+      "expected": "serve",
+      "selected": 1,
+      "routeMs": 0.21487497724592686,
+      "results": [
+        {
+          "response": "serve",
+          "durationMs": 216.30612504668534,
+          "inputTokens": 693,
+          "outputTokens": 5
+        },
+        {
+          "response": "serve",
+          "durationMs": 527.4336249567568,
+          "inputTokens": 697,
+          "outputTokens": 6
+        }
+      ]
+    },
+    {
+      "id": "BLIND-22",
+      "task": "analysis",
+      "expected": "compare",
+      "selected": 0,
+      "routeMs": 0.22587506100535393,
+      "results": [
+        {
+          "response": "compare",
+          "durationMs": 180.3646250627935,
+          "inputTokens": 693,
+          "outputTokens": 5
+        },
+        {
+          "response": "compare",
+          "durationMs": 529.365582857281,
+          "inputTokens": 697,
+          "outputTokens": 6
+        }
+      ]
+    },
+    {
+      "id": "BLIND-23",
+      "task": "improve",
+      "expected": "log",
+      "selected": 1,
+      "routeMs": 0.24233385920524597,
+      "results": [
+        {
+          "response": "results",
+          "durationMs": 179.5974171254784,
+          "inputTokens": 688,
+          "outputTokens": 5
+        },
+        {
+          "response": "results",
+          "durationMs": 514.9450828321278,
+          "inputTokens": 692,
+          "outputTokens": 6
+        }
+      ]
+    },
+    {
+      "id": "BLIND-24",
+      "task": "analysis",
+      "expected": "set-test",
+      "selected": 0,
+      "routeMs": 0.245208153501153,
+      "results": [
+        {
+          "response": "set-test",
+          "durationMs": 375.6342080887407,
+          "inputTokens": 692,
+          "outputTokens": 6
+        },
+        {
+          "response": "set-test",
+          "durationMs": 556.5119171515107,
+          "inputTokens": 696,
+          "outputTokens": 7
+        }
+      ]
+    },
+    {
+      "id": "BLIND-25",
+      "task": "improve",
+      "expected": "tools",
+      "selected": 1,
+      "routeMs": 0.23495801724493504,
+      "results": [
+        {
+          "response": "tools",
+          "durationMs": 234.98683306388557,
+          "inputTokens": 688,
+          "outputTokens": 6
+        },
+        {
+          "response": "tools",
+          "durationMs": 507.9547499772161,
+          "inputTokens": 692,
+          "outputTokens": 6
+        }
+      ]
+    },
+    {
+      "id": "BLIND-26",
+      "task": "improve",
+      "expected": "stop",
+      "selected": 1,
+      "routeMs": 0.23308303207159042,
+      "results": [
+        {
+          "response": "stop",
+          "durationMs": 199.96629212982953,
+          "inputTokens": 687,
+          "outputTokens": 6
+        },
+        {
+          "response": "stop",
+          "durationMs": 587.7499170601368,
+          "inputTokens": 691,
+          "outputTokens": 6
+        }
+      ]
+    },
+    {
+      "id": "BLIND-27",
+      "task": "improve",
+      "expected": "ask",
+      "selected": 1,
+      "routeMs": 0.24137482978403568,
+      "results": [
+        {
+          "response": "ask",
+          "durationMs": 213.81166717037559,
+          "inputTokens": 690,
+          "outputTokens": 6
+        },
+        {
+          "response": "ask",
+          "durationMs": 517.9910829756409,
+          "inputTokens": 694,
+          "outputTokens": 6
+        }
+      ]
+    },
+    {
+      "id": "BLIND-28",
+      "task": "improve",
+      "expected": "new",
+      "selected": 1,
+      "routeMs": 0.23587513715028763,
+      "results": [
+        {
+          "response": "new",
+          "durationMs": 196.82479207403958,
+          "inputTokens": 696,
+          "outputTokens": 6
+        },
+        {
+          "response": "new",
+          "durationMs": 500.2806249540299,
+          "inputTokens": 700,
+          "outputTokens": 6
+        }
+      ]
+    },
+    {
+      "id": "BLIND-29",
+      "task": "analysis",
+      "expected": "serve",
+      "selected": 0,
+      "routeMs": 0.2310001291334629,
+      "results": [
+        {
+          "response": "serve",
+          "durationMs": 199.47541714645922,
+          "inputTokens": 691,
+          "outputTokens": 6
+        },
+        {
+          "response": "serve",
+          "durationMs": 494.1577089484781,
+          "inputTokens": 695,
+          "outputTokens": 6
+        }
+      ]
+    },
+    {
+      "id": "BLIND-30",
+      "task": "analysis",
+      "expected": "log",
+      "selected": 0,
+      "routeMs": 0.2132081426680088,
+      "results": [
+        {
+          "response": "results",
+          "durationMs": 196.9190421514213,
+          "inputTokens": 687,
+          "outputTokens": 6
+        },
+        {
+          "response": "curves",
+          "durationMs": 543.113499879837,
+          "inputTokens": 691,
+          "outputTokens": 7
+        }
+      ]
+    },
+    {
+      "id": "BLIND-31",
+      "task": "analysis",
+      "expected": "carry-on",
+      "selected": 0,
+      "routeMs": 0.2223330084234476,
+      "results": [
+        {
+          "response": "carry-on",
+          "durationMs": 266.491207992658,
+          "inputTokens": 692,
+          "outputTokens": 9
+        },
+        {
+          "response": "carry-on",
+          "durationMs": 570.2504171058536,
+          "inputTokens": 696,
+          "outputTokens": 7
+        }
+      ]
+    },
+    {
+      "id": "BLIND-32",
+      "task": "improve",
+      "expected": "check",
+      "selected": 1,
+      "routeMs": 0.2298750914633274,
+      "results": [
+        {
+          "response": "check",
+          "durationMs": 176.89991695806384,
+          "inputTokens": 698,
+          "outputTokens": 5
+        },
+        {
+          "response": "check",
+          "durationMs": 506.1830410268158,
+          "inputTokens": 702,
+          "outputTokens": 6
+        }
+      ]
+    },
+    {
+      "id": "BLIND-33",
+      "task": "analysis",
+      "expected": "new",
+      "selected": 0,
+      "routeMs": 0.22354116663336754,
+      "results": [
+        {
+          "response": "new",
+          "durationMs": 174.2162499576807,
+          "inputTokens": 694,
+          "outputTokens": 5
+        },
+        {
+          "response": "new",
+          "durationMs": 505.45891700312495,
+          "inputTokens": 698,
+          "outputTokens": 6
+        }
+      ]
+    },
+    {
+      "id": "BLIND-34",
+      "task": "improve",
+      "expected": "sample",
+      "selected": 1,
+      "routeMs": 0.21654204465448856,
+      "results": [
+        {
+          "response": "run",
+          "durationMs": 200.64266701228917,
+          "inputTokens": 693,
+          "outputTokens": 6
+        },
+        {
+          "response": "sample",
+          "durationMs": 505.39441709406674,
+          "inputTokens": 697,
+          "outputTokens": 6
+        }
+      ]
+    },
+    {
+      "id": "BLIND-35",
+      "task": "improve",
+      "expected": "run",
+      "selected": 1,
+      "routeMs": 0.2515828236937523,
+      "results": [
+        {
+          "response": "carry-on",
+          "durationMs": 234.6365840639919,
+          "inputTokens": 693,
+          "outputTokens": 7
+        },
+        {
+          "response": "run",
+          "durationMs": 561.1224579624832,
+          "inputTokens": 697,
+          "outputTokens": 6
+        }
+      ]
+    },
+    {
+      "id": "BLIND-36",
+      "task": "improve",
+      "expected": "check",
+      "selected": 1,
+      "routeMs": 0.2237921580672264,
+      "results": [
+        {
+          "response": "check",
+          "durationMs": 224.09641603007913,
+          "inputTokens": 690,
+          "outputTokens": 6
+        },
+        {
+          "response": "check",
+          "durationMs": 497.273082844913,
+          "inputTokens": 694,
+          "outputTokens": 6
+        }
+      ]
+    },
+    {
+      "id": "BLIND-37",
+      "task": "improve",
+      "expected": "sample",
+      "selected": 1,
+      "routeMs": 0.2229160163551569,
+      "results": [
+        {
+          "response": "split",
+          "durationMs": 205.01391706056893,
+          "inputTokens": 687,
+          "outputTokens": 6
+        },
+        {
+          "response": "split",
+          "durationMs": 503.29066603444517,
+          "inputTokens": 691,
+          "outputTokens": 6
+        }
+      ]
+    },
+    {
+      "id": "BLIND-38",
+      "task": "analysis",
+      "expected": "tasks",
+      "selected": 0,
+      "routeMs": 0.6003750022500753,
+      "results": [
+        {
+          "response": "runs",
+          "durationMs": 196.47687510587275,
+          "inputTokens": 690,
+          "outputTokens": 6
+        },
+        {
+          "response": "tasks",
+          "durationMs": 506.17779209278524,
+          "inputTokens": 694,
+          "outputTokens": 6
+        }
+      ]
+    },
+    {
+      "id": "BLIND-39",
+      "task": "analysis",
+      "expected": "notify",
+      "selected": 0,
+      "routeMs": 0.2984160091727972,
+      "results": [
+        {
+          "response": "notify",
+          "durationMs": 184.26775000989437,
+          "inputTokens": 694,
+          "outputTokens": 5
+        },
+        {
+          "response": "notify",
+          "durationMs": 533.8197499513626,
+          "inputTokens": 698,
+          "outputTokens": 6
+        }
+      ]
+    },
+    {
+      "id": "BLIND-40",
+      "task": "improve",
+      "expected": "split",
+      "selected": 1,
+      "routeMs": 0.2549169585108757,
+      "results": [
+        {
+          "response": "split",
+          "durationMs": 186.52874999679625,
+          "inputTokens": 697,
+          "outputTokens": 5
+        },
+        {
+          "response": "split",
+          "durationMs": 552.4219169747084,
+          "inputTokens": 701,
+          "outputTokens": 6
+        }
+      ]
+    },
+    {
+      "id": "BLIND-41",
+      "task": "analysis",
+      "expected": "pack",
+      "selected": 0,
+      "routeMs": 0.24199998006224632,
+      "results": [
+        {
+          "response": "new",
+          "durationMs": 204.24387510865927,
+          "inputTokens": 697,
+          "outputTokens": 6
+        },
+        {
+          "response": "pack",
+          "durationMs": 505.0239588599652,
+          "inputTokens": 701,
+          "outputTokens": 6
+        }
+      ]
+    },
+    {
+      "id": "BLIND-42",
+      "task": "trial",
+      "expected": "compare",
+      "selected": 1,
+      "routeMs": 0.22920803166925907,
+      "results": [
+        {
+          "response": "compare",
+          "durationMs": 172.53929190337658,
+          "inputTokens": 689,
+          "outputTokens": 5
+        },
+        {
+          "response": "compare",
+          "durationMs": 513.7785000260919,
+          "inputTokens": 693,
+          "outputTokens": 6
+        }
+      ]
+    },
+    {
+      "id": "BLIND-43",
+      "task": "improve",
+      "expected": "limit",
+      "selected": 1,
+      "routeMs": 0.24358299560844898,
+      "results": [
+        {
+          "response": "limit",
+          "durationMs": 221.8734580092132,
+          "inputTokens": 694,
+          "outputTokens": 6
+        },
+        {
+          "response": "limit",
+          "durationMs": 499.8622920829803,
+          "inputTokens": 698,
+          "outputTokens": 6
+        }
+      ]
+    },
+    {
+      "id": "BLIND-44",
+      "task": "analysis",
+      "expected": "tasks",
+      "selected": 0,
+      "routeMs": 0.23429212160408497,
+      "results": [
+        {
+          "response": "run",
+          "durationMs": 196.12020789645612,
+          "inputTokens": 686,
+          "outputTokens": 6
+        },
+        {
+          "response": "tasks",
+          "durationMs": 513.5879581794143,
+          "inputTokens": 690,
+          "outputTokens": 6
+        }
+      ]
+    },
+    {
+      "id": "BLIND-45",
+      "task": "analysis",
+      "expected": "tokens",
+      "selected": 0,
+      "routeMs": 0.2177921123802662,
+      "results": [
+        {
+          "response": "tokens",
+          "durationMs": 189.71304199658334,
+          "inputTokens": 691,
+          "outputTokens": 6
+        },
+        {
+          "response": "tokens",
+          "durationMs": 489.6476659923792,
+          "inputTokens": 695,
+          "outputTokens": 6
+        }
+      ]
+    },
+    {
+      "id": "BLIND-46",
+      "task": "analysis",
+      "expected": "open",
+      "selected": 0,
+      "routeMs": 0.21600001491606236,
+      "results": [
+        {
+          "response": "open",
+          "durationMs": 189.04758291319013,
+          "inputTokens": 691,
+          "outputTokens": 6
+        },
+        {
+          "response": "open",
+          "durationMs": 480.7776249945164,
+          "inputTokens": 695,
+          "outputTokens": 6
+        }
+      ]
+    },
+    {
+      "id": "BLIND-47",
+      "task": "improve",
+      "expected": "merge",
+      "selected": 1,
+      "routeMs": 0.22566691040992737,
+      "results": [
+        {
+          "response": "merge",
+          "durationMs": 177.22420790232718,
+          "inputTokens": 692,
+          "outputTokens": 5
+        },
+        {
+          "response": "merge",
+          "durationMs": 486.0801659524441,
+          "inputTokens": 696,
+          "outputTokens": 6
+        }
+      ]
+    },
+    {
+      "id": "BLIND-48",
+      "task": "improve",
+      "expected": "limit",
+      "selected": 1,
+      "routeMs": 0.2237921580672264,
+      "results": [
+        {
+          "response": "limit",
+          "durationMs": 193.4424580540508,
+          "inputTokens": 694,
+          "outputTokens": 6
+        },
+        {
+          "response": "limit",
+          "durationMs": 500.4291250370443,
+          "inputTokens": 698,
+          "outputTokens": 6
+        }
+      ]
+    }
+  ]
+}
