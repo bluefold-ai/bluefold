@@ -19,6 +19,24 @@ In [Self-Consistency Improves Chain of Thought Reasoning in Language Models](htt
 
 Three votes achieved the same score as five on this run, saving 6,947 tokens. On [Q07](https://yoomi-labs.github.io/yoomi/paper/?k=7&q=Q07), moving from five samples to seven broke a tie and fixed one more answer. These exploratory comparisons share samples. One small study cannot establish a general effect or replicate the paper’s benchmark scores.
 
+### When a tie changes the answer, and when it does not
+
+In the three-sample replay, each parsed answer below appears once, so the
+earliest tied answer wins. Reversing the order therefore changes the winner
+in both cases, but only one change affects correctness in this recording:
+
+| Question | Recorded winner | Reversed winner | Reference | Effect of reversing |
+| --- | ---: | ---: | ---: | --- |
+| [Q08](https://yoomi-labs.github.io/yoomi/paper/?k=3&q=Q08#order) | 70 | 56 | 70 | Correct becomes wrong |
+| [Q05](https://yoomi-labs.github.io/yoomi/paper/?k=3&q=Q05#order) | 15 | 43 | 32 | Wrong stays wrong |
+
+On Q08 the recorded order puts the correct 70 before 56, while on Q05
+neither 15 nor 43 matches the reference answer of 32. The first sample in
+each case could not be parsed, so it abstained and did not break the tie.
+It still cost tokens: 240 tokens on Q08 (146 input and 94 output) and 185
+tokens on Q05 (146 input and 39 output), because those tokens were used
+before the parser found no final answer to count.
+
 ## Open the comparison in Yoomi
 
 Clone the repository, then run these commands from its root in a Python 3.11+ virtual environment. Once Yoomi is installed, the default replay works offline and needs no model.
