@@ -262,7 +262,7 @@ export function Conversation({ project, team, worker, refresh, changes, verify, 
           {provider[worker.agent]} · {scope(!!worker.tools)} · {worker.edit ? "Can edit" : "Read only"}{worker.tools && worker.edit && " · Local checks"}
         </summary>
         <p className="pt-2">{name} · {worker.tools ? "Tools on" : "Tools off"}</p>
-        <p className="pt-1">Only shared files are visible. Checks stop after three minutes. Use Run project for a server.</p>
+        <p className="pt-1">Shared files only. Checks time out after 3 minutes. Provider charges may apply.</p>
         {!!worker.allowedCheckCount && <div className="flex flex-wrap items-center gap-1 pt-1">
           {worker.allowedCheckCount} saved command {worker.allowedCheckCount === 1 ? "permission" : "permissions"} for this task
           <Button size="xs" variant="outline" disabled={busy} onClick={() => void action.run(async () => {
@@ -277,10 +277,10 @@ export function Conversation({ project, team, worker, refresh, changes, verify, 
         diagnose={!draft && !quote && !running && !worker.applied ? setDraft : undefined}/>
       {running && <>
         <Button variant="ghost" size="sm" disabled={busy} title="Interrupt the current request. Resume with a new request."
-          onClick={() => control({ action: "pause" })}><Pause />Pause</Button>
+          onClick={() => control({ action: "pause" })}><Pause /><span className="max-sm:sr-only">Pause</span></Button>
         <Button variant="ghost" size="sm" disabled={busy} onClick={() => control({ action: "stop" })}
           title={worker.queue.length ? "Stop this task and clear its queue" : "Stop this task"}>
-          <Square />{worker.queue.length ? "Stop & clear queue" : "Stop"}
+          <Square />{worker.queue.length ? "Stop & clear queue" : <span className="max-sm:sr-only">Stop</span>}
         </Button>
       </>}
       {canResume && !worker.applied && <Button variant="outline" size="sm" disabled={blocked}
@@ -301,7 +301,7 @@ export function Conversation({ project, team, worker, refresh, changes, verify, 
         : <div className="rounded-xl border border-input bg-field-surface focus-within:border-input-focus">
           {quote && <QuotedReply quote={quote} clear={() => setQuote(undefined)}/>}
           {excess > 0 && <p role="status" className="px-3 pt-1 text-xs text-warning">Remove {excess} characters or shorten the quote.</p>}
-          <Textarea ref={input} aria-label="Follow-up" placeholder={running ? "Adjust this task or queue the next step…" : "Ask for a follow-up…"}
+          <Textarea ref={input} aria-label="Follow-up" placeholder={running ? "Steer or queue…" : "Follow up…"}
             value={draft} maxLength={4000} disabled={action.going} onChange={e => setDraft(e.target.value)}
             className="max-h-[20dvh] min-h-16 resize-none rounded-xl border-0 bg-transparent focus-visible:ring-0"
             onKeyDown={e => {
@@ -317,20 +317,11 @@ export function Conversation({ project, team, worker, refresh, changes, verify, 
               else if (command === "send") review(command)
               else control({ action: command })
             }} />
-          {!running && !launch && !!message && <div className="flex flex-wrap items-center gap-x-2 px-3 pb-1 text-xs text-muted-foreground">
-            <button className="rounded-sm focus-ring hover:text-foreground hover:underline" type="button"
-              aria-label="Preview message and files" disabled={!canSend} onClick={() => review("send", true)}>
-              Recent chat · {scope(tools)}{tools && " on demand"}
-            </button>
-            <span>· {provider[worker.agent]} may charge for requests</span>
-          </div>}
           <div className="flex flex-wrap items-center justify-end gap-2 px-2 pb-2">
             {!launch && <AskProject project={project} root={team.root} initial={draft} agent={worker.agent} compact/>}
             {launch ? <ChatRun project={project} root={team.root} controls={run} disabled={!canSend}/> : running ? <>
-              <span className="mr-auto min-w-32 flex-1 text-xs text-muted-foreground">
-                {outgoing && !outgoing.uncertain ? "Waiting for Yoomi to accept your message…" :
-                  worker.queueHold ? "Queue paused. New messages will wait." : worker.pending.length ? "Steer pending. Queue adds a separate turn." :
-                  worker.canSteer ? "Steer now or queue another turn." : "Queue a new turn after this one."}
+              <span className="mr-auto min-w-0 truncate text-xs text-muted-foreground">
+                {outgoing && !outgoing.uncertain && "Sending…"}
               </span>
               <Button size="sm" variant="outline" disabled={!canSend} title="Queue a follow-up (Cmd/Ctrl+Enter)"
                 aria-keyshortcuts="Meta+Enter Control+Enter" onClick={() => control({ action: "queue" })}><ListPlus />Queue</Button>
@@ -340,13 +331,15 @@ export function Conversation({ project, team, worker, refresh, changes, verify, 
             </> : <>
               <ToolChoice label="Use tools for follow-ups" edit={worker.edit} enabled={tools} change={setNextTools}
                 disabled={blocked || !!worker.queue.length || !team.files.length && !team.context?.length && !worker.edit}/>
-              {results.length > 0 && <div className="mr-auto min-w-36 flex-1">
+              {results.length > 0 && <div className="mr-auto min-w-32 max-w-52 flex-1">
                 <select className={selectStyle} aria-label="Include teammate results" disabled={blocked} value={fromWorker || ""} onChange={e => setFrom(e.target.value)}>
-                  <option value="">Include teammate results…</option>
+                  <option value="">Teammate results</option>
                   {results.map(w => <option key={w.id} value={w.id}>{w.role} · {provider[w.agent]}</option>)}
                 </select>
               </div>}
-              <Button size="sm" disabled={!canSend} loading={!!outgoing?.followUp && !outgoing.uncertain}
+              {!!message && !reviewFirst && <Button size="xs" variant="ghost" aria-label="Preview message and files"
+                disabled={!canSend} onClick={() => review("send", true)}>Preview</Button>}
+              <Button size="sm" disabled={!canSend} title="Enter to send, Shift+Enter for a new line" loading={!!outgoing?.followUp && !outgoing.uncertain}
                 onClick={() => review("send")}>{reviewFirst ? "Review" : "Send"}<ArrowUp /></Button>
             </>}
           </div>
@@ -372,11 +365,11 @@ function TurnReview({ turn, worker, cancel, submit }: {
     extra ? "Share and send" : "Send to " + provider[worker.agent]
   const count = Object.keys(preview.sources).length + Object.keys(preview.references ?? {}).length
   return <Review title={title} confirm={confirm} cancel={cancel} submit={submit}
-    description={extra ? provider[worker.agent] + " can explain how to start the project using these read-only files for this turn. No server will start." :
+    description={extra ? provider[worker.agent] + " can read these files once. No server will start." :
       identity(worker, worker.accountName) + " will receive the context below."}>
       {turn.text && <p className="max-h-28 overflow-auto whitespace-pre-wrap">{turn.text}</p>}
       {extra && <SourceTexts preview={{ sources: extra }}/>}
-      {preview.filesChanged && <p className="text-xs text-warning">Selected files changed since your last approval. Check the current contents below.</p>}
+      {preview.filesChanged && <p className="text-xs text-warning">Selected files have changed.</p>}
       {preview.tools !== !!worker.tools && <p className="text-xs">
         {preview.tools ? "The agent can read and search selected files on demand." : "The agent will receive the full selected files in one request."}
       </p>}

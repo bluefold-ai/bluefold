@@ -30,8 +30,8 @@ import { Measurements, TrainingHighlights, sourceLink, type Evidence, type Sourc
 import { HomeTrainingActions } from "./home-training-actions"
 import { ProblemNote } from "./state"
 import { PlanWithTeam, TeamMeasurement } from "./team-launch"
-import { ProjectRunDialog, startRemembered } from "./project-run"
-import { wantsProjectRun } from "@/lib/project-run"
+import { ProjectRunDialog, RunProject, startRemembered } from "./project-run"
+import { wantsProjectRun, type LocalRun } from "@/lib/project-run"
 import type { ProjectOverview } from "@/lib/project-overview"
 import { suggestGoalArea } from "@/lib/team-inference"
 import { useNativeWindows } from "@/platform"
@@ -246,7 +246,7 @@ export function HomeChat(props: HomeProps) {
 function ChatPane({ workspace, research, visitedResearch, project, runs, panel: activePanel, controls, drafts }: HomeProps & {
   controls: WindowControls; drafts: { current: Map<string, ChatDraft> }
 }) {
-  const [localRun, showRun] = useState<{ root: string; project: string } | { id: string }>()
+  const [localRun, showRun] = useState<{ root: string; project: string; runId?: string }>()
   const [notice, setNotice] = useState("")
   const [files, setFiles] = useState<Attachment[]>([])
   const [chatId, setChatId] = useState<string>()
@@ -408,8 +408,13 @@ function ChatPane({ workspace, research, visitedResearch, project, runs, panel: 
   }
   const destination = JSON.stringify([project, workspace, task.active, task.selected?.profile?.id, source, temporary, streaming])
   const launch = !!project && !windows && !pending && !source && !files.length && !queueEdit && wantsProjectRun(text)
-  const direct = !launch && !!last && !!task.active && !files.length && !pending && !failure && !queueEdit &&
-    lastScope.current?.destination === destination
+  const questionOnly = !last && !chatId && !source && !files.length && !queue.length
+  const direct = !launch && !!task.active && !pending && !failure && !queueEdit &&
+    (questionOnly || (!!last && !files.length && lastScope.current?.destination === destination))
+  const saveControl = <label className="flex cursor-pointer items-center gap-2 text-xs">
+    <Switch size="sm" checked={!temporary} disabled={action.going} aria-label="Save chat on this device" onCheckedChange={value => setTemporary(!value)} />
+    {temporary ? "Temporary chat" : questionOnly ? "Save locally" : "Save chat and attached results on this device"}
+  </label>
   function contextOf(packet: Packet) {
     return JSON.stringify([packet.tools, packet.data])
   }
@@ -424,11 +429,19 @@ function ChatPane({ workspace, research, visitedResearch, project, runs, panel: 
     void action.run(async () => {
       const packet = await call<Packet>("home_agent_preview", args)
       if (generation.current !== at) return
-      if (allowDirect && direct && lastScope.current?.context === contextOf(packet)) {
+      // Only advice and local drafts are expected for a fresh question.
+      const canSend = questionOnly
+        ? packet.data === null && !packet.contextStamp && packet.tools.every(t => t === "none" || t === "plan_benchmark" || t === "training_recipe")
+        : lastScope.current?.context === contextOf(packet)
+      if (allowDirect && direct && canSend) {
         sending = true
         void transmit({ args, packet })
       } else setReview({ args, packet, from })
     }).finally(() => { if (!sending) inFlight.current = false })
+  }
+  function runStarted(job: LocalRun) {
+    compose("")
+    showRun({ project: job.project, root: job.root, runId: job.id })
   }
   function submit() {
     if (!text || text.length > 2400 || Array.from(text).length > 1200) return
@@ -441,8 +454,8 @@ function ChatPane({ workspace, research, visitedResearch, project, runs, panel: 
           const origin = { project, root: report.source.path }
           const job = await startRemembered(origin)
           if (at !== generation.current) return
-          if (job) compose("")
-          showRun(job ? { id: job.id } : origin)
+          if (job) runStarted(job)
+          else showRun(origin)
         } else setNotice("Import a local folder in Project overview to run it.")
       })
       return
@@ -509,8 +522,11 @@ function ChatPane({ workspace, research, visitedResearch, project, runs, panel: 
   return <section aria-label="Ask Yoomi" data-conversation={controls.visible && focused || undefined}
     className={cn("flex min-w-0 flex-col gap-3 text-xm leading-5 [overflow-wrap:anywhere]",
       conversation && "h-[calc(100dvh-var(--bar-height)-2.5rem)] min-h-80 sm:h-[calc(100dvh-var(--bar-height)-2.875rem)]")}>
-    {localRun && project && <ProjectRunDialog {...localRun} close={() => showRun(undefined)}
-      started={() => compose("")} diagnose={!question ? compose : undefined}/>}
+    {localRun && project === localRun.project && (localRun.runId ?
+      <div className="flex flex-wrap items-center gap-1.5">
+        <RunProject key={localRun.runId} project={project} root={localRun.root} diagnose={!question ? compose : undefined}/>
+      </div> :
+      <ProjectRunDialog {...localRun} close={() => showRun(undefined)} started={runStarted} diagnose={!question ? compose : undefined}/>)}
     <div className={cn("flex items-center", focused ? "gap-2" : "mb-1.5 gap-2.5")}>
       {temporary ? <span title="Temporary chat · History off" role="img" aria-label="Temporary chat">
         <EyeOff className="size-5 text-muted-foreground" />
@@ -619,10 +635,7 @@ function ChatPane({ workspace, research, visitedResearch, project, runs, panel: 
       {review.args.attachments?.some(f => f.kind !== "text") && task.selected?.kind !== "server" &&
         <p role="alert" className="text-xs text-warning">Choose a vision model on an OpenAI-compatible or Ollama server for images.</p>}
       {!task.active && !task.looking && <p className="text-xm">Choose an agent above or <a className={link} href={at("agents")}>connect a model</a>.</p>}
-      {!last ? <label className="flex cursor-pointer items-center gap-2 text-xs">
-        <Switch size="sm" checked={!temporary} aria-label="Save chat on this device" onCheckedChange={value => setTemporary(!value)} />
-        {temporary ? "Temporary chat · History off" : "Save chat and attached results on this device"}
-      </label> : temporary && <p className="text-xs text-muted-foreground">Temporary chat · History off</p>}
+      {!last ? saveControl : temporary && <p className="text-xs text-muted-foreground">Temporary chat · History off</p>}
       {(!streaming || (failure && ["agent_reply", "agent_failed", "interrupted", "not_supported"].includes(failure.problem.code))) &&
         <label className="flex cursor-pointer items-center gap-2 text-xs">
           <Switch size="sm" checked={streaming} aria-label="Stream replies" onCheckedChange={setStreaming} />
@@ -641,6 +654,7 @@ function ChatPane({ workspace, research, visitedResearch, project, runs, panel: 
         })}
         update={(index, value) => setQueue(items => items.map((q, i) => i === index ? value : q))} remove={remove} />}
       <HomeComposer files={files} setFiles={setFiles} launch={launch} inspect={direct ? () => preview(text) : undefined}
+        saveControl={direct && questionOnly && saveControl}
         drafts={!temporary && !queueEdit && <Drafts current={chatId} project={project} payload={{ question, queue, source: source ?? null }}
           canRestore={!dirty && (!source || !!chatId)} restore={restoreDraft} />}
         key={restored} input={input} question={question} source={source} workspace={workspace} panel={activePanel}

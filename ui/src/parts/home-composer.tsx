@@ -27,7 +27,7 @@ const placeholders = {
 }
 
 type Props = {
-  files: Attachment[]; setFiles: (items: Attachment[]) => void; drafts?: ReactNode
+  files: Attachment[]; setFiles: (items: Attachment[]) => void; drafts?: ReactNode; saveControl?: ReactNode
   input: RefObject<HTMLTextAreaElement | null>
   workspace: Workspace; project: string | null; runs?: Run[]; panel?: string
   task: ReturnType<typeof useTaskAgent>; disabled: boolean; pending: boolean; full: boolean; editingQueue: boolean
@@ -36,7 +36,7 @@ type Props = {
 }
 
 export function HomeComposer({ input, workspace, project, runs, panel, task, disabled, pending, full, editingQueue,
-  question, source, prompts, edit, choose, submit, files, setFiles, drafts, launch, inspect }: Props) {
+  question, source, prompts, edit, choose, submit, files, setFiles, drafts, saveControl, launch, inspect }: Props) {
   const submitLabel = pending ? "Queue follow-up" : launch ? "Run project" : inspect ? "Send" : "Preview request"
   const { picker, paste } = useAttachments(files, setFiles, disabled || pending)
   const id = useId()
@@ -128,6 +128,7 @@ export function HomeComposer({ input, workspace, project, runs, panel, task, dis
           onSelect={e => setCaret(e.currentTarget.selectionStart)}
           onKeyDown={e => {
             if (e.nativeEvent.isComposing || e.keyCode === 229 || composing.current) return
+            if (e.repeat && e.key === "Enter") { e.preventDefault(); return }
             if (open) {
               if (e.key === "Escape") { e.preventDefault(); close(); return }
               if (options.length && (e.key === "ArrowUp" || e.key === "ArrowDown")) {
@@ -182,6 +183,7 @@ export function HomeComposer({ input, workspace, project, runs, panel, task, dis
           </Button>}
           <span className="mx-1 hidden h-4 border-l @sm:block" />
           <AgentFields task={task} label="Home" disabled={disabled} defer />
+          {value && saveControl}
         </>}
         {pending && <span className="px-1.5 text-xs">{full ? "Queue full" : "Enter to queue for review"}</span>}
         {length >= 1050 && <span id={id + "-limit"} role="status"
@@ -189,10 +191,10 @@ export function HomeComposer({ input, workspace, project, runs, panel, task, dis
       </div>
       {inspect && value && <Button size="xs" variant="ghost" aria-label="Preview request"
         disabled={disabled || tooLong} onClick={inspect}>Preview</Button>}
-      {!pending && value && !tooLong && !blocked && <span aria-hidden className="hidden self-center text-xs text-muted-foreground @md:inline">
-        {launch ? "Run locally" : inspect ? "Enter to send" : "Enter to preview"}
+      {!pending && !inspect && value && !tooLong && !blocked && <span aria-hidden className="hidden self-center text-xs text-muted-foreground @md:inline">
+        {launch ? "Run locally" : "Enter to preview"}
       </span>}
-      <Button aria-label={submitLabel} title={submitLabel + " (Enter)"} size="icon"
+      <Button aria-label={submitLabel} title={inspect ? "Send to " + task.title + " (Enter)" : submitLabel + " (Enter)"} size="icon"
         className="rounded-full disabled:bg-field-surface disabled:text-muted-foreground" disabled={!value || tooLong || full || blocked} loading={disabled} onClick={submit}>
         {pending ? <ListPlus /> : <ArrowUp />}
       </Button>

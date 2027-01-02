@@ -9,7 +9,7 @@ import { runSummary, type LaunchOption, type LocalRun, type RunPreview } from "@
 import { ProblemNote } from "./state"
 
 type Source = { project: string; root: string }
-type Request = { started?: () => void; diagnose?: (draft: string) => void }
+type Request = { started?: (job: LocalRun) => void; diagnose?: (draft: string) => void }
 
 // Window-local and opt-in. A project file, the model and a restored draft
 // cannot grant permission or start a process. Only user actions call these.
@@ -111,9 +111,9 @@ function ReviewRun({ project, root, start, close }: Source & { start: (run: Loca
         </div>}
         {option?.setup && <p className="text-warning">Downloads packages and may run install scripts.</p>}
         {!option?.setup && data.scheduler && <p role="alert" className="rounded-md border border-warning/40 p-2.5 text-warning">
-          A startup file schedules background jobs. Starting this project could send real messages or change external data.
+          Scheduled jobs may send messages or change external data.
         </p>}
-        <p className="text-xs text-muted-foreground">Scripts can change files and access the network.{option?.permission && " You can save this command until you close the window."}</p>
+        <p className="text-xs text-muted-foreground">Scripts can change files and access the network.{option?.permission && " Saved commands expire when you close this window."}</p>
         {saved && <Button type="button" variant="link" size="sm" className="w-fit px-0" onClick={() => {
           remembered.delete(key)
           setSaved(false)
@@ -149,9 +149,9 @@ export function ProjectRunDialog(props: RunDialogProps) {
     if (!id && run?.active) setId(run.id)
   }, [id, run?.active, run?.id])
   function start(job: LocalRun) {
+    if (props.started) return props.started(job)
     setId(job.id)
     setReview(false)
-    props.started?.()
   }
   return <Dialog open onOpenChange={open => { if (!open) props.close() }}>
     <DialogContent className="flex flex-col sm:max-w-xl" onClick={event => event.stopPropagation()}>
@@ -209,30 +209,25 @@ export function ChatRun({ project, root, controls, disabled }: Source & {
   const { data, problem } = useCall<RunPreview>("project_run_preview", { project, root })
   const saved = remembered.get(keyFor({ project, root }))
   const option = (saved && data?.options.find(item => item.permission === saved)) || data?.options[0]
+  if (problem?.code === "not_ready") return <Button size="sm" onClick={() => controls.current?.options()}>Show run</Button>
   if (!option || !data || option.setup || option.missing) return <>
     <span className="mr-auto text-xs text-muted-foreground">{problem ? "Local project" : !data ? "Checking startup files…" :
       option?.missing ? "Dependencies may need installing" : "Choose a command"}</span>
     <Button size="sm" disabled={disabled} onClick={() => controls.current?.options()}>Run options</Button>
   </>
-  return <div className="grid min-w-0 flex-1 grid-cols-1 gap-1.5 px-1 text-xs">
-    <div className="flex flex-wrap items-center gap-2">
-      <button type="button" onClick={() => controls.current?.options()} aria-label="Run options"
-        className="flex min-w-0 items-center gap-1 rounded-sm text-action-ink focus-ring hover:underline">
-        <code className="truncate">$ {option.command}</code><ChevronDown className="size-3.5 shrink-0"/>
-      </button>
-      <span className="min-w-0 flex-1 truncate text-muted-foreground" title={location({root: data.root, directory: option.directory})}>
-        {location({root: data.root, directory: option.directory})}
-      </span>
-    </div>
-    {option.script && option.script !== option.command.split(" ").at(-1) && <code className="max-h-16 overflow-auto whitespace-pre-wrap [overflow-wrap:anywhere]">{option.script}</code>}
-    <div className="flex flex-wrap items-center gap-2">
-      <span className={data.scheduler ? "min-w-36 flex-1 text-warning" : "min-w-36 flex-1 text-muted-foreground"}>
-        {data.scheduler ? "Scheduled jobs may send messages or change external data." : "Runs locally with file and network access."}
-      </span>
-      <Button type="button" size="sm" disabled={disabled} onClick={() => controls.current?.launch(data.root, option)}>
-        <Play/>Start project
-      </Button>
-    </div>
+  const folder = location({root: data.root, directory: option.directory})
+  return <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2 text-xs">
+    <button type="button" onClick={() => controls.current?.options()} aria-label="Run options"
+      title={folder + (option.script ? "\n" + option.script : "")}
+      className="mr-auto flex min-w-0 max-w-full items-center gap-1 rounded-sm text-action-ink focus-ring hover:underline">
+      <span className="truncate text-muted-foreground">{option.directory === "." ? data.root.split("/").at(-1) : option.directory}</span>
+      <code className="truncate">$ {option.command}</code><ChevronDown className="size-3.5 shrink-0"/>
+    </button>
+    {data.scheduler && <span className="text-warning">Scheduled jobs may send messages or change external data.</span>}
+    <Button type="button" size="sm" disabled={disabled} title="Run locally with file and network access"
+      onClick={() => controls.current?.launch(data.root, option)}>
+      <Play/>Start project
+    </Button>
   </div>
 }
 
@@ -242,16 +237,25 @@ export function RunProject({ project, root, ref, started, diagnose, watch = true
   const [target, setTarget] = useState<Source | { id: string }>()
   const action = useAction()
   const source = { project, root }
-  const { data } = useCall<LocalRun | null>(watch && root && !target ? "project_run_status" : null, source,
-    run => run?.active ? 1800 : undefined)
-  const saved = remembered.has(keyFor(source))
+  const key = keyFor(source)
+  const [launched, setLaunched] = useState<string>()
+  const { data, reload, problem } = useCall<LocalRun | null>((watch || launched === key) && root && !target ? "project_run_status" : null, source,
+    run => run?.active ? 1000 : undefined)
+  const saved = remembered.has(key)
+  const monitored = data?.active || data?.state === "failed" ? data : undefined
+  function background(job: LocalRun) {
+    setLaunched(key)
+    setTarget(undefined)
+    reload()
+    started?.(job)
+  }
   function open() {
     if (action.going || !root) return
     if (!saved) { setTarget(source); return }
     void action.run(async () => {
       const job = await startRemembered(source)
-      if (job) started?.()
-      setTarget(job ? { id: job.id } : source)
+      if (job) background(job)
+      else setTarget(source)
     })
   }
   useImperativeHandle(ref, () => ({
@@ -260,19 +264,22 @@ export function RunProject({ project, root, ref, started, diagnose, watch = true
     launch: (folder, option) => {
       if (action.going) return
       void action.run(async () => {
-        const job = await startOption({ project, root: folder }, option)
-        started?.()
-        setTarget({ id: job.id })
+        background(await startOption({ project, root: folder }, option))
       })
     },
   }))
   return <>
-    <Button type="button" variant="outline" size="sm" disabled={!root} loading={action.going} onClick={data?.active ? () => setTarget({ id: data.id }) : open}>
-      <Play/>{data?.active ? runSummary(data) : "Run project"}{data?.active && <ChevronDown/>}
+    <Button type="button" variant="outline" size="sm" disabled={!root} loading={action.going} onClick={monitored ? () => setTarget({ id: monitored.id }) : open}>
+      <Play/>{monitored ? runSummary(monitored) : "Run project"}{monitored && <ChevronDown/>}
     </Button>
+    {data?.active && <Button type="button" size="icon-sm" variant="ghost" aria-label="Stop project" title="Stop project"
+      disabled={action.going || data.state === "stopping"} onClick={() => void action.run(async () => {
+        await call("stop_project_run", { id: data.id })
+        reload()
+      })}><Square/></Button>}
     {saved && !data?.active && <Button size="icon-sm" variant="ghost" type="button" aria-label="Saved run options" title="Run options"
       onClick={() => setTarget(source)}><ChevronDown/></Button>}
-    <ProblemNote problem={action.problem}/>
-    {target && <ProjectRunDialog {...target} started={started} diagnose={diagnose} close={() => setTarget(undefined)}/>}
+    <ProblemNote problem={action.problem ?? problem}/>
+    {target && <ProjectRunDialog {...target} started={background} diagnose={diagnose} close={() => setTarget(undefined)}/>}
   </>
 }

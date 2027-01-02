@@ -10,9 +10,10 @@ export function followUp(draft: string, quote?: string) {
 }
 
 export function followUpShortcut(running: boolean, canSteer: boolean, event: {
-  key: string; metaKey: boolean; ctrlKey: boolean; shiftKey: boolean; altKey: boolean; isComposing: boolean
+  key: string; metaKey: boolean; ctrlKey: boolean; shiftKey: boolean; altKey: boolean; isComposing: boolean; repeat?: boolean; keyCode?: number
 }) {
-  if (event.isComposing || event.key !== "Enter" || event.altKey || !(event.ctrlKey || event.metaKey)) return
+  if (event.isComposing || event.keyCode === 229 || event.repeat || event.key !== "Enter" || event.altKey) return
+  if (!event.ctrlKey && !event.metaKey) return !running && !event.shiftKey ? "send" : undefined
   if (event.shiftKey) return running && canSteer ? "steer" : undefined
   return running ? "queue" : "send"
 }

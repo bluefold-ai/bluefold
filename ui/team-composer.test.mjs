@@ -10,6 +10,11 @@ test("quoting does not submit an empty comment or split a Unicode character", ()
 })
 
 test("multiline typing, IME composition and unavailable steers cannot send by mistake", () => {
+  const enter = { key: "Enter" }
+  assert.equal(followUpShortcut(false, false, enter), "send")
+  for (const extra of [{shiftKey: true}, {isComposing: true}, {keyCode: 229}, {repeat: true}, {altKey: true}]) {
+    assert.equal(followUpShortcut(false, false, { ...enter, ...extra }), undefined)
+  }
   const key = { key: "Enter", ctrlKey: true }
   assert.equal(followUpShortcut(false, false, key), "send")
   assert.equal(followUpShortcut(true, true, key), "queue")

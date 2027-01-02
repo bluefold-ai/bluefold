@@ -136,12 +136,11 @@ export function ToolCall({ tool, task, disconnected, openFile }: EntryProps & { 
       </span>
     </button>
     {stale && <p className="mt-1 ml-6 text-warning">Earlier version · This check does not cover the current patch.</p>}
-    {!open && !command && tool.text && <p className="mt-0.5 ml-6 truncate text-muted-foreground" title={tool.text}>{tool.text}</p>}
     {tool.evidence && !open && !stale && tool.evidence.verdict !== "matched" &&
       <p className="ml-6 text-warning">{tool.evidence.verdict === "regression" ? "Regression detected" : "Inconclusive check"}</p>}
     {open && <div className={cn("mt-1.5 grid min-w-0 grid-cols-1 gap-2", !pending && "ml-2 border-l pl-4")}>
-      {command && tool.text.length > 180 ? <details>
-        <summary className="cursor-pointer text-muted-foreground focus-ring">Agent explanation</summary>
+      {command && tool.text ? <details>
+        <summary className="cursor-pointer text-muted-foreground focus-ring">Why this command</summary>
         <p className="max-h-32 overflow-auto whitespace-pre-wrap">{tool.text}</p>
       </details> : <p className="max-h-32 overflow-auto leading-relaxed whitespace-pre-wrap text-muted-foreground">{tool.text}</p>}
       {tool.name === "read_file" && <button type="button" className="w-fit max-w-full text-left font-mono text-action-ink focus-ring hover:underline"
