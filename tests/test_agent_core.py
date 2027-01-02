@@ -1,8 +1,22 @@
 """Contract tests for a bounded controller without any provider or project dependencies."""
 
+import json
+
 import pytest
 
-from bluefold.core.agent import Call, Finish, Revise, run
+from bluefold.core.agent import (
+    Call,
+    Context,
+    ContextLimit,
+    Event,
+    Finish,
+    Registry,
+    Revise,
+    Tool,
+    Turn,
+    Unavailable,
+    run,
+)
 
 
 @pytest.mark.parametrize(("requests", "tools"), [(1, 3), (3, 0)])
@@ -87,3 +101,90 @@ def test_cancellation_during_execution_prevents_a_followup():
     with pytest.raises(InterruptedError):
         run(requests=4, tools=2, check=check, choose=choose, execute=calls.append)
     assert requests == [1] and calls == [Call("read", "a")]
+
+
+def test_each_handle_is_available_once_per_run():
+    calls = []
+    read = Tool("read", "Open a record", calls.append, ("a", "b"))
+    tools = Registry([read, Tool("count", "Total", lambda _: 3)])
+    assert len(tools) == 3
+    tools.execute(Call("read", "b"))
+    assert tools.arguments("read") == ("a",)
+    for bad in [Call("other", None), Call("read", "../a"), Call("read", "b"), Call("read", []),
+                Call("count", False), Call([], None)]:
+        with pytest.raises(Unavailable):
+            tools.execute(bad)
+    tools.execute(Call("read", "a"))
+    assert calls == ["b", "a"] and tools.descriptions() == {"count": "Total"}
+    assert tools.execute(Call("count", None)) == 3 and not tools
+    assert Registry([read]).arguments("read") == ("a", "b")
+
+
+def test_failed_read_does_not_restore_authority():
+    def broken(_):
+        raise OSError
+
+    tools = Registry([Tool("count", "Total", broken)])
+    with pytest.raises(OSError):
+        tools.execute(Call("count", None))
+    with pytest.raises(Unavailable):
+        tools.execute(Call("count", None))
+
+
+def test_invalid_tools_cannot_redefine_an_authorized_operation():
+    read = Tool("read", "Open", str)
+    with pytest.raises(ValueError):
+        Registry([read, read])
+    for args in [(), ("",), ("a", "a"), (False,), ([],)]:
+        with pytest.raises(ValueError):
+            Registry([Tool("read", "Open", str, args)])
+
+
+def test_only_explicit_context_and_exact_observations_follow_the_model():
+    facts = {"sources": [{"id": "a"}]}
+    context = Context("Which?", facts=facts)
+    facts["sources"][0]["private"] = "local"
+    registry = Registry([Tool("read", "Open", str, ("a", "b"))])
+    prompt = json.loads(context.prompt(Turn(1, 4, 3, None), registry))
+    assert prompt == dict(question="Which?", sources=[{"id": "a"}], tools={"read": "Open"},
+                          evidence={}, remaining={"requests": 4, "tools": 2})
+    text = {"text": "原文\nSecond line"}
+    context.observe("a", text)
+    text["text"] = "edited"
+    context.evidence["a"].clear()
+    last = json.loads(context.prompt(Turn(4, 1, 0, "Check"), registry))
+    assert last["evidence"] == {"a": {"text": "原文\nSecond line"}}
+    assert not last["tools"] and last["feedback"] == "Check" and last["remaining"]["tools"] == 0
+    with pytest.raises(ValueError):
+        context.observe("a", {})
+    with pytest.raises(ValueError):
+        Context("Which?", facts={"feedback": "untrusted"})
+
+
+def test_context_cap_counts_utf8_bytes_and_never_truncates_evidence():
+    turn, tools = Turn(1, 1, 0, None), Registry([])
+    message = Context("问题", facts={}).prompt(turn, tools)
+    exact = Context("问题", facts={}, max_bytes=len(message.encode()))
+    assert exact.prompt(turn, tools) == message
+    with pytest.raises(ContextLimit):
+        Context("问题", facts={}, max_bytes=len(message)).prompt(turn, tools)
+    exact.observe("source", {"text": "A complete sentence."})
+    with pytest.raises(ContextLimit):
+        exact.prompt(turn, tools)
+    assert exact.evidence["source"]["text"] == "A complete sentence."
+
+
+def test_event_log_omits_raw_content_and_records_no_result_after_failure():
+    events = []
+    actions = iter([Revise("private feedback"), Call("read", "private argument", "private purpose")])
+
+    def fail(call):
+        raise OSError("private provider error")
+
+    with pytest.raises(OSError):
+        run(requests=3, tools=1, check=lambda: None, choose=lambda _: next(actions),
+            execute=fail, emit=lambda event: event.record(events))
+    Event("failed", 2).record(events)
+    assert [e["kind"] for e in events] == ["turn_started", "revision", "turn_started", "tool_started", "failed"]
+    assert events[3] == dict(seq=4, kind="tool_started", request=2, tool="read")
+    assert "private" not in json.dumps(events)
