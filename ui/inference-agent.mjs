@@ -49,7 +49,7 @@ try {
     reason: "Summed kernel time alone cannot establish end-to-end savings.",
     check: "done", evidence: [1],
   }
-  const allowed = new Set(["platform", "version", "projects", "tasks", "notification_inbox",
+  const allowed = new Set(["platform", "version", "projects", "tasks", "agent_routing", "notification_inbox",
     "client_preferences", "set_client_preferences", "flow_agent_preview"])
   browser = await chromium.launch()
   const page = await browser.newPage({ viewport: { width: 1320, height: 860 }, serviceWorkers: "block" })
