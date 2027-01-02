@@ -53,9 +53,16 @@ def test_precise_source_and_shared_fallbacks():
         assert select([path, "tests/test_agents.py", "ui/src/pages/code.tsx"]) == (["tests"], ["code"])
 
 
-def test_shared_agent_loop_covers_both_hosts_and_model_reply_checks():
+def test_shared_agent_loop_covers_all_hosts_and_model_reply_checks():
     tests, _ = select(["bluefold/core/agent/loop.py"])
     assert {"tests/test_agent_core.py", "tests/test_agent_runs.py", "tests/test_team_tools.py",
-            "tests/test_team_review.py"} <= set(tests)
+            "tests/test_team_review.py", "tests/test_research_runs.py"} <= set(tests)
     for path in ("bluefold/agents.py", "bluefold/model_stream.py"):
         assert {"tests/test_servers.py", "tests/test_model_stream.py"} <= set(select([path])[0])
+
+
+def test_shared_evidence_picker_covers_both_approval_flows():
+    assert select(["ui/src/parts/research-compare.tsx", "ui/src/parts/research-investigation.tsx"])[1] == [
+        "research-investigation", "research-search",
+    ]
+    assert select(["bluefold/research_investigation.py"])[0] == ["tests/test_research_runs.py"]

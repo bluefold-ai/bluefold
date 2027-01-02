@@ -205,7 +205,7 @@ jobs:
         # Balanced by measured Chromium time, not the number of suites.
         include:
           - area: research and agents
-            suites: research deep-research switch-agent agent-accounts agent-investigation assistant resources usage research-search
+            suites: research deep-research switch-agent agent-accounts agent-investigation assistant resources usage research-search research-investigation
           - area: evaluation
             suites: >-
               eval cycle efficiency harness optimization agent-run verification version-review

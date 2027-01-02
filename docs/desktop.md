@@ -40,7 +40,7 @@ Training packages, model weights, and third-party agents are separate. In an emp
 
 [Experiments](#experiments), **Research** and **Resources** are available across workspaces. On macOS, Linux or WSL 2, Yoomi also offers [Code tasks](connect.md#code-experiments) in each workspace.
 
-**Start with a paper.** Open **Research** to [search for papers](research.md#find-something-worth-testing) or look one up by arXiv ID. Save a paper and write down one change you could test. You can [attach the citation](eval.md#plan-and-verify-a-change) to an evaluation plan. Use [Deep research](research.md#deep-research) to compare several sources and bring one proposed experiment into a case plan. Check the quoted passages, save your assessment and [return to the report](research.md#check-the-findings-against-your-own-agent) after verification to see decisions and regressions. Research never starts a run.
+**Start with a paper.** Open **Research** to [search for papers](research.md#find-something-worth-testing) or look one up by arXiv ID. Save a paper and write down one change you could test. You can [attach the citation](eval.md#plan-and-verify-a-change) to an evaluation plan. Use [Investigate](research.md#investigate-selected-passages) to let an agent choose which selected passages to read. Use [Deep research](research.md#deep-research) to compare several sources and bring one proposed experiment into a case plan. Check the quoted passages, save your assessment and [return to the report](research.md#check-the-findings-against-your-own-agent) after verification to see decisions and regressions. Research never starts a run.
 
 ### Try the sample agent
 

@@ -5,7 +5,7 @@ from pathlib import Path
 # Only reviewed offline entry points. In particular, clicks.mjs trains a real
 # model. A test compares this list with the complete smoke matrix in CI.
 OFFLINE = frozenset("""
-    research deep-research switch-agent agent-accounts agent-investigation assistant resources usage research-search
+    research deep-research switch-agent agent-accounts agent-investigation assistant resources usage research-search research-investigation
     eval cycle efficiency harness optimization agent-run verification version-review reproduction automatic-diagnosis
     connect connect-app project-overview understand improve settings workspaces project-reports training-start training-workspace
     training-inputs post-training training-agent code team windows home remote-gpu inference-benchmark research-workflow reading-project
@@ -57,6 +57,8 @@ def browser(path: Path) -> set[str]:
         return set()
     if name in OFFLINE:
         return {name}
+    if name == "research-compare":
+        return {"research-search", "research-investigation"}
     if name.startswith(("investigation", "observation-", "training-investigation")):
         return {"training-hardware", "inference-live"}
     if name.startswith(("inference-codesign", "inference-stage-evidence", "inference-pair", "inference-paths",
@@ -83,7 +85,9 @@ RELATED = {
     "team_trials": "test_team_loop", "team_terminal": "test_team_terminal test_team_loop",
     "cli": "test_catalog test_regression_cli",
     "agent_login": "test_agent_login test_account_routing test_choices",
-    "agent_loop": "test_agent_runs", "agent_store": "test_agent_runs",
+    "agent_loop": "test_agent_runs test_research_runs", "agent_store": "test_agent_runs test_research_runs",
+    "agent_runs": "test_agent_runs test_research_runs", "research_investigation": "test_research_runs",
+    "research_answers": "test_research_answers test_research_runs",
     "agents": "test_agents test_account_routing test_choices test_servers test_model_stream",
     "model_stream": "test_model_stream test_servers",
     "agent_accounts": "test_agent_accounts test_account_routing",
@@ -121,7 +125,7 @@ def select(paths: list[str]) -> tuple[list[str], list[str]]:
         elif name.startswith("docs/") or path.suffix == ".md":
             continue
         elif name == "bluefold/core/__init__.py" or name.startswith("bluefold/core/agent/"):
-            tests.update(("tests/test_agent_core.py", "tests/test_agent_runs.py", "tests/test_agent_tools.py",
+            tests.update(("tests/test_agent_core.py", "tests/test_agent_runs.py", "tests/test_agent_tools.py", "tests/test_research_runs.py",
                           "tests/test_team_tools.py", "tests/test_team_review.py", "tests/test_team_runtime.py"))
         elif name.startswith(("checks/", "bluefold/")):
             if path.stem in RELATED:

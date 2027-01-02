@@ -47,8 +47,11 @@ from .agent_runs import (
     agent_run_status,
     delete_agent_run,
     latest_agent_run,
+    list_research_runs,
     preview_agent_run,
+    preview_research_run,
     start_agent_run,
+    start_research_run,
     stop_agent_run,
 )
 from .automatic_diagnosis import automatic_diagnosis, diagnosis_groups
@@ -380,6 +383,7 @@ __all__ = [
     "agent_accounts", "add_agent_account", "forget_agent_account", "switch_agent_account", "set_agent_auto_switch",
     "start_agent_login", "agent_login_status", "cancel_agent_login",
     "steer_agent", "steering_status", "stop_agent_turn",
+    "list_research_runs", "preview_research_run", "start_research_run",
     "search_research", "research_answer_preview", "research_answer", "research_answers", "research_answer_detail", "remove_research_answer",
     "research_recommendations", "rate_research_source", "research_cases", "link_research_case",
     "research_trial_preview", "research_trials", "run_research_trials", "stop_research_trials",

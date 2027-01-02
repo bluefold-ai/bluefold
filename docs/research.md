@@ -39,6 +39,14 @@ Open **Search & compare** to search the material on this computer. Try a metric 
 - Open the cited passages to check the answer. Yoomi checks that quotes appear in the selected text and that agreements and conflicts cite distinct works. Read the limitations before deciding what to test. An exact quote cannot establish that the interpretation is correct.
 - **Answers** reopens previous comparisons locally. An answer retains copies of its selected passages even after you delete a source or question. Choose **Delete answer** to remove that copy. Open **All questions** to see answers beyond the current question.
 
+### Investigate selected passages
+
+With two to eight passages selected, enter a question and choose **Investigate**. Review the recipient and every passage the agent could read, then choose **Start investigation**. This approval covers up to six model requests and five passage reads within five minutes. Your provider may charge for each request. **Preview question** still offers a single request.
+
+The agent first sees the question, titles and labels such as P1 for a passage and W1 for a work. It chooses one passage at a time. Each follow-up can include the text of all passages opened so far. The agent can read only the approved selection. After reading at least two works, it can report findings with exact quotes or explain what evidence is missing. Open the citations to check the interpretation.
+
+Choose **View evidence** for the text of a check or **Run activity** for the sequence of requests and reads. Closing the dialog leaves the investigation running. **Investigations** reopens history across this library. **Stop investigation** prevents further requests. Your provider may still bill a request already sent. The question, opened passages and result remain unencrypted in the local `agent-runs` folder even if you delete the sources. Choose **Delete investigation** to remove the record.
+
 ## Test a method you read about
 
 Select up to 4,000 characters in a paper or post and choose **Try in project** in the reading assistant. In a PDF, select text on one page at a time. You can also start from a highlight or a question’s saved evidence. Yoomi checks for a single matching method locally. You can switch areas before saving. The project supplies the baseline and you choose the new value.

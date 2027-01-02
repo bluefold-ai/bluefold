@@ -178,13 +178,17 @@ def test_stop_wins_over_late_reply(local):
     result = api.agent_run_status(**key(request))
     assert result["state"] == "cancelled" and not result["result"] and not result["steps"]
     assert result["requests"] == 1 and not result["toolCalls"]
+    assert result["events"] == [dict(seq=1, request=1, kind="turn_started"), dict(seq=2, request=1, kind="cancelled")]
+    assert api.stop_agent_run(**key(request)) == result
 
 
 def test_worker_loss_does_not_rebill(local, monkeypatch):
     request = consent()
     api.start_agent_run(**request)
     monkeypatch.setattr(tasks, "raw", lambda id: dict(state="failed"))
-    assert api.latest_agent_run("example")["state"] == "interrupted"
+    interrupted = api.latest_agent_run("example")
+    assert interrupted["state"] == "interrupted"
+    assert interrupted["events"] == [dict(seq=1, request=0, kind="interrupted")]
     assert api.start_agent_run(**request)["state"] == "interrupted"
     assert local.begin.call_count == 1 and not local.provider.called
 

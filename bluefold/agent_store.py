@@ -4,6 +4,7 @@ import contextlib
 import json
 import sqlite3
 
+from .core.agent import Event
 from .engine import Problem, tasks
 from .engine.files import digest, home, locked
 
@@ -70,7 +71,17 @@ class Store:
                 if item and item[0]:
                     return json.loads(item[0])
         if id is not None:
-            raise Problem("This investigation is unavailable for this benchmark.", "not_found")
+            raise Problem("This investigation is unavailable for this source.", "not_found")
+
+    def summaries(self):
+        with self.transaction() as db:
+            if db is None:
+                return []
+            rows = db.execute("""SELECT id, state, json_extract(body, '$.question'),
+                                        json_extract(body, '$.startedAt'), json_extract(body, '$.agent')
+                                 FROM runs WHERE source=? AND body IS NOT NULL ORDER BY rowid DESC""", (self.run,))
+            return [dict(id=id, state=state, question=question, startedAt=at, agent=agent)
+                    for id, state, question, at, agent in rows]
 
     def save(self, row):
         # Terminal transitions are final. A delayed worker cannot publish after Stop.
@@ -98,5 +109,6 @@ class Store:
             row = json.loads(item[0])
             if row["state"] == "running":
                 row.update(state=state, reason=reason, result=None)
+                Event(state, row["requests"]).record(row.setdefault("events", []))
                 db.execute("UPDATE runs SET body=?, state=? WHERE id=?", (json.dumps(row), state, id))
             return row
