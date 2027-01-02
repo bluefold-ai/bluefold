@@ -6,9 +6,12 @@ from pathlib import Path
 import pytest
 import yaml
 
+from bluefold import platforms
 from bluefold.engine import api
 
 from .conftest import REVISION, write
+
+requires_training = pytest.mark.skipif(platforms.WINDOWS, reason="Training requires WSL2 on Windows")
 
 
 def make(place, rows, tool="trl", method="sft", **settings):
@@ -27,6 +30,7 @@ def make(place, rows, tool="trl", method="sft", **settings):
 RULE = {1: 20, 10: 20, 40: 20, 41: 20, 80: 10, 160: 5, 240: 4, 266: 4, 267: 3, 1000: 3, 1001: 2, 3000: 2, 3001: 1}
 
 
+@requires_training
 @pytest.mark.parametrize("tool, method", [("trl", "sft"), ("mlx-lm", "sft"), ("axolotl", "sft"), ("trl", "dpo")])
 @pytest.mark.parametrize("rows", RULE)
 def test_the_number_of_rows_decides(place, rows, tool, method):
@@ -35,6 +39,7 @@ def test_the_number_of_rows_decides(place, rows, tool, method):
     assert make(place, rows, tool, method) == (epochs, -(-rows // 4) * epochs)
 
 
+@requires_training
 def test_a_given_number_counts(place):
     assert make(place, 40, epochs=1) == (1, 10)
     assert make(place, 40, epochs=0.5) == (0.5, 5)
@@ -58,6 +63,7 @@ def test_the_rule_is_said_wherever_it_can_be_set(place, capsys):
     assert all(rule in " ".join(t.split()) for t in texts)
 
 
+@requires_training
 def test_an_old_project_keeps_its_numbers(place):
     """As 0.6.1 wrote it: 1.0 in the history, also with maxSteps, and nothing in job.json."""
     make(place, 40)
