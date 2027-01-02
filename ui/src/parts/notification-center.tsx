@@ -155,11 +155,9 @@ export function NotificationCenter() {
     if (value) { show("Notifications"); setFilter("All"); expand(""); void refresh() }
   }}>
     <Popover.Trigger asChild>
-      <Button size="icon" variant="ghost" title={label} aria-label={label} className="relative text-muted-foreground hover:text-foreground">
-        <Bell className="size-4" />
-        {!!unread.length && <span aria-hidden className="absolute -top-0.5 -right-0.5 min-w-3.5 rounded-full bg-action px-0.5 text-center text-[10px] leading-3.5 font-semibold text-white">
-          {unread.length > 99 ? "99+" : unread.length}
-        </span>}
+      <Button size="icon" variant="ghost" aria-label={label} className="text-muted-foreground hover:text-foreground"
+        title={unread.length ? "Notifications · Unread messages" : "Notifications"}>
+        <Bell aria-hidden className="size-4" />
       </Button>
     </Popover.Trigger>
     <Popover.Portal>
@@ -167,7 +165,10 @@ export function NotificationCenter() {
         className={cn(menuPanel, "flex max-h-[min(36rem,var(--radix-popover-content-available-height))] w-96 max-w-[calc(100vw-1rem)] flex-col bg-popover p-0")}>
         <header className="flex items-center gap-1 border-b border-border px-3 py-2.5">
           {!inbox && <Button size="icon-sm" variant="ghost" aria-label="Back to notifications" onClick={() => show("Notifications")}><ArrowLeft /></Button>}
-          <h2 className="mr-auto ml-1 text-sm font-semibold">{view}</h2>
+          <h2 className="mr-auto ml-1 text-sm font-semibold">
+            {view}
+            {inbox && unread.length > 0 && <span className="ml-2 text-xs font-normal text-muted-foreground">{unread.length} unread</span>}
+          </h2>
           {inbox && <>
             <Button variant="ghost" size="icon-sm" aria-label="New local message" title="New local message" onClick={() => show("New local message")}><SquarePen /></Button>
             <Button variant="ghost" size="icon-sm" aria-label="Notification settings" title="Notification settings" onClick={() => show("Notification settings")}><Settings2 /></Button>

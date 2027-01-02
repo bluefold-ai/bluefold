@@ -90,11 +90,9 @@ export function TaskCenter({ projects, tasks, runs, jump, refresh, unavailable }
   const summary = waiting.length ? waiting.length + " awaiting approval" : count ? count + " active" : ""
   return <Popover.Root open={open} onOpenChange={show}>
     <Popover.Trigger asChild>
-      <Button size="icon" variant="ghost" className="relative size-8 text-muted-foreground" aria-label="Task center"
-        aria-description={summary || undefined} title={summary ? "Task center · " + summary : "Task center"}>
-        <ListTodo className="size-4"/>
-        {count > 0 && <span className={cn("absolute top-0 right-0 grid min-w-3.5 place-items-center rounded-full bg-action px-0.5 text-[10px] text-white",
-          waiting.length && "bg-warning text-background")}>{waiting.length || count}</span>}
+      <Button size="icon" variant="ghost" className="size-8 text-muted-foreground" aria-label="Task center"
+        aria-description={summary || undefined} title={waiting.length ? "Task center · Approval needed" : "Task center"}>
+        {waiting.length ? <CircleAlert aria-hidden className="size-4 text-warning" /> : <ListTodo aria-hidden className="size-4" />}
       </Button>
     </Popover.Trigger>
     <Popover.Portal>
