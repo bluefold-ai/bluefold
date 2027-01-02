@@ -75,6 +75,8 @@ def test_projects(place, monkeypatch, new):
     (place / "me").mkdir()
     made = api.make_project("Support mail")
     assert made == dict(name="Support mail", folder=str(place / "me/Yoomi/Support mail")) and Path(made["folder"]).is_dir()
+    with pytest.raises(Problem, match="already exists"):
+        api.make_project("Support mail")
     (Path(made["folder"]) / "x").write_text("x")
     for name in ("Support mail", "../up", "", "a/b", "."):
         with pytest.raises(Problem):
@@ -86,6 +88,9 @@ def test_projects(place, monkeypatch, new):
     assert [p["folder"] for p in api.projects()] == [str(Path.cwd())] and Path(made["folder"]).is_dir()
     with pytest.raises(Problem, match="folder of its own"):
         projects.remember(place / "me")
+    with pytest.raises(Problem, match="61 characters"):
+        api.make_project("a" * 62)
+    assert api.make_project("a" * 61)["name"] == "a" * 61
 
 
 def test_commands(mine, planner, new, place, capsys):

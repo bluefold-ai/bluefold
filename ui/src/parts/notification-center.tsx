@@ -12,6 +12,7 @@ import { cn } from "@/lib/utils"
 import { ago, moment } from "@/lib/words"
 import { usePreferences } from "@/parts/preferences"
 import { AnnouncementToggle, NotificationSettings } from "@/parts/settings"
+import { ToolbarStatus } from "./toolbar-status"
 
 const sources = { announcement: "Yoomi announcement", local: "Local message", task: "Background task" }
 const levels = { info: Info, success: CircleCheck, warning: TriangleAlert, error: CircleAlert }
@@ -154,12 +155,7 @@ export function NotificationCenter() {
     setOpen(value)
     if (value) { show("Notifications"); setFilter("All"); expand(""); void refresh() }
   }}>
-    <Popover.Trigger asChild>
-      <Button size="icon" variant="ghost" aria-label={label} className="text-muted-foreground hover:text-foreground"
-        title={unread.length ? "Notifications · Unread messages" : "Notifications"}>
-        <Bell aria-hidden className="size-4" />
-      </Button>
-    </Popover.Trigger>
+    <ToolbarStatus icon={Bell} label="Notifications" accessibleName={label} count={unread.length} />
     <Popover.Portal>
       <Popover.Content aria-label="Notifications" align="end" sideOffset={6} collisionPadding={8}
         className={cn(menuPanel, "flex max-h-[min(36rem,var(--radix-popover-content-available-height))] w-96 max-w-[calc(100vw-1rem)] flex-col bg-popover p-0")}>
