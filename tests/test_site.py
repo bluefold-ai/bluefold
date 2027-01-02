@@ -206,7 +206,8 @@ def test_homepage_measured_runs():
     assert f"{reduction:.1%}" in readme
     for stage in ("before", "after"):
         assert f'<strong>{practice[stage]}/{practice["total"]}</strong>' in replay
-    assert 'href="#routing"' in replay and 'href="#vllm"' in replay
+    assert 'href="#routing"' in replay and 'href="#cuda-profile"' in replay
+    assert 'href="#vllm"' in home
 
 
 def test_cli_assistant_study():
@@ -749,6 +750,61 @@ def test_routing_comparison_matches_recorded_tasks():
         assert "examples/inference/docs-assistant/route-study.md" in text
 
 
+def test_t4_profile_matches_both_recordings():
+    from importlib import import_module
+
+    replay = import_module("examples.inference.kv-profile.replay")
+    report, followup = replay.load(), replay.sweep()
+    root = Path(__file__).resolve().parents[1]
+    home = (root / "site/index.html").read_text()
+    readme = (root / "README.md").read_text()
+    profile = (root / "docs/brand/organization.md").read_text()
+    assert 'id="speed-run" name="recording" checked' in home
+    hero = home.split('class="report speed">')[1].split("</a>")[0]
+    study = home.split('id="cuda-profile"')[1].split('class="trace-next"')[0]
+    result = study.split('id="gpu-result"')[1]
+    for page in (hero, readme, profile):
+        assert "#cuda-profile" in page and "6.73×" not in page
+    assert "KV off" not in study and "KV off" not in hero
+    groups = {(row["inputTokens"], row["batch"]): row for row in followup["groups"]}
+    for page in (hero, readme):
+        for length in (1024, 4096):
+            arm = groups[length, 4]["stock"]
+            assert f'{arm["outputTokensPerSecond"]:.2f}' in page
+            assert f'{arm["firstTokenMs"]:,.0f} ms' in page
+            assert f'{arm["interTokenMs"]:.2f} ms' in page
+    for batch in (1, 4):
+        change = groups[4096, batch]["stock"]["interTokenMs"] - groups[1024, batch]["stock"]["interTokenMs"]
+        assert f"{round(change, 2):g} ms" in hero
+    long_batch = groups[4096, 4]
+    for name in ("decodeMs", "firstTokenMs"):
+        assert f'{long_batch["stock"][name]:,.2f} ms' in study
+    for page in (study, readme, profile):
+        assert f'{report["copy"]["count"]:,} copies' in page
+        assert f'{report["copy"]["ms"]:.2f} ms' in page
+        assert f'{report["attention"]["ms"]:.2f} ms' in page
+    assert f'{report["copy"]["pct"]:.2f}%' in study
+    for group in ("copy", "cat", "attention"):
+        assert f'<td>{report[group]["count"]:,}</td><td>{report[group]["ms"]:.2f} ms</td>' in study
+    for length in (128, 1024, 4096):
+        single, batch = (groups[length, b]["decodeReductionPct"] for b in (1, 4))
+        assert f'<th scope="row">{length:,}</th><td>{single:.2f}%</td><td>{batch:.2f}%</td>' in result
+    for page in (result, readme):
+        assert f'{followup["matchingSequences"]}/{followup["sequences"]}' in page
+        assert f'{long_batch["elapsedReductionPct"]:.2f}%' in page
+        assert f'{long_batch["grouped"]["interTokenMs"]:.2f} ms' in page
+    assert f'href="assets/runs/{replay.TRACE.name}" download' in study
+    capture = json.loads(replay.TRACE.read_text())
+    durations = [[] for _ in range(report["decodeSteps"])]
+    for row in capture["launches"]:
+        token, layer, block, spec = row[:4]
+        if token > 1 and layer == 9 and block == "self_attn":
+            if capture["specs"][spec]["op"] in ("aten::copy_", "aten::_efficient_attention_forward"):
+                durations[token - 2].append(row[7])
+    assert all(len(step) == 3 for step in durations)
+    assert json.loads(study.split("data-trace='")[1].split("'")[0]) == durations
+
+
 def test_vllm_offline_experiment():
     import runpy
 
@@ -769,19 +825,17 @@ def test_vllm_offline_experiment():
     assert f'data-p95="{candidate["batchP95Ms"]}"' in panel
     assert f'data-worst-p95="{candidate["worstRoundP95Ms"]}"' in panel
     assert f'data-changed="{stats["changed"]}"' in panel
-    assert 'id="speed-run" name="recording" checked' in home
-    hero = home.split('class="report speed">')[1].split("</a>")[0]
     section = home.split('<article id="vllm">')[1].split("</article>")[0]
     for arm, trace in zip(stats["arms"], record["profiles"], strict=True):
         assert trace["batch"] == arm["batch"]
         assert f'{trace["launches"]:,}' in section
-        assert f'{arm["medianItemsPerSecond"]:.2f}' in hero
+        assert f'{arm["medianItemsPerSecond"]:.2f}' in section
         assert f'{arm["batchP95Ms"]:.1f} ms' in section
     baseline = stats["arms"][0]
-    assert f'{baseline["batchP95Ms"]:.1f} → <b>{candidate["batchP95Ms"]:.1f} ms</b>' in hero
+    assert f'{baseline["batchP95Ms"]:.1f} to {candidate["batchP95Ms"]:.1f} ms' in section
     assert candidate["batchP95Ms"] > 2 * baseline["batchP95Ms"]
     lift = candidate["medianItemsPerSecond"] / baseline["medianItemsPerSecond"] - 1
-    assert f"{lift:.0%} more throughput" in hero
+    assert f"{lift:.0%} gain" in section
     for a, b, speedup in stats["pairedRates"]:
         assert f"<td>{a:.2f}</td><td>{b:.2f}</td><td>{speedup:.2f}×</td>" in section
     for agent in ("codex", "claude"):

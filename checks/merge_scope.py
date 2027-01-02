@@ -107,7 +107,9 @@ def select(paths: list[str]) -> tuple[list[str], list[str]]:
             tests.add(name if path.match("test_*.py") and path.is_file() else "tests")
         elif name == "docs/api.md":
             tests.update(("tests/test_catalog.py", "tests/engine/test_tools_and_models.py", "tests/engine/test_passes.py"))
-        elif name.startswith(("site/", "examples/")) or name == "README.md":
+        elif name.startswith("examples/inference/kv-profile/"):
+            tests.update(("tests/test_site.py", "tests/test_kv_profile.py"))
+        elif name.startswith(("site/", "examples/")) or name in ("README.md", "checks/site_layout.mjs"):
             tests.add("tests/test_site.py")
         elif name.startswith((".github/workflows/", ".github/actions/")) or name == "checks/ci_release.cjs":
             tests.add("tests/test_release_workflow.py")

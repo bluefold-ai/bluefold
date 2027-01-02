@@ -87,6 +87,8 @@ Choose **Open GPU trace JSON** and select the new file (up to 2 MiB). The reader
 
 ### Trace a token to CUDA kernels
 
+[Follow the T4 investigation](https://yoomi-labs.github.io/yoomi/#cuda-profile) with the KV cache on. Download [the batch-4 capture](https://yoomi-labs.github.io/yoomi/assets/runs/t4-long.json) and load it in **Inference flow → CUDA kernels → Open kernel JSON**. In **Compare operators**, select the Decode cell for `self_attn · aten::copy_`. Yoomi selects the slowest of 1,288 copies. At token 2, layer 5, the 535.385 µs launch has shape `[4, 2, 6, 4097, 128]`. The fourth dimension tracks the full context. The [offline example](../examples/inference/kv-profile/) runs the same operator analysis and tests a change to query layout separately.
+
 Open **Inference flow → CUDA kernels**. In the offline recording, compare layer 2 of tokens 1 and 2. Find `self_attn.q_proj` and inspect the `aten::addmm` launch. The same PyTorch operation uses different CUDA kernels as the query shrinks to one position.
 
 | Output token | Input to the query projection | Kernel | Grid | Threads per block | GPU duration |

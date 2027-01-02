@@ -20,6 +20,7 @@ image = (
         "safetensors==0.6.2",
     )
     .env({"HF_HUB_DISABLE_XET": "1", "HF_HUB_DISABLE_TELEMETRY": "1"})
+    .add_local_file(Path(__file__).parent / "kv-profile/t4_prompts.py", "/root/t4_prompts.py")
 )
 
 
@@ -34,7 +35,7 @@ image = (
     retries=0,
     serialized=True,
 )
-def capture(copies, cache):
+def capture(copies, cache, long_batch=False):
     import gzip
     import json
     import tempfile
@@ -62,17 +63,22 @@ def capture(copies, cache):
     cfg = model.config
     from torch.profiler import ProfilerActivity, profile, record_function
 
-    prompt = (
-        "Context for this test. The model receives the prompt before producing the answer. "
-        * copies
-        + "Count upwards from one, using digits separated by commas. Continue to 100. Return only the list."
-    )
-    ids = tok.apply_chat_template(
-        [{"role": "user", "content": prompt}],
-        tokenize=True,
-        add_generation_prompt=True,
-        return_tensors="pt",
-    ).to("cuda")
+    if long_batch:
+        from t4_prompts import log_prompts
+
+        ids = torch.tensor(list(log_prompts(tok, 4096).values()), device="cuda")
+    else:
+        prompt = (
+            "Context for this test. The model receives the prompt before producing the answer. "
+            * copies
+            + "Count upwards from one, using digits separated by commas. Continue to 100. Return only the list."
+        )
+        ids = tok.apply_chat_template(
+            [{"role": "user", "content": prompt}],
+            tokenize=True,
+            add_generation_prompt=True,
+            return_tensors="pt",
+        ).to("cuda")
     sequence = []
     inputs, past = ids, None
 
@@ -83,7 +89,7 @@ def capture(copies, cache):
         )
         with record_function("flow.layer.0.sampling"):
             token = result.logits[:, -1].argmax(dim=-1, keepdim=True)
-            sequence.append(int(token.item()))
+            sequence.append(token[:, 0].tolist() if long_batch else int(token.item()))
             past = result.past_key_values if cache else None
             inputs = token if cache else torch.cat((inputs, token), dim=1)
 
@@ -174,7 +180,7 @@ def capture(copies, cache):
             hook.remove()
     return dict(
         format="yoomi.kineto.v1",
-        project="Hugging Face Transformers",
+        project="Transformers batch 4" if long_batch else "Hugging Face Transformers",
         model=name,
         revision=revision,
         torch=str(torch.__version__),
@@ -229,11 +235,14 @@ def main():
     )
     parser.add_argument("--short", action="store_true")
     parser.add_argument("--no-cache", action="store_true")
+    parser.add_argument("--long-batch", action="store_true", help="Profile the four 4096-token log prompts with KV on")
     args = parser.parse_args()
+    if args.long_batch and (args.short or args.no_cache):
+        parser.error("--long-batch uses a fixed length and requires caching")
     if not args.run_gpu or args.output.exists() or not args.output.parent.is_dir():
         parser.error("Choose a new file and pass --run-gpu to spend compute credits.")
     with modal.enable_output(), app.run():
-        summary, chunks = capture.remote(8 if args.short else 96, not args.no_cache)
+        summary, chunks = capture.remote(8 if args.short else 96, not args.no_cache, args.long_batch)
     capture_data = compact_capture(summary, chunks)
     with args.output.open("x", encoding="utf-8") as f:
         json.dump(capture_data, f, separators=(",", ":"), allow_nan=False)

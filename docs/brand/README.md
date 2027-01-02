@@ -13,6 +13,8 @@ Use **Your own AI research team.** on the banner, homepage and share images. Int
 
 > We build Yoomi, an open-source desktop app for testing AI agents and models on your own workload.
 
+Lead with the [T4 investigation](https://yoomi-labs.github.io/yoomi/#cuda-profile). Use the cached baseline throughout. Separate the operator evidence Yoomi surfaces from the experimental change tested in Python. [Replay both recordings](../../examples/inference/kv-profile/) before changing a number. The retest samples tokens 2, 12 and 24. Neither experiment measures disaggregated serving.
+
 The [browser replay](https://yoomi-labs.github.io/yoomi/#batch-check) rescores an offline vLLM run with user-selected targets. Show the original decision separately. The [team workflow](../connect.md#run-a-team-in-yoomi) describes product behavior. Avoid attributing the recorded benchmark to automated manager orchestration.
 
 Show what carries over when a user changes coding agents. [Experiment memory](../experiment-memory.md) uses saved results from the project to guide the next trial. Keep claims about learning tied to those records. Avoid implying that Yoomi continually retrains its own model.

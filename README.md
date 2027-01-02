@@ -6,39 +6,45 @@
 <p align="center">Ask Codex or Claude Code for a fix. Compare both versions on the same cases. See what got faster and which answers broke.</p>
 
 <p align="center">
-  <strong><a href="https://yoomi-labs.github.io/yoomi/#batch-check">Replay a benchmark</a></strong>
+  <strong><a href="https://yoomi-labs.github.io/yoomi/#cuda-profile">Trace a request to CUDA</a></strong>
   · <strong><a href="#download-the-desktop-app">Download</a></strong>
   · <a href="examples/improvement/#start-with-a-predictor">Python quickstart</a>
   · <a href="docs/desktop.md">Docs</a>
   · <a href="#community">Contribute</a>
 </p>
 
-## 49% more throughput. Over twice the latency.
+## Why did the gap between tokens nearly double?
 
-Codex suggested batching four articles per vLLM call. We ran Qwen2.5 3B on one NVIDIA T4, using the same 256 AG News articles in four paired rounds.
+Longer prompts take longer to read. But after the first token, why did the delay grow **25 ms at batch 4** and only **2.32 ms at batch 1**?
 
-| Offline measurement | Batch of 1 | Batch of 4 |
+| Qwen2.5-1.5B-Instruct · NVIDIA T4 · KV cache on | 1,024 input tokens | 4,096 input tokens |
 | --- | ---: | ---: |
-| Median articles per second | 21.85 | **32.46** |
-| p95 batch latency | 58.0 ms | **131.3 ms** |
-| Correct predictions | 215/256 | 215/256 |
+| Output tokens/s, batch 4 | 79.47 | 24.26 |
+| Time to first token, batch 4 | 551 ms | 2,726 ms |
+| Mean gap between tokens, batch 1 | 27.83 ms | 30.15 ms |
+| Mean gap between tokens, batch 4 | 28.55 ms | **53.55 ms** |
 
-**We kept batch 1.** Batch 4 exceeded our 100 ms limit. Only one of four rounds hit the 1.5× throughput target. Every prediction stayed the same, including all 41 mistakes.
+**[What Yoomi found](examples/inference/kv-profile/desktop.png).** Prefill and decode shared the T4. No KV transfer between workers. In the long batch, Yoomi traced **1,288 copies** to self-attention. Two per layer, every decode step. They took **359.73 ms** of GPU time, more than the **269.78 ms** spent in the attention kernel. At token 12, each copy had shape `[4, 2, 6, 4107, 128]`. The framework expanded the entire context to serve six queries per KV head.
 
-[Change the targets in your browser](https://yoomi-labs.github.io/yoomi/#batch-check) · [See all four rounds](https://yoomi-labs.github.io/yoomi/#vllm) · [Read Claude Code’s review](examples/inference/vllm-batching/claude.json)
+**What we tested.** In a separate Python experiment we grouped queries to share the stored keys and values directly. For the same long batch, the gap fell to **29.69 ms**. Total time fell **13.80%**, with almost no change in first-token latency. At 128 input tokens the same batch size saved **4.80%** overall.
+
+Four synthetic log tasks, three lengths, two batch sizes, 60 paired comparisons. All **96/96** output sequences matched across repeats. The results cover this model and workload on one T4.
+
+[Inspect the trace in your browser](https://yoomi-labs.github.io/yoomi/#cuda-profile) · [Check all six settings](examples/inference/kv-profile/) · [Replay a vLLM batching decision](https://yoomi-labs.github.io/yoomi/#batch-check)
 
 <details>
-<summary>Reproduce the result on a GPU or replay it on CPU</summary>
+<summary>Reproduce the diagnosis offline</summary>
 
-[Reproduce the vLLM experiment](examples/inference/vllm-batching/) on a GPU or **replay the checks on CPU** with [uv](https://docs.astral.sh/uv/getting-started/installation/). The replay uses recorded timings and predictions. You don’t need a GPU, model download or agent account.
+In Yoomi, open **Inference → Inference flow → CUDA kernels → Open kernel JSON**. Load [the T4 recording](https://yoomi-labs.github.io/yoomi/assets/runs/t4-long.json). Expand **Compare operators** and select the Decode cell for `self_attn · aten::copy_`.
+
+To run the same analysis in Node 24 and replay the measurements in Python 3.11+, use the following commands. You don’t need a GPU, model download or account.
 
 ```sh
 git clone --depth 1 https://github.com/yoomi-labs/yoomi.git
 cd yoomi
-uv run python -m examples.inference.vllm-batching.replay
+node --experimental-strip-types examples/inference/kv-profile/inspect.mjs
+python3 examples/inference/kv-profile/replay.py
 ```
-
-Expect `"accepted": false` for the batching change. The separate quality check also reports `failed` because the classifier made 41 mistakes.
 
 </details>
 

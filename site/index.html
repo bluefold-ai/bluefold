@@ -43,6 +43,7 @@
   <link rel="stylesheet" href="home.css">
   <link rel="stylesheet" href="runs.css">
   <script src="runs.js" defer></script>
+  <script src="kv-profile.js" defer></script>
   <script src="workbench.js" defer></script>
   <script src="stability.js" defer></script>
   <script src="sample.js" defer></script>
@@ -87,7 +88,7 @@
             </dialog>
             <div class="actions">
               <a class="primary" id="get-app" href="#download"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg> <span>Download Yoomi</span></a>
-              <a class="tour-link" href="#batch-check">Try the replay <span aria-hidden="true">→</span></a>
+              <a class="tour-link" href="#cuda-profile">Trace a run <span aria-hidden="true">→</span></a>
             </div>
             <div class="release-links">
               <a href="https://github.com/yoomi-labs/yoomi/blob/main/LICENSE">Open source</a>
@@ -118,17 +119,20 @@
                 <a href="cli-assistant/">Inspect the two regressions <span aria-hidden="true">→</span></a>
               </div>
               <div class="report speed">
-                <h2>49% more throughput. Over twice the latency.</h2>
-                <p class="machine">vLLM · Qwen2.5 3B · NVIDIA T4 · AG News</p>
-                <div class="measurement">
-                  <h3>Median articles per second <em>1.49×</em></h3>
-                  <div class="run-bar" style="--portion:calc(21.85 / 32.46 * 100%)">One at a time <strong>21.85</strong></div>
-                  <div class="run-bar" style="--portion:100%">Batch of 4 <strong>32.46</strong></div>
-                  <div class="latency-check"><span>p95 batch latency</span><strong>58.0 → <b>131.3 ms</b></strong></div>
-                  <p>4 paired rounds · Same 256 predictions, including 41 errors</p>
-                </div>
-                <p class="outcome"><strong>We kept batch 1.</strong> Batch 4 exceeded our 100 ms limit. Only one of four rounds hit the 1.5× throughput target.</p>
-                <a href="#vllm">Inspect the four rounds <span aria-hidden="true">→</span></a>
+                <h2>Why did the gap between tokens nearly double?</h2>
+                <p class="machine">Qwen2.5 1.5B · NVIDIA T4 · KV cache on</p>
+                <table class="kv-metrics">
+                  <caption class="sr">Batch of four, medians of four warmed runs at each input length</caption>
+                  <thead><tr><th scope="col">Batch 4</th><th scope="col">1,024 in</th><th scope="col">4,096 in</th></tr></thead>
+                  <tbody>
+                    <tr><th scope="row">Output tokens/s</th><td>79.47</td><td>24.26</td></tr>
+                    <tr><th scope="row"><abbr title="Time to first token">TTFT</abbr></th><td>551 ms</td><td>2,726 ms</td></tr>
+                    <tr><th scope="row">Mean token gap</th><td>28.55 ms</td><td>53.55 ms</td></tr>
+                  </tbody>
+                </table>
+                <p class="machine">4 prompts · 24 tokens out each · 4 runs per length</p>
+                <p class="outcome">At batch 1, the gap grew by just 2.32 ms. At batch 4, it grew by 25 ms. <strong>Yoomi found that copying data took more GPU time than computing attention.</strong></p>
+                <a href="#cuda-profile">Inspect the trace and retest <span aria-hidden="true">→</span></a>
               </div>
               <div class="report accuracy">
                 <h2>Two more correct answers. Seven new mistakes.</h2>
@@ -145,6 +149,105 @@
             </div>
           </fieldset>
         </div>
+        <section id="cuda-profile" class="gpu-study" aria-labelledby="gpu-title">
+          <div class="gpu-guide">
+            <h2 id="gpu-title">From token latency to CUDA</h2>
+            <p>Longer prompts take longer to read. Why do they also slow down the next 23 tokens so much more at batch 4?</p>
+            <div class="gpu-path" role="group" aria-label="Trace stages" hidden>
+              <button type="button" aria-controls="gpu-stack" aria-current="step">Framework</button>
+              <button type="button" aria-controls="gpu-placement">P/D placement</button>
+              <button type="button" aria-controls="gpu-phases">Prefill &amp; decode</button>
+              <button type="button" aria-controls="gpu-ops">Operators</button>
+              <button type="button" aria-controls="gpu-kernel">CUDA kernel</button>
+              <button type="button" aria-controls="gpu-result">Retest</button>
+            </div>
+            <a href="assets/runs/t4-long.json" download>Download trace (JSON) ↓</a>
+            <a href="https://github.com/yoomi-labs/yoomi/tree/main/examples/inference/kv-profile">Code and measurements <span aria-hidden="true">↗</span></a>
+          </div>
+          <div class="gpu-inspector">
+            <section id="gpu-stack">
+              <h3>How does this model use its KV cache?</h3>
+              <p>Start with standard Transformers inference. The model caches keys and values, and six query heads share each KV head.</p>
+              <dl>
+                <dt>Model</dt><dd>Qwen2.5-1.5B-Instruct · FP16</dd>
+                <dt>Runtime</dt><dd>Transformers 4.53.3 · PyTorch 2.7.1 · CUDA 12.6</dd>
+                <dt>Attention</dt><dd>SDPA · 12 query heads · 2 KV heads</dd>
+                <dt>Workload</dt><dd>One T4 · Batch 4 · 4,096 tokens per prompt</dd>
+              </dl>
+              <p>We ran four log analysis tasks at 128, 1,024 and 4,096 input tokens, individually and together. The largest batch showed the sharpest slowdown. Follow that batch through the stack.</p>
+            </section>
+            <section id="gpu-placement">
+              <h3>Does the KV cache cross a worker boundary?</h3>
+              <p>Check where prefill (P) and decode (D) run. Here one process called the model directly on a single T4.</p>
+              <dl>
+                <dt>Prefill</dt><dd>4 × 4,096 inputs → one token per prompt</dd>
+                <dt>KV cache</dt><dd>448 MiB of FP16 keys and values on this GPU after prefill (calculated)</dd>
+                <dt>Decode</dt><dd>23 steps, four output tokens per step</dd>
+              </dl>
+              <p>No serving queue or inter-worker KV transfer enters these timings. That narrows the search to the work inside each step.</p>
+              <small>With split workers, trace queue wait, KV transfer and the first decode launch separately. Check which worker emits the first token before attributing a delay to TTFT.</small>
+            </section>
+            <section id="gpu-phases">
+              <h3>The first token accounts for most of the wait</h3>
+              <p>Prefill dominates total time. To explain the gap between tokens, isolate the 1.23 seconds after the first token.</p>
+              <div class="phase-key"><span>Time to first token</span><span>Next 23 tokens</span></div>
+              <div class="phase-track" aria-hidden="true"><i style="width:68.88%"></i><b style="width:31.12%"></b></div>
+              <div class="phase-label"><strong>2,726.08 ms</strong><strong>1,231.75 ms</strong></div>
+              <p>In Yoomi, open <strong>Inference → Inference flow → CUDA kernels</strong>. Load the downloaded trace with <strong>Open kernel JSON</strong>. Expand <strong>Compare operators</strong> and inspect Decode.</p>
+              <small>Host timings start with pretokenized inputs and end at the last token. A separate Kineto capture records the same workload.</small>
+            </section>
+            <section id="gpu-ops">
+              <h3>Copies take more GPU time than attention</h3>
+              <p>Yoomi groups 27,531 decode launches by module and PyTorch operator. In self-attention, copying tensors takes 33% more GPU time than the attention kernel itself.</p>
+              <table class="kv-metrics">
+                <caption class="sr">Selected self-attention operators across the cached decode steps</caption>
+                <thead><tr><th scope="col">Operator</th><th scope="col">Launches</th><th scope="col">GPU sum</th></tr></thead>
+                <tbody>
+                  <tr><th scope="row">Attention</th><td>644</td><td>269.78 ms</td></tr>
+                  <tr><th scope="row"><code>copy_</code></th><td>1,288</td><td>359.73 ms</td></tr>
+                  <tr><th scope="row"><code>cat</code></th><td>2,576</td><td>112.14 ms</td></tr>
+                </tbody>
+              </table>
+              <p>1,288 copies = 2 per layer × 28 layers × 23 steps. They account for 32.63% of the 1,102.37 ms kernel sum. In Yoomi, select the Decode cell for <code>copy_</code> to jump to its slowest launch.</p>
+              <details class="slowest"><summary>Inspect the slowest copy</summary>
+                <p>Token 2 · Layer 5 · 535.385 µs</p>
+                <code>[4, 2, 6, 4097, 128]</code><br>
+                <a href="https://github.com/yoomi-labs/yoomi/blob/main/examples/inference/kv-profile/desktop.png">See this launch in Yoomi ↗</a>
+              </details>
+              <small>These are summed kernel durations. Kernels may overlap. The share of kernel time alone cannot predict a latency gain.</small>
+            </section>
+            <section id="gpu-kernel">
+              <h3>Two copies before every attention call</h3>
+              <p>Layer 9 · Output token <output id="token-value" for="kv-token">12</output> of 24</p>
+              <div class="gpu-scrub" hidden>
+                <input id="kv-token" type="range" min="2" max="24" step="1" value="12" aria-label="Decode token at layer 9" data-trace='[[435643,435162,500025],[291100,290684,417786],[279100,279101,417946],[265916,265949,412858],[269628,270173,414427],[269884,269693,417690],[269597,269532,419834],[265788,266365,415290],[274236,274300,417883],[276060,276381,416730],[274556,274365,416058],[266364,266300,412634],[274236,274780,415578],[280763,280317,416217],[273852,274332,415546],[267132,267165,412090],[271965,271804,414907],[277244,276796,416283],[270364,270204,417915],[267293,266620,413562],[271612,270780,415995],[272348,271804,416826],[275068,274748,417178]]'>
+              </div>
+              <div class="gpu-slice">
+                <div><code>direct_copy_kernel_cuda</code><strong id="copy-one">274.556 µs</strong></div>
+                <div><code>direct_copy_kernel_cuda</code><strong id="copy-two">274.365 µs</strong></div>
+                <div><code>fmha_cutlassF</code><strong id="attn-us">416.058 µs</strong></div>
+              </div>
+              <p>Both copies have shape <code id="kv-shape">[4, 2, 6, 4107, 128]</code>. The fourth dimension grows with context length. The third matches the six queries per KV head.</p>
+              <small>In this version, <code>repeat_kv</code> expands keys and values before attention. Can we avoid those copies by grouping queries instead?</small>
+            </section>
+            <section id="gpu-result">
+              <h3>Does grouping queries help at every length?</h3>
+              <p>We tested a different layout in Python, keeping KV caching and prefill unchanged. At 4,096 tokens and batch 4, the mean gap fell from <strong>53.55 to 29.69 ms</strong>. TTFT stayed near 2.73 s.</p>
+              <table class="kv-metrics">
+                <caption>Median paired reduction in decode time</caption>
+                <thead><tr><th scope="col">Input tokens</th><th scope="col">Batch 1</th><th scope="col">Batch 4</th></tr></thead>
+                <tbody>
+                  <tr><th scope="row">128</th><td>5.11%</td><td>4.81%</td></tr>
+                  <tr><th scope="row">1,024</th><td>4.88%</td><td>5.45%</td></tr>
+                  <tr><th scope="row">4,096</th><td>10.95%</td><td>44.50%</td></tr>
+                </tbody>
+              </table>
+              <p>At the largest setting, total time fell <strong>13.80%</strong>. At token 12, 56 full-context copies disappeared and 28 small copies appeared. Attention kernels also ran faster.</p>
+              <small>60 paired trials · 96/96 output sequences matched across repeats. Four synthetic tasks on one T4. Serving traffic and answer quality were outside this test.</small>
+            </section>
+            <button type="button" class="trace-next" hidden>Next stage</button>
+          </div>
+        </section>
         <section id="team" class="team-review" aria-labelledby="team-title">
           <div class="team-intro">
             <h2 id="team-title">Give your team a testable goal</h2>
@@ -269,8 +372,10 @@
             <div class="run-copy">
               <h3>75% fewer CUDA launches, but a missed latency target</h3>
               <p>We gave Codex measurements from a 32-article pilot. It suggested passing 4 prompts at a time to <code>LLM.generate</code>. We kept the model, prompts and one-token limit fixed for both runs on 256 new articles.</p>
+              <p>Median throughput rose from 21.85 to 32.46 articles/s, a 49% gain. Batch p95 rose from 58.0 to 131.3 ms.</p>
               <p><strong>215/256 correct in both runs.</strong> Yoomi compared each output with the baseline and the reference label. All 41 errors persisted. The model got 76 of 76 sports stories right but only 31 of 59 tech stories.</p>
               <div class="sources">
+                <a href="#batch-check">Change the targets</a>
                 <a href="https://github.com/yoomi-labs/yoomi/tree/main/examples/inference/vllm-batching">Replay the checks ↗</a>
                 <a href="assets/runs/vllm.json" download>Results (JSON)</a>
               </div>
@@ -286,7 +391,7 @@
                     <tr><th scope="row">4</th><td>21.75</td><td>32.22</td><td>1.48×</td></tr>
                 </tbody>
               </table>
-              <p>Only one round reached our 1.5× target. The 95th percentile time per call rose from 58.0 ms to 131.3 ms. Claude Code confirmed the change missed both targets. These offline measurements exclude queue time.</p>
+              <p>Only one round reached our 1.5× target. The 95th percentile time per call rose from 58.0 ms to 131.3 ms, above the 100 ms limit. These offline measurements exclude queue time.</p>
               <details>
                 <summary>Inside the CUDA profile</summary>
                 <p>In a separate pass over the same 16 articles, PyTorch recorded 7,088 CUDA kernel launches one at a time and 1,772 with batching. Only the Python submission loop changed. We excluded profiling from all timed rounds.</p>
