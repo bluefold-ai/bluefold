@@ -2,15 +2,15 @@
 
 ## 0.2.22
 
-**Take a result from a paper to a test in your project.**
+**Investigate a claim, test one change and see which answers got worse.**
 
-- **[Read the evidence](docs/research.md#ask-about-a-paper-or-post).** In a paper or blog post, open **Ask agent**. Check the passages Yoomi found before sending your question. Follow page links back to the PDF or compare public summaries from your library in **Investigate**.
-- **[Try one change](docs/research.md#test-a-method-you-read-about).** Choose **Apply** to bring a passage into Code, plan with your team or compare against a saved baseline. **Reproduce** lets you specify the result and time target. Review the draft before any work starts.
-- **Choose the agent for each chat.** Home remembers the agent, model and account when you reopen a chat. You can connect a ChatGPT plan in your browser. **Smart routing** can suggest an agent from local records or choose from a list you approve for new tasks.
-- **[Evaluate routing](docs/desktop.md#evaluate-routing).** In **Agents → Smart routing**, compare routing with using each model for every task. Review accuracy, time, cost and missed answers. Open the 48 recorded CLI Assistant cases without sending any requests, or approve a comparison on your own tasks.
-- **Import training logs.** Yoomi recognizes file extensions regardless of case and can read JSON Lines records in a `.json` file.
+- **[Follow the evidence](docs/research.md#investigate-selected-passages).** Select passages from papers or posts. Check each citation, then choose **Apply** or **Reproduce** to draft a test for your project.
+- **[Investigate a saved run](docs/desktop.md#review-training-and-evaluation-results).** Review inference benchmarks, training signals or regression results. Approve what the agent can read, inspect each check and resume an interrupted investigation within its original budget. Starting a new run requires a separate decision.
+- **[Check your team](docs/connect.md#run-a-team-in-yoomi).** Review each role, its project evidence and its request limit. Each assigned model must pass a public practice case before it works on your project.
+- **[Choose who handles a task](docs/desktop.md#evaluate-routing).** Home remembers the agent, model and account for each chat. Sign in with ChatGPT or use an existing connection. Compare automatic routing with fixed models and shuffled assignments on 48 recorded tasks or your own cases.
+- **Import training logs** with mixed-case extensions or JSON Lines in a `.json` file.
 
-**[Install the full desktop update](docs/desktop.md#updating-yoomi)** for the new sign-in dependencies. Save your work and stop local training before installation.
+**[Install the full desktop update](docs/desktop.md#updating-yoomi)** for the new sign-in dependencies. Save your work, stop local training and quit Yoomi first.
 
 ## 0.2.21
 
