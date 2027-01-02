@@ -1,4 +1,6 @@
 .private/
+.chatgpt/
+.chatgpt.lock
 .venv/
 __pycache__/
 *.egg-info/

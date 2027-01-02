@@ -39,6 +39,23 @@ def _openai(response):
         yield _content(choice["delta"])
 
 
+def _responses(response):
+    for payload in _events(response):
+        event = json.loads(payload)
+        kind = event["type"]
+        if kind == "response.output_text.delta":
+            yield event["delta"]
+        elif kind == "response.completed":
+            result = event["response"]
+            if result.get("status") != "completed" or result.get("error"):
+                raise ValueError
+            usage = result.get("usage") or {}
+            yield _usage(dict(prompt_tokens=usage.get("input_tokens"), completion_tokens=usage.get("output_tokens")))[:2]
+            return
+        elif kind in ("error", "response.failed", "response.incomplete", "response.refusal.delta"):
+            raise ValueError
+
+
 def _ollama(response):
     remaining = _MAX_BODY
     while remaining:
@@ -85,7 +102,9 @@ def _single(response, style):
 
 def _reply(response, style, key):
     mime = response.headers.get_content_type()
-    if mime == "text/event-stream" and style == "openai":
+    if style == "responses":
+        frames = _responses(response)
+    elif mime == "text/event-stream" and style == "openai":
         frames = _openai(response)
     elif mime in ("application/x-ndjson", "application/ndjson") and style == "ollama":
         frames = _ollama(response)

@@ -111,9 +111,9 @@ function useReadings() {
   return { readings, peek, read, blocked, discard, restore, onChange, profiles }
 }
 
-/** A model server has its whole list at once, and no plan. */
+/** Server discovery returns the full model list. */
 const ofServer = (a: Agent): Reading => ({ ...unread, data: {
-  agent: a.id, takesModel: true, models: (a.models ?? []).map(id => ({ id, name: id, note: null, default: false, older: false, efforts: [], effort: null })),
+  agent: a.id, takesModel: true, models: (a.models ?? []).map(id => ({ id, name: a.modelNames?.[id] ?? id, note: null, default: false, older: false, efforts: [], effort: null })),
   usual: null, modelsNote: null, modelsAt: null, usage: null, usageNote: null, usageLink: null, usageAt: null,
 } })
 
@@ -178,7 +178,7 @@ function useSelection() {
   // A failed request can tell us that an account is no longer available before the next discovery.
   const agents = found?.map(a => {
     const code = readings[a.id]?.problem?.code
-    if (code === "agent_signed_out") return { ...a, signedIn: false, account: null }
+    if (code === "agent_signed_out") return { ...a, signedIn: false, account: a.chatgpt ? a.account : null }
     if (code === "agent_auth_unknown") return { ...a, signedIn: null, account: null }
     if (code === "agent_missing") return { ...a, installed: false, account: null }
     return a
@@ -324,7 +324,7 @@ export function ClaudeLoginNotice() {
 export function unavailable(a?: Agent) {
   if (!a) return "Unavailable"
   if (a.kind === "server") {
-    if (a.signedIn === false) return "Check API key"
+    if (a.signedIn === false) return a.chatgpt ? "Sign in required" : "Check API key"
     if (!a.installed) return "Not running"
     return a.models?.length ? "Model unavailable" : "No models"
   }
@@ -461,6 +461,7 @@ export function AgentFields({ task, label, disabled, defer = false, triggerRef }
           : pendingLogin ? <p role="status" className={hint}>Could not confirm the {title} sign-in. {preference?.agent === "claude" ? "Yoomi will retry automatically." : "Refresh to check again."}</p>
           : stale ? <p role="status" className={hint}>{title}{names.model && " · " + names.model} is unavailable. Refresh or choose another agent or model.</p>
           : agents && !ready.length ? <p className={hint}>Sign in to an agent or start a model server, then refresh.</p>
+          : selected?.chatgpt ? <p className={hint}>Using ChatGPT plan · <a className="underline" href="https://chatgpt.com/settings/usage" target="_blank" rel="noreferrer">Manage usage</a></p>
           : selected?.offline ? <p className={hint}>Local model</p>
           : selected && <UsageLine agent={title} choices={reading.data} model={preference?.model ?? null} />}
         <ProblemNote problem={error ?? (signedOut ? null : reading.problem)} />

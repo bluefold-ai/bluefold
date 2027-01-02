@@ -8,6 +8,7 @@ import { Spinner } from "@/components/ui/spinner"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { ago, uses } from "@/lib/words"
 import { named } from "@/parts/agent-choice"
+import { ChatGPTConnection } from "@/parts/chatgpt"
 import { AgentRow } from "@/parts/agent-row"
 import { readyAgent, useAgentChoice } from "@/parts/agent-switcher"
 import { matchesQuery, NoResources, ResourceSearch, StatusFilter } from "@/parts/resource-controls"
@@ -49,6 +50,7 @@ export default function AgentsPage() {
         <Button size="sm" variant="ghost" disabled={busy} onClick={() => discover(true)}><RotateCw aria-hidden="true" className={looking ? "motion-safe:animate-spin" : undefined} />Refresh agents</Button>
       } />
       <ProblemNote problem={problem} />
+      {agents && <ChatGPTConnection agents={agents} discover={discover} />}
       {!agents && !problem && <p className="flex items-center gap-2 text-sm text-muted-foreground"><Spinner />Checking agents and models…</p>}
       {all.length > 0 && <ResourceSearch label="Find agents, servers or models" query={query} suggestions={() => matches.flatMap(fields)} search={search}>
         <StatusFilter label="Agent availability" value={status} change={filter}

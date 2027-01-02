@@ -369,6 +369,7 @@ __all__ = [
     "notification_inbox", "check_announcements", "send_notification", "mark_notifications_read", "dismiss_notification",
     "agent_preference", "set_agent_preference", "usage_overview", "add_model_server", "forget_model_server", "model_servers",
     "agent_accounts", "add_agent_account", "forget_agent_account", "switch_agent_account", "set_agent_auto_switch",
+    "chatgpt_login", "chatgpt_sign_out",
     "start_agent_login", "agent_login_status", "cancel_agent_login",
     "steer_agent", "steering_status", "stop_agent_turn",
     "search_research", "research_answer_preview", "research_answer", "research_answers", "research_answer_detail", "remove_research_answer",
@@ -738,6 +739,20 @@ def agent_accounts(agent, refresh=False):
     if refresh is True:
         _platforms.require_training()
     return _agents.accounts(_accounts.listing(agent), refresh is True)
+
+
+@call
+def chatgpt_login(action="status", account=None):
+    from . import chatgpt
+
+    return chatgpt.login(action, account)
+
+
+@call
+def chatgpt_sign_out(account):
+    from . import chatgpt
+
+    return chatgpt.sign_out(account)
 
 
 @call

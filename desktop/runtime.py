@@ -42,12 +42,16 @@ DIGEST = {
 CONSTRAINTS = """\
 annotated-types==0.8.0
 backports-zstd==1.9.0
+cffi==2.1.1
+cryptography==51.0.1
 jinja2==3.1.6
 markupsafe==3.0.4
 opentelemetry-proto==1.46.2
 protobuf==7.37.1
+pycparser==3.13
 pydantic==2.14.4
 pydantic-core==2.50.5
+pyjwt==2.16.0
 pyyaml==6.0.5
 typing-extensions==4.16.0
 typing-inspection==0.4.5

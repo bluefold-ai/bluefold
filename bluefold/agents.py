@@ -30,7 +30,7 @@ from functools import lru_cache
 from pathlib import Path
 from urllib.parse import urlsplit
 
-from . import agent_accounts, model_servers, programs, spent
+from . import agent_accounts, chatgpt, model_servers, programs, spent
 from .engine import Problem, models
 from .engine.files import home, locked, read_json, write_json
 
@@ -558,7 +558,10 @@ def every():
     existing, remote = builtins_and_custom(), model_servers.agents()
     if existing.keys() & remote.keys():
         raise Problem("A custom agent ID conflicts with a remote server. Rename it in agents.json.")
-    return {**existing, **remote}
+    profiles = chatgpt.providers()
+    if profiles.keys() & (existing.keys() | remote.keys()):
+        raise Problem("A custom agent ID conflicts with a ChatGPT connection.")
+    return {**existing, **remote, **profiles}
 
 
 def add_server(name, address, model, key_env):
@@ -683,6 +686,10 @@ def _look(id):
     if id == FIXED:
         return shown(id, a, "plan", account="nobody, it is part of Yoomi", tested="yes", plans="every computer, also without internet",
                      note="No AI. It changes one setting at a time, starting from the best run so far.")  # fmt: skip
+    if a.get("chatgpt"):
+        return shown(id, a, "server", chatgpt=True, account=a["account"], address=a["address"], offline=False,
+                     signedIn=a["connected"], models=list(a["models"]), modelNames=a["models"], plans="ChatGPT plan",
+                     note=("Sign in to ChatGPT again." if not a["connected"] else None if a["models"] else "No eligible ChatGPT models. Refresh models to check again."))
     if a.get("managed"):
         return show_server(id, a)
     if "address" in a:
@@ -809,6 +816,11 @@ def wanted(id, model=None, effort=None):
         raise Problem("The fixed plan has no model", "not_supported")
     if model is not None and (not isinstance(model, str) or not model.strip() or model.startswith("-") or not model.isprintable()):
         raise Problem("Choose a model by name")
+    if a.get("chatgpt"):
+        if not a["connected"]:
+            raise Problem("Sign in to ChatGPT in Agents.", "agent_signed_out")
+        if model is not None and model not in a["models"]:
+            raise Problem("Select an available ChatGPT model.")
     if a.get("managed") and model is not None and model != a["model"]:
         raise Problem("Choose the model configured for this server")
     if effort is not None and effort not in LEVELS:
@@ -871,6 +883,9 @@ def question(id, a, prompt, schema, model, keep_out, check, seconds, effort, rol
     if id == FIXED:
         raise Problem("The fixed plan answers no questions", "not_supported")
     began = time.monotonic()
+    if a.get("chatgpt"):
+        answer, tokens_in, tokens_out, by = chatgpt.ask(id, prompt, schema, model, check, seconds, role, stream, images)
+        return dict(answer=answer, inputTokens=tokens_in, outputTokens=tokens_out, seconds=round(time.monotonic() - began, 1), fenced=None, model=by)
     if "address" in a:
         answer, tokens_in, tokens_out, by = ask_server(a, prompt, schema, model, check, seconds, role=role, stream=stream, **({"images": images} if images else {}))
         return dict(answer=answer, inputTokens=tokens_in, outputTokens=tokens_out, seconds=round(time.monotonic() - began, 1), fenced=None, model=by)
