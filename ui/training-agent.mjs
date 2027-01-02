@@ -77,7 +77,7 @@ write(p.folder(run) / "metrics.jsonl", lines([
     reason: "The learning rate schedule changes with the step budget.",
     evidence: [4, 6], check: "done", setting: "maxSteps", value: 75,
   }
-  const allowed = new Set(["platform", "version", "projects", "tasks", "notification_inbox", "traces", "runs",
+  const allowed = new Set(["platform", "version", "projects", "tasks", "agent_routing", "notification_inbox", "traces", "runs",
     "client_preferences", "set_client_preferences", "run", "metrics", "improvements", "training_workflow",
     "verification_plan", "training_optimization", "training_sweep", "merged", "endpoint", "verdicts", "reading_issues", "reading_suggestions",
     "reading_training_source", "flow_agent_preview", "training_comparison_example", "training_comparison"])

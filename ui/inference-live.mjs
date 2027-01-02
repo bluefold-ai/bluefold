@@ -147,7 +147,7 @@ server.serve(None, 0, False)
     backend.on("error", error => { clearTimeout(timeout); reject(error) })
     backend.once("exit", () => { clearTimeout(timeout); reject(Error("Test service exited")) })
   })
-  const allowed = new Set(["platform", "version", "projects", "tasks", "agent_preference", "notification_inbox",
+  const allowed = new Set(["platform", "version", "projects", "tasks", "agent_preference", "agent_routing", "notification_inbox",
     "client_preferences", "set_client_preferences", "gpu_architectures", "inference_live_options", "inference_live_preview",
     "start_inference_live", "inference_live_sample", "stop_inference_live", "verification_plan", "observation_history", "inference_sources_for_capture"])
   browser = await chromium.launch()

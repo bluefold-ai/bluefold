@@ -32,7 +32,8 @@ try {
   page.setDefaultTimeout(12000)
   page.on("pageerror", e => errors.push(e.message))
   const local = new Set(["automatic_diagnosis", "diagnosis_groups",
-    "platform", "projects", "tasks", "runs", "project_experiments", "agent_preference", "notification_inbox", "client_preferences", "make_project", "example_traces",
+    "platform", "projects", "tasks", "runs", "project_experiments", "agent_preference", "agent_routing",
+    "list_agent_sessions", "notification_inbox", "client_preferences", "make_project", "example_traces",
     "traces", "agent_efficiency", "case_contrast", "monitor_insights", "prompt_experiments", "trace", "agent_scorecard", "plan_trace_change", "record_iteration", "iterations", "delete_iteration"
   ])
   await page.route("**/*", route => {

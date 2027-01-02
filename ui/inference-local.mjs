@@ -26,7 +26,7 @@ try {
     backend.on("exit", () => reject(Error("Test service exited")))
   })
   const errors = [], calls = []
-  const allowed = new Set(["platform", "version", "projects", "tasks", "agent_preference", "notification_inbox",
+  const allowed = new Set(["platform", "version", "projects", "tasks", "agent_preference", "agent_routing", "notification_inbox",
     "client_preferences", "set_client_preferences", "benchmark_example"])
   browser = await chromium.launch()
   page = await browser.newPage({ viewport: { width: 1250, height: 850 } })
