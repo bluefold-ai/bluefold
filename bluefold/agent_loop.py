@@ -3,6 +3,7 @@
 import json
 
 from .agent_preview import CREDENTIAL
+from .core.agent import Call, Finish, Revise, Turn, run
 from .diagnosis import TEXT, _object
 from .engine import Problem
 
@@ -42,41 +43,41 @@ def investigate(row, snapshot, tools, *, decide, checkpoint, check):
     available = tools.tools(snapshot)
     evidence = {}
     limits = row["limits"]
-    feedback = None
-    while row["requests"] < limits["requests"]:
-        check()
-        if row["requests"] + 1 == limits["requests"] or len(evidence) >= limits["tools"]:
-            available = {}
-        remaining = dict(requests=limits["requests"] - row["requests"], tools=min(len(available), limits["tools"] - len(evidence)))
-        observation = dict(question=row["question"], simulated=row["simulated"], goal=snapshot["goal"], tools=available,
+
+    def choose(turn: Turn):
+        offered = available if turn.tools_left else {}
+        remaining = dict(requests=turn.requests_left, tools=min(len(offered), turn.tools_left))
+        observation = dict(question=row["question"], simulated=row["simulated"], goal=snapshot["goal"], tools=offered,
                            evidence=evidence, remaining=remaining)
-        if feedback:
-            observation["feedback"] = feedback
-        choices = [*available, *VERDICTS]
+        if turn.feedback:
+            observation["feedback"] = turn.feedback
+        choices = [*offered, *VERDICTS]
         schema = _object(action=dict(type="string", enum=choices), purpose=TEXT, nextStep=TEXT)
-        row["requests"] += 1
+        row["requests"] = turn.number
         reply = decide(json.dumps(observation, ensure_ascii=False, allow_nan=False), schema)
         check()
         action, purpose, plan = _parse(reply, choices)
-        if action in VERDICTS:
-            verdict = tools.verify(snapshot, evidence, action)
-            if verdict["accepted"]:
-                return dict(verdict=action, summary=verdict["summary"], nextStep=plan,
-                            evidence=[step["id"] for step in row["steps"]])
-            if feedback or row["requests"] == limits["requests"]:
-                raise Problem("Could not verify the decision. " + verdict["summary"], "unverified")
-            feedback = verdict["summary"]
-            row["corrections"].append(dict(request=row["requests"], verdict=action, reason=feedback))
-            checkpoint("Checking the evidence missing from the proposed decision")
-            continue
+        if action not in VERDICTS:
+            return Call(action, None, purpose)
+        verdict = tools.verify(snapshot, evidence, action)
+        if verdict["accepted"]:
+            return Finish(dict(verdict=action, summary=verdict["summary"], nextStep=plan,
+                               evidence=[step["id"] for step in row["steps"]]))
+        if turn.feedback or turn.requests_left == 1:
+            raise Problem("Could not verify the decision. " + verdict["summary"], "unverified")
+        row["corrections"].append(dict(request=turn.number, verdict=action, reason=verdict["summary"]))
+        checkpoint("Checking the evidence missing from the proposed decision")
+        return Revise(verdict["summary"])
 
-        feedback = None
+    def execute(call: Call[None]):
+        action = call.name
         del available[action]
         row["toolCalls"] += 1
         checkpoint("Checking benchmark · " + action)
         check()
         result = tools.read(snapshot, action)
         evidence[action] = result
-        row["steps"].append(dict(id=f"E{len(evidence)}", request=row["requests"], tool=action, purpose=purpose, **result))
+        row["steps"].append(dict(id=f"E{len(evidence)}", request=row["requests"], tool=action, purpose=call.purpose, **result))
         checkpoint("Recorded " + action + " evidence")
-    raise Problem("The investigation used its approved requests.", "not_ready")
+
+    return run(requests=limits["requests"], tools=limits["tools"], check=check, choose=choose, execute=execute)

@@ -17,6 +17,7 @@ from . import (
     team_tools,
 )
 from .agent_preview import CREDENTIAL
+from .core.agent import Finish, Turn, run
 from .diagnosis import TEXT, _object
 from .engine import Problem, tasks
 from .engine.files import digest, home, now
@@ -210,12 +211,15 @@ def _turn(task, project, id, worker):
     index = session["workers"].index(row)
     team_qualification.qualify(task, session, index, check)
     guidance = team_expertise.attach(session, index, data)
-    findings = None
-    while True:
+    budget = row.get("budget", team_tools.LIMIT) if tools else 0
+
+    def choose(turn: Turn):
+        # A declined or expired command leaves only a final reply, regardless of budget.
+        remaining = turn.tools_left if tools and not tools.closed else 0
         schema = _REVIEW_SCHEMA if blind else _EDIT_SCHEMA if row["edit"] else _SCHEMA
         role = _ROLE
         if tools:
-            schema, instruction = tools.prepare(data, schema)
+            schema, instruction = tools.prepare(data, schema, remaining)
             role = _BASE + "\n" + instruction
         role += guidance
         if reviewer and data["handoff"]:
@@ -242,13 +246,16 @@ def _turn(task, project, id, worker):
                 or proposal and (not proposal.isprintable() or CREDENTIAL.search(proposal) or not answer.get("edits"))):
             raise Problem("Invalid suggested check. No edits were made.", "agent_reply")
         reviewing = tools and isinstance(answer, dict) and isinstance(answer.get("tool"), dict) and answer["tool"].get("name") != "finish"
-        if blind:
-            findings = team_review.extract(answer, paths, requesting_tool=reviewing)
+        findings = team_review.extract(answer, paths, requesting_tool=reviewing) if blind else None
         emit(dict(type="status", text="Checking tool request" if reviewing else "Checking reply and proposed changes", canSteer=False))
-        if not tools or not tools.remaining or not tools.request(answer):
-            break
+        if remaining and (call := tools.parse(answer)):
+            previous.append(totals)
+            return call
+        return Finish((answer, proposal, findings))
 
-        previous.append(totals)
+    def execute(call):
+        nonlocal draft, dirty
+        tools.execute(call)
         draft, dirty = "", False
         with transaction(project, id, recover=False) as active:
             target = current(active)
@@ -257,7 +264,8 @@ def _turn(task, project, id, worker):
             # The next request may not report usage. Never show a partial sum as the turn total.
             activity.pop("usage", None)
             target.update(reason=activity["text"], stream="")
-        check()
+
+    answer, proposal, findings = run(requests=budget + 1, tools=budget, check=check, choose=choose, execute=execute)
     if not isinstance(answer, dict) or answer.keys() != {"message", "edits"} or not row["edit"] and answer["edits"]:
         raise Problem("The reply did not match this assignment. No edits were made.", "agent_reply")
     message, reviewed = code_edits._edited(data["files"], dict(summary=answer["message"], edits=answer["edits"]))

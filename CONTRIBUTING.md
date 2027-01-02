@@ -167,6 +167,7 @@ This exercises extraction and startup using simulated WSL kernel and path inform
 
 | | |
 | --- | --- |
+| `bluefold/core/agent/` | Shared turn limits, cancellation checks and action dispatch. Each caller validates its tools, evidence and result |
 | `bluefold/engine/` | Runs, records, answers and comparisons. It knows nothing of agents or other computers |
 | `bluefold/trainers.py`, `templates/`, `locks/` | The training tools next to those of the engine: their settings, their steps and their packages. Start here to add one |
 | `bluefold/api.py` | Every call. The window and the command line use nothing else |
@@ -180,6 +181,16 @@ This exercises extraction and startup using simulated WSL kernel and path inform
 | `bluefold/merge.py`, `endpoint.py` | Handing a finished run to other tools |
 | `bluefold/kit.py` | The folder for a computer without internet |
 | `bluefold/catalog.py` | What Yoomi does with each tool, and what was tried |
+
+### Adding an agent workflow
+
+Use [the shared loop](bluefold/core/agent/loop.py) for a bounded sequence of model decisions. Keep the implementation in `bluefold/core/agent` independent of providers, storage and domain rules.
+
+* The host builds the model-visible request from approved data, checks the recipient and reserves billable work at dispatch. A fresh loop starts with a new budget. Opening a saved result must never start a loop.
+* `choose(turn)` validates the reply and returns a `Call`, `Revise` or `Finish`. A correction consumes another request. Keep the final request for a decision. A host may offer fewer tools than the remaining allowance.
+* `execute(call)` checks authority and source freshness before acting, records the outcome locally and selects the fields for the next request. `check()` can interrupt the loop at turn boundaries. Long-running operations also need to call it while waiting.
+
+[Benchmark investigations](bluefold/agent_loop.py) check each metric group once and verify the decision locally. [Team members](bluefold/team_worker.py) can read multiple selected files with the same tool. The team still owns command approval, file access and the manager's overall request limit. Keep single-request approvals separate.
 
 ## Security problems
 

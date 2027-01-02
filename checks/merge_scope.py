@@ -77,12 +77,15 @@ RELATED = {
     "project_review": "test_project_overview test_project_review_stream test_project_service",
     "project_scan_signals": "test_project_scan",
     "project_sources_ssh": "test_project_sources test_project_remote_imports",
-    "team_plan": "test_team", "team_store": "test_team", "team_worker": "test_team test_team_terminal",
+    "team_plan": "test_team", "team_store": "test_team",
+    "team_worker": "test_team test_team_terminal test_team_review test_team_tools",
+    "team_tools": "test_team_tools test_team_runtime test_team_workspace",
     "team_trials": "test_team_loop", "team_terminal": "test_team_terminal test_team_loop",
     "cli": "test_catalog test_regression_cli",
     "agent_login": "test_agent_login test_account_routing test_choices",
     "agent_loop": "test_agent_runs", "agent_store": "test_agent_runs",
-    "agents": "test_agents test_account_routing test_choices",
+    "agents": "test_agents test_account_routing test_choices test_servers test_model_stream",
+    "model_stream": "test_model_stream test_servers",
     "agent_accounts": "test_agent_accounts test_account_routing",
     "choices": "test_choices test_account_routing",
     "papers": "test_paper_library test_paper_reader test_paper_import",
@@ -117,6 +120,9 @@ def select(paths: list[str]) -> tuple[list[str], list[str]]:
             tests.add("tests/test_platforms.py")
         elif name.startswith("docs/") or path.suffix == ".md":
             continue
+        elif name == "bluefold/core/__init__.py" or name.startswith("bluefold/core/agent/"):
+            tests.update(("tests/test_agent_core.py", "tests/test_agent_runs.py", "tests/test_agent_tools.py",
+                          "tests/test_team_tools.py", "tests/test_team_review.py", "tests/test_team_runtime.py"))
         elif name.startswith(("checks/", "bluefold/")):
             if path.stem in RELATED:
                 tests.update(f"tests/{test}.py" for test in RELATED[path.stem].split())

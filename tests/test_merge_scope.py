@@ -51,3 +51,11 @@ def test_precise_source_and_shared_fallbacks():
     ]
     for path in ("tests/conftest.py", "tests/test_deleted.py", "bluefold/future.py", "pyproject.toml"):
         assert select([path, "tests/test_agents.py", "ui/src/pages/code.tsx"]) == (["tests"], ["code"])
+
+
+def test_shared_agent_loop_covers_both_hosts_and_model_reply_checks():
+    tests, _ = select(["bluefold/core/agent/loop.py"])
+    assert {"tests/test_agent_core.py", "tests/test_agent_runs.py", "tests/test_team_tools.py",
+            "tests/test_team_review.py"} <= set(tests)
+    for path in ("bluefold/agents.py", "bluefold/model_stream.py"):
+        assert {"tests/test_servers.py", "tests/test_model_stream.py"} <= set(select([path])[0])
