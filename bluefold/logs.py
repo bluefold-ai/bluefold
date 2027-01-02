@@ -162,6 +162,10 @@ def flat(row, before=""):
 
 def step_of(row):
     for name in STEP:
+        for key in (name, name.capitalize()):
+            if row.get(key) not in (None, ""):
+                return int(float(str(row[key]).split("/")[0]))
+    for name in STEP:
         for key, value in row.items():
             if str(key).lower() == name and value not in (None, ""):
                 return int(float(str(value).split("/")[0]))

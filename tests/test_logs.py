@@ -120,6 +120,7 @@ def test_step_still_wins_over_global_step_whatever_the_case(place):
         ("ordered.csv", "step,global_step", ("1,100,2.5", "2,200,1.5"), (1, 2)),
         ("reordered.csv", "global_step,step", ("100,1,2.5", "200,2,1.5"), (1, 2)),
         ("mixed.csv", "STEP,Global_Step", ("3,300,2.5", "4,400,1.5"), (3, 4)),
+        ("both_cases.csv", "Step,step", ("3,1,2.5", "4,2,1.5"), (1, 2)),
     ):
         (place / name).write_text(f"{columns},loss\n" + "\n".join(rows) + "\n")
         _, runs = logs.read(place / name)
