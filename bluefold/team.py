@@ -5,7 +5,7 @@ from contextlib import suppress
 from pathlib import Path
 from uuid import uuid4
 
-from . import team_explore, team_git, traces
+from . import team_explore, team_git, team_manager, traces
 from .engine import Problem, tasks
 from .engine.api import call
 from .engine.files import digest, locked, now
@@ -58,9 +58,9 @@ def _launch(session, row, *, terminal=False):
 
 
 @call
-def start_team(project, root, head, goal, area, files, workers, stamp, approved=False, evidence=None, memory=None, context=None):
+def start_team(project, root, head, goal, area, files, workers, stamp, approved=False, evidence=None, memory=None, context=None, manager=None):
     approved_only(approved)
-    session, preview = review(project, root, head, goal, area, files, workers, require_stamp(stamp), evidence, memory, context)
+    session, preview = review(project, root, head, goal, area, files, workers, require_stamp(stamp), evidence, memory, context, manager)
     plan = team_plan(project, root, goal, area)
     session.update(id=uuid4().hex, createdAt=now(), checks=plan["checks"], objective=plan["objective"])
     base = folder(project, session["id"])
@@ -86,8 +86,11 @@ def start_team(project, root, head, goal, area, files, workers, stamp, approved=
             with suppress(OSError):
                 base.rmdir()
             raise
-        for row in session["workers"]:
-            _launch(session, row)
+        if manager is not None:
+            team_manager.start(session)
+        else:
+            for row in session["workers"]:
+                _launch(session, row)
         save(session)
     return view(session)
 
@@ -110,9 +113,9 @@ def team_status(project, id):
     with transaction(project, id, update=False) as session:
         # A user can also edit a private checkout outside Yoomi. Refresh evidence on
         # reconnect without persisting changes to the conversation or its timestamp.
-        if not any(map(busy, session["workers"])):
+        if not session.get("manager", {}).get("job") and not any(map(busy, session["workers"])):
             for row in session["workers"]:
-                if row.get("comparisons") or any(e.get("diffStamp") or e.get("compareCommand") for e in row["events"]):
+                if session.get("manager") or row.get("comparisons") or any(e.get("diffStamp") or e.get("compareCommand") for e in row["events"]):
                     changes(session, row)
         return view(session)
 
@@ -260,11 +263,20 @@ def _change_queue(row, action, position, text):
 
 
 @call
+def team_manager_control(project, id, action, stamp, text="", approved=False):
+    with transaction(project, id) as session:
+        team_manager.control(session, action, stamp, text, approved)
+    return view(session)
+
+
+@call
 def team_control(project, id, worker, action, text="", approved=False, stamp=None, fromWorker=None, position=None, submissionId=None, tools=None,
                  includeStartup=False):
     with transaction(project, id) as session:
         row = member(session, worker)
         state = row["state"]
+        if row.get("deferred"):
+            raise Problem("This member is waiting for teammates.", "not_ready")
         if fromWorker is not None and action != "send":
             raise Problem("Teammate results can only accompany a new message.")
         if type(includeStartup) is not bool or includeStartup and action != "send":
@@ -285,6 +297,8 @@ def team_control(project, id, worker, action, text="", approved=False, stamp=Non
         if submissionId is not None:
             # Save the local receipt in the same transaction as the message. It doesn't confirm provider delivery.
             row["recentSubmissions"] = [*row.get("recentSubmissions", ()), submissionId][-8:]
+        if action in ("send", "resume", "send_next", "steer", "queue", "pause", "stop"):
+            team_manager.intervene(session)
         if action == "clear_check_permissions":
             row.pop("allowedChecks", None)
         elif action in ("approve_tool", "allow_task_check", "decline_tool"):
@@ -441,6 +455,8 @@ def archive_team(project, id, approved=False):
     base = folder(project, id)
     with locked(base.parent / (id + ".lock")):
         session = load(project, id)
+        if session.get("manager", {}).get("job"):
+            raise Problem("Stop the manager before deleting this team.", "not_ready")
         for row in session["workers"]:
             idle(row, applied=True)
         trees = []
@@ -487,6 +503,10 @@ def team_activity(project, ids):
             except Problem:
                 continue
             unresolved.remove(key)
+            if m := session.get("manager"):
+                rows.append(dict(project=owner, id=key, worker="manager", area=session["area"], pane="Conversation",
+                                 role="Yoomi Manager", phase=m["reason"] if owner == current else m["phase"],
+                                 approval=None, expiresAtMs=None))
             for row in session["workers"]:
                 tool = active_tool(row)
                 terminal = row["terminal"] or {}

@@ -96,7 +96,8 @@ function AgentModel({ worker, index, accounts, models, update }: Props) {
   </Popover.Root>
 }
 
-export function Assignment({ open, toggle, remove, ...props }: Props & {
+export function Assignment({ open, toggle, remove, reviewer, onReviewerChange, ...props }: Props & {
+  reviewer: boolean; onReviewerChange?: (reviewer: boolean) => void
   open: boolean; toggle: () => void; remove?: () => void
 }) {
   const { worker, index, accounts, models, update } = props
@@ -165,6 +166,8 @@ export function Assignment({ open, toggle, remove, ...props }: Props & {
             onChange={e => update({ budget: Number(e.target.value) })}>
             {[1, 2, 4, 8, 12].map(n => <option key={n} value={n}>{n}</option>)}
           </select></label>}
+        {onReviewerChange && <label className="flex items-center gap-1.5"><input type="checkbox" aria-label={"Review after teammates " + index}
+          checked={reviewer} onChange={e => onReviewerChange(e.target.checked)}/>Review after teammates</label>}
         {remove && <Button size="xs" variant="ghost" className="ml-auto text-muted-foreground hover:text-destructive" aria-label={"Remove task " + index} onClick={remove}><Trash2/>Remove</Button>}
       </div>
     </div>}

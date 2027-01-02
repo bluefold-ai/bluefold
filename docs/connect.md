@@ -47,6 +47,14 @@ Open **Agent team**, describe a goal and choose a trusted Git checkout. For exam
 
 Choose **Add member**, then **Add engineer** or **Add reviewer**. Each member works in a separate Git worktree. Added reviewers start with editing turned off.
 
+**Yoomi Manager** is on by default for new teams and uses none of the four member slots. Expand a member and select **Review after teammates** to schedule an independent review. The first group works in parallel. Reviewers receive their reports and proposed changes to shared files, then review independently. If everyone is marked for review, everyone starts together. Turn off the manager to keep conversations independent.
+
+**Manager** shows progress, links to pending command decisions and presents one recommendation. A one-member team uses that member’s reply. Larger teams make one additional read-only request to the first member’s account and model with all reports and shared-file changes. **Ask manager** sends a question about this saved report to the same model. **Run team** sends a new instruction to all members with the same assignments and permissions. Both actions can incur provider charges.
+
+Choose **Verify** next to a candidate to compare the original and proposed versions. Review the command before running it. The latest result for the current patch appears here. **Use results** puts a question and aggregate metrics into an editable draft. You choose whether to send it to the manager or the team. **Saved to memory** opens the recorded evidence. The manager cannot approve commands, apply patches or start another round on its own.
+
+Select a member to see its tools, conversation and worktree. Sending a private instruction during a managed stage ends automatic coordination of that round. Members already running can finish. Direct messages stay in that member’s conversation. If only the summary fails, **Retry report** uses the saved results without repeating the assignments.
+
 Click the model beside a member's name. Pick **Codex** or **Claude Code**, then choose a model. **Default** follows that agent's settings. You can also search by name or enter a model ID. Press Escape to leave the current selection unchanged.
 
 Expand a member to edit their assignment, account, reasoning effort and permissions. Changing accounts resets the model and effort to that account's defaults. Expand **Shared files** to change which files the team receives.
@@ -85,7 +93,7 @@ Choose **Resume queue** while the worker is active to restore automatic dispatch
 
 A paused turn can restart using saved messages and files. Closing the Yoomi window leaves active jobs running while the computer stays on. Returning to the project reopens saved goals. A failed request waits for you to retry.
 
-To compare two implementations, open a reviewer's conversation and choose **Results**. Select both engineers once they finish, type a question and choose **Review**. Expand each name to see the report and diff. Sending shares the selected results with this reviewer for one turn. It leaves the worktrees separate.
+With the manager turned off, you can compare two implementations manually. Open a reviewer's conversation and choose **Results**. Select both engineers once they finish, type a question and choose **Review**. Expand each name to see the report and diff. Sending shares the selected results with this reviewer for one turn. It leaves the worktrees separate.
 
 Use **Terminal** for local checks. **Compare versions** runs the same command on clean copies of the original commit and the proposed patch. Pick a reproducible test and review its output. On your next goal in this project and checkout, expand **Previous checks** to reuse a command after reviewing its earlier result. A passing exit code alone cannot prove a speed or quality improvement. Shell commands have your local permissions and can affect files outside the worktree. Output remains in the local session. Look at **Changes** before applying the diff. Undo works while the applied files and base revision still match. Delete a team only when you no longer need its local history, pending files and undo action.
 

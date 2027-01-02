@@ -336,6 +336,8 @@ export function Conversation({ project, team, worker, refresh, changes, verify, 
         <Button size="xs" variant="outline" onClick={refresh}>Check status</Button>
         <Button size="xs" variant="ghost" onClick={() => setOutgoing(undefined)}>Dismiss</Button>
       </div>}
+      {team.manager && draft && !launch && ["working", "reviewing"].includes(team.manager.phase) &&
+        <p className="text-xs text-muted-foreground">Sending privately ends automatic coordination for this round.</p>}
       <ProblemNote problem={action.problem} className="max-h-32 overflow-auto" />
       {missingResult && <p role="status" className="text-xs text-warning">A selected result is unavailable. Wait or remove it from Results.</p>}
       {worker.applied ? <p className="text-xs text-muted-foreground">Changes applied. Undo in Changes to continue this task.</p>
@@ -373,7 +375,7 @@ export function Conversation({ project, team, worker, refresh, changes, verify, 
               <ToolChoice label="Use tools for follow-ups" edit={worker.edit} enabled={tools} change={setNextTools}
                 disabled={blocked || !!worker.queue.length || !team.files.length && !team.context?.length && !worker.edit}/>
               <div className="mr-auto">
-                <TeammateResults team={team} worker={worker} selected={from} change={setFrom} disabled={!!blocked || !!outgoing}/>
+                {!team.manager && <TeammateResults team={team} worker={worker} selected={from} change={setFrom} disabled={!!blocked || !!outgoing}/>}
               </div>
               {!!message && !reviewFirst && <Button size="xs" variant="ghost" aria-label="Preview message and files"
                 disabled={!canSend} onClick={() => review("send", true)}>Preview</Button>}

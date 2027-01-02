@@ -703,3 +703,53 @@ def test_publish_buffered_draft_when_the_provider_stops_streaming(desk, monkeypa
     desk.reply = reply
     desk.run()
     assert desk.status()["stream"] == ""
+
+
+def test_managed_rerun_uses_approved_changes_without_private_experiment_history(desk):
+    desk.request["manager"] = {"reviewers": []}
+    desk.start()
+    desk.reply = lambda *a, **kw: dict(message="Reduced the limit.", edits=[EDIT])
+    desk.run()
+    with team_store.transaction(*desk.key) as session:
+        team_store.event(session["workers"][0], "experiment", "Private metric 193")
+    manager = team.team_status(*desk.key)["manager"]
+    assert manager["canRun"]
+    args = dict(action="run", stamp=manager["stamp"], text="Check edge cases.", approved=True)
+    with pytest.raises(Problem):
+        team.team_manager_control(*desk.key, **dict(args, approved=False))
+    team.team_manager_control(*desk.key, **args)
+    with pytest.raises(Problem):
+        team.team_manager_control(*desk.key, **args)
+    desk.reply = lambda *a, **kw: dict(message="Checked.", edits=[])
+    desk.run()
+    data = desk.calls[-1]["prompt"]
+    assert data["files"] == {"agent.py": AFTER}
+    assert data["request"] == "Check edge cases." and "Private metric" not in json.dumps(data)
+    status = team.team_status(*desk.key)
+    assert status["manager"]["round"] == 2 and status["manager"]["phase"] == "complete"
+    assert len(desk.calls) == 2
+    (Path(status["workers"][0]["tree"]) / "agent.py").write_text("private = 3\n")
+    assert not team.team_status(*desk.key)["manager"]["canRun"]
+    with pytest.raises(Problem):
+        team.team_manager_control(*desk.key, **dict(args, stamp=status["manager"]["stamp"]))
+    assert len(desk.jobs) == 2
+
+
+def test_private_worker_interruption_does_not_cancel_manager_question(desk):
+    desk.request["manager"] = {"reviewers": []}
+    desk.start()
+    desk.run()
+    manager = team.team_status(*desk.key)["manager"]
+    team.team_manager_control(*desk.key, "ask", manager["stamp"], text="Explain the conclusion.", approved=True)
+    context = team.team_context(*desk.worker())
+    team.team_control(*desk.worker(), "send", text="Private request", approved=True, stamp=context["stamp"])
+    team.team_control(*desk.worker(), "stop")
+    with pytest.raises(tasks.Cancelled):
+        desk.run()
+    assert team.team_status(*desk.key)["manager"]["phase"] == "answering"
+    job, entry = next((job, entry) for job, entry in desk.jobs.items() if entry["args"]["worker"] == "manager")
+    desk.reply = lambda *a, **kw: dict(message="Evidence is incomplete.")
+    team_worker.work(SimpleNamespace(id=job, check=lambda: None, tell=lambda **kw: None), **entry["args"])
+    assert "Private request" not in json.dumps(desk.calls[-1]["prompt"])
+    status = team.team_status(*desk.key)["manager"]
+    assert status["phase"] == "complete" and not status["canRun"]

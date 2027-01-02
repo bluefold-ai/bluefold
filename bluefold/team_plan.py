@@ -51,7 +51,7 @@ Use the checks to define the decision. Consider competing explanations and treat
 Prioritize by potential impact and cost to verify. Assign the cheapest discriminating test and an independent challenge to it.
 With one worker, include the counterexample in the same assignment. Request specific evidence only where it would change the decision.
 Keep exactly the supplied number of workers and order. Respect read-only roles and scope. Allocate independent,
-non-overlapping tasks that can run concurrently from the same base. Identify the specific files and measurable
+non-overlapping tasks from the same base. Respect any assigned stages. Reviewers compare first-stage work independently. Identify the specific files and measurable
 success or regression checks. No tools, file access or commands. Do not claim to have executed anything.
 Return concise role names (60 characters each) and assignments (up to 2000 characters each) in English."""
 _PLAN_SCHEMA = _object(workers=dict(type="array", items=_object(role=TEXT, instruction=TEXT)))
@@ -195,7 +195,7 @@ def references(root, head, files, paths):
     return team_git.index_sources(root, head, paths, required=True) if paths else {}
 
 
-def review(project, root, head, goal, area, files, workers, stamp=None, evidence=None, memory=None, context=None):
+def review(project, root, head, goal, area, files, workers, stamp=None, evidence=None, memory=None, context=None, manager=None):
     project = project_path(project)
     goal = _goal(goal, area)
     if not isinstance(workers, list) or not 1 <= len(workers) <= 4:
@@ -212,6 +212,12 @@ def review(project, root, head, goal, area, files, workers, stamp=None, evidence
     sources = team_git.read_head(repo["root"], head, files)
     info = dict(project=project, root=repo["root"], head=head, branch=repo["branch"], area=area, goal=goal,
                 files=files, workers=specs)
+    if manager is not None:
+        indexes = manager.get("reviewers") if isinstance(manager, dict) else None
+        if (not isinstance(indexes, list) or manager.keys() != {"reviewers"} or len(indexes) >= len(specs)
+                or any(type(i) is not int or not 0 <= i < len(specs) for i in indexes) or len(set(indexes)) != len(indexes)):
+            raise Problem("Choose distinct reviewers and at least one member to work first.")
+        info["manager"] = {"reviewers": list(indexes)}
     extra = references(repo["root"], head, files, [] if context is None else context)
     if extra:
         if not any(w.get("tools") for w in specs) or any(p not in repo["files"] for p in extra):
@@ -227,9 +233,9 @@ def review(project, root, head, goal, area, files, workers, stamp=None, evidence
 
 
 @call
-def team_preview(project, root, head, goal, area, files, workers, evidence=None, memory=None, context=None):
+def team_preview(project, root, head, goal, area, files, workers, evidence=None, memory=None, context=None, manager=None):
     """Preview committed contents, not unstaged or staged changes."""
-    return review(project, root, head, goal, area, files, workers, evidence=evidence, memory=memory, context=context)[1]
+    return review(project, root, head, goal, area, files, workers, evidence=evidence, memory=memory, context=context, manager=manager)[1]
 
 
 def require_stamp(stamp):
@@ -239,13 +245,16 @@ def require_stamp(stamp):
 
 
 @call
-def team_refine(project, root, head, goal, area, files, workers, stamp, approved=False, evidence=None, memory=None, context=None):
+def team_refine(project, root, head, goal, area, files, workers, stamp, approved=False, evidence=None, memory=None, context=None, manager=None):
     """The first chosen provider can refine assignments, never add accounts, files or privileges."""
     approved_only(approved)
-    args = (project, root, head, goal, area, files, workers, require_stamp(stamp), evidence, memory, context)
+    args = (project, root, head, goal, area, files, workers, require_stamp(stamp), evidence, memory, context, manager)
     info, preview = review(*args)
     lead = info["workers"][0]
     roles = [{k: w[k] for k in ("role", "instruction", "edit")} for w in info["workers"]]
+    if manager:
+        for i, assignment in enumerate(roles):
+            assignment["stage"] = "Review first-stage results" if i in manager["reviewers"] else "Work independently"
     prompt = json.dumps(dict(goal=info["goal"], area=area, checks=_checks(info["goal"], area), workers=roles,
                              files=preview["sources"], briefing=preview["briefing"]), ensure_ascii=False)
     response = team_runtime.invoke(profile_for(lead), prompt, _PLAN_SCHEMA, _PLANNER, lead["model"], lead["effort"],

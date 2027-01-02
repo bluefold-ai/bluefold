@@ -423,13 +423,15 @@ def edit(tree, changes):
     _batch(repo, before, changes, metadata)
 
 
-def _patch(repo, head):
+def _patch(repo, head, expected=None):
     status = _pending(repo)
     if not status:
         return {}, {}, dict(diff="", files=[], stamp=digest([str(repo.root), head]))
     names = sorted(status)
     old, entries = _base(repo, head, names, allow_new=True)
     new, metadata = source._read(repo.root, names)
+    if expected is not None and any(expected.get(path) != text for path, text in new.items()):
+        raise Problem("The change includes edits outside this assignment.", "changed")
     lines = []
     for name in names:
         added = status[name] == b"??"
@@ -443,10 +445,10 @@ def _patch(repo, head):
 
 
 @_checked
-def diff(tree, head):
+def diff(tree, head, *, expected=None):
     if not isinstance(head, str):
         raise Problem(_STALE, "changed")
-    return _patch(_tree(tree, head), head)[2]
+    return _patch(_tree(tree, head), head, expected)[2]
 
 
 def _receipt(stamp, metadata):

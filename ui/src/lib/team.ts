@@ -104,6 +104,7 @@ export type EvidencePair = {
 }
 export type Comparison = { memorySaved?: boolean; evidence?: EvidencePair; stamp: string; at: string; command: string; baseline: CheckResult; candidate: CheckResult }
 export type Worker = WorkerSpec & {
+  deferred?: boolean
   id: string
   accountName: string
   tree: string
@@ -137,7 +138,19 @@ export type TeamSummary = {
   active: number
   summary: string
 }
+export type Manager = {
+  phase: "working" | "reviewing" | "summarizing" | "answering" | "blocked" | "stopped" | "complete"
+  reason: string
+  round: number
+  stream: string
+  events: { type: "user" | "agent"; at: string; text: string }[]
+  reviewers: number[]
+  canRun: boolean
+  canRetry: boolean
+  stamp: string
+}
 export type Team = TeamSummary & {
+  manager?: Manager
   briefing: Brief[]
   workers: Worker[]
   context?: string[]

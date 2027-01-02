@@ -21,7 +21,7 @@ function agentStatus(worker: Worker) {
     provider[worker.agent], worker.account !== "default" && worker.accountName].filter(Boolean).join(" · ")
   const label = approval ? "Review" : failed ? "Failed" : warning ?? (worker.queueHold ? "Queue paused"
     : worker.pending.length ? "Steer pending" : "")
-  const Icon = approval ? Clock3 : failed || warning ? CircleAlert : worker.pending.length ? Clock3 : busy ? LoaderCircle
+  const Icon = worker.deferred ? Clock3 : approval ? Clock3 : failed || warning ? CircleAlert : worker.pending.length ? Clock3 : busy ? LoaderCircle
     : worker.state === "paused" ? Pause : worker.state === "stopped" ? Square : worker.applied ? CheckCheck : Check
   const tone = failed ? "text-destructive" : approval || warning || worker.queueHold ? "text-warning" :
     busy ? "text-action-ink" : worker.state === "done" ? "text-success" : "text-muted-foreground"
@@ -29,8 +29,8 @@ function agentStatus(worker: Worker) {
   return { worker, detail, icon, label, tone, approval, failed, warning }
 }
 
-export function TeamSwitcher({ workers, selected, choose }: {
-  workers: Worker[]; selected: Worker; choose: (worker: Worker, approval: boolean) => void
+export function TeamSwitcher({ workers, selected, choose, managerSelected }: {
+  workers: Worker[]; selected: Worker; managerSelected?: boolean; choose: (worker: Worker, approval: boolean) => void
 }) {
   const agents = workers.map(worker => ({ ...agentStatus(worker), name: teammateName(workers, worker) }))
   const current = agents.find(a => a.worker.id === selected.id) ?? agents[0]
@@ -46,7 +46,7 @@ export function TeamSwitcher({ workers, selected, choose }: {
         const { worker, detail, icon, label, tone } = agent
         return <Tooltip key={worker.id}>
           <TooltipTrigger asChild>
-            <button type="button" aria-label={agent.name} aria-description={detail} aria-pressed={current === agent}
+            <button type="button" aria-label={agent.name} aria-description={detail} aria-pressed={!managerSelected && current === agent}
               tabIndex={current === agent ? 0 : -1} onClick={() => select(agent)}
               onKeyDown={event => {
                 if (event.altKey || event.metaKey || event.ctrlKey) return
@@ -74,13 +74,13 @@ export function TeamSwitcher({ workers, selected, choose }: {
     <div className="flex h-10 items-center gap-2 px-2 @2xl:hidden">
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button variant="ghost" size="sm" className="min-w-0 shrink" aria-label={"Switch agent, " + current.name}
-            aria-description={current.detail}>
-            {current.icon}<span className="truncate">{current.name}</span><ChevronDown className="size-3.5 text-muted-foreground"/>
+          <Button variant="ghost" size="sm" className="min-w-0 shrink" aria-label={managerSelected ? "Switch agent" : "Switch agent, " + current.name}
+            aria-description={managerSelected ? undefined : current.detail}>
+            {!managerSelected && current.icon}<span className="truncate">{managerSelected ? workers.length + " members" : current.name}</span><ChevronDown className="size-3.5 text-muted-foreground"/>
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="start" className="w-80 max-w-[calc(100vw-1rem)]">
-          <DropdownMenuRadioGroup value={selected.id} onValueChange={id => {
+          <DropdownMenuRadioGroup value={managerSelected ? "" : selected.id} onValueChange={id => {
             const agent = agents.find(a => a.worker.id === id)
             if (agent) select(agent)
           }}>

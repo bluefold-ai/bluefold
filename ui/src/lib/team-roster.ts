@@ -1,6 +1,22 @@
 import type { Worker, WorkerSpec } from "./team"
 
 type Assignment = "engineer" | "reviewer"
+type PlanMember = { worker: WorkerSpec; reviewer: boolean }
+
+// Infer the initial stage once. Renaming a role or changing access must never move a member.
+export function planMembers(workers: WorkerSpec[]): PlanMember[] {
+  return workers.map(worker => ({ worker, reviewer: /\breviewer$/i.test(worker.role.trim()) }))
+}
+
+export function planRouting(members: PlanMember[], managed: boolean): {
+  workers: WorkerSpec[]; manager?: { reviewers: number[] }
+} {
+  const workers = members.map(member => member.worker)
+  if (!managed) return { workers }
+  const reviewers = members.flatMap((member, index) => member.reviewer ? [index] : [])
+  // Without a first group there is nothing to wait for.
+  return { workers, manager: { reviewers: reviewers.length === workers.length ? [] : reviewers } }
+}
 
 // These are editable starting points. A name never grants tool or edit access.
 const suggestions = {

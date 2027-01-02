@@ -60,6 +60,25 @@ def respond(profile, prompt, schema, role, model=None, effort=None, **options):
     data = json.loads(prompt)
     with (home / "requests.jsonl").open("a") as stream:
         print(json.dumps(dict(provider=profile.agent, account=profile.name, model=model, effort=effort, prompt=data)), file=stream)
+    if data.get("goal") == "Reduce inference latency with managed review.":
+        if "reports" in data:
+            assert len(data["reports"]) == 2 and "Keep the same workload" in data["reports"][1]["message"]
+            assert "files" not in data
+            if data["request"] == "Which case should we check?":
+                options["emit"](dict(type="delta", text="Checking the review evidence"))
+                time.sleep(1.6)
+                return {"answer": dict(message="Check the long prompt first.")}
+            if data["request"] == "Revisit the trade-off.":
+                return {"answer": dict(message="The team revisited the trade-off.")}
+            return {"answer": dict(message="Test the smaller prefill batch before applying it. Compare P95 and correctness on the same prompts.")}
+        if data["allowEdits"]:
+            if data["request"] == "Revisit the trade-off.":
+                assert "PREFILL_BATCH = 4" in data["files"]["inference.py"]
+                return {"answer": dict(message="The smaller batch is still a candidate.", edits=[])}
+            return {"answer": dict(message="Proposed a smaller batch.", compareCommand="sh replay",
+                edits=[dict(path="inference.py", old="PREFILL_BATCH = 8", new="PREFILL_BATCH = 4")])}
+        assert "+PREFILL_BATCH = 4" in data["handoff"] and "PREFILL_BATCH = 8" in data["files"]["inference.py"]
+        return {"answer": dict(message="Keep the same workload and check long prompts.", edits=[])}
     if "question" in data:
         assert list(data["files"]) == ["inference.py"]
         return {"answer": dict(answer="The entry file configures a prefill batch of eight.",
@@ -234,6 +253,7 @@ try {
   await field("Source folder").fill(repo)
   await shot("team-goal")
   await click("Plan with Yoomi")
+  await field("Yoomi Manager").uncheck()
   const toggle = n => button(new RegExp("^Edit task " + n + " · ")).click()
   const add = async role => {
     await click("Add member")
@@ -855,6 +875,7 @@ echo "{\"p95_ms\":$n,\"cases\":{\"first\":true,\"second\":true}}"`)
   await field("Goal").fill("Check a later change in inference.py")
   await field("Source folder").fill(repo)
   await click("Plan with Yoomi")
+  await field("Yoomi Manager").uncheck()
   await page.getByText("Project memory", { exact: true }).first().click()
   await page.getByLabel("Search memory", { exact: true }).filter({ visible: true }).fill("Review warmup")
   await page.getByRole("checkbox", { name: /^Include Lower P95/ }).first().check()
@@ -887,6 +908,54 @@ echo "{\"p95_ms\":$n,\"cases\":{\"first\":true,\"second\":true}}"`)
   await click("Delete team")
   await page.getByRole("dialog").getByRole("button", { name: "Delete team" }).click()
   await field("Goal").waitFor()
+  await page.setViewportSize({ width: 1320, height: 840 })
+  await page.getByRole("radio", { name: "Inference", exact: true }).click()
+  await field("Goal").fill("Reduce inference latency with managed review.")
+  await field("Source folder").fill(repo)
+  const beforeManaged = requests().length
+  await click("Plan with Yoomi")
+  assert.ok(await field("Yoomi Manager").isChecked())
+  await shot("team-managed-plan")
+  await click("Review plan")
+  await page.getByRole("dialog").getByText(/one extra read-only request/).waitFor()
+  await click("Start team")
+  await shown("Test the smaller prefill batch before applying it. Compare P95 and correctness on the same prompts.")
+  assert.equal(requests().length, beforeManaged + 3)
+  assert.equal(await button("Manager").getAttribute("aria-pressed"), "true")
+  await click("Benchmark reviewer")
+  await shown("Keep the same workload and check long prompts.")
+  await click("Manager")
+  await shot("team-manager")
+  const managerInput = field("Message Yoomi Manager")
+  await managerInput.fill("Which case should we check?")
+  await managerInput.press("Enter")
+  await shown("Checking the review evidence")
+  await shown("Check the long prompt first.")
+  assert.equal(requests().length, beforeManaged + 4)
+  const verification = page.getByRole("region", { name: "Verification", exact: true })
+  await verification.getByRole("button", { name: "Verify", exact: true }).click()
+  await click("Use suggested check")
+  await click("Compare versions")
+  await page.getByRole("checkbox", { name: /^I trust this agent-suggested command/ }).check()
+  await click("Run both checks")
+  await shown("1 case regressed")
+  await shown("Saved to memory")
+  await checkTranscriptBounds()
+  await shot("team-manager-verified")
+  await click("Use results")
+  assert.match(await managerInput.inputValue(), /p95_ms 182 → 153/)
+  assert.equal(requests().length, beforeManaged + 4)
+  await managerInput.fill("Revisit the trade-off.")
+  await click("Run team")
+  await shown("The team revisited the trade-off.")
+  assert.equal(requests().length, beforeManaged + 7)
+  await page.setViewportSize({ width: 780, height: 650 })
+  await shot("team-manager-compact")
+  await checkTranscriptBounds()
+  assert.equal(readFileSync(file, "utf8"), "PREFILL_BATCH = 8\n")
+  await click("Delete team")
+  await page.getByRole("dialog").getByRole("button", { name: "Delete team" }).click()
+  await field("Goal").waitFor()
   // From the home question, keep the live monitor mounted through a real worktree and a local paired replay.
   await page.setViewportSize({ width: 1320, height: 840 })
   await page.goto(address + "#/home")
@@ -906,6 +975,7 @@ echo "{\"p95_ms\":$n,\"cases\":{\"first\":true,\"second\":true}}"`)
   assert.match(goalText, /GPU busy \(%\) 86/)
   await workspace.getByLabel("Source folder", {exact:true}).fill(repo)
   await click("Plan with Yoomi")
+  await field("Yoomi Manager").uncheck()
   await toggle(2)
   await click("Remove task 2")
   await click("Review plan")
@@ -936,7 +1006,7 @@ echo "{\"p95_ms\":$n,\"cases\":{\"first\":true,\"second\":true}}"`)
   assert.ok(sent.some(r => r.provider === "claude" && r.prompt.handoff))
   assert.doesNotMatch(JSON.stringify(sent), /private notes|local-only|Receiving structured reply|Checked 1 selected file/)
   assert.deepEqual(errors, [])
-  console.log("Passed local planning, approved refinement, two engineers and two reviewers, reconnection, activity and counts, pause/resume/stop, queue holds, safe editing, live promotion, tool requests, local approval, live output, decline, provider retries, lost receipts, quotes, unsaved edits, linked files, multi-agent handoff, file editing, terminal, paired checks, apply/undo, optimization, protected memory and recovery.")
+  console.log("Passed managed review, report streaming, follow-ups, verification, reruns, local planning, approved refinement, two engineers and two reviewers, reconnection, activity and counts, pause/resume/stop, queue holds, safe editing, live promotion, tool requests, local approval, live output, decline, provider retries, lost receipts, quotes, unsaved edits, linked files, multi-agent handoff, file editing, terminal, paired checks, apply/undo, optimization, protected memory and recovery.")
 } catch (error) {
   if (page) console.error((await page.locator("body").innerText()).slice(-2000))
   throw error

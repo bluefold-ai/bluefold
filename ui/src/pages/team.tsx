@@ -6,6 +6,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { DropdownMenu, DropdownMenuContent, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import type { Area, SourceMatch, Team, TeamSummary } from "@/lib/team"
 import { cn } from "@/lib/utils"
+import { TeamManager } from "@/parts/team-manager"
 import { TeamSwitcher } from "@/parts/team-switcher"
 import { ProblemNote } from "@/parts/state"
 import { areas, provider, Review } from "@/parts/team-common"
@@ -80,6 +81,7 @@ function Board({ project, id, close, changed, menu, focus, clearFocus }: Focus &
     <ProblemNote problem={problem}><Button variant="link" onClick={reload}>Retry</Button></ProblemNote>
   </>
     : <p role="status" className="p-6 text-muted-foreground">Opening team…</p>
+  const managing = !!team.manager && (!selected || selected === "manager")
   const worker = team.workers.find(w => w.id === selected) ?? team.workers[0]
   return <div className="@container flex min-h-0 min-w-0 flex-1 flex-col">
     <header className="flex items-center gap-2 border-b px-4 py-2">
@@ -96,12 +98,30 @@ function Board({ project, id, close, changed, menu, focus, clearFocus }: Focus &
       <span>Reconnecting to Yoomi. Showing the last update. You can keep typing.</span>
       <Button variant="outline" size="xs" onClick={reload}>Retry now</Button>
     </div>}
-    <TeamSwitcher workers={team.workers} selected={worker} choose={(next, approval) => {
-      setSelected(next.id)
-      if (approval || next.state === "failed") setView("Conversation")
-      if (approval) revealApproval()
-    }}/>
-    <div className="flex shrink-0 gap-1 overflow-auto border-b px-3 py-1.5">
+    <div className="flex shrink-0">
+      {team.manager && <div className="flex items-stretch border-b pl-3">
+        <button type="button" aria-pressed={managing} onClick={() => setSelected("manager")}
+          className="flex h-10 items-center gap-1.5 border-b-2 border-transparent px-1 pt-0.5 text-muted-foreground focus-ring-inset hover:text-foreground aria-pressed:border-action aria-pressed:font-medium aria-pressed:text-foreground">
+          <Users className="size-4"/>Manager
+        </button>
+      </div>}
+      <div className="@container min-w-0 flex-1">
+        <TeamSwitcher workers={team.workers} selected={worker} managerSelected={managing} choose={(next, approval) => {
+          setSelected(next.id)
+          if (managing || approval || next.state === "failed") setView("Conversation")
+          if (approval) revealApproval()
+        }}/>
+      </div>
+    </div>
+    {team.manager && <Activity mode={managing ? "visible" : "hidden"}>
+      <TeamManager project={project} team={team} manager={team.manager} refresh={reload} disconnected={!!problem}
+        open={(next, pane) => {
+          setSelected(next.id)
+          setView(pane)
+          if (pane === "Conversation") revealApproval()
+        }}/>
+    </Activity>}
+    {!managing && <div className="flex shrink-0 gap-1 overflow-auto border-b px-3 py-1.5">
       {(Object.keys(panes) as Pane[]).map(pane => {
         const Icon = panes[pane]
         return <Button key={pane} size="sm" variant="ghost" aria-label={pane} aria-pressed={view === pane}
@@ -111,14 +131,17 @@ function Board({ project, id, close, changed, menu, focus, clearFocus }: Focus &
           {pane === (worker.terminal?.loop ? "Optimize" : "Terminal") && worker.terminal?.running && <span className="size-1.5 rounded-full bg-action motion-safe:animate-pulse" />}
         </Button>
       })}
-    </div>
+    </div>}
     {team.workers.map(w => {
       const task = { project, team, worker: w, refresh: reload }
-      return <Activity key={w.id} mode={w.id === worker.id ? "visible" : "hidden"}>
+      return <Activity key={w.id} mode={!managing && w.id === worker.id ? "visible" : "hidden"}>
         <div className="flex min-h-0 min-w-0 flex-1">
           <div className={cn("mx-auto flex min-w-0 flex-1 flex-col", view === "Conversation" ? "max-w-3xl" : "hidden @3xl:flex")}>
-            <Conversation {...task} disconnected={!!problem} changes={() => setView("Changes")} verify={view === "Changes" ? undefined : () => setView("Terminal")}
-              openFile={(path, match) => { requestFile({ worker: w.id, path, match }); setView("Files") }}/>
+            {w.deferred ? <div className="p-6">
+              <h2 className="font-medium">Waiting for teammates</h2>
+              <p className="mt-1 text-muted-foreground">{w.instruction}</p>
+            </div> : <Conversation {...task} disconnected={!!problem} changes={() => setView("Changes")} verify={view === "Changes" ? undefined : () => setView("Terminal")}
+              openFile={(path, match) => { requestFile({ worker: w.id, path, match }); setView("Files") }}/>}
           </div>
           <aside inert={!!problem} aria-label="Worktree" className={cn("flex min-w-0 flex-1 flex-col border-l bg-muted/20", view === "Conversation" && "hidden")}>
             {view === "Timeline" && <TeamTimeline worker={w} offline={!!problem} jump={id => {
@@ -148,8 +171,8 @@ function Board({ project, id, close, changed, menu, focus, clearFocus }: Focus &
         </DialogHeader>
         <div className="grid min-w-0 gap-3 text-xm [overflow-wrap:anywhere]">
           <p className="text-xs text-muted-foreground">{team.root} · {team.branch || "Detached"} · {team.head.slice(0, 8)}</p>
-          {team.workers.map(w => <div className="border-t pt-2" key={w.id}>
-            <h3 className="font-medium">{w.role} · {provider[w.agent]} · {w.accountName}{w.tools && " · Tools on"}</h3>
+          {team.workers.map((w, index) => <div className="border-t pt-2" key={w.id}>
+            <h3 className="font-medium">{w.role}{team.manager?.reviewers.includes(index) && " · Review stage"} · {provider[w.agent]} · {w.accountName}{w.tools && " · Tools on"}</h3>
             <p className="mt-1 whitespace-pre-wrap">{w.instruction}</p>
           </div>)}
           <Briefing items={team.briefing} />

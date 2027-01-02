@@ -12,7 +12,7 @@ import { wantsProjectRun } from "@/lib/project-run"
 import { AskProject } from "./ask-project"
 import { EvidencePicker, type Evidence } from "@/parts/team-evidence"
 import { MemoryPicker, type MemoryRef } from "@/parts/team-memory"
-import { newAssignment } from "@/lib/team-roster"
+import { newAssignment, planMembers, planRouting } from "@/lib/team-roster"
 import { suggestGoalArea } from "@/lib/team-inference"
 import { TeamMeasurement, type TeamIntent } from "@/parts/team-launch"
 import { ProblemNote } from "@/parts/state"
@@ -67,7 +67,7 @@ export function NewTeam(props: NewTeamProps) {
             <dd className="mt-0.5 text-sm font-medium tabular-nums">{m.value}</dd>
           </div>)}
         </dl>
-      </section> : <p className="text-sm text-muted-foreground">Yoomi splits your goal into tasks. Choose Codex or Claude Code for each task and run them in parallel.</p>}
+      </section> : <p className="text-sm text-muted-foreground">Yoomi splits your goal into tasks. Choose Codex or Claude Code for each member.</p>}
       <div className="overflow-hidden rounded-2xl border border-outline-border bg-field-surface shadow-sm focus-within:border-input-focus">
         <Textarea aria-label="Goal" value={goal} maxLength={4000} disabled={action.going} onChange={e => setGoal(e.target.value)}
           placeholder={examples[area]} className="max-h-[28dvh] min-h-28 resize-none rounded-none border-0 bg-transparent p-4 focus-visible:ring-0" />
@@ -159,7 +159,11 @@ function ReferencePicker({ plan, files, value, set }: {
 function Plan({ project, area, goal, plan, back, onStart, intent }: NewTeamProps & { area: Area; goal: string; plan: TeamPlan; back: () => void }) {
   const [evidence, setEvidence] = useState<Evidence[]>([])
   const [memory, setMemory] = useState<MemoryRef[]>([])
-  const [workers, setWorkers] = useState(plan.workers)
+  const [members, setMembers] = useState(() => planMembers(plan.workers))
+  const [managed, setManaged] = useState(true)
+  const routing = planRouting(members, managed)
+  const { workers, manager } = routing
+  const staged = !!manager?.reviewers.length
   const roster = useRef<HTMLDivElement>(null)
   const adding = useRef(false)
   const [editing, setEditing] = useState<number>()
@@ -173,14 +177,14 @@ function Plan({ project, area, goal, plan, back, onStart, intent }: NewTeamProps
   const codex = useCall<AgentAccountsState>("agent_accounts", { agent: "codex" })
   const claude = useCall<AgentAccountsState>("agent_accounts", { agent: "claude" })
   const accounts = { codex: codex.data, claude: claude.data }
-  const request = { project, root: plan.root, head: plan.head, goal, area, files, workers, context, evidence: evidence.map(({ id, stamp }) => ({ id, stamp })), memory }
+  const request = { project, root: plan.root, head: plan.head, goal, area, files, ...routing, context, evidence: evidence.map(({ id, stamp }) => ({ id, stamp })), memory }
   const valid = (files.length > 0 || !workers.some(w => w.edit)) && workers.every(w => w.role.trim() && w.instruction.trim())
   const preview = (refine: boolean) => void action.run(async () => {
     setReview({ preview: await call<TeamPreview>("team_preview", request), refine })
   })
   function add(kind: "engineer" | "reviewer") {
     adding.current = true
-    setWorkers([...workers, newAssignment(workers, kind, !!files.length)])
+    setMembers([...members, { worker: newAssignment(workers, kind, !!files.length), reviewer: kind === "reviewer" }])
     setEditing(workers.length)
   }
   // Focus before the first keystroke. A delayed focus can redirect edits from the instructions.
@@ -229,10 +233,12 @@ function Plan({ project, area, goal, plan, back, onStart, intent }: NewTeamProps
             </div>
             {workers.map((w, i) => <Assignment key={i} index={i + 1} worker={w} accounts={accounts} models={models}
               open={editing === i} toggle={() => setEditing(editing === i ? undefined : i)}
-              update={patch => setWorkers(workers.map((worker, j) => i === j ? { ...worker, ...patch } : worker))}
+              reviewer={members[i].reviewer}
+              onReviewerChange={managed && workers.length > 1 ? reviewer => setMembers(members.map((m, j) => i === j ? { ...m, reviewer } : m)) : undefined}
+              update={patch => setMembers(members.map((m, j) => i === j ? { ...m, worker: { ...m.worker, ...patch } } : m))}
               remove={workers.length > 1 ? () => {
                 setEditing(undefined)
-                setWorkers(workers.filter((_, j) => j !== i))
+                setMembers(members.filter((_, j) => j !== i))
               } : undefined} />)}
             <ProblemNote problem={codex.problem || claude.problem} />
           </div>
@@ -257,9 +263,16 @@ function Plan({ project, area, goal, plan, back, onStart, intent }: NewTeamProps
     </div>
     <ProblemNote problem={action.problem} className="max-h-36 overflow-auto" />
     <div className="flex flex-wrap items-center justify-end gap-2 border-t px-3 py-3 @xl:px-5">
-      {valid
-        ? <p className="mr-auto hidden text-xs text-muted-foreground @2xl:block">Each member works in a separate Git worktree.</p>
-        : <p role="status" className="mr-auto text-xs text-warning">{!files.length ? "Select files or turn off edits." : "Fill in each role and its instructions."}</p>}
+      <div className="mr-auto flex flex-wrap items-center gap-x-3 gap-y-1">
+        <label className="flex cursor-pointer items-center gap-1.5 font-medium">
+          <input type="checkbox" checked={managed} disabled={action.going} onChange={e => setManaged(e.target.checked)}/>Yoomi Manager
+        </label>
+        {valid
+          ? <p className="hidden text-xs text-muted-foreground @3xl:block">{!managed ? "Members work independently."
+            : workers.length === 1 ? "Uses this member’s reply."
+            : staged ? "Coordinates reviews and summarizes results." : "Runs everyone in parallel and summarizes results."}</p>
+          : <p role="status" className="text-xs text-warning">{!files.length ? "Select files or turn off edits." : "Fill in each role and its instructions."}</p>}
+      </div>
       <Button variant="ghost" disabled={!valid || action.going} onClick={() => preview(true)}><Sparkles />Refine with {first}</Button>
       <Button disabled={!valid || action.going} onClick={() => preview(false)}>Review plan<ArrowRight /></Button>
     </div>
@@ -270,13 +283,22 @@ function Plan({ project, area, goal, plan, back, onStart, intent }: NewTeamProps
       submit={async () => {
         const approved = { ...request, stamp: review.preview.stamp, approved: true }
         if (review.refine) {
-          setWorkers(await call<WorkerSpec[]>("team_refine", approved))
+          const refined = await call<WorkerSpec[]>("team_refine", approved)
+          setMembers(members.map((m, i) => ({ ...m, worker: refined[i] })))
           setReview(undefined)
         } else onStart(await call<Team>("start_team", approved))
       }}>
       <p className="font-medium whitespace-pre-wrap">{goal}</p>
+      {!review.refine && manager && <div className="grid gap-1 border-t pt-2">
+        <p className="font-medium">Yoomi Manager</p>
+        <p className="text-muted-foreground">{workers.length === 1 ? "Uses this member’s reply directly. No extra request." : <>
+          {staged ? "Reviewers get the first group’s reports and changes to shared files. " : "All members start together. "}
+          After everyone finishes, the first member’s {first} model summarizes all reports and changes to shared files in one extra read-only request.
+          The manager cannot run commands or apply edits.
+        </>}</p>
+      </div>}
       {workers.map((w, i) => <div key={i} className="grid gap-1 border-t pt-2">
-        <p className="font-medium">{w.role} · {w.edit ? "Can edit" : "Read only"}{w.tools && " · Tools on"}</p>
+        <p className="font-medium">{w.role}{!review.refine && staged && (members[i].reviewer ? " · Reviews results" : " · Starts first")} · {w.edit ? "Can edit" : "Read only"}{w.tools && " · Tools on"}</p>
         {!review.refine && w.tools && <ToolScope edit={w.edit} budget={w.budget}/>}
         <p className="text-xs text-muted-foreground">{identity(w, accounts[w.agent]?.accounts.find(p => p.id === w.account)?.name ?? w.account)}</p>
         <p className="whitespace-pre-wrap">{w.instruction}</p>

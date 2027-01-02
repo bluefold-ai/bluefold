@@ -1,6 +1,6 @@
 import assert from "node:assert/strict"
 import test from "node:test"
-import { newAssignment, teammateName } from "./src/lib/team-roster.ts"
+import { newAssignment, planMembers, planRouting, teammateName } from "./src/lib/team-roster.ts"
 
 const engineer = { role: "Inference engineer", agent: "codex", account: "dev", model: "a", effort: "high", edit: true, tools: true }
 const reviewer = { role: "Benchmark reviewer", agent: "claude", account: "review", model: "b", effort: "medium", edit: true, tools: true }
@@ -33,4 +33,24 @@ test("identical role names use the same roster positions in tabs and results", (
   assert.deepEqual(workers.map(w => teammateName(workers, w)), [
     "1 · Inference engineer", "Benchmark reviewer", "3 · Inference engineer",
   ])
+})
+
+test("managed reviews follow assignments through renames and removals without changing access", () => {
+  const readOnly = { ...engineer, edit: false }
+  const members = planMembers([readOnly, reviewer, engineer, reviewer])
+  const original = { workers: [readOnly, reviewer, engineer, reviewer], manager: { reviewers: [1, 3] } }
+  assert.deepEqual(planRouting(members, true), original)
+  assert.deepEqual(planRouting(members, false), { workers: original.workers })
+  members[1].worker = { ...reviewer, role: "Analyst" }
+  members[2].worker = { ...engineer, role: "Custom reviewer" }
+  assert.deepEqual(planRouting(members.slice(1), true).manager, { reviewers: [0, 2] })
+  members[1].reviewer = false
+  assert.deepEqual(planRouting(members.slice(1), true).manager, { reviewers: [2] })
+  assert.equal(members[1].worker.edit, reviewer.edit)
+})
+
+test("a manager never puts every member on hold", () => {
+  for (const team of [[engineer], [reviewer], [reviewer, reviewer], [engineer, engineer]]) {
+    assert.deepEqual(planRouting(planMembers(team), true), { workers: team, manager: { reviewers: [] } })
+  }
 })
