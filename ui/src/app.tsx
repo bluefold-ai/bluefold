@@ -119,12 +119,14 @@ function ProjectDialog({ kind, onDone, next }: { kind: "new" | "open" | null; on
         <form className="grid gap-5" onSubmit={event => { event.preventDefault(); void run(async () => { await call(fresh ? "make_project" : "open_project", fresh ? { name: text } : { folder: text }); onDone(); go(...next) }) }}>
           <DialogHeader>
             <DialogTitle>{fresh ? "New project" : "Open a folder"}</DialogTitle>
-            <DialogDescription>{fresh ? "Yoomi saves traces, labels and runs in a local project under your home folder." : "Choose an existing project or an empty folder."}</DialogDescription>
+            <DialogDescription>{fresh ? "Start with an empty folder for your code, evaluations and experiments." : "Choose an existing project or an empty folder."}</DialogDescription>
           </DialogHeader>
           <Field>
             <FieldLabel htmlFor="project">{fresh ? "Name" : "Folder"}</FieldLabel>
             <Input id="project" autoFocus autoComplete="off" spellCheck={false} value={text} onChange={e => setText(e.target.value)} placeholder={fresh ? "Support mail" : windows ? "C:\\Projects\\Support" : "~/work/support-mail"} />
-            {!fresh && <FieldDescription>The full path, or one that starts with ~</FieldDescription>}
+            {fresh ? <FieldDescription className="[overflow-wrap:anywhere]">
+              Location · {windows ? `~\\Yoomi\\${text.trim()}` : `~/Yoomi/${text.trim()}`}
+            </FieldDescription> : <FieldDescription>The full path, or one that starts with ~</FieldDescription>}
           </Field>
           <ProblemNote problem={problem} />
           <DialogFooter><Button type="button" variant="outline" onClick={onDone}>Cancel</Button><Button type="submit" loading={going} disabled={!text.trim()}>{fresh ? "Create" : "Open"}</Button></DialogFooter>
@@ -397,11 +399,11 @@ export function App() {
                     intent={launch?.project === project ? launch.intent : undefined} />
                 </RetainedView>}
                 {(visitedHome || page === "home") && <RetainedView mode={page === "home" ? "visible" : "hidden"}>
-                  <HomePage key={project} workspace={workspace} project={project} runs={runs}
+                  <HomePage key={project} workspace={workspace} current={projects?.[0]} onNew={() => setDialog("new")} runs={runs}
                     research={research} visitedResearch={visitedResearch} panel={homePanel} onSample={openTraces} />
                 </RetainedView>}
                 {page === "research" || page === "code" || page === "team" || page === "home" ? null
-                  : page === "overview" ? <ProjectOverviewPage key={JSON.stringify([project, detail])} project={project} importing={detail === "import"}
+                  : page === "overview" ? <ProjectOverviewPage key={JSON.stringify([project, detail])} current={projects?.[0]} importing={detail === "import"}
                     onImported={folder => { setImported(folder); reload() }} onInspect={value => {
                       setDiscovery({ project, visit: value })
                       if (value.page === "inference") go("inference", "live")

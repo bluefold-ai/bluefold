@@ -1,6 +1,6 @@
 import { useRef, useState } from "react"
 import { ArrowRight, Bot, FolderInput, RefreshCw } from "lucide-react"
-import { useAction, useCall } from "@/api"
+import { useAction, useCall, type Project } from "@/api"
 import { Button } from "@/components/ui/button"
 import { PageHeader, SectionHeader } from "@/components/ui/page-header"
 import { firstComponent } from "@/lib/project-insights"
@@ -156,9 +156,10 @@ function Report({ report, done, inspect }: { report: ProjectOverview; done: (rep
   </div>
 }
 
-export default function ProjectOverviewPage({ project, importing, onImported, onInspect }: {
-  project: string | null; importing: boolean; onImported: (folder: string) => void; onInspect: Inspect
+export default function ProjectOverviewPage({ current, importing, onImported, onInspect }: {
+  current?: Project; importing: boolean; onImported: (folder: string) => void; onInspect: Inspect
 }) {
+  const project = current?.folder
   const loaded = useCall<ProjectOverview | null>(project ? "project_overview" : null, { project })
   const [updated, setUpdated] = useState<{ report: ProjectOverview; version: number }>()
   const report = updated?.report ?? loaded.data
@@ -166,9 +167,18 @@ export default function ProjectOverviewPage({ project, importing, onImported, on
     if (value.project === project) setUpdated(old => ({ report: value, version: (old?.version ?? 0) + 1 }))
     onImported(value.project)
   }
-  if (importing) return <ProjectImport current={!!report} done={done} />
+  if (importing || !current) return <ProjectImport current={!!current} done={done} />
   if (loaded.problem) return <ProblemNote problem={loaded.problem} />
-  if (project && report === undefined) return <p role="status">Opening project overview…</p>
-  if (!report) return <ProjectImport current={false} done={done} />
+  if (report === undefined) return <p role="status">Opening project overview…</p>
+  if (!report) return <div className="mx-auto grid w-full max-w-3xl gap-6 py-3">
+    <PageHeader title={current.name} description={current.folder}
+      actions={<Button variant="ghost" asChild><a href={at("overview", "import")}><FolderInput />Import project</a></Button>} />
+    <SectionHeader className="border-t pt-5" title="Project experiments"
+      description="Set a goal for this project or review its experiments."
+      actions={<>
+        <Button asChild><a href={at("experiments", "goal")}>Set a goal<ArrowRight /></a></Button>
+        <Button asChild variant="secondary"><a href={at("experiments")}>View experiments</a></Button>
+      </>} />
+  </div>
   return <Report key={updated?.version ?? 0} report={report} done={done} inspect={onInspect} />
 }

@@ -88,6 +88,7 @@ try {
   await page.waitForSelector("aside:not([data-collapsed])")
   await nav("Runs").waitFor()
   await nav("Compare").click()
+  await heading("Compare")
   await button("New project").click()
   await page.getByLabel("Name", { exact: true }).fill("Scores")
   await button("Create").click()

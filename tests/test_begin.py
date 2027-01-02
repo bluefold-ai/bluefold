@@ -75,6 +75,8 @@ def test_projects(place, monkeypatch, new):
     (place / "me").mkdir()
     made = api.make_project("Support mail")
     assert made == dict(name="Support mail", folder=str(place / "me/Yoomi/Support mail")) and Path(made["folder"]).is_dir()
+    with pytest.raises(Problem, match="already exists"):
+        api.make_project("Support mail")
     (Path(made["folder"]) / "x").write_text("x")
     for name in ("Support mail", "../up", "", "a/b", "."):
         with pytest.raises(Problem):

@@ -39,8 +39,10 @@ def make(name):
     if platforms.WINDOWS and (ntpath.isreserved(name) if hasattr(ntpath, "isreserved") else PureWindowsPath(name).is_reserved()):
         raise Problem("Windows reserves this name. Choose another project name")
     folder = place() / name
-    if folder.exists() and any(folder.iterdir()):
-        raise Problem(f"There already is a folder {folder}", "not_ready")
+    try:
+        folder.mkdir(parents=True)
+    except FileExistsError:
+        raise Problem(f"{folder} already exists. Choose another name or open the existing folder.", "not_ready") from None
     return remember(folder)
 
 
