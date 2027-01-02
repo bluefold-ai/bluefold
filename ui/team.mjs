@@ -26,6 +26,8 @@ const git = (...args) => execFileSync("git", args, { cwd: repo, env })
 git("init", "-q")
 const file = join(repo, "inference.py")
 writeFileSync(file, "PREFILL_BATCH = 8\n")
+writeFileSync(join(repo, "package.json"), JSON.stringify({ scripts: { "dev-all": "node backend/server.js" } }))
+writeFileSync(join(repo, "start.sh"), "npm run dev-all\n")
 writeFileSync(join(repo, "notes.md"), "private notes\n")
 writeFileSync(join(repo, "replay"), [
   "if grep -q 'PREFILL_BATCH = 8' inference.py; then",
@@ -54,6 +56,11 @@ def respond(profile, prompt, schema, role, model=None, effort=None, **options):
         assert list(data["files"]) == ["inference.py"]
         return {"answer": dict(answer="The entry file configures a prefill batch of eight.",
             references=[dict(path="inference.py", line=1)])}
+    if data.get("request") == "你来跑一下":
+        assert set(data["startupFiles"]) == {"package.json", "start.sh"}
+        assert "startupFiles" in role and not data.get("allowEdits")
+        return {"answer": dict(message="Found dev-all. Check the scheduler before starting.", edits=[])}
+    assert "startupFiles" not in data
     if "toolsRemaining" in data:
         assert data["availableFiles"] == ["inference.py"]
         def tool(message, name, argument=""):
@@ -400,7 +407,7 @@ try {
   await shot("team-quote-mobile")
   await click("Jump to quoted reply")
   await page.setViewportSize({ width: 1320, height: 840 })
-  await click("Send")
+  await click("Preview message and files")
   await page.getByRole("dialog").getByText("> Compare throughput and pass rate. " + draft).waitFor()
   await click("Cancel")
   await field("Follow-up").press("Escape")
@@ -456,10 +463,23 @@ try {
   await click("Conversation")
   await field("Include teammate results").selectOption({ label: "Inference engineer · Codex" })
   await field("Follow-up").fill("Review the proposed patch.")
-  await click("Send")
+  await click("Review")
   await shown("Teammate report and changes")
-  await click("Send follow-up")
+  await click("Send to Claude Code")
   await shown("Reviewed the proposed batch change.")
+  await field("Follow-up").fill("你来跑一下")
+  await click("Send")
+  const startup = page.getByRole("dialog", { name: "Share startup files?" })
+  await startup.getByText("package.json", {exact:true}).click()
+  await startup.getByText(/node backend\/server\.js/).waitFor()
+  await shot("team-startup")
+  await click("Cancel")
+  assert.equal(await field("Follow-up").inputValue(), "你来跑一下")
+  assert.ok(!requests().some(r => r.prompt.startupFiles))
+  await field("Follow-up").press("Control+Enter")
+  await click("Share and send")
+  await shown("Found dev-all. Check the scheduler before starting.")
+  assert.equal(requests().filter(r => r.prompt.startupFiles).length, 1)
   await click("Inference engineer")
   await click("Files")
   await field("File contents").fill("PREFILL_BATCH = 4  # local trial\n")
@@ -499,9 +519,9 @@ try {
   await page.clock.setSystemTime(new Date())
   await field("Use tools for follow-ups").check()
   await field("Follow-up").fill("Inspect the prefill setting and verify the new batch size.")
-  await click("Send")
-  await page.getByRole("dialog").getByText(/up to four per turn/).waitFor()
-  await click("Send follow-up")
+  await click("Review")
+  await page.getByRole("dialog").getByText(/Up to 5 provider requests/).waitFor()
+  await click("Send to Codex")
   await shown("Needs approval")
   await button("Inference engineer").filter({ hasText: "Waiting for command approval" }).waitFor()
   await page.goto(address + "#/home")
@@ -564,15 +584,22 @@ try {
   await shot("team-tool-result")
   assert.ok(await field("Use tools for follow-ups").isChecked())
   await field("Follow-up").fill("Check the working copy again.")
+  await shot("team-follow-up")
+  await page.route("**/api/team_control", async route => {
+    assert.equal(route.request().postDataJSON().action, "send")
+    assert.ok((await route.fetch()).ok())
+    await route.abort()
+  }, { times: 1 })
   await click("Send")
-  await click("Send follow-up")
   await click("Decline")
+  assert.equal(await field("Follow-up").inputValue(), "")
+  assert.equal(requests().filter(r => r.prompt.request === "Check the working copy again." && !r.prompt.toolResults.length).length, 1)
   await shown("Skipped the import check.")
   await shown("Command declined")
   await field("Use tools for follow-ups").uncheck()
   await field("Follow-up").fill("Try another batch.")
-  await click("Send")
-  await click("Send follow-up")
+  await click("Review")
+  await click("Send to Codex")
   await page.getByRole("dialog").waitFor({ state: "hidden" })
   await shown("Inspecting local changes")
   const correction = "Keep the same input length."
@@ -711,5 +738,5 @@ echo "{\"p95_ms\":$n,\"cases\":{\"first\":true,\"second\":true}}"`)
     backend.kill("SIGINT")
     await end
   }
-  rmSync(home, { recursive: true, force: true })
+  rmSync(home, { recursive: true, force: true, maxRetries: 3 })
 }

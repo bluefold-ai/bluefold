@@ -16,7 +16,7 @@ import { Verification } from "./team-verification"
 import { AskProject } from "./ask-project"
 import { MessageQueue, type QueueChange } from "./team-queue"
 import { ProblemNote } from "@/parts/state"
-import { identity, provider, Review, selectStyle, Sources, type TaskProps, ToolChoice, ToolScope, working } from "@/parts/team-common"
+import { identity, provider, Review, selectStyle, Sources, SourceTexts, type TaskProps, ToolChoice, working } from "@/parts/team-common"
 
 type TranscriptActions = ReplyActions & { restore?: (text: string) => void }
 
@@ -152,7 +152,7 @@ function Transcript({ task, changes, verify, ...actions }: TranscriptActions & {
   </div>
 }
 
-type Submission = { id: string; draft: string; quote?: Quote; uncertain?: boolean }
+type Submission = { id: string; draft: string; quote?: Quote; followUp?: boolean; uncertain?: boolean }
 
 type Turn = { action: "send" | "resume" | "send_next"; preview: TeamPreview; fromWorker?: string; text?: string }
 
@@ -184,6 +184,7 @@ export function Conversation({ project, team, worker, refresh, changes, verify, 
   function accepted(submission: Submission) {
     setDraft(current => current === submission.draft ? "" : current)
     setQuote(current => current === submission.quote ? undefined : current)
+    if (submission.followUp) { setNextTools(undefined); setFrom("") }
     setOutgoing(undefined)
   }
   useEffect(() => {
@@ -199,47 +200,63 @@ export function Conversation({ project, team, worker, refresh, changes, verify, 
     setDraft(current => current || text)
     input.current?.focus()
   }
-  function control(request: QueueChange | { action: "queue" | "steer" | "pause" | "stop" }, done?: (updated: Worker) => void) {
-    void action.run(async () => {
-      const submission = request.action === "queue" || request.action === "steer"
-        ? { id: crypto.randomUUID().replaceAll("-", ""), draft, quote } : undefined
-      if (submission) setOutgoing(submission)
-      try {
-        const updated = await call<Team>("team_control", { ...params, ...request, stamp: worker.inboxStamp,
-          ...(submission && { text: message, approved: true, submissionId: submission.id }) })
-        if (submission) accepted(submission)
-        if (request.action !== "pause" && request.action !== "stop") setSubmitted(worker.inboxStamp)
-        done?.(updated.workers.find(w => w.id === worker.id)!)
-      } catch (error) {
-        if (!(error instanceof Problem) || error.code === "gone") {
-          if (submission) {
-            setOutgoing(current => current?.id === submission.id ? { ...current, uncertain: true } : current)
-            return
-          }
-          throw new Problem("Could not confirm the change. Check the conversation and queue before trying again.", "interrupted", null, null)
+  type Control = QueueChange | { action: "queue" | "steer" | "pause" | "stop" }
+  async function transmit(request: Control | Turn, done?: (updated: Worker) => void) {
+    const submission: Submission | undefined = ["queue", "steer", "send"].includes(request.action)
+      ? { id: crypto.randomUUID().replaceAll("-", ""), draft, quote, followUp: request.action === "send" } : undefined
+    if (submission) setOutgoing(submission)
+    const payload = "preview" in request ? {
+      action: request.action, text: request.text, fromWorker: request.fromWorker, stamp: request.preview.stamp,
+      tools: request.preview.tools, approved: true, includeStartup: !!request.preview.startupFiles,
+    } : { ...request, stamp: worker.inboxStamp, ...(submission && { text: message, approved: true }) }
+    try {
+      const updated = await call<Team>("team_control", { ...params, ...payload, submissionId: submission?.id })
+      if (submission) accepted(submission)
+      if ("preview" in request) setNextTools(undefined)
+      if (request.action !== "pause" && request.action !== "stop") setSubmitted(worker.inboxStamp)
+      done?.(updated.workers.find(w => w.id === worker.id)!)
+    } catch (error) {
+      if (!(error instanceof Problem) || error.code === "gone") {
+        if (submission) {
+          setOutgoing(current => current?.id === submission.id ? { ...current, uncertain: true } : current)
+          return
         }
-        if (submission) setOutgoing(undefined)
-        throw error
-      } finally {
-        // Always read back authoritative state, including after a stale click or lost response.
-        refresh()
+        throw new Problem("Could not confirm the change. Check the conversation and queue before trying again.", "interrupted", null, null)
       }
-    })
+      if (submission) setOutgoing(undefined)
+      throw error
+    } finally {
+      refresh()
+    }
   }
-  function review(command: Turn["action"]) {
+  function control(request: Control, done?: (updated: Worker) => void) {
+    void action.run(() => transmit(request, done))
+  }
+  function review(command: Turn["action"], inspect = false) {
     void action.run(async () => {
-      const context = command === "send" ? { fromWorker } : {}
-      const preview = await call<Turn["preview"]>("team_context", { ...params, ...context, tools })
+      const context = command === "send" ? { fromWorker, text: message } : {}
+      const preview = await call<TeamPreview>("team_context", { ...params, ...context, tools })
       const text = command === "send" ? message : command === "send_next" ? preview.queue?.[0] : undefined
       if (command === "send_next" && !text) { refresh(); return }
-      setTurn({ action: command, ...context, preview, text })
+      const next = { action: command, ...context, preview, text }
+      if (command === "send" && !inspect && preview.directSend && preview.inboxStamp === worker.inboxStamp) {
+        await transmit(next)
+      } else setTurn(next)
     })
   }
-  const remaining = turn?.preview.queue?.slice(turn.action === "send_next" ? 1 : 0)
+  const scope = (enabled: boolean) => {
+    const count = team.files.length + (enabled ? team.context?.length ?? 0 : 0)
+    return count + (count === 1 ? " file" : " files")
+  }
+  const reviewFirst = !!fromWorker || tools !== !!worker.tools || !!worker.queue.length || canResume
   return <div className="flex min-h-0 min-w-0 flex-1 flex-col">
     <div className="flex flex-wrap items-center gap-1.5 border-b px-4 py-2">
       <details className="min-w-24 flex-1 text-xs">
-        <summary className="cursor-pointer truncate text-muted-foreground focus-ring" title={name}>{name} · {worker.edit ? "Can edit" : "Read only"}{worker.tools && " · Tools on"}</summary>
+        <summary className="cursor-pointer truncate text-muted-foreground focus-ring" title={name}>
+          {provider[worker.agent]} · {scope(!!worker.tools)} · {worker.edit ? "Can edit" : "Read only"} · {worker.tools && worker.edit ? "One-off checks" : "No commands"}
+        </summary>
+        <p className="pt-2">{name} · {worker.tools ? "Tools on" : "Tools off"}</p>
+        <p className="pt-1">Only shared files are visible. Local checks need approval and stop after three minutes. Run persistent servers in a separate terminal.</p>
         <p className="max-h-32 overflow-auto pt-2 whitespace-pre-wrap [overflow-wrap:anywhere]">{worker.instruction}</p>
       </details>
       {running && <>
@@ -283,6 +300,13 @@ export function Conversation({ project, team, worker, refresh, changes, verify, 
               if (command === "send") review(command)
               else control({ action: command })
             }} />
+          {!running && !!message && <div className="flex flex-wrap items-center gap-x-2 px-3 pb-1 text-xs text-muted-foreground">
+            <button className="rounded-sm focus-ring hover:text-foreground hover:underline" type="button"
+              aria-label="Preview message and files" disabled={!canSend} onClick={() => review("send", true)}>
+              Recent chat · {scope(tools)}{tools && " on demand"}
+            </button>
+            <span>· {provider[worker.agent]} may charge for requests</span>
+          </div>}
           <div className="flex flex-wrap items-center justify-end gap-2 px-2 pb-2">
             <AskProject project={project} root={team.root} initial={draft} agent={worker.agent} compact/>
             {running ? <>
@@ -305,30 +329,40 @@ export function Conversation({ project, team, worker, refresh, changes, verify, 
                   {results.map(w => <option key={w.id} value={w.id}>{w.role} · {provider[w.agent]}</option>)}
                 </select>
               </div>}
-              <Button size="sm" disabled={!canSend} onClick={() => review("send")}>Send<ArrowUp /></Button>
+              <Button size="sm" disabled={!canSend} loading={!!outgoing?.followUp && !outgoing.uncertain}
+                onClick={() => review("send")}>{reviewFirst ? "Review" : "Send"}<ArrowUp /></Button>
             </>}
           </div>
         </div>}
       {worker.terminal?.running && <p className="text-xs text-muted-foreground">Wait for the command to finish or stop it in {worker.terminal.loop ? "Optimize" : "Terminal"}.</p>}
     </div>
-    {turn && <Review title={turn.action === "send_next" ? "Review next queued message" : turn.action === "send" ? "Review follow-up" : "Resume this task?"}
-      description={name + " will receive the task context, previous turns and files shown below. This starts a new request and may incur charges."}
-      confirm={turn.action === "send_next" ? "Send next" : turn.action === "send" ? "Send follow-up" : "Resume task"} cancel={() => setTurn(undefined)}
-      submit={async () => {
-        await call("team_control", { ...params, action: turn.action, text: turn.text, fromWorker: turn.fromWorker, stamp: turn.preview.stamp, approved: true, tools: turn.preview.tools })
-        setNextTools(undefined)
-        if (turn.action === "send") { setDraft(""); setQuote(undefined); setFrom("") }
-        setTurn(undefined)
-        refresh()
-      }}>
-      {turn.preview.tools && <ToolScope edit={worker.edit} budget={worker.budget}/>}
-      {turn.text && <p className="whitespace-pre-wrap">{turn.text}</p>}
-      {!!turn.preview.history?.length && <details>
-        <summary className="cursor-pointer font-medium focus-ring">Recent messages · {turn.preview.history.length}</summary>
-        {turn.preview.history.map((item, index) => <p key={index} className="mt-2 whitespace-pre-wrap">
-          <strong>{item.type === "agent" ? provider[worker.agent] : item.type === "experiment" ? "Yoomi" : "You"}</strong> · {item.text}
-        </p>)}
-      </details>}
+    {turn && <TurnReview turn={turn} worker={worker} cancel={() => setTurn(undefined)}
+      submit={async () => { await transmit(turn); setTurn(undefined) }}/>}
+  </div>
+}
+
+function TurnReview({ turn, worker, cancel, submit }: {
+  turn: Turn; worker: Worker; cancel: () => void; submit: () => Promise<void>
+}) {
+  const { preview, action } = turn
+  const extra = preview.startupFiles
+  const remaining = preview.queue?.slice(action === "send_next" ? 1 : 0)
+  const title = action === "send_next" ? "Send the next queued message?" : action === "resume" ? "Resume this task?" :
+    extra ? "Share startup files?" : preview.handoff ? "Include teammate results?" :
+    preview.tools !== !!worker.tools ? (preview.tools ? "Turn on tools?" : "Turn off tools?") :
+    preview.filesChanged ? "Share updated files?" : "Review message"
+  const confirm = action === "send_next" ? "Send next" : action === "resume" ? "Resume task" :
+    extra ? "Share and send" : "Send to " + provider[worker.agent]
+  const count = Object.keys(preview.sources).length + Object.keys(preview.references ?? {}).length
+  return <Review title={title} confirm={confirm} cancel={cancel} submit={submit}
+    description={extra ? provider[worker.agent] + " can explain how to start the project using these read-only files for this turn. No server will start." :
+      identity(worker, worker.accountName) + " will receive the context below."}>
+      {turn.text && <p className="max-h-28 overflow-auto whitespace-pre-wrap">{turn.text}</p>}
+      {extra && <SourceTexts preview={{ sources: extra }}/>}
+      {preview.filesChanged && <p className="text-xs text-warning">Selected files changed since your last approval. Check the current contents below.</p>}
+      {preview.tools !== !!worker.tools && <p className="text-xs">
+        {preview.tools ? "The agent can read and search selected files on demand." : "The agent will receive the full selected files in one request."}
+      </p>}
       {!!remaining?.length && <div>
         <p className="font-medium">{turn.action !== "send_next" && turn.preview.queueHeld ? "Still paused" : "Queued after a successful reply"}</p>
         <ol className="list-decimal pl-5">{remaining.map((text, i) =>
@@ -338,7 +372,18 @@ export function Conversation({ project, team, worker, refresh, changes, verify, 
         <p className="mb-1 font-medium">Teammate report and changes</p>
         <pre tabIndex={0} className="max-h-48 overflow-auto rounded-lg bg-muted p-3 text-xs whitespace-pre-wrap">{turn.preview.handoff}</pre>
       </div>}
-      <Sources preview={turn.preview} />
-    </Review>}
-  </div>
+      <details open={!!preview.filesChanged} className="min-w-0">
+        <summary className="cursor-pointer rounded-sm text-xs font-medium focus-ring">Task context · {preview.history?.length ?? 0} recent messages · {count} {count === 1 ? "file" : "files"}</summary>
+        <div className="mt-2 grid min-w-0 gap-3">
+          {preview.history?.map((item, index) => <p key={index} className="whitespace-pre-wrap">
+            <strong>{item.type === "agent" ? provider[worker.agent] : item.type === "experiment" ? "Yoomi" : "You"}</strong> · {item.text}
+          </p>)}
+          <Sources preview={preview}/>
+        </div>
+      </details>
+      <p className="text-xs text-muted-foreground">
+        {preview.tools ? "Up to " + (1 + (worker.budget ?? 4)) + " provider requests." : "One provider request."} Charges may apply.
+        {preview.tools && worker.edit && " Commands need separate approval."}
+      </p>
+    </Review>
 }

@@ -11,7 +11,7 @@ from .team_plan import project_path
 
 ACTIVE = ("waiting", "running", "pausing", "stopping")
 _PRIVATE = {"binding", "job", "approvedFiles", "handoff", "appliedStamp", "scratch", "lastRequest", "steers",
-            "terminalJob", "terminalStop", "diffStamp", "inboxVersion"}
+            "terminalJob", "terminalStop", "diffStamp", "inboxVersion", "startup"}
 
 
 def directory(project):

@@ -5,7 +5,7 @@ from contextlib import suppress
 from pathlib import Path
 from uuid import uuid4
 
-from . import team_git, traces
+from . import team_explore, team_git, traces
 from .engine import Problem, tasks
 from .engine.api import call
 from .engine.files import digest, locked, now
@@ -140,7 +140,7 @@ def team_check_history(project, id):
     return sorted(recent.values(), key=lambda entry: entry["at"], reverse=True)[:5]
 
 
-def _context(session, row, sender, tools=None):
+def _context(session, row, sender, tools=None, startup_text=None):
     idle(row)
     profile_for(row)
     sources = team_git.read(row["tree"], session["files"])
@@ -154,6 +154,11 @@ def _context(session, row, sender, tools=None):
         payload["references"] = references(row["tree"], session["head"], session["files"], session["context"])
         if digest(payload["references"]) != session["contextStamp"]:
             raise Problem("The approved references changed. Review the project again.", "changed")
+    if startup_text and team_explore.startup_goal(startup_text):
+        shared = set(sources) | set(payload.get("references", {}))
+        extra = team_explore.startup_snapshot(row["tree"], session["head"], shared)
+        if extra:
+            payload.update(startupFiles=extra, startupRequest=startup_text)
     if sender is not None:
         other = member(session, sender)
         idle(other, applied=True)
@@ -170,9 +175,22 @@ def _context(session, row, sender, tools=None):
 
 
 @call
-def team_context(project, id, worker, fromWorker=None, tools=None):
+def team_context(project, id, worker, fromWorker=None, tools=None, text=None):
     with transaction(project, id, update=False) as session:
-        return _context(session, member(session, worker), fromWorker, tools)
+        row = member(session, worker)
+        if text is not None:
+            text = traces.field(text, 4000, "a message", multiline=True)
+        preview = _context(session, row, fromWorker, tools, text)
+        # Only ordinary continuations may use the Send click as approval. Fail closed for older sessions.
+        if text is not None:
+            preview["inboxStamp"] = inbox_stamp(row)
+            preview["filesChanged"] = digest(preview["sources"]) != row.get("approvedFiles")
+            preview["directSend"] = (
+                row["state"] == "done" and not row["queue"] and not preview["filesChanged"]
+                and not preview.get("startupFiles") and fromWorker is None and preview["tools"] == row.get("tools", False)
+                and not any(item["type"] == "experiment" for item in preview["history"][-1:])
+            )
+        return preview
 
 
 _QUEUE_ACTIONS = ("edit_queued", "remove_queued", "move_earlier", "move_later", "steer_queued", "hold_queue", "resume_queue")
@@ -219,22 +237,29 @@ def _change_queue(row, action, position, text):
 
 
 @call
-def team_control(project, id, worker, action, text="", approved=False, stamp=None, fromWorker=None, position=None, submissionId=None, tools=None):
+def team_control(project, id, worker, action, text="", approved=False, stamp=None, fromWorker=None, position=None, submissionId=None, tools=None,
+                 includeStartup=False):
     with transaction(project, id) as session:
         row = member(session, worker)
         state = row["state"]
+        if type(includeStartup) is not bool or includeStartup and action != "send":
+            raise Problem("Startup files can only accompany a new message.")
         if action in ("steer", "queue", "send", "resume", "edit_queued", "steer_queued", "resume_queue", "send_next"):
             approved_only(approved)
             if action in ("steer", "queue", "send", "edit_queued"):
                 text = traces.field(text, 4000, "a message", multiline=True)
         if submissionId is not None:
-            if action not in ("steer", "queue") or not isinstance(submissionId, str) or not re.fullmatch("[a-f0-9]{32}", submissionId):
+            if action not in ("steer", "queue", "send") or not isinstance(submissionId, str) or not re.fullmatch("[a-f0-9]{32}", submissionId):
                 raise Problem("Choose a valid message ID.")
             if submissionId in row.get("recentSubmissions", ()):
                 raise Problem("Yoomi already received this message. Check the conversation or queue.", "changed")
-        if action in _QUEUE_ACTIONS or submissionId is not None or (stamp is not None and action in ("steer", "queue", "discard_queue", "stop", "pause")):
+        if action in _QUEUE_ACTIONS or (submissionId is not None and action != "send") or (
+                stamp is not None and action in ("steer", "queue", "discard_queue", "stop", "pause")):
             if require_stamp(stamp) != inbox_stamp(row):
                 raise Problem("The turn or queue changed. Review the current messages and try again.", "changed")
+        if submissionId is not None:
+            # Save the local receipt in the same transaction as the message. It doesn't confirm provider delivery.
+            row["recentSubmissions"] = [*row.get("recentSubmissions", ()), submissionId][-8:]
         if action in ("approve_tool", "decline_tool"):
             from .team_tools import decide
 
@@ -252,10 +277,6 @@ def team_control(project, id, worker, action, text="", approved=False, stamp=Non
                 _steer(row, text)
             else:
                 row["queue"].append(text)
-            if submissionId is not None:
-                # Commit the local receipt together with the inbox mutation. It
-                # says nothing about whether the provider read a steer.
-                row["recentSubmissions"] = [*row.get("recentSubmissions", ()), submissionId][-8:]
         elif action == "discard_queue":
             row["queue"] = []
         elif action in ("stop", "pause"):
@@ -270,7 +291,7 @@ def team_control(project, id, worker, action, text="", approved=False, stamp=Non
                 raise Problem("The command already finished.")
             row["terminalStop"] = True
         elif action in ("send", "resume", "send_next"):
-            preview = _context(session, row, fromWorker, tools)
+            preview = _context(session, row, fromWorker, tools, text if includeStartup else None)
             if preview["stamp"] != require_stamp(stamp):
                 raise Problem("The conversation or files changed. Review again.", "changed")
             if action == "resume":
@@ -287,7 +308,11 @@ def team_control(project, id, worker, action, text="", approved=False, stamp=Non
                 if fromWorker:
                     event(row, "system", "Included findings from " + member(session, fromWorker)["role"])
                 event(row, "user", text)
-            row.update(approvedFiles=digest(preview["sources"]), tools=preview["tools"])
+            if startup := preview.get("startupFiles"):
+                row["startup"] = dict(paths=list(startup), stamp=digest(startup))
+            else:
+                row.pop("startup", None)
+            row.update(approvedFiles=digest(preview["sources"]), tools=preview["tools"], inboxVersion=uuid4().hex)
             _launch(session, row)
         else:
             raise Problem("Unknown team action.")

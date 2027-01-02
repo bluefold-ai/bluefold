@@ -42,12 +42,12 @@ export function Sources({ preview }: { preview: TeamPreview }) {
     <SourceTexts preview={preview} />
     {!!preview.references && !!Object.keys(preview.references).length && <>
       <h3 className="font-medium">Read-only references · On demand for agents with tools</h3>
-      <SourceTexts preview={{ ...preview, sources: preview.references }}/>
+      <SourceTexts preview={{ sources: preview.references }}/>
     </>}
   </>
 }
 
-function SourceTexts({ preview }: { preview: TeamPreview }) {
+export function SourceTexts({ preview }: { preview: Pick<TeamPreview, "sources"> }) {
   if (!Object.keys(preview.sources).length) return <p className="text-muted-foreground">No source files shared.</p>
   return <div className="divide-y rounded-lg border">
     {Object.entries(preview.sources).map(([path, text]) => <details key={path} className="group">

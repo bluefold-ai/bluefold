@@ -29,7 +29,21 @@ export type TeamPlan = {
   selected: string[]
 }
 export type Brief = { kind: Area | "research" | "memory"; title: string; context: string }
-export type TeamPreview = { references?: Record<string, string>; tools?: boolean; briefing?: Brief[]; queue?: string[]; queueHeld?: boolean; stamp: string; sources: Record<string, string>; handoff?: string; history?: {type: string; text: string}[] }
+export type TeamPreview = {
+  directSend?: boolean
+  filesChanged?: boolean
+  inboxStamp?: string
+  startupFiles?: Record<string, string>
+  references?: Record<string, string>
+  tools?: boolean
+  briefing?: Brief[]
+  queue?: string[]
+  queueHeld?: boolean
+  stamp: string
+  sources: Record<string, string>
+  handoff?: string
+  history?: {type: string; text: string}[]
+}
 export type TurnActivity = {
   type: "activity"
   text: string

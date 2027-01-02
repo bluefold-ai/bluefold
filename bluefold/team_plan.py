@@ -122,11 +122,16 @@ def team_plan(project, root, goal, area):
     else:
         edit = True
     preferred = _relevant(repo["files"], goal, area)
-    inquiry = team_explore.question_goal(goal)
+    startup = team_explore.startup_goal(goal)
+    inquiry = startup or team_explore.question_goal(goal)
     paths = team_explore.candidates(repo["files"], goal, [] if inquiry else preferred)
     selected, index = team_explore.rank(team_git.index_sources(repo["root"], repo["head"], paths),
                                         goal, [] if inquiry else preferred)
-    if inquiry:
+    if startup:
+        objective = "Identify the startup commands and what they would launch. Nothing starts automatically."
+        workers = [_spec("codex", "Startup guide", objective + " Check manifests and entry points for prerequisites and side effects.", False)]
+        checks = ["Cite the scripts and working directories. Flag any scheduled jobs or external actions before startup."]
+    elif inquiry:
         objective = "Explain how the project works using references to the selected files."
         workers = [_spec("codex", "Project guide", objective + " Start with the entry point and follow imports and calls.", False)]
         checks = [objective, "Distinguish static evidence from observed behavior and cite file paths and line numbers."]
