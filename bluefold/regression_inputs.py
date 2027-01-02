@@ -1,4 +1,4 @@
-"""Score two local JSONL files through Verify without opening the user's project."""
+"""Score JSONL files or their contents through Verify without opening the user's project."""
 
 import io
 import json
@@ -42,12 +42,21 @@ def _read(path, side):
             data = stream.read(_MAX_BYTES + 1)
     except (OSError, TypeError, ValueError):
         raise Problem(f"Cannot read the {side} file. Check the path and permissions.") from None
-    if len(data) > _MAX_BYTES:
-        raise Problem(f"Use a {side} file of at most 8 MiB.")
     return info, data
 
 
+def _text(value, side):
+    if not isinstance(value, str):
+        raise Problem(f"Supply the {side} as UTF-8 JSONL text.")
+    try:
+        return None, value.encode("utf-8")
+    except UnicodeError:
+        raise Problem(f"Supply the {side} as UTF-8 JSONL text.") from None
+
+
 def _rows(data, side):
+    if len(data) > _MAX_BYTES:
+        raise Problem(f"Use a {side} file of at most 8 MiB.")
     rows = []
     for line, raw in enumerate(io.BytesIO(data), 1):
         where = f"{side.capitalize()} line {line}"
@@ -72,8 +81,8 @@ def _rows(data, side):
     return rows
 
 
-def _import(project, side, path, previous=None):
-    info, data = _read(path, side)
+def _import(project, read, side, source, previous=None):
+    info, data = read(source, side)
     if previous and os.path.samestat(previous, info):
         raise Problem("Choose separate baseline and candidate files.")
     rows = _rows(data, side)
@@ -87,12 +96,21 @@ def _import(project, side, path, previous=None):
     return info
 
 
-def score_files(baseline, candidate, *, require_checks=False, deadline_ms=None, budget_usd=None):
+def score_files(baseline, candidate, **limits):
+    return _score(_read, baseline, candidate, **limits)
+
+
+def score_data(baseline, candidate, **limits):
+    """Read only the provided text. A path can never select a file on the server."""
+    return _score(_text, baseline, candidate, **limits)
+
+
+def _score(read, baseline, candidate, *, require_checks=False, deadline_ms=None, budget_usd=None):
     """Keep both full suites so Verify can identify missing or changed tasks in either direction."""
     try:
         with tempfile.TemporaryDirectory(prefix="bluefold-regression-") as project:
-            first = _import(project, "baseline", baseline)
-            _import(project, "candidate", candidate, first)
+            first = _import(project, read, "baseline", baseline)
+            _import(project, read, "candidate", candidate, first)
             return api.agent_scorecard(project, "baseline", "candidate", require_checks=require_checks,
                                        deadline_ms=deadline_ms, budget_usd=budget_usd, for_regression=True)
     except (OSError, Problem) as error:

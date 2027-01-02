@@ -8,7 +8,7 @@ from xml.etree import ElementTree as ET
 
 import pytest
 
-from bluefold import api, cli
+from bluefold import api, cli, regression_cli, regression_reports
 
 ROOT = Path(__file__).resolve().parents[1]
 EXAMPLE = ROOT / "examples" / "regression-ci"
@@ -168,3 +168,108 @@ def test_invalid_file_is_redacted_in_json_and_text(place, capsys):
     assert cli.main(["regression", *args]) == 2
     result = capsys.readouterr()
     assert "line 1" in result.err and "PRIVATE" not in result.err and result.out == ""
+
+
+def test_desktop_policy_command_is_reusable_and_private(place, capsys):
+    row = dict(TASK, verdict="pass", check=dict(id="PRIVATE_CHECK", kind="reply", fingerprint="PRIVATE_CODE"))
+    candidate = dict(row, durationMs=103.5, costUsd=.30)
+    left, right = (json.dumps(value) for value in (row, candidate))
+    (place / "baseline.jsonl").write_text(left)
+    (place / "candidate.jsonl").write_text(right)
+    policy = """# PRIVATE_comment
+min_pass_rate = 0
+require_checks = true
+deadline_ms = 100
+budget_usd = 0.25
+max_p95_ms = 100.123456789
+max_tokens_per_pass = 12
+max_cost_per_pass = 0.25
+"""
+    review, cases = regression_cli.review_data(left, right, policy)
+    assert cases == [dict(id="PRIVATE_CASE", before="pass", after="pass", change="same",
+                          reasons=["deadline", "budget", "above_p95_limit"], beforeMs=100, afterMs=103.5)]
+    command = regression_reports.command(review)
+    markdown = regression_reports.markdown(review)
+    assert command in markdown and "## Next step" in markdown
+    assert "PRIVATE" not in json.dumps(review) + markdown
+    assert "require-checks" in command and "show-case-ids" not in command
+    rerun = report(capsys, 1, *command.split()[2:])
+    assert review == rerun
+    assert markdown == regression_reports.markdown(rerun)
+
+
+def test_copied_command_preserves_explicit_false_and_rejects_conflicting_flags(place, capsys):
+    text = json.dumps(TASK)
+    for name in ("baseline", "candidate"):
+        (place / (name + ".jsonl")).write_text(text)
+    review, _ = regression_cli.review_data(text, text, "require_checks = false")
+    options = regression_reports.command(review).split()[2:]
+    assert "--no-require-checks" in options
+    assert report(capsys, 0, *options) == review
+    report(capsys, 2, *options, "--require-checks")
+
+
+def test_project_command_keeps_private_flags_as_placeholders(place, capsys):
+    api.import_agent_run(place, "PRIVATE_OLD", [TASK])
+    api.import_agent_run(place, "PRIVATE_NEW", [TASK])
+    md = place / "PRIVATE.md"
+    report(capsys, 3, "--project", str(place), "--baseline", "PRIVATE_OLD", "--candidate", "PRIVATE_NEW",
+           "--stamp", "0" * 64, "--markdown", str(md), "--show-case-ids")
+    text = md.read_text(encoding="utf-8")
+    assert "--project . --baseline BASELINE --candidate CANDIDATE --stamp STAMP" in text
+    assert "Reopen" in text and "PRIVATE" not in text and "0" * 64 not in text and str(place) not in text
+
+
+def test_local_case_details_distinguish_absent_and_unverified_sides():
+    def rows(*tasks):
+        return "\ufeff\r\n" + "\r\n".join(json.dumps(row) for row in tasks)
+
+    left = rows(TASK, dict(TASK, id="removed"), dict(TASK, id="unknown"), dict(TASK, id="different"))
+    right = rows(TASK, dict(TASK, id="different", prompt="PRIVATE_other"), dict(TASK, id="unknown", response=""),
+                 dict(TASK, id="added", durationMs=0))
+    result, cases = regression_cli.review_data(left, right)
+    assert result["status"] == "inconclusive" and result["exitCode"] == 3
+    details = {row["id"]: row for row in cases}
+    assert set(details) == {"removed", "added", "different", "unknown"}
+    assert details["removed"]["after"] is None and details["removed"]["afterMs"] is None
+    assert details["added"]["before"] is None and details["added"]["afterMs"] == 0
+    assert details["different"]["reasons"] == ["changed"]
+    assert details["unknown"]["after"] == "unverified" and details["unknown"]["reasons"] == ["unverified"]
+    assert "PRIVATE" not in json.dumps((result, cases))
+
+
+@pytest.mark.parametrize("modified", [
+    dict(id="other", simulated=True),
+    dict(simulated=True),
+    dict(id="other", verdict="pass", check=dict(id="q", fingerprint="g", kind="state"),
+         state=dict(source="simulation", fingerprint="sim")),
+])
+def test_excluded_demo_cases_still_identify_simulation(modified):
+    result, cases = regression_cli.review_data(json.dumps(TASK), json.dumps(dict(TASK, **modified)))
+    assert result["cases"] == 0 and result["status"] == "inconclusive"
+    assert dict(reason="simulated", count=1) in result["issues"]
+    assert sum("simulated" in row["reasons"] for row in cases) == 1
+
+
+@pytest.mark.parametrize("policy", [
+    "", {}, "min_pass_rate=100\nmin_pass_rate=0", "min_pass_rate = true", "max_p95_ms=inf",
+    "require_checks=1", "max_cost_per_pass=-0.1", "max_tokens_per_pass=9007199254740992",
+    "min_pass_rate=101", 'unknown="PRIVATE_VALUE"', "\ud800", "# " + "数" * 22000,
+])
+def test_desktop_policy_rejects_invalid_text_and_values(policy):
+    with pytest.raises(api.Problem) as exc:
+        regression_cli.review_data(json.dumps(TASK), json.dumps(TASK), policy)
+    assert "PRIVATE" not in str(exc.value)
+
+
+def test_text_input_cannot_open_paths_or_change_parser_rules():
+    source = json.dumps(TASK)
+    for invalid in (str(EXAMPLE / "candidate.jsonl"), {"id": "PRIVATE"}, "\ud800", "数" * (3 * 1024 * 1024),
+                    source[:-1] + ', "response":"PRIVATE"}', source[:-1] + ', "extra":"PRIVATE"}',
+                    (source + "\n") * 5001):
+        with pytest.raises(api.Problem, match="[Cc]andidate") as exc:
+            regression_cli.review_data(source, invalid)
+        assert "PRIVATE" not in str(exc.value)
+    # Different files are allowed to contain the same results.
+    result, cases = regression_cli.review_data(source, source)
+    assert result["status"] == "passed" and cases == []

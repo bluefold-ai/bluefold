@@ -903,6 +903,7 @@ Use `project_experiments(project)` to read the local experiment list, with pinne
 - `training` includes recorded model runs, imported training logs and saved practice reviews.
 - `inference` includes saved regression comparisons, benchmarks and optimization runs. Both live experiment types use `ref.benchmarkId`.
 - `planned`, `running`, `review`, `attention`, `decided` and `stale` describe where to resume. Review means results are available to inspect. It does not certify an improvement.
+- `kind="version_review"` identifies a [two-file regression check](#compare-two-result-files) in Agent or Inference. Use `ref.reportId` to reopen the saved report.
 - `kind="goal"` identifies a saved prediction replay, training run or routing experiment. Use `project_report(project, id, data=None)` with `ref.reportId` to reopen it without executing the experiment. Supply optional input JSON text to check `sourceMatches`. Reformatting JSON or reordering object keys preserves the match. A mismatch sets `stale` on this read, preserves the historical decision and withholds the policy or model. Reopening training also checks the saved model and custom trainer entry file. A missing or changed report body leaves a historical summary in the list.
 
 Saving defaults to off in the API. Set `save=True` on `run_goal_experiment`, `start_goal_training` or `run_routing` for non-example data in an open project. Each completed run gets a new `record.id`, even on identical data. The record includes mode, Yoomi version, creation time, budget, source JSON fingerprint, case counts and the training task ID when applicable. The project stores the report and input fingerprints in `eval/traces.sqlite3`. Keep reports private. Settings, case IDs and custom proposal text can be sensitive. A storage failure returns `saveWarning` and withholds export of the candidate.
@@ -912,6 +913,14 @@ Saving defaults to off in the API. Set `save=True` on `run_goal_experiment`, `st
 A passing score remains visible in `validation`. Reuse changes a would-be `review` to `needs_validation` and withholds policy and model export. Imported cases cannot establish independent acceptance. For non-example desktop studies the efficiency meter keeps measured work, counts zero independently validated improvements and leaves per-improvement values null. The Python predictor and evaluator APIs retain their own checks.
 
 Call `organize_experiment(project, id, stamp, action)` with the returned identifiers and one of `pin`, `unpin`, `archive` or `restore`. Refresh before making a second change. Archiving clears a pin and hides the entry in the active list. All four actions leave the underlying run and verification evidence intact.
+
+### Compare two result files
+
+Call `compare_versions(baseline, candidate, policy=None, workspace="agent", project=None, save_stamp=None)` with the UTF-8 JSONL **contents** of each file, up to 8 MiB and 5,000 tasks per side. Supply optional flat TOML text up to 64 KiB. Both `agent` and `inference` use the [CLI rules](regression.md#choose-a-policy). The workspace determines where a saved report appears.
+
+The preview returns the CLI's aggregate `report` and `markdown`, a reproduction `command`, `nextStep`, the effective `policyToml`, and SHA-256 fingerprints of the exact UTF-8 bytes in `sources.baseline` and `sources.candidate`. Keep the full response private because `cases` includes affected IDs. Previewing imports no traces into the project.
+
+To save, include an open `project` in the preview, then repeat the call with its `stamp` as `save_stamp`. Yoomi rechecks the files, policy, workspace, project and result. Simulated comparisons cannot be saved. A successful save returns `id` and `createdAt` in place of `stamp`. Repeating the same save returns the original snapshot. Call `version_review(project, id)` to read it without loading the files or scoring them again.
 
 ### Recorded inference comparisons
 

@@ -8,7 +8,7 @@
 
 ## Your first investigation
 
-From **Home**, choose **Set a goal** to define success and a budget, **Compare versions** to check Agent or inference results, or **Continue experiments** to reopen project work. You can find all three actions in **Quick open**. With no project selected, comparing versions opens the import workflow.
+From **Home**, choose **Set a goal** to define success and a budget, **Compare versions** to check Agent or inference results, or **Continue experiments** to reopen project work. You can find all three actions in **Quick open**. You can [compare two files](#compare-two-files) without a project.
 
 Try the simulated examples without a GPU, model download or agent account. Open **Home** and select **Post-training** or **Inference**. Both groups include offline examples, GPU profiling tools and **View experiments** for saved work.
 
@@ -326,6 +326,15 @@ Choose **Inference → Optimize inference**. Compare two deployed model variants
 
 Yoomi rejects settings that lose any pass from the baseline at the lowest concurrency. Open a point on the curve to inspect individual replies. Choose **Adjust limits** to rank the saved results locally under different thresholds. [Read the pricing, hardware and measurement details](remote-gpu.md#optimize-inference).
 
+### Compare two files
+
+1. Choose **Home → Compare versions → Compare two files**. Open a project first if you want to save the report. Select **Agent** or **Inference** and choose a baseline and candidate in [JSONL format](regression.md#bring-your-own-results).
+2. Under **Regression policy**, optionally open or paste the same TOML you use in CI. Choose **Compare versions**. Review any lost passes and missing evidence before comparing latency or cost. A passing check applies only to the recorded results. It cannot establish independent validation.
+3. Use **Copy Markdown for PR**, **Export Markdown** or **Export JSON** to share aggregate results. Case IDs stay local. Expand **Reproduce in CLI** to check file fingerprints and copy the [command](regression.md#reproduce-a-desktop-review).
+4. Choose **Save report** to keep the results, affected case IDs, policy and fingerprints in the project. Prompts and answers stay out of the report. Simulated comparisons stay temporary. Return through **Home → Continue experiments**, select the comparison and choose **Open report**. **Compare again** restores the policy and lets you select both files again to see what changed. The original report stays intact.
+
+For case-by-case investigation in **Diagnose** or workflows with multiple attempts, import versions into the project.
+
 ### Compare inference results
 
 1. Choose **Inference → Import results**. Use [one JSONL file per version](eval.md#start-with-your-own-results) with matching case IDs, inputs and expected answers. Include `durationMs` for the entire request, `generationMs` for model time alone, `inputTokens`, `outputTokens` and `costUsd` where available. Review coverage, enter a unique version name and choose **Import version**. Repeat for the second version. You can also select versions already in the project.
@@ -496,7 +505,7 @@ Check that `yoomi --version` prints `0.2.17`. To reinstall from the matching tag
 ## Local files
 
 - Yoomi creates new projects under `~/Yoomi`, or `%USERPROFILE%\Yoomi` in native Windows mode. Existing projects stay in place. Use **Open a folder** to reopen a project from `~/Bluefold` or another location.
-- The project’s `eval/traces.sqlite3` contains saved traces, labels, plans, prompt experiments, goal reports and input fingerprints. Keep it private.
+- The project’s `eval/traces.sqlite3` contains saved traces, labels, plans, prompt experiments, goal reports, version comparisons and input fingerprints. Keep it private.
 - The local backend keeps [saved Home chats](#save-and-reopen-a-conversation), the agent preference, research library, tool environments and downloaded models under `~/.bluefold` by default. Set `YOOMI_HOME` to choose another directory. Existing installations keep their data directory. The app checks `BLUEFOLD_HOME` first, then `YOOMI_HOME`, then the preview variables `POMI_HOME` and `LOOPOMI_HOME`.
 - The local preference in `agent-preference.json` contains only agent IDs, model names and effort levels. `agent-choices.json` holds what each agent last reported about its models and your plan, and `agent-questions.jsonl` counts Yoomi’s own requests and tokens. Neither contains a sign-in, an email address or the text of a request. The shared reading library in `research.sqlite3` holds private notes, `papers/` holds the PDFs and `posts/` the pages of blog posts. All of them live in the Yoomi data folder.
 - WSL 2 stores the bundled Linux runtime under `~/.local/share/bluefold` inside the distribution.

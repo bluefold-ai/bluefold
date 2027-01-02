@@ -35,15 +35,20 @@ def _issues(card, *, require_checks, duration, cost, tokens):
     regressions = set(card.get("efficiency", {}).get("regressedNames", ()))
     for row in card["rows"]:
         name, change = row["name"], row["change"]
+        a, b = row["before"], row["after"]
+        pair = (a, b)
+        # Sample provenance still matters when a task was excluded from scoring.
+        if any(t and (t.get("example") or t.get("promptTrial") or t.get("experimentId")
+                      or t.get("stateSource") == "simulation") for t in pair):
+            yield dict(id=name, reason="simulated")
         if change in ("missing", "changed"):
             yield dict(id=name, reason=change)
             continue
-        a, b = row["before"], row["after"]
-        pair = (a, b)
         if name in regressions or change == "regressed":
             yield dict(id=name, reason="regressed")
         elif row.get("evidenceReason"):
-            yield dict(id=name, reason=row["evidenceReason"])
+            if row["evidenceReason"] != "simulation":
+                yield dict(id=name, reason=row["evidenceReason"])
         elif change == "unknown":
             yield dict(id=name, reason="unverified")
         elif b["checked"] == "fail":
@@ -54,8 +59,6 @@ def _issues(card, *, require_checks, duration, cost, tokens):
             yield dict(id=name, reason="runtime_unknown")
         if b.get("checkMissing") or require_checks and any(t.get("verdict") not in ("pass", "fail") for t in pair):
             yield dict(id=name, reason="missing_check")
-        if any(t.get("example") or t.get("promptTrial") or t.get("experimentId") for t in pair):
-            yield dict(id=name, reason="simulated")
         if any(t.get("trialEdited") or t.get("workflowEdited") for t in pair):
             yield dict(id=name, reason="edited")
         for field, limit, needed, subject, issue in (
