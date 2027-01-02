@@ -1,6 +1,6 @@
 import { Activity as RetainedView, lazy, Suspense, useEffect, useState } from "react"
 import { Check, MessageCircleQuestion, ChevronDown, ChevronRight, Gauge, Settings, FolderInput, FolderOpen, FolderPlus } from "lucide-react"
-import { over, going, useAction, useCall, call, type Project, type Run, type Task, ended } from "@/api"
+import { over, going, useAction, useCall, call, type Project, type Run, type Task } from "@/api"
 import { Popover } from "radix-ui"
 import { Button } from "@/components/ui/button"
 import { menuPanel } from "@/components/ui/menu-styles"
@@ -9,12 +9,10 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
-import { Progress } from "@/components/ui/progress"
 import { Sidebar, SidebarFooter, SidebarItem, SidebarProvider, SidebarTrigger, useSidebar } from "@/components/ui/sidebar"
 import { toast, Toaster } from "@/components/ui/toast"
 import { TooltipProvider } from "@/components/ui/tooltip"
 import { cn } from "@/lib/utils"
-import { count } from "@/lib/words"
 import { reports } from "@/lib/tool-reports"
 import { stageFor } from "@/parts/cycle"
 import { WorkspaceMemory } from "@/parts/workspace-memory"
@@ -37,7 +35,7 @@ import { NativeWindows, type Platform, useNativeWindows } from "@/platform"
 import { AgentProvider } from "@/parts/agent-switcher"
 import type { ExcerptInput } from "@/parts/excerpt"
 import { OpenReadingSource } from "@/parts/reading-source"
-import { amount, ProblemNote } from "@/parts/state"
+import { ProblemNote } from "@/parts/state"
 import { usePreferences } from "@/parts/preferences"
 import { UpdatePill, UpdateProvider } from "@/parts/updates"
 import { SettingsDialog } from "@/parts/settings"
@@ -165,25 +163,6 @@ function ProjectMenu({ projects, onChange, onProject, next }: { projects: Projec
       {ask && ask === current?.folder && <Suspense><ProjectQuestion project={ask} dismiss={() => setAsk(undefined)}/></Suspense>}
     </>
   )
-}
-
-/** What the computer is busy with, always in the same corner. */
-function Activity({ runs, tasks }: { runs: Run[]; tasks: Task[] }) {
-  const training = runs.find(r => going(r.state))
-  const task = tasks?.find(t => !ended(t.state) && t.kind !== "ask" && t.kind !== "count")
-  if (!training && !task) return null
-  const what = training ? `${training.state === "waiting" ? "Waiting" : "Training"} ${training.run}` : task!.reason
-  const done = training ? training.step : task!.done, total = training ? training.totalSteps : task!.total
-  const far = training ? training.step !== null && training.totalSteps ? `${training.step} of ${count(training.totalSteps, "step")}` : "Loading the model" : amount(task!)
-  const inner = (
-    <>
-      <span className="flex min-w-0 items-baseline justify-between gap-2 text-xm font-medium"><span title={what} className="truncate">{what}</span></span>
-      <Progress aria-label={what} value={done !== null && total ? done : undefined} max={total ?? undefined} />
-      {far && <span className="truncate text-xs text-muted-foreground tabular-nums">{far}</span>}
-    </>
-  )
-  const look = "grid min-w-0 grid-cols-1 gap-1.5 border-t border-border px-2 pt-3 group-data-collapsed/sidebar:hidden"
-  return training ? <a href={at("runs", training.run)} className={look + " focus-ring hover:text-foreground"}>{inner}</a> : <div className={look}>{inner}</div>
 }
 
 function UsageButton({ project }: { project: string | null }) {
@@ -368,7 +347,6 @@ export function App() {
           <Sidebar label="Yoomi" className="sticky top-(--bar-height) h-[calc(100dvh-var(--bar-height))] w-(--sidebar-size) p-2 data-collapsed:w-[49px]">
             <WorkspaceNav workspace={workspace} page={page} detail={detail} focus={cycleFocus} runs={runs?.length ?? 0} />
             <SidebarFooter>
-              {!windows && <Activity runs={runs ?? []} tasks={background.data ?? []} />}
               <UpdatePill />
               <ul className="flex items-center justify-between gap-0.5 border-t border-sidebar-border pt-1.5 group-data-collapsed/sidebar:flex-col">
                 <SidebarItem id="settings-trigger" label="Settings" icon={<Settings aria-hidden="true" />} aria-haspopup="dialog"

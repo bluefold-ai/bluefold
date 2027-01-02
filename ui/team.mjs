@@ -517,6 +517,7 @@ try {
   const center = page.getByRole("dialog", { name: "Background tasks" })
   const approval = center.getByRole("button").filter({hasText:"Command approval"})
   await approval.waitFor()
+  assert.equal(await page.locator('[data-slot="sidebar-footer"]').getByRole("progressbar").count(), 0)
   await shot("team-task-center")
   await approval.click()
   await button("Review command").waitFor()
