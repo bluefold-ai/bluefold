@@ -16,7 +16,7 @@ import uuid
 from pathlib import Path
 
 from . import Problem, data, device, hold, judge, models, tasks, tools
-from .files import awake, home, is_locked, locked, now, read_json, write_json
+from .files import awake, home, is_locked, locked, read_json, write_json
 from .job import adapter_sha, trained_in
 from .project import Project
 from .run import environment, refresh
@@ -237,8 +237,7 @@ def one(task, model):
         busy = not isinstance(e, Problem) or e.code != "too_long"
     else:
         busy = False
-    task.tell(**end, endedAt=now(), at_once=True)
-    (task.folder / "request.json").unlink(missing_ok=True)
+    task.finish(**end)
     if model and busy:  # it may still be in the middle of an answer
         model[0].end()
         model[1].__exit__(None, None, None)

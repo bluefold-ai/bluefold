@@ -1,7 +1,11 @@
 """In-process workers using a real, isolated inbox and no network."""
 
+from pathlib import Path
+
+import pytest
+
 from bluefold import notifications, preferences
-from bluefold.engine import Problem, models, tasks, tools
+from bluefold.engine import Problem, ask, models, tasks, tools
 from bluefold.task_notifications import notify
 
 
@@ -28,6 +32,65 @@ def test_top_level_task_only(monkeypatch):
     tasks.write_new("other", "install", {}, {})
     tasks.main("other")
     assert len(notifications.inbox()) == 2
+
+
+@pytest.mark.parametrize("state", ["done", "failed", "cancelled"])
+def test_worker_cleans_temporary_files_before_publishing_final_status(monkeypatch, state):
+    folder = tasks.write_new("job", "install", {}, {"example": "input"})
+    request = folder / "request.json"
+    output = folder / "output.txt"
+
+    def work(task, example):
+        assert example == "input"
+        output.write_text("temporary output")
+        if state == "failed":
+            raise Problem("Example failure")
+        if state == "cancelled":
+            raise tasks.Cancelled
+        return {}
+
+    write = tasks.write_json
+    seen = []
+
+    def observe(path, value):
+        write(path, value)
+        if path == folder / "status.json" and value["state"] in tasks.ENDED:
+            seen.append((value["state"], request.exists(), output.exists()))
+
+    monkeypatch.setattr(tools, "work", work)
+    monkeypatch.setattr(tasks, "write_json", observe)
+    tasks.main("job")
+    assert seen == [(state, False, False)]
+
+
+def test_cleanup_error_preserves_result_and_attempts_both_files(monkeypatch):
+    folder = tasks.write_new("job", "install", {}, {})
+    request = folder / "request.json"
+    output = folder / "output.txt"
+    output.write_text("temporary output")
+    unlink = Path.unlink
+
+    def refuse_request(path, **kwargs):
+        if path == request:
+            raise PermissionError("private error")
+        unlink(path, **kwargs)
+
+    monkeypatch.setattr(Path, "unlink", refuse_request)
+    monkeypatch.setattr(tools, "work", lambda task: {"tool": "example"})
+    tasks.main("job")
+    status = tasks.view("job")
+    assert status["state"] == "done" and status["result"] == {"tool": "example"}
+    assert status["reason"] == "Done (could not remove request.json)"
+    assert request.exists() and not output.exists()
+    assert len(notifications.inbox()) == 1
+
+
+def test_cancelled_model_question_cleans_request_before_returning():
+    folder = tasks.write_new("job", "ask", {}, {"spec": {"name": "example", "device": "cpu"}})
+    (folder / "cancel").touch()
+    assert ask.one(tasks.Task("job"), None) is None
+    assert tasks.view("job")["state"] == "cancelled"
+    assert not (folder / "request.json").exists()
 
 
 def test_failed_interrupted_and_cancelled(monkeypatch):

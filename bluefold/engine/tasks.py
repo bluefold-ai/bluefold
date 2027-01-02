@@ -214,6 +214,18 @@ class Task:
             write_json(self.folder / "status.json", self.status)
             self.written = time.monotonic()
 
+    def finish(self, **end):
+        # A reader can start another task with this ID as soon as it sees the final state.
+        remaining = []
+        for name in ("request.json", "output.txt"):
+            try:
+                (self.folder / name).unlink(missing_ok=True)
+            except OSError:
+                remaining.append(name)
+        if remaining:
+            end["reason"] += " (could not remove " + ", ".join(remaining) + ")"
+        self.tell(**end, endedAt=now(), at_once=True)
+
     def check(self):
         if (self.folder / "cancel").exists():
             raise Cancelled
@@ -264,9 +276,7 @@ def main(id):
             end = dict(state="failed", result=None, **failure(e))
         finally:
             _IN_WORKER.reset(token)
-        task.tell(**end, endedAt=now(), at_once=True)
-        (task.folder / "output.txt").unlink(missing_ok=True)
-        (task.folder / "request.json").unlink(missing_ok=True)
+        task.finish(**end)
     notify(task.status)
 
 
