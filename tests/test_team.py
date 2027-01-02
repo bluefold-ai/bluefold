@@ -63,7 +63,7 @@ class Dispatch:
 
     def invoke(self, profile, prompt, schema, role, model, effort, **options):
         data = json.loads(prompt)
-        self.calls.append(dict(agent=profile.agent, account=profile.id, model=model, effort=effort, prompt=data))
+        self.calls.append(dict(agent=profile.agent, account=profile.id, model=model, effort=effort, prompt=data, role=role))
         assert str(self.root) in map(str, options["keep_out"])
         return dict(answer=self.reply(data, **options))
 
@@ -703,6 +703,25 @@ def test_publish_buffered_draft_when_the_provider_stops_streaming(desk, monkeypa
     desk.reply = reply
     desk.run()
     assert desk.status()["stream"] == ""
+
+
+def test_managed_reviews_keep_assignments_and_split_only_identical_briefs(desk):
+    maker, reviewer = desk.request["workers"]
+    first = dict(reviewer, instruction="Review the patch.")
+    second = dict(reviewer, instruction="Review  the patch.")
+    third = dict(reviewer, instruction="Check the queue limit.")
+    desk.request.update(workers=[first, maker, second, third], manager={"reviewers": [3, 2, 0]})
+    desk.start(4)
+    for i in (1, 0, 2, 3):
+        desk.run(i)
+    work, *reviews = desk.calls
+    assert "samePatchAs" not in work["role"]
+    assert [r["prompt"]["assignment"] for r in reviews] == [w["instruction"] for w in (first, second, third)]
+    assert all("samePatchAs" in r["role"] and "reproducible case" in r["role"] for r in reviews)
+    assert "correctness counterexample" in reviews[0]["role"]
+    assert "confounder" in reviews[1]["role"]
+    assert "focus open" not in reviews[2]["role"]
+    assert "Check the queue limit." not in str(reviews[:2])
 
 
 def test_managed_rerun_uses_approved_changes_without_private_experiment_history(desk):
