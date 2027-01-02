@@ -104,6 +104,28 @@ def test_a_table_and_every_checkpoint_of_a_trainer(place):
     assert [len(t["loss"]) for t in logs.read(place / "out")[1].values()] == [20]
 
 
+def test_a_table_finds_its_step_in_any_case(place):
+    for name, step_column in (("control.csv", "Step"), ("metrics.csv", "STEP"), ("mixed.csv", "Global_Step")):
+        (place / name).write_text(f"{step_column},loss,MyLoss\n1,2.5,4\n2,1.5,2\n")
+        kind, runs = logs.read(place / name)
+        assert kind == "Table"
+        assert runs[name[:-4]] == {
+            "loss": [(1, 2.5, None), (2, 1.5, None)],
+            "MyLoss": [(1, 4.0, None), (2, 2.0, None)],
+        }
+
+
+def test_step_still_wins_over_global_step_whatever_the_case(place):
+    for name, columns, rows, steps in (
+        ("ordered.csv", "step,global_step", ("1,100,2.5", "2,200,1.5"), (1, 2)),
+        ("reordered.csv", "global_step,step", ("100,1,2.5", "200,2,1.5"), (1, 2)),
+        ("mixed.csv", "STEP,Global_Step", ("3,300,2.5", "4,400,1.5"), (3, 4)),
+    ):
+        (place / name).write_text(f"{columns},loss\n" + "\n".join(rows) + "\n")
+        _, runs = logs.read(place / name)
+        assert runs[name[:-4]] == {"loss": [(steps[0], 2.5, None), (steps[1], 1.5, None)]}
+
+
 def test_what_is_no_log_is_said_plainly(place):
     (place / "empty").mkdir()
     (place / "text.jsonl").write_text('{"hello": "world"}\n')
