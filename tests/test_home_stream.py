@@ -160,6 +160,53 @@ def test_preview_only_decodes_first_answer_field_and_handles_split_escapes_and_r
     assert home_stream.preview(lambda: None, 2400) is None
 
 
+NAMES = ("observation", "experiment", "verification")
+
+
+def test_sections_stream_known_fields_in_the_order_they_arrive():
+    events = []
+    with home_stream.window(events.append):
+        stream = home_stream.sections(lambda: None, 400, NAMES)
+        for part in ['{"observation":"Largest ser', r'vice. \ud83d', r'\ude80 done","exp', 'eriment"', ' : "改', '一处","verification":"No fail', 'ure"}']:
+            stream(part)
+        stream(None)
+        stream('{"experiment":"Again"}')
+    texts = {}
+    for event in events[:-2]:
+        assert event["type"] == "delta"
+        texts[event["field"]] = texts.get(event["field"], "") + event["text"]
+    assert texts == {"observation": "Largest service. 🚀 done", "experiment": "改一处", "verification": "No failure"}
+    assert events[0] == {"type": "delta", "field": "observation", "text": "Largest "}
+    assert events[-2:] == [{"type": "reset"}, {"type": "delta", "field": "experiment", "text": "Again"}]
+    assert home_stream.sections(lambda: None, 400, NAMES) is None
+
+
+@pytest.mark.parametrize("parts", [
+    ['{"note":"PRIVATE","observation":"Later"}'], ['{"observation":{"experiment":"PRIVATE"}}'], ['["observation","PRIVATE"]'],
+    ['{"observation":"api_key=PRIVATE","experiment":"PRIVATE"}'], ['{"observation":"PRIVATE' + "a" * 400 + '"}'],
+    ['{"observation":"sk', '-PRIVATE token"}'], ['diagnostic {"observation":"PRIVATE"}'],
+])
+def test_sections_never_show_other_fields_or_credentials(parts):
+    events = []
+    with home_stream.window(events.append):
+        stream = home_stream.sections(lambda: None, 400, NAMES)
+        for part in parts:
+            stream(part)
+        stream('","experiment":"PRIVATE"}')
+    assert not events
+
+
+def test_thinking_forwards_only_a_state_and_a_count():
+    events = []
+    with home_stream.window(events.append):
+        activity = home_stream.thinking(lambda: None)
+        activity("analyzing", usage=dict(thinkingTokens=50))
+        activity("analyzing", usage=None)
+        activity("retry", retry=dict(kind="PRIVATE"))
+    assert events == [{"type": "phase", "state": "thinking", "tokens": 50}, {"type": "phase", "state": "thinking"}]
+    assert home_stream.thinking(lambda: None) is None
+
+
 @pytest.mark.parametrize("parts", [
     ['{"action":{"answer":"PRIVATE"}}'], ['{"experiment":"PRIVATE","answer":"Later"}'],
     ['{"answer":"sk', '-PRIVATE token"}'], ['{"answer":"api_key=PRIVATE"}'],

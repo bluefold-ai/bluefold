@@ -5,7 +5,7 @@ from contextlib import contextmanager
 from contextvars import ContextVar
 
 from . import agents
-from .agent_preview import CREDENTIAL, first_string
+from .agent_preview import CREDENTIAL, first_string, string_fields
 
 _sink = ContextVar("home_stream", default=None)
 _ANSWER = re.compile(r'^\s*\{\s*"answer"\s*:\s*(?=")')
@@ -54,6 +54,57 @@ def preview(check, limit):
             sent = text
 
     return stream
+
+
+def sections(check, limit, names):
+    """Preview several text fields of one answer, each under its own name."""
+    emit = _sink.get()
+    if emit is None:
+        return None
+    raw = ""
+    sent = {}
+    finished = False
+
+    def stream(chunk):
+        nonlocal raw, finished
+        check()
+        if chunk is None:
+            if sent:
+                emit({"type": "reset"})
+            raw, finished = "", False
+            sent.clear()
+            return
+        if finished or len(raw) >= 32768:
+            return
+        raw += chunk[:32768 - len(raw)]
+        for name, text in string_fields(raw, names).items():
+            shown = sent.get(name, "")
+            if not text or text == shown or re.search(r"[\ud800-\udfff]", text):
+                continue
+            if len(text) > limit or CREDENTIAL.search(text) or not all(c.isprintable() or c in "\t\r\n" for c in text):
+                finished = True
+                return
+            text = agents.scrub(text)
+            if text.startswith(shown) and len(text) > len(shown):
+                emit({"type": "delta", "field": name, "text": text[len(shown):]})
+                sent[name] = text
+
+    return stream
+
+
+def thinking(check):
+    """Show that a provider is reasoning, with its own token estimate. No reasoning text arrives here."""
+    emit = _sink.get()
+    if emit is None:
+        return None
+
+    def activity(state, *, usage=None, **_):
+        check()
+        if state == "analyzing":
+            tokens = (usage or {}).get("thinkingTokens")
+            emit({"type": "phase", "state": "thinking", **({"tokens": tokens} if tokens else {})})
+
+    return activity
 
 
 def phase(state):

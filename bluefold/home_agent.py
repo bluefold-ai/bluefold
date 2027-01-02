@@ -277,7 +277,7 @@ _active = {}
 
 def _key(request_id):
     if not isinstance(request_id, str) or not re.fullmatch(r"[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}", request_id, re.I):
-        raise Problem("Use a UUID for the Home request ID.")
+        raise Problem("Use a UUID for the request ID.")
     return request_id.lower()
 
 
@@ -307,7 +307,7 @@ def _track(request_id):
     key = _key(request_id)
     with _lock:
         if key in _active:
-            raise Problem("This Home request is already running.", "busy")
+            raise Problem("This request is already running.", "busy")
         _active[key] = "waiting"
 
     def progress(state=None):

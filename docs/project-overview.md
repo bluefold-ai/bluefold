@@ -50,11 +50,25 @@ For example, a serving script with `vllm serve Qwen/Qwen3-8B --tensor-parallel-s
 - Use **Inspect training** to read a detected local recipe or log. For a remote snapshot, choose a local copy in **Watch**.
 - Use **Live monitor** to measure queue depth and GPU activity, then compare the same requests in **Benchmark**.
 - **Open in Code** opens a local checkout. When one supported source file backs a component, Yoomi can show that file without attaching it to an agent request.
-- **Ask agent** focuses the review on the selected component. It includes counts and numbered steps in place of symbol names. **Review summary** shows the project-wide summary and relationships before an optional agent request. The summary omits source paths, filenames and raw file contents. Check settings and hardware details before sharing. A configured agent can suggest an observation, a controlled experiment and a verification criterion. You decide whether to run it.
+- **Review summary** prepares an [agent review](#ask-an-agent-for-a-review) of the whole project. **Ask agent** focuses it on the selected component.
+
+### Ask an agent for a review
+
+The agent reads a short text about the structure of your project and answers with two or three findings, one experiment and a way to verify it. Yoomi shows the exact text before you approve it. For a source project it covers:
+
+- recognized languages, frameworks and databases, and how many files are routes, services, pages, checks or migrations
+- the twelve files with the most connections, their length, what they import and how many files import them
+- detected agents, training recipes, serving engines and their settings
+
+Numbers such as `file-12` replace file names. Folder names become general roles such as “service”. The text contains no paths, symbols, package names outside Yoomi’s own list or source code. Yoomi puts the file names back into the answer on your device. Check settings and hardware details before sharing. Test folders and hidden files are not scanned, and the text says so.
+
+While the agent works, you can follow each step. For Claude Code this includes its estimate of reasoning tokens, never the reasoning itself. For other agents you see the time until the first words. Findings, experiment and verification then appear as they are written. A review at the highest effort can take more than a minute. Choose a lower effort for a faster answer.
+
+You can visit other pages in the meantime. The review stays in the open window until you close Yoomi. It is not saved to disk. **Stop** ends the request. Your provider may still charge for the work so far. The review runs nothing. You decide whether to try the experiment.
 
 ## Reopen and refresh
 
-Choose a project in the project menu and open **Project overview**. For a report saved before detailed analysis was added, choose **Rescan** once. The saved report includes its source location, scan time, relative file paths and detected settings. Reopening reads the saved report without contacting the source. **Rescan** or **Sample again** replaces it after a successful read. Reimporting the same source reuses its results folder. Distinct sources with identical names receive separate folders.
+Choose a project in the project menu and open **Project overview**. For a report saved by an earlier version, choose **Rescan** once to add missing details such as frameworks, file lengths and call evidence. The saved report includes its source location, scan time, relative file paths and detected settings. Reopening reads the saved report without contacting the source. **Rescan** or **Sample again** replaces it after a successful read. Reimporting the same source reuses its results folder. Distinct sources with identical names receive separate folders.
 
 The scan targets up to 256 files, 256 KiB per source file and 8 MiB of source text in total. It stops at eight nested directories or 4,096 directory entries. GitHub downloads are limited to 32 MiB. The diagram prioritizes five representative files and twelve detected components. Select a smaller folder if the scan is partial.
 

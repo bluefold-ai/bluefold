@@ -14,7 +14,7 @@ export type ModuleEvent = {
   condition?: string; conditionLine?: number
 }
 export type ProjectModule = {
-  path: string; language: string; entry: boolean; recipe: boolean
+  path: string; language: string; lines?: number; entry: boolean; recipe: boolean
   components: { kind: ProjectNode["kind"]; label: string; relation: string; facts: ProjectNode["facts"] }[]
   references: string[]; events: ModuleEvent[]; partial: boolean
 }
@@ -39,7 +39,7 @@ export type ProjectFinding = {
 }
 export type ProjectOverview = {
   project: string; name: string; source: ProjectSource; destination: string; revision: string
-  scannedAt: string; scanned: number; truncated: boolean; languages: string[]
+  scannedAt: string; scanned: number; truncated: boolean; languages: string[]; stack?: string[]
   areas: ("agent" | "training" | "inference")[]
   nodes: ProjectNode[]; edges: ProjectEdge[]; findings: ProjectFinding[]
   trainingPath?: string | null
