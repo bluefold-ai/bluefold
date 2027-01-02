@@ -1,7 +1,9 @@
 """Ranking uses local evidence only, and never confers authority to send a request."""
 
 import json
+import sys
 from datetime import UTC, datetime, timedelta
+from unittest.mock import patch
 from uuid import uuid4
 
 import pytest
@@ -32,8 +34,11 @@ def choose(*items, task="analysis", **kwargs):
 
 def cache(item, windows, *, old=False, reasoning=False):
     stamp = (datetime.now(UTC) - timedelta(hours=3)).isoformat() if old else now()
-    choices.keep(item["agent"], dict(choices.NOTHING, usage=dict(windows=windows), usageAt=stamp, modelsAt=now(),
-                                   models=[choices.model(item["model"], default=True, levels=["high"] if reasoning else [])]))
+    model = choices.model(item["model"], default=True, levels=["high"] if reasoning else [])
+    reading = dict(choices.NOTHING, agent=item["agent"], usage=dict(windows=windows), usageAt=stamp, modelsAt=now(), models=[model])
+    # A successful refresh clears a prior sign-out marker. Writing the cache file alone cannot do that.
+    with patch.object(choices, "of_program", return_value=reading):
+        choices.refreshed(item["agent"], {"program": sys.executable}, "all")
 
 
 def test_manual_recommendation_is_read_only_and_keeps_ties(place, monkeypatch):
@@ -93,6 +98,19 @@ def test_quota_is_specific_to_model_time_and_profile(place, monkeypatch):
     api.set_agent_routing([rule(A)], True)
     agent_accounts.select("claude", account)
     assert not choose(A, dict(A, account=account), automatic=True)["ranked"]
+
+
+@pytest.mark.parametrize("item", [A, B])
+def test_new_quota_reading_after_sign_out_blocks_routing(place, item):
+    api.set_agent_routing([rule(item)], automatic=True)
+    cache(item, [choices.window("Daily", 5)])
+    assert choose(item, automatic=True)["ranked"][0]["usedPercent"] == 5
+    choices.forget(item["agent"])
+    assert choices.cached(item["agent"]) is None
+    cache(item, [choices.window("Daily", 100)])
+    result = choose(item, automatic=True)
+    assert not result["ranked"]
+    assert result["skipped"][0]["reason"] == "Plan limit reached"
 
 
 def test_confirmed_account_cooldown_blocks_even_without_a_quota_reading(place):
