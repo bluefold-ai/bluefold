@@ -48,10 +48,15 @@ def test_tools_in_a_terminal(run_cli):
     assert "No tool named nothing" in run_cli("tools", "show", "nothing", code=1) and "One of: trl" in run_cli("tools", "show", code=1)
 
 
-def test_a_log_in_a_terminal(run_cli, place):
+def test_a_log_in_a_terminal(run_cli, place, capsys):
     text = run_cli("log", FILES / "tensorboard")
     assert text.startswith("TensorBoard") and "train/loss" in text and "▁" in text
     assert "learning_rate" not in run_cli("log", FILES / "mlruns", "--number", "train/loss", "--run", "first").split("more:")[0]
+    err = run_cli("log", FILES / "mlruns", "--number", "lossy", "--number", "train/loss", code=1)
+    assert "lossy" in err and "train/loss" in err
+    assert cli.main(["log", str(FILES / "mlruns"), "--number", "lossy", "--json"]) == 1
+    assert "lossy" in json.loads(capsys.readouterr().out)["error"]
+    assert "nope" in run_cli("log", FILES / "mlruns", "--run", "nope", code=1)
     assert "is now next to your own runs" in run_cli("log", FILES / "mlruns", "--keep", "--run", "first", "--name", "From MLflow")
     assert [(r["run"], r["userNote"]) for r in api.runs(".")] == [("run-0001", "From MLflow")]
     text = run_cli("curves", "run-0001")

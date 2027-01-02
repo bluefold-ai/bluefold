@@ -253,6 +253,11 @@ def cmd_log(a):
         kept = api.keep_log(a.project, a.path, a.run, a.adapter, a.name)
         return show_json(kept) if a.json else print(f"{kept['run']} is now next to your own runs")
     found = api.read_log(a.path, a.number)
+    if missing := [t for t in (a.number or ()) if t not in found["tags"]]:
+        has = ", ".join(found["tags"][:12]) + (" and others" if len(found["tags"]) > 12 else "")
+        raise Problem(f"There is no metric {', '.join(missing)} in this log (has: {has})", "not_found")
+    if a.run is not None and a.run not in {r["name"] for r in found["runs"]}:
+        raise Problem(f"There is no run {a.run} in this log", "not_found")
     if a.json:
         return show_json(found)
     print(f"{found['kind']}, {len(found['runs'])} {'run' if len(found['runs']) == 1 else 'runs'}")
